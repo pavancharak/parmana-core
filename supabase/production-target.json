@@ -1,0 +1,5 @@
+{
+  "projectRef": "ltjadvsjlpcygborxzet",
+  "name": "parmana-production-db",
+  "note": "The production database that .github/workflows/migrations-production.yml migrates. The reference is not a secret. A change to it is a reviewed pull request, and the preflight check (scripts/check-production-config.sh) fails if it is not a Supabase project reference."
+}
