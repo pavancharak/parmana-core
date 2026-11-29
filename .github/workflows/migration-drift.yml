@@ -1,0 +1,39 @@
+name: Migration drift
+
+# Checks daily that the production database has recorded every migration in
+# supabase/migrations/. It fails when a migration is pending (not applied yet) or when
+# the database records a migration the repo does not have.
+#
+# While a migration is pending on main, this job fails. That is the intended signal:
+# migrations-production.yml applies them after approval, and then this job passes.
+#
+# Needs the repository secret SUPABASE_DB_URL_READONLY, a connection string for a
+# role that has SELECT on supabase_migrations.schema_migrations and nothing else.
+# Until that secret exists, the job fails on every run, by design.
+# It never runs on pull requests, so forks never see the secret.
+
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-drift
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+
+      - name: Compare the migration files with the database history
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+        run: scripts/check-migration-drift.sh supabase/migrations
