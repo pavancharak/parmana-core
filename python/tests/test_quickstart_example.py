@@ -71,7 +71,8 @@ def quickstart_server() -> str:
             # documented local server, which runs with auth disabled --
             # run_quickstart() never supplies an api_key.
             "PARMANA_AUTH_DISABLED": "true",
-            # Local test server: plain HTTP on 127.0.0.1 (the HTTPS default is for deployed servers).
+            # Local test server: plain HTTP on 127.0.0.1. The HTTPS default
+            # is for deployed servers.
             "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }

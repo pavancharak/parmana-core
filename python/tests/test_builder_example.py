@@ -66,7 +66,8 @@ def builder_example_server() -> str:
             "PARMANA_POLICY_DIR": str(REPO_ROOT / "fixtures" / "policies"),
             "PARMANA_KEY_DIR": key_dir,
             "PARMANA_AUTH_DISABLED": "true",
-            # Local test server: plain HTTP on 127.0.0.1 (the HTTPS default is for deployed servers).
+            # Local test server: plain HTTP on 127.0.0.1. The HTTPS default
+            # is for deployed servers.
             "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }

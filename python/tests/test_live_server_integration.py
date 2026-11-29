@@ -142,7 +142,8 @@ def live_server() -> str:
             # unset here would silently let an ambient .env's convenience default
             # defeat exactly what this test suite is checking.
             "PARMANA_AUTH_DISABLED": "false",
-            # Local test server: plain HTTP on 127.0.0.1 (the HTTPS default is for deployed servers).
+            # Local test server: plain HTTP on 127.0.0.1. The HTTPS default
+            # is for deployed servers.
             "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }

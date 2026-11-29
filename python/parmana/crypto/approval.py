@@ -149,10 +149,14 @@ def sign_approval(
         else {"field": "resourceId", "comparator": "eq", "value": resource_id}
     )
 
-    facts: Mapping[str, Any] = request_facts if request_facts is not None else {"action": capability}
+    facts: Mapping[str, Any] = (
+        request_facts if request_facts is not None else {"action": capability}
+    )
 
     if facts.get("action") != capability:
-        raise ValueError('request_facts["action"] must equal the capability being approved.')
+        raise ValueError(
+            'request_facts["action"] must equal the capability being approved.'
+        )
 
     payload = {
         "version": 2,
