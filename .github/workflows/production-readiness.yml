@@ -36,6 +36,9 @@ env:
   # request head before it merges); PRG-D6 moves it to b33462e (the DCO check exempts
   # dependency-update pull requests, and is read from the merged pull request).
   # Change only by a reviewed pull request that also records the decision.
+  # The release tag that names the pinned commit (PRG-D7). The gate checks out ENGINE_SHA,
+  # which cannot move, and fails unless this tag resolves to it.
+  ENGINE_REF: prg-v1.0.0
   ENGINE_SHA: b33462e1636ac12fb9f91bb5c4d8493cdd0759c8
 
 concurrency:
@@ -77,6 +80,9 @@ jobs:
           persist-credentials: false
           path: trusted
           ref: ${{ env.ENGINE_SHA }}
+          # Full history and tags, so the release tag can be resolved to a commit (PRG-D7).
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Check out the base branch (owner records)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -94,7 +100,18 @@ jobs:
             echo "::error::Check ENGINE_SHA in .github/workflows/production-readiness.yml. See docs/PRODUCTION_READINESS.md, section Bootstrap."
             exit 1
           fi
-          echo "Pinned engine: $ENGINE_SHA"
+          # The tag names the commit the gate runs. A tag that is missing, or that points
+          # somewhere else, stops the gate before any check runs (PRG-D7).
+          tag_commit="$(git -C trusted rev-parse --verify --quiet "refs/tags/${ENGINE_REF}^{commit}" || true)"
+          if [ -z "$tag_commit" ]; then
+            echo "::error::The release tag $ENGINE_REF is not in the repository. See PRG-D7."
+            exit 1
+          fi
+          if [ "$tag_commit" != "$ENGINE_SHA" ]; then
+            echo "::error::The release tag $ENGINE_REF points to $tag_commit, but ENGINE_SHA is $ENGINE_SHA. Do not run the gate on this pin. See PRG-D7."
+            exit 1
+          fi
+          echo "Pinned engine: $ENGINE_REF ($ENGINE_SHA)"
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
