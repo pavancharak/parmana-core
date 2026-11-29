@@ -159,6 +159,11 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   "policyVersion": "1.2.0",
   "reason": "No rule matched.",
   "submittedBy": "refund-agent",
+  "request": {
+    "action": "erp:invoice-pay",
+    "intentTarget": "erp://invoices/INV-1042",
+    "intentParameters": { "amount": 75000, "currency": "INR" }
+  },
   "approvals": [
     { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
   ]
@@ -206,6 +211,13 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   The caller that sent the request, when known.
 </ResponseField>
 
+<ResponseField name="request" type="object" required>
+  The full request the approval must cover: `action`, `intentTarget` and every
+  parameter in `intentParameters`. The approval is bound to a digest of exactly
+  these fields, so sign with all of them. Changing any of them after signing
+  makes the approval invalid. Sign with this as `requestFacts`.
+</ResponseField>
+
 <ResponseField name="approvals" type="object[]" required>
   One entry per approval the policy declares.
 
@@ -225,8 +237,12 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Expandable>
 </ResponseField>
 
-The event carries only what the approver needs. Other request parameters and signals are not
-sent; look them up by `businessTransactionId` if you need them.
+The event carries the full request the approval covers, and the approvals the policy needs. It does
+not carry the request's signals. Look those up by `businessTransactionId` if you need them.
+
+Parameters are sent to the endpoint you configure. Use an endpoint you control, over HTTPS, and
+do not send the event to a third-party service unless you accept that its parameters leave your
+systems.
 
 ## Verify the signature
 
@@ -315,15 +331,18 @@ def approvals():
 
 ## From event to approval
 
-The approver signs exactly what the event names:
+The approver signs exactly what the event names. Save the event's `request` as `request.json` first,
+so the approval covers the same action, target and parameters:
 
 <CodeGroup>
 
 ```bash Script
+# Save the event's "request" object as request.json, then:
 npx tsx scripts/sign-approval.ts \
   --private-key-file ~/.parmana/approver-example__approver-example-key-1.private.pem \
   --approver-id approver-example --key-id approver-example-key-1 \
   --capability "$ACTION" --resource-id "$RESOURCE_ID" --max-amount "$VALUE" \
+  --request-file request.json \
   --out approval.json
 ```
 
@@ -336,9 +355,8 @@ const approval = signApproval({
   approverId: "approver-example",
   keyId: "approver-example-key-1",
   capability: event.action,
-  // The event carries only the target. This is the full request only when the
-  // request has no other parameters; otherwise the approval is refused.
-  requestFacts: { action: event.action, intentTarget: needed.resourceId },
+  // The full request the approval must cover, as the event sends it.
+  requestFacts: event.request,
   resourceId: needed.resourceId,
   ...(needed.value !== undefined ? { maxAmount: needed.value } : {}),
 });

@@ -5,6 +5,9 @@ existed are in the git history.
 
 ## [Unreleased]
 
+- **The approval-needed event carries the full request.** `approval.needed` now includes a `request` object with the
+  action, the target and every parameter. An approval is bound to all of them, so an approver needs them to sign.
+  Parameters are sent to the configured endpoint, so use an endpoint you control over HTTPS.
 - **Approvals are bound to the full request.** An approval now carries a SHA-256 digest of the action, the target
   and every parameter the approver reviewed. Changing any of them after signing makes the approval invalid. Approvals
   issued before this change (version 1) are refused: sign them again. The approver tools take the reviewed request:
