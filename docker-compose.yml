@@ -117,6 +117,10 @@ services:
       <<: *api-environment
       NODE_ENV: production
       PARMANA_STORAGE: postgres
+      # This local setup publishes the API on 127.0.0.1 only, so plain HTTP is
+      # acceptable here. Any deployment reachable over a network must set this
+      # to true and terminate TLS in front of the API. See the secure deployment guide.
+      PARMANA_REQUIRE_HTTPS: ${PARMANA_REQUIRE_HTTPS:-false}
       DATABASE_URL: *database-url
       PARMANA_KEY_DIR: /app/parmana-local/keys
       # Who may approve a change to each policy (G-50). Empty lists nobody,
