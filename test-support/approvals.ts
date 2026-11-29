@@ -14,6 +14,7 @@ import {
 } from "@parmana/crypto";
 import { MemoryNonceStore } from "@parmana/envelope-verifier";
 import type { Policy } from "@parmana/policy";
+import type { ApprovalRequestFacts } from "@parmana/crypto";
 import type { BusinessTransaction, SignedApproval } from "@parmana/shared";
 
 /**
@@ -128,12 +129,15 @@ export function signTestApproval(options: {
   readonly value?: number;
   readonly ttlSeconds?: number;
   readonly signer?: TestApprovalSigner;
+  /** The exact request the approval covers. Defaults to the action alone. */
+  readonly requestFacts?: ApprovalRequestFacts;
 }): Promise<SignedApproval> {
   return new ApprovalArtifactSigner().sign(
     {
       approverId: options.signer?.approverId ?? TEST_APPROVER.approverId,
       keyId: options.signer?.keyId ?? TEST_APPROVER.keyId,
       capability: options.capability,
+      requestFacts: options.requestFacts ?? { action: options.capability },
       resourceId: options.resourceId,
       scope:
         options.value !== undefined
@@ -209,6 +213,11 @@ export async function withTestApproval<T extends BusinessTransaction>(
 
   const artifact = await signTestApproval({
     capability: transaction.intent.action,
+    requestFacts: {
+      action: transaction.intent.action,
+      intentTarget: transaction.intent.target,
+      intentParameters: transaction.intent.parameters,
+    },
     resourceId: String(resourceId),
     ...(typeof value === "number" ? { value } : {}),
     ...(signer !== undefined ? { signer } : {}),

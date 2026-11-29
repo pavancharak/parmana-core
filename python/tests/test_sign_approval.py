@@ -40,7 +40,8 @@ def test_signs_the_canonical_payload_scoped_to_an_amount():
     approval = sign_approval(**_base(pem), max_amount=75000)
     payload = approval["payload"]
 
-    assert payload["version"] == 1
+    assert payload["version"] == 2
+    assert len(payload["requestDigest"]) == 64
     assert payload["issuer"] == {
         "approverId": "manager-priya",
         "keyId": "manager-priya-key-1",

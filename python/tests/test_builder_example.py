@@ -66,6 +66,8 @@ def builder_example_server() -> str:
             "PARMANA_POLICY_DIR": str(REPO_ROOT / "fixtures" / "policies"),
             "PARMANA_KEY_DIR": key_dir,
             "PARMANA_AUTH_DISABLED": "true",
+            # Local test server: plain HTTP on 127.0.0.1 (the HTTPS default is for deployed servers).
+            "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }
 
@@ -119,6 +121,11 @@ def test_builder_example_runs_end_to_end_against_a_real_server(builder_example_s
         capability="test:fixture-execute",
         resource_id="vendor://payments",
         max_amount=1000,
+        request_facts={
+            "action": "test:fixture-execute",
+            "intentTarget": "vendor://payments",
+            "intentParameters": {"amount": 1000, "currency": "USD"},
+        },
     )
     trust_record = run_builder_example(
         endpoint=builder_example_server, approval=approval

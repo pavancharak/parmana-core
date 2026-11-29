@@ -17,9 +17,11 @@ Needs the optional `cryptography` dependency: `pip install "parmana[verify]"`.
 from __future__ import annotations
 
 import base64
+import hashlib
 import math
 import re
 import uuid
+from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -35,6 +37,22 @@ MAX_APPROVAL_TTL_SECONDS = 86_400
 _CAPABILITY = re.compile(r"^[A-Za-z0-9_-]+:[A-Za-z0-9_.-]+$")
 
 
+def approval_request_digest(request_facts: Mapping[str, Any]) -> str:
+    """
+    SHA-256 (hex) of the canonical JSON of the request an approval covers: the
+    action, the intent target and every parameter. Matches the server's
+    approvalRequestDigest and the TypeScript SDK's approvalRequestDigest.
+    """
+
+    facts = {
+        "action": request_facts["action"],
+        "intentTarget": request_facts.get("intentTarget"),
+        "intentParameters": request_facts.get("intentParameters") or {},
+    }
+
+    return hashlib.sha256(canonical_serialize(facts)).hexdigest()
+
+
 def sign_approval(
     *,
     private_key_pem: str,
@@ -44,6 +62,7 @@ def sign_approval(
     resource_id: str,
     max_amount: float | None = None,
     ttl_seconds: int = DEFAULT_APPROVAL_TTL_SECONDS,
+    request_facts: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Sign an approval of one action on one resource.
@@ -71,6 +90,13 @@ def sign_approval(
 
     ttl_seconds:
         How long the approval stays valid. Default 900, at most 86400.
+
+    request_facts:
+        The full request the approver reviewed: {"action", "intentTarget"?,
+        "intentParameters"?}. The approval is bound to a digest of these, so the
+        request sent must match them exactly. Defaults to the action alone, which
+        matches a request with no target and no parameters. Its action must equal
+        capability.
 
     Returns
     -------
@@ -123,14 +149,20 @@ def sign_approval(
         else {"field": "resourceId", "comparator": "eq", "value": resource_id}
     )
 
+    facts: Mapping[str, Any] = request_facts if request_facts is not None else {"action": capability}
+
+    if facts.get("action") != capability:
+        raise ValueError('request_facts["action"] must equal the capability being approved.')
+
     payload = {
-        "version": 1,
+        "version": 2,
         "approvalId": str(uuid.uuid4()),
         "issuer": {"approverId": approver_id, "keyId": key_id},
         "issuedAt": _iso(issued_at),
         "expiresAt": _iso(expires_at),
         "capability": capability,
         "resourceId": resource_id,
+        "requestDigest": approval_request_digest(facts),
         "scope": scope,
         "nonce": str(uuid.uuid4()),
     }

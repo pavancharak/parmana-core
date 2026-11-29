@@ -1,4 +1,4 @@
-from .approval import sign_approval
+from .approval import approval_request_digest, sign_approval
 from .canonical import canonical_serialize
 from .offline_verifier import (
     OfflineVerificationResult,
@@ -17,6 +17,7 @@ __all__ = [
     "OfflineVerificationResult",
     "ParmanaReleaseVerification",
     "canonical_serialize",
+    "approval_request_digest",
     "sign_approval",
     "sign_policy_change_step_up",
     "verify_execution_intent_offline",

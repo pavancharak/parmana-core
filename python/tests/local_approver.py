@@ -63,8 +63,9 @@ def sign_local_approval(
     capability: str,
     resource_id: str,
     max_amount: float | None = None,
+    request_facts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """A signed approval from the local test approver."""
+    """A signed approval from the local test approver, for the exact request given."""
 
     return sign_approval(
         private_key_pem=_keys()[1],
@@ -73,4 +74,5 @@ def sign_local_approval(
         capability=capability,
         resource_id=resource_id,
         max_amount=max_amount,
+        request_facts=request_facts,
     )
