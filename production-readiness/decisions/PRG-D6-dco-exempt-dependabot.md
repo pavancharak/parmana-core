@@ -1,7 +1,7 @@
 # Proposal: exempt dependency-update pull requests from the DCO check, and read it from the merged pull request
 
 - **Reference:** PRG-D6
-- **Status:** Proposed. Awaiting the owner's decision. Not in effect until the owner accepts it and the engine pin moves to a commit that contains this change.
+- **Status:** Accepted by the owner, 2026-11-29. Not in effect until the engine change merges to `main` and the engine pin moves to a commit that contains it.
 - **Source:** Pull request #820 (Dependabot, Node bump). Its readiness gate failed at G8 Release. The gate's `G8.dco-and-signatures` check requires the DCO check to succeed, and `dco.yml` skips DCO for `dependabot[bot]` on purpose, so the check was reported as skipped and did not count as a pass. The owner records that G8 also needs are scoped to `release` and do not apply to pull requests.
 - **Owner:** Pavan Charak
 
@@ -38,8 +38,8 @@ Option 2. The split keeps the exemption narrow: it covers only the DCO sign-off,
 
 ## Decision needed
 
-- [ ] Accept PRG-D6 and approve the engine and policy change. Then approve the separate pin-move pull request.
+- [x] Accept PRG-D6 and approve the engine and policy change. Then approve the separate pin-move pull request.
 - [ ] Reject PRG-D6. Choose another way to unblock Dependabot pull requests.
 - [ ] Accept with changes: ______
 
-Owner decision, date, and reason: ______
+Owner decision: accepted on 2026-11-29 by the owner's instruction, given in a Claude Code session. The GitHub review of the engine and policy change (pull request #830) and the separate pin-move pull request are still required. Reason: G8 fails on every Dependabot pull request because the DCO check is skipped on purpose for `dependabot[bot]`, and G8 has no result on a push to `main`. PRG-D6 exempts only the DCO sign-off for that account, keeps the signature check for everyone, and reads both from the merged pull request on a push.
