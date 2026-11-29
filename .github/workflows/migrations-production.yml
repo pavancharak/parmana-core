@@ -34,7 +34,9 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    environment: production
+    # The environment is named "production." with a trailing period, because that is the
+    # name it was created with. GitHub treats it as a different environment from "production".
+    environment: production.
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -92,7 +94,9 @@ jobs:
   apply:
     needs: plan
     runs-on: ubuntu-latest
-    environment: production
+    # The environment is named "production." with a trailing period, because that is the
+    # name it was created with. GitHub treats it as a different environment from "production".
+    environment: production.
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
