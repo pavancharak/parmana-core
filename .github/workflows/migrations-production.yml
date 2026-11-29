@@ -40,6 +40,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -56,10 +57,10 @@ jobs:
       # The CLI version is pinned so an upgrade cannot change what runs against production.
       # Upgrade it on purpose, and check the dry-run output after each change.
       - name: Show migrations recorded in production and the ones pending (read-only)
-        run: npx --yes supabase@3.1.0 migration list --remote="$SUPABASE_PROJECT_ID"
+        run: npx --yes supabase@3.1.0 migration list --remote="$SUPABASE_DB_URL"
 
       - name: Dry run - print the migrations that would be applied
-        run: npx --yes supabase@3.1.0 db push --dry-run --remote="$SUPABASE_PROJECT_ID" | tee "$RUNNER_TEMP/dry-run.txt"
+        run: npx --yes supabase@3.1.0 db push --dry-run --remote="$SUPABASE_DB_URL" | tee "$RUNNER_TEMP/dry-run.txt"
 
       - name: Back up the production database
         # The dump is taken with pg_dump from the image that matches the server's major
@@ -100,6 +101,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -111,4 +113,4 @@ jobs:
         run: scripts/check-production-config.sh apply
 
       - name: Apply the pending migrations
-        run: npx --yes supabase@3.1.0 db push --remote="$SUPABASE_PROJECT_ID" --yes
+        run: npx --yes supabase@3.1.0 db push --remote="$SUPABASE_DB_URL" --yes
