@@ -17,9 +17,20 @@ export interface NeededApproval {
 }
 
 /**
+ * The full request the approval must cover. An approval is bound to a digest
+ * of exactly these fields, so the approver needs all of them to sign it.
+ */
+export interface ApprovalNeededRequest {
+  readonly action: string;
+  readonly intentTarget: string;
+  readonly intentParameters: Readonly<Record<string, unknown>>;
+}
+
+/**
  * Sent when a request was refused and a signed approval would have
- * authorized it. Carries what the approver needs to decide and sign,
- * not the request's other parameters or signals.
+ * authorized it. Carries the full request, which the approval is bound to,
+ * the signals the approver must sign for, and the decision that refused it.
+ * It does not carry the request's signals other than through `approvals`.
  */
 export interface ApprovalNeededEvent {
   readonly type: "approval.needed";
@@ -32,6 +43,7 @@ export interface ApprovalNeededEvent {
   readonly policyVersion: string;
   readonly reason: string | undefined;
   readonly submittedBy?: string;
+  readonly request: ApprovalNeededRequest;
   readonly approvals: readonly NeededApproval[];
 }
 

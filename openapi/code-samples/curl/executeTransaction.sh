@@ -2,8 +2,10 @@
 # The script makes a new businessTransactionId on each run (each id can be
 # used once). Without the approval (receiptApproved false) the request is
 # refused. To release it, first get an approval from POST /sandbox/approvals
-# for the same target and add it as signals.approvalArtifact with
-# receiptApproved true.
+# for the same request (action, target and parameters) and add it as
+# signals.approvalArtifact with receiptApproved true. The approval covers
+# exactly these facts: changing the target, the parameters or the action
+# makes it invalid.
 TXN_ID=$( (uuidgen 2>/dev/null || python3 -c 'import uuid; print(uuid.uuid4())') | tr 'A-Z' 'a-z')
 curl -X POST https://parmana-api-real.vercel.app/execute \
   --silent \

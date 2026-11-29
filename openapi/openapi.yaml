@@ -2336,7 +2336,7 @@ paths:
                                 {
                                   "payload":
                                     {
-                                      "version": 1,
+                                      "version": 2,
                                       "approvalId": "ab8f7d00-194d-428b-a40f-4f63517de2ff",
                                       "issuer":
                                         {
@@ -2347,6 +2347,7 @@ paths:
                                       "expiresAt": "2026-10-01T10:29:05.085Z",
                                       "capability": "test:fixture-execute",
                                       "resourceId": "vendor://payments",
+                                      "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                       "scope":
                                         {
                                           "field": "value",
@@ -2734,7 +2735,7 @@ paths:
                                     {
                                       "payload":
                                         {
-                                          "version": 1,
+                                          "version": 2,
                                           "approvalId": "5a8f523b-8bbc-4e85-b802-4e2beed9f423",
                                           "issuer":
                                             {
@@ -2745,6 +2746,7 @@ paths:
                                           "expiresAt": "2026-10-01T10:29:05.158Z",
                                           "capability": "test:fixture-execute",
                                           "resourceId": "vendor://payments",
+                                          "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                           "scope":
                                             {
                                               "field": "value",
@@ -2817,7 +2819,7 @@ paths:
                                           {
                                             "payload":
                                               {
-                                                "version": 1,
+                                                "version": 2,
                                                 "approvalId": "5a8f523b-8bbc-4e85-b802-4e2beed9f423",
                                                 "issuer":
                                                   {
@@ -2828,6 +2830,7 @@ paths:
                                                 "expiresAt": "2026-10-01T10:29:05.158Z",
                                                 "capability": "test:fixture-execute",
                                                 "resourceId": "vendor://payments",
+                                                "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                                 "scope":
                                                   {
                                                     "field": "value",
@@ -2997,7 +3000,7 @@ paths:
                                     {
                                       "payload":
                                         {
-                                          "version": 1,
+                                          "version": 2,
                                           "approvalId": "5a8f523b-8bbc-4e85-b802-4e2beed9f423",
                                           "issuer":
                                             {
@@ -3008,6 +3011,7 @@ paths:
                                           "expiresAt": "2026-10-01T10:29:05.158Z",
                                           "capability": "test:fixture-execute",
                                           "resourceId": "vendor://payments",
+                                          "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                           "scope":
                                             {
                                               "field": "value",
@@ -3080,7 +3084,7 @@ paths:
                                           {
                                             "payload":
                                               {
-                                                "version": 1,
+                                                "version": 2,
                                                 "approvalId": "5a8f523b-8bbc-4e85-b802-4e2beed9f423",
                                                 "issuer":
                                                   {
@@ -3091,6 +3095,7 @@ paths:
                                                 "expiresAt": "2026-10-01T10:29:05.158Z",
                                                 "capability": "test:fixture-execute",
                                                 "resourceId": "vendor://payments",
+                                                "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                                 "scope":
                                                   {
                                                     "field": "value",
@@ -3725,7 +3730,7 @@ paths:
                                   {
                                     "payload":
                                       {
-                                        "version": 1,
+                                        "version": 2,
                                         "approvalId": "e0b1d343-220f-46fc-915b-ed356b3cd57b",
                                         "issuer":
                                           {
@@ -3736,6 +3741,7 @@ paths:
                                         "expiresAt": "2026-10-01T10:29:05.103Z",
                                         "capability": "test:fixture-execute",
                                         "resourceId": "vendor://payments",
+                                        "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                         "scope":
                                           {
                                             "field": "value",
@@ -3808,7 +3814,7 @@ paths:
                                         {
                                           "payload":
                                             {
-                                              "version": 1,
+                                              "version": 2,
                                               "approvalId": "e0b1d343-220f-46fc-915b-ed356b3cd57b",
                                               "issuer":
                                                 {
@@ -3819,6 +3825,7 @@ paths:
                                               "expiresAt": "2026-10-01T10:29:05.103Z",
                                               "capability": "test:fixture-execute",
                                               "resourceId": "vendor://payments",
+                                              "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                                               "scope":
                                                 {
                                                   "field": "value",
@@ -7540,14 +7547,15 @@ paths:
         request from a browser. In production a person signs every approval with their own key on their own
         machine; this route does not exist there.
 
-        It signs only for `sandbox:receipt`, for the one `resourceId` you name (the target of the request you will
-        send), valid 5 minutes. Put it in your request's `signals.approvalArtifact`. `POST /execute` checks it like
+        It signs only for `sandbox:receipt`, for the one `resourceId` you name and the exact `requestFacts` you give (the
+        action, target and parameters of the request you will send). The approval is bound to a digest of those facts, so
+        the request you send must match them exactly. Valid 5 minutes. Put it in your request's `signals.approvalArtifact`. `POST /execute` checks it like
         any other approval: a trusted approver key, the signature, the capability, the resource and the expiry, and
         it accepts it once. Needs the published demo key.
 
         Live at `https://parmana-api-real.vercel.app`. The request that uses it carries
         `signals: { "note": "<the same text as parameters.note>", "receiptApproved": true, "approvalArtifact": <this response> }`,
-        with `target` equal to the `resourceId` you named here.
+        with `target` equal to the `resourceId` you named here and `parameters` equal to the `requestFacts` you gave.
       requestBody:
         required: true
         content:
@@ -7568,7 +7576,7 @@ paths:
                     {
                       "payload":
                         {
-                          "version": 1,
+                          "version": 2,
                           "approvalId": "f328a67e-a527-4119-8617-1eadead9367d",
                           "issuer":
                             {
@@ -7579,6 +7587,7 @@ paths:
                           "expiresAt": "2026-10-01T11:15:57.825Z",
                           "capability": "sandbox:receipt",
                           "resourceId": "demo-order-1",
+                          "requestDigest": "0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c0f1e2d3c",
                           "scope":
                             {
                               "field": "resourceId",
@@ -7596,7 +7605,7 @@ paths:
                         },
                     }
         "400":
-          description: "`INVALID_SANDBOX_APPROVAL_REQUEST`: `capability` is not `sandbox:receipt`, or `resourceId` is missing, empty or over 200 characters. Nothing was signed."
+          description: "`INVALID_SANDBOX_APPROVAL_REQUEST`: `capability` is not `sandbox:receipt`, `resourceId` is missing, empty or over 200 characters, or `requestFacts` is missing or its `action` is not `capability`. Nothing was signed."
           content:
             application/json:
               schema:

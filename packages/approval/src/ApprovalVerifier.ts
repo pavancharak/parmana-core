@@ -1,11 +1,13 @@
 import { SignatureVerifier } from "@parmana/crypto";
 import type { CryptoProvider } from "@parmana/crypto";
+import { approvalRequestDigest } from "@parmana/crypto";
+import type { ApprovalRequestFacts } from "@parmana/crypto";
 import type { ApprovalNonceLedger, SignedApproval } from "@parmana/shared";
 
 import type { ApprovalIssuerRegistry } from "./ApprovalIssuerRegistry.js";
 import { evaluateApprovalScope } from "./ApprovalScopeEvaluator.js";
 
-const SUPPORTED_PAYLOAD_VERSION = 1;
+const SUPPORTED_PAYLOAD_VERSION = 2;
 
 /**
  * The request an Approval Artifact is being checked against --
@@ -14,6 +16,12 @@ const SUPPORTED_PAYLOAD_VERSION = 1;
  */
 export interface ApprovalVerificationRequest {
   readonly action: string;
+
+  /**
+   * The full request the approval must cover: action, target and every parameter.
+   * The verifier computes its digest and requires it to equal the signed requestDigest.
+   */
+  readonly requestFacts: ApprovalRequestFacts;
   readonly resourceId: string;
   readonly requestedValue: unknown;
 
@@ -65,6 +73,7 @@ export interface ApprovalVerificationResult {
     readonly capabilityMatches: boolean;
     readonly capabilityGranted: boolean;
     readonly resourceMatches: boolean;
+    readonly requestMatches: boolean;
     readonly scopeSatisfied: boolean;
     readonly nonceUnseen: boolean;
   };
@@ -81,6 +90,7 @@ const FAILED_BEFORE_SIGNATURE: ApprovalVerificationResult = {
     capabilityMatches: false,
     capabilityGranted: false,
     resourceMatches: false,
+    requestMatches: false,
     scopeSatisfied: false,
     nonceUnseen: false,
   },
@@ -166,6 +176,11 @@ export class ApprovalVerifier {
 
     const resourceMatches = artifact.payload.resourceId === request.resourceId;
 
+    // The approver signed a digest of the full request they reviewed. Recompute it from the request being checked.
+    const requestMatches =
+      artifact.payload.requestDigest ===
+      (await approvalRequestDigest(this.options.crypto, request.requestFacts));
+
     const scopeSatisfied =
       (request.scopeField === undefined ||
         artifact.payload.scope.field === request.scopeField) &&
@@ -186,6 +201,7 @@ export class ApprovalVerifier {
       capabilityMatches &&
       capabilityGranted &&
       resourceMatches &&
+      requestMatches &&
       scopeSatisfied;
 
     const consumeNonce = request.consumeNonce !== false;
@@ -212,6 +228,7 @@ export class ApprovalVerifier {
         capabilityMatches,
         capabilityGranted,
         resourceMatches,
+        requestMatches,
         scopeSatisfied,
         nonceUnseen,
       },

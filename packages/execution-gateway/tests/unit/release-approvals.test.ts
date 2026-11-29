@@ -46,8 +46,9 @@ const CONTENT: ExecutableContent = {
 const SIGNALS: PolicySignals = {
   managerApproval: {
     payload: {
-      version: 1,
+      version: 2,
       approvalId: "ap-1",
+      requestDigest: "0".repeat(64),
       issuer: { approverId: "manager-x", keyId: "manager-x-key-1" },
       capability: "erp:create-invoice",
     },

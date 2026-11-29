@@ -44,6 +44,11 @@ async function exampleApproval(): Promise<unknown> {
     JSON.stringify(
       await signTestApproval({
         capability: "test:fixture-execute",
+        requestFacts: {
+          action: "test:fixture-execute",
+          intentTarget: "vendor/vendor-123",
+          intentParameters: { amount: 100, currency: "USD" },
+        },
         resourceId: "vendor/vendor-123",
         value: 100,
       }),

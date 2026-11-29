@@ -21,12 +21,14 @@ describe("signApproval", () => {
       approverId: "manager-priya",
       keyId: "manager-priya-key-1",
       capability: "paytm:refund",
+      requestFacts: { action: "paytm:refund" },
       resourceId: "ORD-1042",
       maxAmount: 75000,
     });
 
     expect(approval.payload).toMatchObject({
-      version: 1,
+      version: 2,
+      requestDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
       capability: "paytm:refund",
       resourceId: "ORD-1042",
@@ -56,6 +58,7 @@ describe("signApproval", () => {
       approverId: "a",
       keyId: "k",
       capability: "github:pr-merge",
+      requestFacts: { action: "github:pr-merge" },
       resourceId: "acme/api#42",
       ttlSeconds: 60,
     });
@@ -73,6 +76,7 @@ describe("signApproval", () => {
       approverId: "a",
       keyId: "k",
       capability: "paytm:refund",
+      requestFacts: { action: "paytm:refund" },
       resourceId: "ORD-1",
       maxAmount: 10,
     };
@@ -89,6 +93,7 @@ describe("signApproval", () => {
       approverId: "a",
       keyId: "k",
       capability: "paytm:refund",
+      requestFacts: { action: "paytm:refund" },
       resourceId: "ORD-1",
     };
 

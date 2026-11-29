@@ -54,7 +54,7 @@ The open items that matter most when you build with Parmana. The full list, with
 Also scoped, not absent:
 
 - **There is no automatic path.** No action is authorized without a person, by design. Plan for the first request on every resource to wait for a person.
-- **An approval covers the action and the resource**, and the amount where the policy names one, not every parameter.
+- **An approval covers the full request**: the action, the target and every parameter. Any change invalidates it.
 - **Single use is per nonce store.** Instances that share the database share it; separate in memory stores do not.
 - **Route access is not scoped per key.** What is scoped is the action, the principal, and which records a caller can
   read.

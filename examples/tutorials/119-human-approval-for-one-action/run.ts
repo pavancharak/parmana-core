@@ -204,6 +204,11 @@ async function managerSigns(
     {
       ...MANAGER,
       capability: ACTION,
+      requestFacts: {
+        action: ACTION,
+        intentTarget: target,
+        intentParameters: { amount: maxAmount },
+      },
       resourceId: target,
       scope: { field: "value", comparator: "lte", value: maxAmount },
       ttlSeconds: 900,

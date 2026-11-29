@@ -142,6 +142,9 @@ def live_server() -> str:
             # unset here would silently let an ambient .env's convenience default
             # defeat exactly what this test suite is checking.
             "PARMANA_AUTH_DISABLED": "false",
+            # Local test server: plain HTTP on 127.0.0.1. The HTTPS default
+            # is for deployed servers.
+            "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }
 
@@ -250,6 +253,11 @@ def _transaction(
                 capability="test:fixture-execute",
                 resource_id=target,
                 max_amount=4200,
+                request_facts={
+                    "action": "test:fixture-execute",
+                    "intentTarget": target,
+                    "intentParameters": {"amount": 4200, "currency": "USD"},
+                },
             ),
             "vendorVerified": True,
             "invoiceVerified": True,

@@ -12,8 +12,9 @@ description: "Direct answers, including the ones that aren't flattering."
     it counts only with a valid signed approval, checked before authorization
     and again at the gateway, and used once. See [Human
     approval](/concepts/human-approval). The approval names the action and the
-    resource (and the amount for payments and refunds), not every parameter, and
-    a refused request is not held: the agent sends a new one with the approval.
+    the full request the approver reviewed (the action, the target and every
+    parameter), and a refused request is not held: the agent sends a new one
+    with the approval.
   </Accordion>
   <Accordion title="Does Parmana prevent an AI from executing an unauthorized action?">
     Within a scope that's now the default, yes, see [Content Binding &

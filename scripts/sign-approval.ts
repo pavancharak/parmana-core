@@ -19,6 +19,11 @@ import type { ApprovalScope, SignedApproval } from "@parmana/shared";
  * Usage, approving a refund of up to 75000 on order ORD-1042:
  *   npx tsx scripts/sign-approval.ts  *     --private-key-file ~/.parmana/manager-priya__manager-priya-key-1.private.pem  *     --approver-id manager-priya  *     --key-id manager-priya-key-1  *     --capability erp:invoice-pay  *     --resource-id ORD-1042  *     --max-amount 75000  *     --out approval.json
  *
+ * --request-file is the request the approver reviewed, as JSON:
+ *   { "action": "erp:invoice-pay", "intentTarget": "...", "intentParameters": { ... } }
+ * The approval is bound to a digest of that request, so changing any field after signing invalidates it.
+ * Its "action" must equal --capability.
+ *
  * --resource-id is the value at the policy's approvalSignals resourceId
  * path: an order id, or for "target" the Intent's target, such as
  * acme/api#42 for a pull request. --max-amount is needed when
@@ -37,6 +42,8 @@ export interface SignApprovalArguments {
   readonly keyId: string;
   readonly capability: string;
   readonly resourceId: string;
+  /** The reviewed request, as JSON: { action, intentTarget?, intentParameters? }. Its digest is signed. */
+  readonly requestFile: string;
   readonly maxAmount?: number;
   readonly ttlSeconds: number;
   readonly out?: string;
@@ -88,6 +95,7 @@ export function parseSignApprovalArguments(
   }
 
   const resourceId = argument(args, "--resource-id");
+  const requestFile = argument(args, "--request-file");
 
   if (resourceId.length === 0) {
     throw new Error("--resource-id must not be empty.");
@@ -99,6 +107,7 @@ export function parseSignApprovalArguments(
     keyId: argument(args, "--key-id"),
     capability,
     resourceId,
+    requestFile,
     ...(maxAmount !== undefined ? { maxAmount } : {}),
     ttlSeconds,
     ...(args.includes("--out") ? { out: argument(args, "--out") } : {}),
@@ -115,6 +124,36 @@ export function approvalScope(parsed: SignApprovalArguments): ApprovalScope {
     : { field: "resourceId", comparator: "eq", value: parsed.resourceId };
 }
 
+/**
+ * Reads the request the approver reviewed. Its action must be the capability being approved, so an approval
+ * for one action can never be signed over a request for another.
+ */
+export function readRequestFacts(file: string, capability: string) {
+  const facts = JSON.parse(readFileSync(file, "utf8")) as {
+    action?: unknown;
+    intentTarget?: unknown;
+    intentParameters?: unknown;
+  };
+
+  if (typeof facts.action !== "string" || facts.action !== capability) {
+    throw new Error(
+      `--request-file must name the action being approved: "action" must equal "${capability}".`,
+    );
+  }
+
+  return {
+    action: facts.action,
+    ...(typeof facts.intentTarget === "string"
+      ? { intentTarget: facts.intentTarget }
+      : {}),
+    ...(typeof facts.intentParameters === "object" &&
+    facts.intentParameters !== null &&
+    !Array.isArray(facts.intentParameters)
+      ? { intentParameters: facts.intentParameters as Record<string, unknown> }
+      : {}),
+  };
+}
+
 export async function signApproval(
   parsed: SignApprovalArguments,
 ): Promise<SignedApproval> {
@@ -122,8 +161,11 @@ export async function signApproval(
     readFileSync(parsed.privateKeyFile, "utf8"),
   );
 
+  const requestFacts = readRequestFacts(parsed.requestFile, parsed.capability);
+
   return new ApprovalArtifactSigner().sign(
     {
+      requestFacts,
       approverId: parsed.approverId,
       keyId: parsed.keyId,
       capability: parsed.capability,

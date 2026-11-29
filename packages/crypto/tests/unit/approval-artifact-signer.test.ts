@@ -13,12 +13,16 @@ describe("ApprovalArtifactSigner", () => {
     approverId: "manager-priya",
     keyId: "manager-priya-key-1",
     capability: "paytm:refund",
+    requestFacts: {
+      action: "paytm:refund",
+      intentParameters: { orderId: "order-1", amount: 75_000 },
+    },
     resourceId: "order-1",
     scope: { field: "amount", comparator: "lte" as const, value: 75_000 },
     ttlSeconds: 900,
   };
 
-  it("produces a version 1 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
+  it("produces a version 2 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
     const { privateKey } = generateKeyPairSync("ed25519");
     const now = new Date("2026-09-27T10:00:00.000Z");
 
@@ -34,7 +38,8 @@ describe("ApprovalArtifactSigner", () => {
     );
 
     expect(approval.payload).toMatchObject({
-      version: 1,
+      version: 2,
+      requestDigest: expect.any(String),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
       capability: "paytm:refund",
       resourceId: "order-1",

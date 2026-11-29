@@ -28,6 +28,24 @@ export interface SandboxApprover {
   readonly privateKey: KeyObject;
 }
 
+function isRequestFacts(value: unknown): value is {
+  action: string;
+  intentTarget?: string;
+  intentParameters?: Record<string, unknown>;
+} {
+  if (typeof value !== "object" || value === null) return false;
+  const facts = value as Record<string, unknown>;
+  return (
+    typeof facts.action === "string" &&
+    (facts.intentTarget === undefined ||
+      typeof facts.intentTarget === "string") &&
+    (facts.intentParameters === undefined ||
+      (typeof facts.intentParameters === "object" &&
+        facts.intentParameters !== null &&
+        !Array.isArray(facts.intentParameters)))
+  );
+}
+
 /**
  * POST /sandbox/approvals (ADR-0014): the sandbox's demo approver signs
  * an approval on request, because a visitor in a browser has no
@@ -49,9 +67,10 @@ export function createSandboxApprovalsRouter(approver: SandboxApprover) {
     "/",
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
-        const { capability, resourceId } = (req.body ?? {}) as {
+        const { capability, resourceId, requestFacts } = (req.body ?? {}) as {
           capability?: unknown;
           resourceId?: unknown;
+          requestFacts?: unknown;
         };
 
         if (capability !== SANDBOX_CAPABILITY) {
@@ -74,8 +93,23 @@ export function createSandboxApprovalsRouter(approver: SandboxApprover) {
           return;
         }
 
+        // The approval covers the full request the visitor is about to send, so it cannot be reused for a
+        // different request. The facts are the same shape the signing script takes from a request file.
+        if (
+          !isRequestFacts(requestFacts) ||
+          requestFacts.action !== capability
+        ) {
+          res.status(400).json({
+            error:
+              "requestFacts is required: { action, intentTarget?, intentParameters? }, with action equal to capability.",
+            code: "INVALID_SANDBOX_APPROVAL_REQUEST",
+          });
+          return;
+        }
+
         const approval = await signer.sign(
           {
+            requestFacts,
             approverId: approver.approverId,
             keyId: approver.keyId,
             capability,

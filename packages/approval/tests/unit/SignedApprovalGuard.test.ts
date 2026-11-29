@@ -13,8 +13,9 @@ import { isSignedApprovalShape } from "../../src/SignedApprovalGuard.js";
 function validArtifact(): unknown {
   return {
     payload: {
-      version: 1,
+      version: 2,
       approvalId: "approval-1",
+      requestDigest: "d".repeat(64),
       issuer: { approverId: "manager-jane", keyId: "manager-jane-key-1" },
       issuedAt: "2026-08-05T12:00:00.000Z",
       expiresAt: "2026-08-05T13:00:00.000Z",

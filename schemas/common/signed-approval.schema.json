@@ -18,11 +18,12 @@
         "expiresAt",
         "capability",
         "resourceId",
+        "requestDigest",
         "scope",
         "nonce"
       ],
       "properties": {
-        "version": { "const": 1 },
+        "version": { "const": 2 },
         "approvalId": { "type": "string" },
         "issuer": {
           "type": "object",
@@ -42,6 +43,11 @@
         "resourceId": {
           "type": "string",
           "description": "The resource approved, as the policy's approvalSignals names it, for example the request's target."
+        },
+        "requestDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 (hex) of the canonical full request the approver reviewed: the action, the intent target and every parameter. The request must match it exactly."
         },
         "scope": {
           "type": "object",

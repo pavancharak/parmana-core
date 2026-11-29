@@ -194,6 +194,11 @@ export class ApprovalSignalVerifier implements SignalStateVerifier {
         artifact,
         request: {
           action: request.action,
+          requestFacts: {
+            action: request.action,
+            intentTarget: request.intentTarget,
+            intentParameters: request.intentParameters,
+          },
           resourceId: resourceId.value,
           requestedValue,
           scopeField,

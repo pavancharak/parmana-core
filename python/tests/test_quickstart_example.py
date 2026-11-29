@@ -71,6 +71,9 @@ def quickstart_server() -> str:
             # documented local server, which runs with auth disabled --
             # run_quickstart() never supplies an api_key.
             "PARMANA_AUTH_DISABLED": "true",
+            # Local test server: plain HTTP on 127.0.0.1. The HTTPS default
+            # is for deployed servers.
+            "PARMANA_REQUIRE_HTTPS": "false",
             "PORT": str(port),
         }
 
@@ -122,6 +125,11 @@ def test_quickstart_runs_end_to_end_against_a_real_server(quickstart_server, cap
         capability="test:fixture-execute",
         resource_id="vendor://payments",
         max_amount=1000,
+        request_facts={
+            "action": "test:fixture-execute",
+            "intentTarget": "vendor://payments",
+            "intentParameters": {"amount": 1000, "currency": "USD"},
+        },
     )
     trust_record = run_quickstart(endpoint=quickstart_server, approval=approval)
 

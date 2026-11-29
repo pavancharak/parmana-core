@@ -53,3 +53,16 @@ Live money stays off for every connector until its own approval.
 - [ ] **Gate tests:** rewrite the seven core gate tests removed with Paytm, against a core test connector. Core's gate has no proof of its own until this is done.
 - [ ] **SDK samples:** decide whether the four sample vendor connectors in `packages/connector-sdk` (Oracle, Salesforce, SAP, Workday) stay in core. They are not in the migration order.
 - [ ] **Verifier:** open the parmana-verifier `dilithium3` PR. The work has no PR and needs re-signing. Tracked in parmana-verifier issues #27 and #28.
+
+## Approval binding (PR #815): open items
+
+Status as of 29 November 2026. Approvals now cover the full request (version 2). Version 1 approvals are refused.
+
+- [ ] **Who may approve (decision needed from the owner).** Not decided, and nothing in the code enforces it. Parmana checks that a trusted key signed the exact request, not who holds the key or whether they read it. Recommendation: named individuals only; approver keys held apart from anyone who requests actions; a documented revocation procedure. Once decided, build the rules into the product and the approver tooling.
+- [ ] **Exact-amount approvals (decision needed from the owner).** An approval now covers one exact amount, not "up to" a limit. The payment tutorials (`examples/tutorials/119` and `129`) still sign for a maximum amount, so their sample runs for other amounts will refuse. Either update the tutorials to sign per amount, or add a separate limit-based approval as a new feature. Their expected outcomes have not been re-run.
+- [ ] **Live sandbox redeploy.** `parmana-api-real.vercel.app` still runs the previous release. Someone with Vercel access must redeploy it from this branch once PR #815 merges. Until then the sandbox approval flow fails, and so do the documented sandbox samples.
+- [ ] **Merge PR #815.** Not merged, and no reviewers requested.
+  - CI status at commit `e302e039` (29 November 2026): passing: `python-sdk` (3.11, 3.12, 3.13), `connector-sdk`, `drill`, `verify-policy-approvals`, `python-reference-drift`, `self-hosted`, `DCO`, `verified-commits`, `dependency-review`, CodeQL and the two Analyze jobs.
+  - Failing, not yet diagnosed: `build-and-test`, `build-and-boot`, `production-readiness`. Read their logs before merging.
+  - Reviewers: none requested.
+- [ ] **Not verified here:** the runtime and API integration tests, the OpenAPI route-parity test and the docs tests. They need a hosted test database or signing keys.

@@ -69,6 +69,7 @@ start_server() {
     PARMANA_KEY_DIR="$WORK/keys" \
     PARMANA_POLICY_DIR="$ROOT/fixtures/policies" \
     PARMANA_API_KEYS="[{\"callerId\":\"drill-caller\",\"keyHash\":\"$API_KEY_HASH\",\"allowedCapabilities\":[\"*\"],\"allowedPrincipalIds\":[\"integration-test\"]}]" \
+    PARMANA_REQUIRE_HTTPS=false \
     PARMANA_PORT="$API_PORT" \
     PORT="$API_PORT" \
     PARMANA_SERVICE_PORT="$API_PORT" \

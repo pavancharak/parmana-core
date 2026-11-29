@@ -2389,7 +2389,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"capability\": \"sandbox:receipt\",\n  \"resourceId\": \"<string>\"\n}",
+              "raw": "{\n  \"capability\": \"sandbox:receipt\",\n  \"resourceId\": \"<string>\",\n  \"requestFacts\": {\n    \"action\": \"sandbox:receipt\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2406,7 +2406,7 @@
                 "approvals"
               ]
             },
-            "description": "operationId: createSandboxApproval\n\n**Sandbox only.** Returns an approval signed by the sandbox's demo approver, so you can try an approved\nrequest from a browser. In production a person signs every approval with their own key on their own\nmachine; this route does not exist there.\n\nIt signs only for `sandbox:receipt`, for the one `resourceId` you name (the target of the request you will\nsend), valid 5 minutes. Put it in your request's `signals.approvalArtifact`. `POST /execute` checks it like\nany other approval: a trusted approver key, the signature, the capability, the resource and the expiry, and\nit accepts it once. Needs the published demo key.\n\nLive at `https://parmana-api-real.vercel.app`. The request that uses it carries\n`signals: { \"note\": \"<the same text as parameters.note>\", \"receiptApproved\": true, \"approvalArtifact\": <this response> }`,\nwith `target` equal to the `resourceId` you named here."
+            "description": "operationId: createSandboxApproval\n\n**Sandbox only.** Returns an approval signed by the sandbox's demo approver, so you can try an approved\nrequest from a browser. In production a person signs every approval with their own key on their own\nmachine; this route does not exist there.\n\nIt signs only for `sandbox:receipt`, for the one `resourceId` you name and the exact `requestFacts` you give (the\naction, target and parameters of the request you will send). The approval is bound to a digest of those facts, so\nthe request you send must match them exactly. Valid 5 minutes. Put it in your request's `signals.approvalArtifact`. `POST /execute` checks it like\nany other approval: a trusted approver key, the signature, the capability, the resource and the expiry, and\nit accepts it once. Needs the published demo key.\n\nLive at `https://parmana-api-real.vercel.app`. The request that uses it carries\n`signals: { \"note\": \"<the same text as parameters.note>\", \"receiptApproved\": true, \"approvalArtifact\": <this response> }`,\nwith `target` equal to the `resourceId` you named here and `parameters` equal to the `requestFacts` you gave."
           }
         }
       ]

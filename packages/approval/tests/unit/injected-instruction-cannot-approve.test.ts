@@ -57,6 +57,10 @@ async function signWith(
     {
       approverId: "approver-1",
       keyId: "approver-1-key-1",
+      requestFacts: {
+        action: "paytm:refund",
+        intentParameters: { orderId: "order-1", amount: 75_000 },
+      },
       capability: "paytm:refund",
       resourceId,
       scope,

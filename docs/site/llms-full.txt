@@ -400,8 +400,9 @@ For any action, including one not in this table (such as an action an operator r
 `signals.approval` names the approval signal and where its resource (and amount) are in the request. Use the server's
 answer over this table if they ever differ.
 
-An approval covers the action and the resource, and the amount where the table names one. It does not fix other
-parameters: an approval for a message does not fix the message text, and an approval for a record update does not fix the new values.
+An approval covers the whole request the approver reviewed: the action, the target and every parameter. Changing any
+of them invalidates the approval. The business transaction ID is not part of it, so you can re-send the request under a
+new ID and use the same approval.
 
 Every request below carries this header: `Authorization: Bearer <PARMANA_API_KEY>`.
 
@@ -1767,6 +1768,11 @@ key, see [Self hosted](/self-hosted/overview).
         approverId: "local-test-approver",
         keyId: "local-test-approver-key-1",
         capability: "test:fixture-execute",
+        requestFacts: {
+          action: "test:fixture-execute",
+          intentTarget: "vendor://payments",
+          intentParameters: { amount: 1000, currency: "USD" },
+        },
         resourceId: "vendor://payments",
         maxAmount: 1000,
       });
@@ -2226,6 +2232,11 @@ The flow for a refund of 75000 on order `INV-1042`:
       approverId: "approver-example",
       keyId: "approver-example-key-1",
       capability: "erp:invoice-pay",
+      requestFacts: {
+        action: "erp:invoice-pay",
+        intentTarget: "INV-1042",
+        intentParameters: { amount: 75000, currency: "INR" },
+      },
       resourceId: "INV-1042",
       maxAmount: 75000,
     });
@@ -2485,10 +2496,9 @@ Nothing waits for a person. After a manager signs an approval, the agent sends a
 **Eligibility and fraud signals are still the caller's word.** `refundEligible` and
 `fraudCheckPassed` are not checked against another system. They can only refuse; the signed approval authorizes.
 
-**An approval covers the action and the resource, not every parameter.** An approval for a
-message channel does not fix the message text, and an approval for a record does not fix the
-new values. The approver trusts the agent with those details for that one use. An
-approval for a payment, an expense or a refund does cover the amount.
+**An approval covers the full request.** The approver's signature is bound to a digest of the action, the
+target and every parameter, so changing any of them after signing invalidates the approval. The business
+transaction ID is not covered, so a re-sent request can use the same approval.
 
 **There is no automatic path.** No action is authorized without a person, by design. Adding one
 would need a server side check that reads the facts itself, and a change to this rule.
@@ -4454,6 +4464,11 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   "policyVersion": "1.2.0",
   "reason": "No rule matched.",
   "submittedBy": "refund-agent",
+  "request": {
+    "action": "erp:invoice-pay",
+    "intentTarget": "erp://invoices/INV-1042",
+    "intentParameters": { "amount": 75000, "currency": "INR" }
+  },
   "approvals": [
     { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
   ]
@@ -4501,6 +4516,13 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   The caller that sent the request, when known.
 </ResponseField>
 
+<ResponseField name="request" type="object" required>
+  The full request the approval must cover: `action`, `intentTarget` and every
+  parameter in `intentParameters`. The approval is bound to a digest of exactly
+  these fields, so sign with all of them. Changing any of them after signing
+  makes the approval invalid. Sign with this as `requestFacts`.
+</ResponseField>
+
 <ResponseField name="approvals" type="object[]" required>
   One entry per approval the policy declares.
 
@@ -4520,8 +4542,12 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Expandable>
 </ResponseField>
 
-The event carries only what the approver needs. Other request parameters and signals are not
-sent; look them up by `businessTransactionId` if you need them.
+The event carries the full request the approval covers, and the approvals the policy needs. It does
+not carry the request's signals. Look those up by `businessTransactionId` if you need them.
+
+Parameters are sent to the endpoint you configure. Use an endpoint you control, over HTTPS, and
+do not send the event to a third-party service unless you accept that its parameters leave your
+systems.
 
 ## Verify the signature
 
@@ -4610,15 +4636,18 @@ def approvals():
 
 ## From event to approval
 
-The approver signs exactly what the event names:
+The approver signs exactly what the event names. Save the event's `request` as `request.json` first,
+so the approval covers the same action, target and parameters:
 
 <CodeGroup>
 
 ```bash Script
+# Save the event's "request" object as request.json, then:
 npx tsx scripts/sign-approval.ts \
   --private-key-file ~/.parmana/approver-example__approver-example-key-1.private.pem \
   --approver-id approver-example --key-id approver-example-key-1 \
   --capability "$ACTION" --resource-id "$RESOURCE_ID" --max-amount "$VALUE" \
+  --request-file request.json \
   --out approval.json
 ```
 
@@ -4631,6 +4660,8 @@ const approval = signApproval({
   approverId: "approver-example",
   keyId: "approver-example-key-1",
   capability: event.action,
+  // The full request the approval must cover, as the event sends it.
+  requestFacts: event.request,
   resourceId: needed.resourceId,
   ...(needed.value !== undefined ? { maxAmount: needed.value } : {}),
 });
@@ -5937,12 +5968,22 @@ const approval = signApproval({
   approverId: "approver-example",
   keyId: "approver-example-key-1",
   capability: "erp:invoice-pay",
+  // The full request the approver reviewed. The approval is bound to it.
+  requestFacts: {
+    action: "erp:invoice-pay",
+    intentTarget: "INV-1042",
+    intentParameters: { amount: 75000, currency: "INR" },
+  },
   resourceId: "INV-1042",
   maxAmount: 75000, // leave out when the policy declares no amount
 });
 
 // The agent sends it in signals.approvalArtifact on a new request.
 ```
+
+The approval covers exactly the request in `requestFacts`: the action, the target and every parameter. If the
+agent sends a different amount, currency or target, the approval is refused and a new one is needed. `approvalRequestDigest(facts)`
+returns the digest the approval signs, if you want to check a request yourself.
 
 The approval is valid for 15 minutes by default (`ttlSeconds`, up to a day) and can be used
 once. See [Human approval](/concepts/human-approval).
@@ -6542,6 +6583,11 @@ Source: https://docs.parmanasystems.com/guides/typescript-sdk-quickstart
       approverId: "local-test-approver",
       keyId: "local-test-approver-key-1",
       capability: "test:fixture-execute",
+      requestFacts: {
+        action: "test:fixture-execute",
+        intentTarget: "vendor://payments",
+        intentParameters: { amount: 1000, currency: "USD" },
+      },
       resourceId: "vendor://payments",
       maxAmount: 1000,
     });
@@ -7158,12 +7204,22 @@ approval = sign_approval(
     approver_id="approver-example",
     key_id="approver-example-key-1",
     capability="erp:invoice-pay",
+    # The full request the approver reviewed. The approval is bound to it.
+    request_facts={
+        "action": "erp:invoice-pay",
+        "intentTarget": "INV-1042",
+        "intentParameters": {"amount": 75000, "currency": "INR"},
+    },
     resource_id="INV-1042",
     max_amount=75000,  # leave out when the policy declares no amount
 )
 
 # The agent sends it in signals["approvalArtifact"] on a new request.
 ```
+
+The approval covers exactly the request in `request_facts`: the action, the target and every parameter. If the agent
+sends a different amount, currency or target, the approval is refused and a new one is needed.
+`approval_request_digest(facts)` returns the digest the approval signs.
 
 The approval is valid for 15 minutes by default (`ttl_seconds`, up to a day) and can be used
 once. See [Human approval](/concepts/human-approval).
@@ -8665,12 +8721,13 @@ Follow [Production deployment](/deployment/production) for the full procedure.
 
 ## Caller authentication
 
-| Variable                      | Required                                         | Default | Values or format                         | What it does                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------ | ------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PARMANA_API_KEYS`            | Always, unless `PARMANA_AUTH_DISABLED` is `true` | Empty   | JSON array, see below                    | The callers allowed to use the API. The server refuses to start if it is empty or unset.                                                                                               |
-| `PARMANA_AUTH_DISABLED`       | No                                               | Off     | Only the exact string `true` turns it on | Accepts every request with no caller authentication. For local development only. Never set it in a real deployment. `GET /ready` reports `authDisabled` so monitoring can alert on it. |
-| `PARMANA_PROBE_OIDC_ENABLED`  | No                                               | Off     | Only the exact string `true` turns it on | Lets the kill-switch probe authenticate with a short-lived GitHub Actions OIDC token instead of a static key. See `docs/internal/designs/PROBE-OIDC-AUTH.md`.                          |
-| `PARMANA_PROBE_REPOSITORY_ID` | Only when `PARMANA_PROBE_OIDC_ENABLED` is `true` | Empty   | Digits only, for example `1424855835`    | The numeric id of the repository, pinned in the OIDC token check. The server refuses to start if it is missing or not digits only.                                                     |
+| Variable                      | Required                                         | Default | Values or format                         | What it does                                                                                                                                                                                                                                                                                  |
+| ----------------------------- | ------------------------------------------------ | ------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PARMANA_API_KEYS`            | Always, unless `PARMANA_AUTH_DISABLED` is `true` | Empty   | JSON array, see below                    | The callers allowed to use the API. The server refuses to start if it is empty or unset.                                                                                                                                                                                                      |
+| `PARMANA_AUTH_DISABLED`       | No                                               | Off     | Only the exact string `true` turns it on | Accepts every request with no caller authentication. For local development only. Never set it in a real deployment. `GET /ready` reports `authDisabled` so monitoring can alert on it.                                                                                                        |
+| `PARMANA_REQUIRE_HTTPS`       | No                                               | Off     | Only the exact string `true` turns it on | Refuses requests that did not arrive over HTTPS with `403`, except `/health` and `/ready`. Set it to `true` for any deployment reachable over a network. The local Docker setup keeps it off because it listens on `127.0.0.1` only. See [Secure deployment](/self-hosted/secure-deployment). |
+| `PARMANA_PROBE_OIDC_ENABLED`  | No                                               | Off     | Only the exact string `true` turns it on | Lets the kill-switch probe authenticate with a short-lived GitHub Actions OIDC token instead of a static key. See `docs/internal/designs/PROBE-OIDC-AUTH.md`.                                                                                                                                 |
+| `PARMANA_PROBE_REPOSITORY_ID` | Only when `PARMANA_PROBE_OIDC_ENABLED` is `true` | Empty   | Digits only, for example `1424855835`    | The numeric id of the repository, pinned in the OIDC token check. The server refuses to start if it is missing or not digits only.                                                                                                                                                            |
 
 ### The format of `PARMANA_API_KEYS`
 

@@ -12,11 +12,14 @@ threat, what's actually tested versus what's an honest gap.
 Every agent action needs a signed human approval ([Human approval](/concepts/human-approval)).
 Its limits, stated plainly:
 
-- **It names the action and the resource, not every parameter.** An approval for a message does not fix
-  the message text, and an approval for a record does not fix the new values. Payment,
-  expense and refund approvals do cover the amount.
-- **It trusts the approver.** Parmana checks that a trusted, unrevoked key signed it; it cannot
-  check that the person read the request. Today one approver key is trusted in production.
+- **It covers the full request the approver reviewed.** The approval carries a SHA-256 digest of the action,
+  the target and every parameter. Changing any field after signing invalidates it. The business transaction ID
+  is not covered, so the same approval works when the agent re-sends the request under a new ID.
+- **It trusts the approver's key, not the approver's review.** Parmana checks that a trusted, unrevoked key
+  signed the exact request; it cannot check that the person read it. Who may hold an approver key, and how
+  keys are issued and revoked, is set by your own process.
+- **Approvals signed before the full-request binding are refused.** Only approvals in the current format are
+  accepted. Approvals issued before the change must be signed again.
 - **No request waits for it.** A refused request stays refused; the agent sends a new one with
   the approval.
 

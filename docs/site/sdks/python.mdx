@@ -458,12 +458,22 @@ approval = sign_approval(
     approver_id="approver-example",
     key_id="approver-example-key-1",
     capability="erp:invoice-pay",
+    # The full request the approver reviewed. The approval is bound to it.
+    request_facts={
+        "action": "erp:invoice-pay",
+        "intentTarget": "INV-1042",
+        "intentParameters": {"amount": 75000, "currency": "INR"},
+    },
     resource_id="INV-1042",
     max_amount=75000,  # leave out when the policy declares no amount
 )
 
 # The agent sends it in signals["approvalArtifact"] on a new request.
 ```
+
+The approval covers exactly the request in `request_facts`: the action, the target and every parameter. If the agent
+sends a different amount, currency or target, the approval is refused and a new one is needed.
+`approval_request_digest(facts)` returns the digest the approval signs.
 
 The approval is valid for 15 minutes by default (`ttl_seconds`, up to a day) and can be used
 once. See [Human approval](/concepts/human-approval).

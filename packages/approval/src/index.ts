@@ -20,6 +20,11 @@ export {
 export { evaluateApprovalScope } from "./ApprovalScopeEvaluator.js";
 
 export { isSignedApprovalShape } from "./SignedApprovalGuard.js";
+
+export {
+  approvalRequestDigest,
+  type ApprovalRequestFacts,
+} from "@parmana/crypto";
 export {
   ApprovalSignalVerifier,
   APPROVAL_SCOPE_FIELD_RESOURCE_ID,

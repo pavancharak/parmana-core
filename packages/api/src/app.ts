@@ -5,6 +5,8 @@ import referenceRoutes from "./routes/reference.js";
 import { createErrorHandler } from "./middleware/error-handler.js";
 import { createCallerAuthMiddleware } from "./middleware/caller-auth.js";
 import { createCorsMiddleware } from "./middleware/cors.js";
+import { createRequireHttpsMiddleware } from "./middleware/require-https.js";
+import { createSecurityHeadersMiddleware } from "./middleware/security-headers.js";
 import {
   createExecuteRateLimiter,
   createAuthFailureRateLimiter,
@@ -242,6 +244,8 @@ export interface CreateAppOptions {
    * PARMANA_CORS_ORIGINS). Omitted or empty: no CORS header is sent.
    */
   readonly corsOrigins?: readonly string[];
+  /** Refuse plain-HTTP requests (except health and readiness probes). Off unless set. */
+  readonly requireHttps?: boolean;
 
   /**
    * The sandbox's demo approver (ADR-0014, PARMANA_SANDBOX=true). When
@@ -267,6 +271,15 @@ export function createApp(
    * original client's.
    */
   app.set("trust proxy", 1);
+
+  /** Do not advertise the framework. */
+  app.disable("x-powered-by");
+
+  app.use(createSecurityHeadersMiddleware());
+
+  if (options.requireHttps === true) {
+    app.use(createRequireHttpsMiddleware());
+  }
 
   if (options.corsOrigins !== undefined && options.corsOrigins.length > 0) {
     app.use(createCorsMiddleware(options.corsOrigins));

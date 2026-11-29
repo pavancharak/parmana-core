@@ -4,7 +4,11 @@ import {
   ApprovalVerifier,
   StaticApprovalIssuerRegistry,
 } from "@parmana/approval";
-import { ArtifactSigner, CryptoBootstrap } from "@parmana/crypto";
+import {
+  ArtifactSigner,
+  CryptoBootstrap,
+  approvalRequestDigest,
+} from "@parmana/crypto";
 import type { ApprovalPayload, SignedApproval } from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 
@@ -20,6 +24,10 @@ import { MemoryApprovalNonceLedger } from "@parmana/storage";
 // could pass Tutorial 72 while failing here.
 //
 const crypto = CryptoBootstrap.create();
+
+const RECORD_DIGEST = await approvalRequestDigest(crypto, {
+  action: "erp:record-update",
+});
 
 async function signPayload(
   payload: ApprovalPayload,
@@ -44,8 +52,9 @@ function buildPayload(
   const now = new Date();
   const later = new Date(now.getTime() + 60 * 60 * 1000);
   return {
-    version: 1,
+    version: 2,
     approvalId: "approval-1",
+    requestDigest: RECORD_DIGEST,
     issuer: { approverId: "manager-jane", keyId: "manager-jane-key-1" },
     issuedAt: now.toISOString(),
     expiresAt: later.toISOString(),
@@ -94,6 +103,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -127,11 +137,12 @@ console.log("--------------------------------------------------");
     nonceStore: new MemoryApprovalNonceLedger(),
   });
   const artifact = await signPayload(
-    buildPayload({ version: 2 as unknown as 1 }),
+    buildPayload({ version: 3 as unknown as 2 }),
     privateKey,
   );
   const result = await verifier.verify(artifact, {
     action: "erp:record-update",
+    requestFacts: { action: "erp:record-update" },
     resourceId: "9005",
     requestedValue: 40_000,
   });
@@ -151,6 +162,7 @@ console.log("--------------------------------------------------");
   const artifact = await signPayload(buildPayload(), privateKey);
   const result = await verifier.verify(artifact, {
     action: "erp:record-update",
+    requestFacts: { action: "erp:record-update" },
     resourceId: "9005",
     requestedValue: 40_000,
   });
@@ -180,6 +192,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -220,6 +233,7 @@ console.log("--------------------------------------------------");
     tampered,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -252,6 +266,7 @@ console.log("--------------------------------------------------");
     forged,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -294,6 +309,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -325,6 +341,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:invoice-pay",
+      requestFacts: { action: "erp:invoice-pay" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -356,6 +373,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "SOME-OTHER-DEAL",
       requestedValue: 40_000,
     },
@@ -396,6 +414,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -431,6 +450,7 @@ console.log("--------------------------------------------------");
   const artifact = await signPayload(buildPayload(), privateKey);
   const request = {
     action: "erp:record-update",
+    requestFacts: { action: "erp:record-update" },
     resourceId: "9005",
     requestedValue: 40_000,
   };
@@ -466,6 +486,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "WRONG-DEAL",
       requestedValue: 40_000,
     },
@@ -475,6 +496,7 @@ console.log("--------------------------------------------------");
     artifact,
     {
       action: "erp:record-update",
+      requestFacts: { action: "erp:record-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     },
@@ -500,6 +522,7 @@ console.log("--------------------------------------------------");
   const artifact = await signPayload(buildPayload(), privateKey);
   const request = {
     action: "erp:record-update",
+    requestFacts: { action: "erp:record-update" },
     resourceId: "9005",
     requestedValue: 40_000,
   };

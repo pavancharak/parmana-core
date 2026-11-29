@@ -144,6 +144,11 @@ export async function withDemoApproval<T extends BusinessTransaction>(
     {
       ...DEMO_APPROVER,
       capability: transaction.intent.action,
+      requestFacts: {
+        action: transaction.intent.action,
+        intentTarget: transaction.intent.target,
+        intentParameters: transaction.intent.parameters,
+      },
       resourceId,
       scope:
         typeof value === "number"

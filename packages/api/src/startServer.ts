@@ -204,6 +204,10 @@ export async function startServer(
       ? { sandboxApprover: sandbox.sandboxApprover }
       : {}),
     corsOrigins: sandbox.corsOrigins,
+    // On by default. Only the exact value "false" turns it off, so a typo fails safe.
+    requireHttps:
+      (process.env.PARMANA_REQUIRE_HTTPS ?? "true").trim().toLowerCase() !==
+      "false",
   });
 
   // PaaS platforms (Railway, Render, etc.) commonly inject PORT

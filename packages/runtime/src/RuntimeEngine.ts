@@ -1537,6 +1537,11 @@ export class RuntimeEngine {
         ...(transaction.metadata?.submittedBy !== undefined
           ? { submittedBy: transaction.metadata.submittedBy }
           : {}),
+        request: {
+          action: transaction.intent.action,
+          intentTarget: transaction.intent.target,
+          intentParameters: transaction.intent.parameters ?? {},
+        },
         approvals,
       });
     } catch (error) {

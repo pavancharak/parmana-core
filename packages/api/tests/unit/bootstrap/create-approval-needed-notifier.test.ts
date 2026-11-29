@@ -23,6 +23,11 @@ const event: ApprovalNeededEvent = {
   policyId: "customer-refund",
   policyVersion: "1.2.0",
   reason: "No rule matched.",
+  request: {
+    action: "paytm:refund",
+    intentTarget: "paytm://orders/ORD-1",
+    intentParameters: { amount: 500, currency: "INR" },
+  },
   approvals: [{ signal: "managerApproved", resourceId: "ORD-1", value: 500 }],
 };
 
