@@ -171,7 +171,9 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
       : { field: "resourceId", comparator: "eq", value: input.resourceId };
 
   if (input.requestFacts.action !== input.capability) {
-    throw new Error("requestFacts.action must equal the capability being approved.");
+    throw new Error(
+      "requestFacts.action must equal the capability being approved.",
+    );
   }
 
   const payload: ApprovalPayload = {

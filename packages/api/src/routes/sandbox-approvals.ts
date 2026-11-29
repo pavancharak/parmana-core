@@ -37,9 +37,12 @@ function isRequestFacts(value: unknown): value is {
   const facts = value as Record<string, unknown>;
   return (
     typeof facts.action === "string" &&
-    (facts.intentTarget === undefined || typeof facts.intentTarget === "string") &&
+    (facts.intentTarget === undefined ||
+      typeof facts.intentTarget === "string") &&
     (facts.intentParameters === undefined ||
-      (typeof facts.intentParameters === "object" && facts.intentParameters !== null && !Array.isArray(facts.intentParameters)))
+      (typeof facts.intentParameters === "object" &&
+        facts.intentParameters !== null &&
+        !Array.isArray(facts.intentParameters)))
   );
 }
 
@@ -92,9 +95,13 @@ export function createSandboxApprovalsRouter(approver: SandboxApprover) {
 
         // The approval covers the full request the visitor is about to send, so it cannot be reused for a
         // different request. The facts are the same shape the signing script takes from a request file.
-        if (!isRequestFacts(requestFacts) || requestFacts.action !== capability) {
+        if (
+          !isRequestFacts(requestFacts) ||
+          requestFacts.action !== capability
+        ) {
           res.status(400).json({
-            error: "requestFacts is required: { action, intentTarget?, intentParameters? }, with action equal to capability.",
+            error:
+              "requestFacts is required: { action, intentTarget?, intentParameters? }, with action equal to capability.",
             code: "INVALID_SANDBOX_APPROVAL_REQUEST",
           });
           return;

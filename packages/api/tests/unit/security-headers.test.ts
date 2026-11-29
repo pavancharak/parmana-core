@@ -8,8 +8,12 @@ function buildApp() {
   app.disable("x-powered-by");
   app.use(createSecurityHeadersMiddleware());
   app.get("/api/thing", (_req, res) => res.json({ ok: true }));
-  app.get("/documentation", (_req, res) => res.type("html").send("<html></html>"));
-  app.get("/documentation/guide", (_req, res) => res.type("html").send("<html></html>"));
+  app.get("/documentation", (_req, res) =>
+    res.type("html").send("<html></html>"),
+  );
+  app.get("/documentation/guide", (_req, res) =>
+    res.type("html").send("<html></html>"),
+  );
   return app;
 }
 
@@ -20,8 +24,12 @@ describe("security headers", () => {
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-frame-options"]).toBe("DENY");
     expect(res.headers["referrer-policy"]).toBe("no-referrer");
-    expect(res.headers["strict-transport-security"]).toContain("max-age=31536000");
-    expect(res.headers["content-security-policy"]).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(res.headers["strict-transport-security"]).toContain(
+      "max-age=31536000",
+    );
+    expect(res.headers["content-security-policy"]).toBe(
+      "default-src 'none'; frame-ancestors 'none'",
+    );
     expect(res.headers["x-powered-by"]).toBeUndefined();
   });
 

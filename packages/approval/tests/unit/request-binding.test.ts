@@ -79,18 +79,42 @@ describe("full-request binding", () => {
   });
 
   it.each([
-    ["the amount", { ...REVIEWED, intentParameters: { ...REVIEWED.intentParameters, amount: 99_000 } }],
-    ["the currency", { ...REVIEWED, intentParameters: { ...REVIEWED.intentParameters, currency: "USD" } }],
-    ["an added parameter", { ...REVIEWED, intentParameters: { ...REVIEWED.intentParameters, note: "x" } }],
+    [
+      "the amount",
+      {
+        ...REVIEWED,
+        intentParameters: { ...REVIEWED.intentParameters, amount: 99_000 },
+      },
+    ],
+    [
+      "the currency",
+      {
+        ...REVIEWED,
+        intentParameters: { ...REVIEWED.intentParameters, currency: "USD" },
+      },
+    ],
+    [
+      "an added parameter",
+      {
+        ...REVIEWED,
+        intentParameters: { ...REVIEWED.intentParameters, note: "x" },
+      },
+    ],
     ["the target", { ...REVIEWED, intentTarget: "supplier-8" }],
     ["the action", { ...REVIEWED, action: "erp:invoice-cancel" }],
-  ])("refuses the approval when %s changes after the approver reviewed it", async (_label, changed) => {
-    const approval = JSON.parse(JSON.stringify(await signReviewed()));
-    const result = await verifier().verify(approval, check(changed as typeof REVIEWED));
+  ])(
+    "refuses the approval when %s changes after the approver reviewed it",
+    async (_label, changed) => {
+      const approval = JSON.parse(JSON.stringify(await signReviewed()));
+      const result = await verifier().verify(
+        approval,
+        check(changed as typeof REVIEWED),
+      );
 
-    expect(result.checks.requestMatches).toBe(false);
-    expect(result.valid).toBe(false);
-  });
+      expect(result.checks.requestMatches).toBe(false);
+      expect(result.valid).toBe(false);
+    },
+  );
 
   it("ignores the business transaction ID, so a re-sent request can use the same approval", async () => {
     const approval = JSON.parse(JSON.stringify(await signReviewed()));
@@ -115,7 +139,9 @@ describe("full-request binding", () => {
       intentParameters: { ref: "ORD-1042", currency: "INR", amount: 75_000 },
     };
 
-    expect(await approvalRequestDigest(APPROVAL_ARTIFACT_CRYPTO_PROVIDER, reordered)).toBe(
+    expect(
+      await approvalRequestDigest(APPROVAL_ARTIFACT_CRYPTO_PROVIDER, reordered),
+    ).toBe(
       await approvalRequestDigest(APPROVAL_ARTIFACT_CRYPTO_PROVIDER, REVIEWED),
     );
   });
@@ -125,7 +151,10 @@ describe("full-request binding", () => {
       { action: "paytm:refund" },
       { action: "paytm:refund", intentTarget: "acme/api#42" },
       REVIEWED,
-      { action: "erp:invoice-pay", intentParameters: { z: 1, a: { y: [2, "x"], b: null } } },
+      {
+        action: "erp:invoice-pay",
+        intentParameters: { z: 1, a: { y: [2, "x"], b: null } },
+      },
     ];
 
     for (const facts of samples) {

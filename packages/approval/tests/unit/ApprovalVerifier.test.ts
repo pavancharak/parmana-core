@@ -2,7 +2,11 @@ import { generateKeyPairSync } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { CryptoBootstrap, ArtifactSigner, approvalRequestDigest } from "@parmana/crypto";
+import {
+  CryptoBootstrap,
+  ArtifactSigner,
+  approvalRequestDigest,
+} from "@parmana/crypto";
 import { MemoryNonceStore } from "@parmana/envelope-verifier";
 import type { ApprovalPayload, SignedApproval } from "@parmana/shared";
 
