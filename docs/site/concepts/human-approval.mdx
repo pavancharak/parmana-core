@@ -115,6 +115,11 @@ The flow for a refund of 75000 on order `INV-1042`:
       approverId: "approver-example",
       keyId: "approver-example-key-1",
       capability: "erp:invoice-pay",
+      requestFacts: {
+        action: "erp:invoice-pay",
+        intentTarget: "INV-1042",
+        intentParameters: { amount: 75000, currency: "INR" },
+      },
       resourceId: "INV-1042",
       maxAmount: 75000,
     });

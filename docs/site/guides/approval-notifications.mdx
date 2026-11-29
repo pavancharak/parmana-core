@@ -336,6 +336,9 @@ const approval = signApproval({
   approverId: "approver-example",
   keyId: "approver-example-key-1",
   capability: event.action,
+  // The event carries only the target. This is the full request only when the
+  // request has no other parameters; otherwise the approval is refused.
+  requestFacts: { action: event.action, intentTarget: needed.resourceId },
   resourceId: needed.resourceId,
   ...(needed.value !== undefined ? { maxAmount: needed.value } : {}),
 });

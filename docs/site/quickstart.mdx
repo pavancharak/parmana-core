@@ -282,6 +282,11 @@ key, see [Self hosted](/self-hosted/overview).
         approverId: "local-test-approver",
         keyId: "local-test-approver-key-1",
         capability: "test:fixture-execute",
+        requestFacts: {
+          action: "test:fixture-execute",
+          intentTarget: "vendor://payments",
+          intentParameters: { amount: 1000, currency: "USD" },
+        },
         resourceId: "vendor://payments",
         maxAmount: 1000,
       });

@@ -241,6 +241,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
     const verifier = sandboxVerifier();
     const forDemo = {
       action: SANDBOX_CAPABILITY,
+      requestFacts: { action: SANDBOX_CAPABILITY },
       resourceId: "demo-1",
       requestedValue: "demo-1",
     };
@@ -280,6 +281,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
 
     const result = await production.verify(response.body as SignedApproval, {
       action: SANDBOX_CAPABILITY,
+      requestFacts: { action: SANDBOX_CAPABILITY },
       resourceId: "demo-1",
       requestedValue: "demo-1",
     });
