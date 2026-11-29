@@ -1,7 +1,7 @@
 # Proposal: pin the readiness engine to release tags, and record the commit each tag names
 
 - **Reference:** PRG-D7
-- **Status:** Proposed. Awaiting the owner's decision. Not in effect until the owner accepts it, creates the first tag, and a pin move names that tag.
+- **Status:** Accepted by the owner, 2026-11-29. Not in effect until the owner creates the first tag, protects `prg-v*`, and a pin move names that tag.
 - **Source:** PRG-D2 approved pinning to a commit, with the tag `prg-v1.0.0` to follow. No `prg-v` tag exists on the remote. The pin has moved five times since (PRG-D2 to PRG-D6), each time by a commit SHA, and each move needed a pull request that also rewrote the history comment. Dependabot pull requests lag each move (see PRG-D5 and PRG-D6 pull requests #820, #821 and #823).
 - **Owner:** Pavan Charak
 
@@ -46,8 +46,8 @@ Option 3.
 
 ## Decision needed
 
-- [ ] Accept PRG-D7. The owner creates `prg-v1.0.0` on `b33462e`, protects `prg-v*`, and approves the pin change that names it.
+- [x] Accept PRG-D7. The owner creates `prg-v1.0.0` on `b33462e`, protects `prg-v*`, and approves the pin change that names it.
 - [ ] Reject PRG-D7. Keep pinning by SHA only.
 - [ ] Accept with changes: ______
 
-Owner decision, date, and reason: ______
+Owner decision: accepted on 2026-11-29 by the owner's instruction, given in a Claude Code session. The tag `prg-v1.0.0` still has to be created by the owner, the `prg-v*` protection rule confirmed, and the pin change that names the tag approved. Reason: a pinned SHA alone does not say which release the gate runs, and the pin has moved five times without a named release.
