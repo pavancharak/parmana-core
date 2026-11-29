@@ -1,153 +1,214 @@
 # Production database migrations
 
-How Parmana's production database (Supabase project `parmana-production-db`, project reference `ltjadvsjlpcygborxzet`) is migrated, what each step does, and what to do when something goes wrong. Written 2026-11-29, from the state of `main` on that day.
+How Parmana's production database is migrated: the Supabase project `parmana-production-db` (project reference `ltjadvsjlpcygborxzet`, Mumbai region), what each step does, how to run it, and what to do when something goes wrong.
 
-The project reference is not a secret. It is committed in [supabase/production-target.json](../../../supabase/production-target.json). Secrets are never written in this file or in the repository.
+Written 2026-11-29, from `main` and the runs of that day. Where something was not verified, this runbook says so.
 
-## 1. What runs, and when
+The project reference is not a secret. It is committed in [supabase/production-target.json](../../../supabase/production-target.json). No secret value is written in this file or anywhere in the repository.
+
+## 1. Quick reference
+
+| Question                                          | Answer                                                                                                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where do I run it?                                | **Actions → Production migrations → Run workflow**, on branch `main`.                                                                                     |
+| What does it change?                              | Only the migrations in `supabase/migrations/` that production has not recorded. Nothing else.                                                             |
+| How many approvals?                               | Two. One before the **plan** job runs, one before the **apply** job runs. Both are in the environment named **`production.`** (with the trailing period). |
+| What does the plan job do?                        | Checks the secrets, lists the migrations, prints the dry run, and takes a backup. It changes nothing in production.                                       |
+| What does the apply job do?                       | Runs `supabase db push --yes`. Only after the plan job succeeded and you approved it.                                                                     |
+| Which connection does the CLI and the backup use? | The **Session pooler** string, stored as the `SUPABASE_DB_URL` secret. Not the direct connection. See section 4.                                          |
+| Where is the access token?                        | Environment secret `SUPABASE_ACCESS_TOKEN`. Expires **2027-02-27**. See section 3.                                                                        |
+| What if it fails?                                 | Find the symptom in section 10. Do not run `db push` by hand.                                                                                             |
+
+## 2. What runs, and when
 
 Migrations live in `supabase/migrations/`. They are applied to production by [.github/workflows/migrations-production.yml](../../../.github/workflows/migrations-production.yml).
 
-- **Trigger.** A push to `main` that changes `supabase/migrations/**`, or a manual run (**Actions → Production migrations → Run workflow**, on `main`).
-- **Two jobs, both in the `production` environment:**
-  1. **plan** runs the preflight, lists the migrations recorded in production and the pending ones, prints the dry run, and takes a backup. It applies nothing.
-  2. **apply** runs only after **plan** succeeds, and only after a second approval. It runs `supabase db push --yes`.
-- **Two approvals per run.** The `production` environment requires a reviewer. A reviewer must approve before **plan** can read the production secrets, and again before **apply** can run. Administrator bypass must be off, so the rule applies to every run, including the owner's.
-- **Only pending migrations are applied.** The Supabase CLI compares the files with production's migration history, and skips any migration that is already recorded. Nothing is re-run.
-- **Concurrency.** One production run at a time (`cancel-in-progress: false`). A run started while another is waiting queues behind it.
+- **Triggers.** A push to `main` that changes `supabase/migrations/**`, or a manual run on `main`.
+- **Two jobs.**
+  1. **plan**: preflight, then migration list, then dry run, then backup, then upload the backup as an artifact. Read-only with respect to the schema.
+  2. **apply**: runs only if **plan** succeeded. Preflight, then `db push --yes`.
+- **Two approvals.** Both jobs use the environment `production.`. The environment's required reviewer must approve each job before it can read the secrets. Administrator bypass is off, so the rule applies to every run, the owner's included.
+- **Only pending migrations are applied.** The CLI compares the migration files with the history production has recorded, and skips any migration already recorded. Nothing is re-run.
+- **One run at a time.** The workflow uses a concurrency group with `cancel-in-progress: false`, so a second run queues behind the first.
 
-Migrations are applied only through this workflow. Do not run `db push` or the SQL Editor against production by hand, except in the emergency case in section 7.
+Migrations are applied only through this workflow. Do not run `db push` against production by hand, except in the emergency in section 7.
 
-## 2. Required setup (owner)
+## 3. Required GitHub setup (owner)
 
-These live in GitHub, not in the repository, so they have to be checked by hand. Settings are at `github.com/pavancharak/parmana-core/settings`.
+These live in GitHub. They are not in the repository and cannot be checked from the repository alone. Open `github.com/pavancharak/parmana-core/settings`.
 
-| Where                                          | Name                       | What it is                                                                                                      |
-| ---------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Environment `production` → secrets             | `SUPABASE_ACCESS_TOKEN`    | Supabase personal access token, scoped to `parmana-production-db` (see section 3).                              |
-| Environment `production` → secrets             | `SUPABASE_DB_PASSWORD`     | The database password for `parmana-production-db`.                                                              |
-| Environment `production` → secrets             | `SUPABASE_DB_URL`          | The **Session pooler** connection string, IPv4, with the password filled in. See section 4.                     |
-| Repository → secrets                           | `SUPABASE_DB_URL_READONLY` | Connection string for the read-only role used by the daily drift check (section 6). Not used by the apply path. |
-| Environment `production` → protection          | Required reviewers         | `pavancharak`. "Prevent self-review" is off, because the owner is the only reviewer.                            |
-| Environment `production` → protection          | Administrator bypass       | **Off.**                                                                                                        |
-| Environment `production` → deployment branches | Selected branches          | `main` only.                                                                                                    |
+### 3.1 The environment is named `production.`
 
-The project reference is in [supabase/production-target.json](../../../supabase/production-target.json), not in the environment. The preflight reads it from there. An old environment variable named `SUPABASE_PROJECT_ID`, if it still exists, is not read by the workflow and can be deleted.
+The environment holding the production secrets is named **`production.`**, with a trailing period. This is the name it was created with. GitHub does not allow renaming environments.
 
-Secret names are checked by the preflight. A missing secret stops the run before approval is requested, with the name of the missing secret in the error. It never prints a value.
+The workflow refers to it by that exact name. If a workflow refers to `production` (without the period), GitHub uses a different, empty environment: it has no secrets, no reviewer, and no approval gate. This is the mistake that caused the first failed run of 2026-11-29 (section 10). If the environment is ever renamed or re-created, change `environment:` in both jobs of the workflow in the same pull request.
 
-## 3. The Supabase access token
+### 3.2 Settings of `production.`
+
+| Setting                                                                             | Value                                                                                |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Required reviewers                                                                  | `pavancharak`. "Prevent self-review" is off, because the owner is the only reviewer. |
+| Wait timer                                                                          | Off.                                                                                 |
+| Administrator bypass ("Allow administrators to bypass configured protection rules") | **Off.**                                                                             |
+| Deployment branches and tags                                                        | Selected branches: `main` only.                                                      |
+
+Confirm all four settings after any change to the environment.
+
+### 3.3 Secrets and variables of `production.`
+
+| Kind     | Name                    | Value                                                                                                                    |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Secret   | `SUPABASE_ACCESS_TOKEN` | Supabase access token (section 4).                                                                                       |
+| Secret   | `SUPABASE_DB_PASSWORD`  | The database password for `parmana-production-db`.                                                                       |
+| Secret   | `SUPABASE_DB_URL`       | The **Session pooler** connection string, with the password in place of `[YOUR-PASSWORD]`. See section 5.                |
+| Variable | `SUPABASE_PROJECT_ID`   | Not used by the workflow any longer. Can be deleted. The project reference comes from `supabase/production-target.json`. |
+
+Repository secret (not in the environment): `SUPABASE_DB_URL_READONLY`, for the drift check (section 9).
+
+### 3.4 The preflight
+
+Both jobs begin with `scripts/check-production-config.sh`. It checks that the required secrets are set, and that the project reference in `supabase/production-target.json` is a valid Supabase reference (20 lowercase letters). If a secret is missing it stops with an error that names the secret, and it never prints a value. It writes `SUPABASE_PROJECT_ID` for the later steps.
+
+The preflight runs after the approval, because the secrets are only available after it. Its failures are therefore seen after the approval click. An approval does not mean the configuration is correct.
+
+## 4. The Supabase access token
 
 - Created at **Account preferences → Access Tokens → Generate new token**. Name: `github-migrations`.
-- Expiry: 90 days from creation. The token created on 2026-11-29 expires on **2027-02-27**. Rotate it before then. Set a calendar reminder for two weeks before.
+- Expiry: 90 days. The token created on 2026-11-29 expires on **2027-02-27**. Rotate it before then. Set a calendar reminder two weeks ahead.
 - Scope: organization `Justifiable GenAI™`, project `parmana-production-db` only.
-- Permissions: Project Settings **Read**; Migrations **Read-write**. Nothing else. Access cannot be changed after creation. To change it, delete the token and create a new one.
-- Supabase shows the token once. Paste it straight into the environment secret, and never into a chat, a file in the repository, or a commit message.
-- To rotate: create the new token with the same scope, update `SUPABASE_ACCESS_TOKEN` in the `production` environment, run the plan job, then delete the old token from the Access Tokens list.
+- Permissions: **Project Settings: Read**, **Migrations: Read-write**. Nothing else. Access cannot be changed after creation. To change it, delete the token and create a new one.
+- Supabase shows the token only once. GitHub cannot show it again. If the value is lost, create a new token.
+- Never paste a token or password into a chat, a file in the repository, or a commit message.
 
-## 4. Which connection string to use
+**Rotation.** Create a new token with the same scope. Update `SUPABASE_ACCESS_TOKEN` in `production.`. Run the plan job and check that it reaches the migration list. Then delete the old token from the Access Tokens list.
 
-Supabase offers two connection types for this project:
+## 5. The connection string
 
-- **Direct connection** (`db.<ref>.supabase.co`). Resolves to IPv6 only on this project. Docker on the owner's Windows machine could not reach it ("Network is unreachable"), and it is not reliable from every network.
-- **Session pooler** (`aws-0-<region>.pooler.supabase.com`, port 5432, user `postgres.<ref>`). Works over IPv4. **Use this for `SUPABASE_DB_URL`.**
+Supabase offers two ways to connect to this project. They are not interchangeable from GitHub's runners.
 
-To get it: open the project's **Connect** dialog, choose the **Session pooler** tab, copy the string, and replace `[YOUR-PASSWORD]` with the database password. The user name includes the project reference after a dot. If the host and user don't match what the Connect dialog shows, the backup step will fail.
+- **Direct connection** (`db.<ref>.supabase.co`). **IPv6 only** on this project. Docker on the owner's Windows machine could not reach it ("Network is unreachable"). The GitHub runner reports "IPv6 is not supported on your current network". Do not use it.
+- **Session pooler** (`aws-0-<region>.pooler.supabase.com`, port 5432, user `postgres.<ref>`). Works over IPv4. **Use this.**
 
-**Database password.** If you don't have it, reset it under **Project Settings → Database**. A reset breaks every connection that uses the old password, including any application that connects with it, so update those first.
+To get it: open the project's **Connect** dialog, choose the **Session pooler** tab, and copy the string. Replace `[YOUR-PASSWORD]` with the database password. The user name must include the project reference after a dot, and the host must be the pooler's, not `db.`.
 
-## 5. The plan job, step by step
+The Session pooler string is stored as `SUPABASE_DB_URL`. Three things use it:
 
-1. **Preflight** (`scripts/check-production-config.sh plan`). Checks that `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_DB_URL` are set, and that the project reference in `supabase/production-target.json` is a valid reference (20 lowercase letters). It writes `SUPABASE_PROJECT_ID` for later steps. It never prints a secret value.
-2. **Migration list** (`migration list --remote`). Read-only. Shows the migrations production has recorded, and the ones pending. A pending migration has a local file and no remote record.
-3. **Dry run** (`db push --dry-run --remote`). Prints what **apply** would do. It changes nothing. Its output is also saved to the job log.
-4. **Backup.** Reads the server's major version, then runs `pg_dump -Fc` from the Postgres image with the same major version. The dump is then checked with `pg_restore --list`. The job fails if the table of contents has no entries.
-5. **Artifact.** The dump is uploaded as `production-backup-<run id>`, kept for 30 days. The artifact contains all production data. It is visible to people with access to the repository's Actions runs.
+- the backup (`pg_dump` and `pg_restore --list`, in the plan job);
+- the three CLI commands, which take it as `--remote="$SUPABASE_DB_URL"`: `migration list`, `db push --dry-run`, and `db push --yes`.
 
-**What to check before approving the apply.** Open the plan job's log and confirm:
+**Database password.** If the password is not known, reset it under **Project Settings → Database**. A reset breaks every connection using the old password, including any application that uses it. Update those first, then update `SUPABASE_DB_URL` and `SUPABASE_DB_PASSWORD` together.
+
+## 6. The plan job, step by step
+
+1. **Checkout and Node.** `actions/checkout` and `actions/setup-node` (Node 24.22.2).
+2. **Preflight** (`check-production-config.sh plan`). Requires `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_DB_URL`, and a valid project reference.
+3. **Migration list** (`supabase migration list --remote=$SUPABASE_DB_URL`). Read-only. Shows the migrations production has recorded, and the pending ones (local file, no remote record).
+4. **Dry run** (`supabase db push --dry-run --remote=$SUPABASE_DB_URL`). Changes nothing. Its output is also saved to the job log.
+5. **Backup.** Reads the server's major version, takes `pg_dump -Fc` from the Postgres image with the same major version, and checks the dump with `pg_restore --list`. The job fails if the table of contents has no entries.
+6. **Artifact.** The dump is uploaded as `production-backup-<run id>`, kept for 30 days. It contains all production data. It is visible to anyone who can see the repository's Actions runs.
+
+**What to check before approving the apply job.** Open the plan job's log:
 
 - the migration list shows only the migrations you expect as pending;
 - the dry run lists exactly those migrations, in the same order;
 - the backup step printed `Backup verified: <n> entries`, with `<n>` above zero;
-- for any destructive migration (a `DROP` or a column removal), the owner has approved it in writing. See section 8.
+- any destructive migration (a `DROP` or a column removal) has the owner's written approval (section 8).
 
-If any of these doesn't match, do not approve **apply**. Reject the run, or let it finish without approving.
+If any of these doesn't match, do not approve the apply job. Let the run stop, or reject it.
 
-## 6. The apply job
+## 7. The apply job
 
-1. **Preflight** (`scripts/check-production-config.sh apply`). The same check, without the backup URL, because apply doesn't take a backup.
-2. **Apply** (`db push --remote --yes`). Applies the pending migrations in filename order. It records each one in production's history.
+1. **Checkout and Node.**
+2. **Preflight** (`check-production-config.sh apply`). Requires the access token and the database password. It does not need the backup URL, but the CLI needs `SUPABASE_DB_URL`, which is passed in the job environment.
+3. **Apply** (`supabase db push --remote=$SUPABASE_DB_URL --yes`). Applies the pending migrations in filename order and records each one.
 
-If apply fails part-way, the state of production is not known from the log alone. Before anything else, run the migration list (**plan** job, or `supabase migration list --remote` from a machine with access) to see which migrations were recorded. Read the error, then decide: fix the failing migration in a new PR, or restore from the backup (section 7). Do not edit the migration history by hand.
+If apply fails part-way, the state of production is not known from the log alone. Before anything else, run the migration list to see what was recorded. Then decide: fix the failing migration in a new PR, or restore from the backup (section 8). Do not edit the migration history by hand.
 
-## 7. Restoring from a backup
+## 8. Restoring from a backup
 
-Restores are rare and need the owner's approval. Never restore over the production database in place. Restore into a **new, scratch database** first, check it, and only then decide what to do.
+Restores are rare and need the owner's approval. Never restore over production in place. Restore into a **new, scratch database** first, check it, then decide what to do.
 
-To check a dump without restoring anything, run `pg_restore --list` on it. The workflow already does this (plan job, step 4).
+To check a dump without restoring anything, run `pg_restore --list` on it. The plan job does this.
 
-To restore into a scratch database, create one in the Supabase dashboard (or a local Postgres) and run `pg_restore` into it. Use `--no-owner` so the roles in the dump are not required. The command shape is:
+To restore into a scratch database, create one (in the Supabase dashboard, or a local Postgres), then run `pg_restore` inside a `postgres:<major>` container, so the client version matches the server:
 
 ```
 pg_restore --no-owner -d "<scratch database URL>" /backup/prod.dump
 ```
 
-Run it inside a `postgres:17` container, as in the workflow, so the client version matches the server.
+`--no-owner` skips the role assignments in the dump, so the roles it names are not required.
 
-Restoring production over itself means losing every write made since the backup. That is an owner decision, recorded in writing, and it is never a routine step.
+Restoring production over itself loses every write made after the backup. That is an owner decision, recorded in writing, and it is never a routine step.
 
-## 8. Destructive migrations
+## 9. Destructive migrations
 
-A migration that drops a table or a column needs the owner's written approval before **apply** runs. The approval should name each migration and say why it is safe. A good approval says what the data was, how many rows existed when it was checked, and where the backup is.
+A migration that drops a table or a column needs the owner's written approval before the apply job is approved. The approval must name each migration and say why it is safe. A good approval says what the data was, how many rows were there when it was checked, and where the backup is.
 
 Destructive migrations on `main` as of 2026-11-29:
 
-- `20261121120000_drop_legacy_signature_from_execution_trust_records.sql`: drops the `signature_json` column from `execution_trust_records`. Checked on 2026-11-29: zero rows had a non-null value.
+- `20261121120000_drop_legacy_signature_from_execution_trust_records.sql`: drops the `signature_json` column from `execution_trust_records`. Checked on 2026-11-29: zero non-null values.
 - `20261121130000_drop_overrides_table.sql`: drops the `overrides` table. Checked on 2026-11-29: zero rows.
 
-Both headers say "Apply only after the owner's approval". The owner has to write that approval in a comment on the PR that adds the migration, or in a decision record under `production-readiness/decisions/`, before the apply job is approved. This runbook does not give that approval.
+The owner's approval of these two is recorded in [PRG-D8](../../../production-readiness/decisions/PRG-D8-apply-destructive-migrations.md) (in [#839](https://github.com/pavancharak/parmana-core/pull/839), a draft). It is conditional: the apply job is approved only after the plan job's backup check passes and its dry run has been read. The approval in GitHub is a separate step.
 
 A check that flags new destructive migrations automatically is not in place yet. Until it is, the reviewer checks the migration list in the plan job's log.
 
-## 9. The drift check
+## 10. The drift check
 
-[.github/workflows/migration-drift.yml](../../../.github/workflows/migration-drift.yml) runs daily at 06:37 UTC. It compares the migration files with production's history table (`supabase_migrations.schema_migrations`), using the read-only role from `SUPABASE_DB_URL_READONLY`. It fails if a migration is pending, or if production records one the repository does not have. While migrations are pending, the job fails on purpose.
+[.github/workflows/migration-drift.yml](../../../.github/workflows/migration-drift.yml) runs daily at 06:37 UTC. It compares the migration files with the history table (`supabase_migrations.schema_migrations`), using the read-only connection in `SUPABASE_DB_URL_READONLY`. It fails if a migration is pending, or if production records one the repository does not have. While migrations are pending, it fails on purpose.
 
-To create the read-only role, use the SQL in the description of PR #827. It grants `SELECT` on the history table, and nothing else. Store its connection string as `SUPABASE_DB_URL_READONLY`. Until the role and the secret exist, the job fails on every run, by design.
+To create the read-only role, use the SQL in the description of [PR #827](https://github.com/pavancharak/parmana-core/pull/827). It grants `SELECT` on the history table, and nothing else. Store its connection string as the repository secret `SUPABASE_DB_URL_READONLY`. Until both exist, the job fails on every run, by design. This connection string must also be a Session pooler string, for the same IPv4 reason as section 5.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
-| Symptom                                                  | Cause                                                                                              | Fix                                                                                                                    |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| The preflight fails and names a missing secret           | The secret is not set in the `production` environment, or it is set at repository level instead.   | Add it under the `production` environment (section 2).                                                                 |
-| The preflight says the project reference is not valid    | `supabase/production-target.json` was changed to something that is not a reference.                | Restore the reference, through a reviewed PR.                                                                          |
-| `--remote= has an empty value`                           | An environment variable was read as empty. This was the failure that led to the preflight.         | Run the preflight; it now stops before approval.                                                                       |
-| `network is unreachable` to `db.<ref>.supabase.co`       | The direct connection resolves to IPv6 only.                                                       | Use the Session pooler string in `SUPABASE_DB_URL` (section 4).                                                        |
-| `server version mismatch` from `pg_dump`                 | The client image is older than the server.                                                         | The workflow picks the image from the server's version. A manual run must use a `postgres:<major>` image that matches. |
-| The backup step fails at `psql` or `pg_dump`             | Wrong connection string, wrong password, or the pooler user name is missing the project reference. | Re-copy the Session pooler string from Connect and check the user name.                                                |
-| `Backup verified` is missing, or the entry count is zero | The dump is empty or unreadable.                                                                   | Do not approve **apply**. Investigate the backup step first.                                                           |
-| The plan job waits and never starts                      | No reviewer has approved the `production` environment.                                             | Open the run and approve it.                                                                                           |
-| The drift check fails                                    | A migration is pending, or the read-only role or secret is missing.                                | Read the log. Pending migrations are the expected failure until they are applied.                                      |
-| `docker` cannot connect (local runs)                     | Docker Desktop is not running.                                                                     | Start Docker Desktop, then `docker compose up -d postgres`.                                                            |
+Each row is a failure seen on 2026-11-29, or one the design anticipates.
 
-## 11. Current state (2026-11-29)
+| Symptom                                                                                                 | Cause                                                                                                                                                                               | Fix                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The plan job waits and never starts                                                                     | No reviewer has approved the environment yet.                                                                                                                                       | Open the run and click **Review deployments**.                                                                                                  |
+| The plan job runs for about 10 seconds with no approval gate, and the preflight reports missing secrets | The job used an environment that does not exist with that name, so GitHub created an empty one. The workflow's `environment:` did not match the environment that holds the secrets. | Make `environment:` in both jobs match the environment name exactly. The current name is `production.` (section 3.1).                           |
+| `--remote= has an empty value`                                                                          | An environment variable was read as empty.                                                                                                                                          | The preflight now stops before any call and names the missing item. Use the committed project reference (section 3.4).                          |
+| `IPv6 is not supported on your current network`                                                         | The CLI connected to the direct host, which is IPv6-only.                                                                                                                           | Use the Session pooler string as `SUPABASE_DB_URL`, and pass it to the CLI's `--remote` (section 5).                                            |
+| `network is unreachable` to `db.<ref>.supabase.co`, from a local Docker run                             | The same IPv6-only direct host.                                                                                                                                                     | Use the Session pooler string (section 5).                                                                                                      |
+| `server version mismatch` from `pg_dump`                                                                | The client image is older than the server.                                                                                                                                          | The workflow reads the server's version and picks the matching image. A manual run must use a `postgres:<major>` image that matches the server. |
+| The backup step fails at `psql` or `pg_dump`                                                            | Wrong connection string or password, or the pooler user name is missing the project reference.                                                                                      | Re-copy the Session pooler string from **Connect**, and check the user name.                                                                    |
+| `Backup verified` is missing, or the entry count is zero                                                | The dump is empty or unreadable.                                                                                                                                                    | Do not approve the apply job. Investigate the backup step first.                                                                                |
+| The plan job fails at the migration list with an authentication error                                   | The access token or the database password is wrong or expired.                                                                                                                      | Check the token's expiry (section 4), and the password (section 5).                                                                             |
+| The drift check fails                                                                                   | A migration is pending, or the read-only role or secret does not exist.                                                                                                             | Read the log. Pending migrations are the expected failure until they are applied.                                                               |
+| `docker` cannot connect (local runs)                                                                    | Docker Desktop is not running.                                                                                                                                                      | Start Docker Desktop, then `docker compose up -d postgres`.                                                                                     |
+| `docker run ... postgres:17` pulls an image the first time                                              | Normal. The first pull takes a few minutes.                                                                                                                                         | None.                                                                                                                                           |
 
-- **Workflow.** Plan and apply jobs, the preflight, and the backup are on `main` once #836 and #837 are merged.
-- **Production.** Its history has every migration up to `add_transaction_status_events`. Eleven migrations are pending, from `20261118120000_add_policy_v2_state.sql` to `20261126120000_deny_anon_and_authenticated_table_access.sql`, including the two destructive migrations in section 8.
-- **Backup taken.** `parmana-prod-20261129-1620.dump`, 1,763,074 bytes, 957 table-of-contents entries, dumped from server version 17.6 with pg_dump 17.12. It is on the owner's machine in `D:\backups`, outside the repository. The GitHub artifact from a workflow run expires after 30 days, so keep a copy of any dump you need outside GitHub.
-- **First plan run.** It failed before any production call, because the project reference was read as empty from a GitHub environment variable. The preflight fix (#837) is a draft awaiting review, and makes that failure stop earlier with a clear message.
-- **Not yet done.** The read-only role for the drift check has not been created. The owner's written approval of the destructive migrations has not been given.
+## 12. History of the first runs (2026-11-29)
 
-## 12. Who decides what
+These are the runs that shaped this runbook. Each is kept so that the next person can see what was tried.
 
-- **The owner (Pavan Charak)** approves production runs, approves destructive migrations in writing, and owns the environment settings and the access token.
-- **Changes to this runbook, the workflow or the preflight** go through a reviewed pull request. The workflow and the preflight are not in the CODEOWNERS list for `production-readiness/`, so they need the owner's review by convention, not by rule.
+| Time (UTC)   | Run                          | Result                                                               | Cause                                                                | Fixed by                                                                                                                            |
+| ------------ | ---------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 16:29, 16:30 | `46284270848`, `46284412623` | Failed at `migration list`.                                          | `SUPABASE_PROJECT_ID`, read from an environment variable, was empty. | [#837](https://github.com/pavancharak/parmana-core/pull/837): the reference is committed, and a preflight checks it.                |
+| 16:39        | `46285206627`                | Failed in 10 seconds, with no approval gate, and every secret empty. | The workflow named `production`; the secrets were in `production.`.  | [#840](https://github.com/pavancharak/parmana-core/pull/840): the workflow uses `production.`.                                      |
+| 16:49        | `46286114044`                | Approved on `production.`. Failed in 15 seconds at `migration list`. | The CLI connected to the IPv6-only direct host.                      | [#841](https://github.com/pavancharak/parmana-core/pull/841): the CLI uses the Session pooler string (open at the time of writing). |
 
-## 13. Before every production run
+No run has reached the apply job. Nothing has been applied to production as of this writing.
 
-- [ ] The change being migrated has been reviewed, and its migrations are in `supabase/migrations/`.
-- [ ] Any destructive migration has the owner's written approval.
-- [ ] A backup from this week exists, or the plan job is about to make one.
-- [ ] Administrator bypass is off, and the required reviewer is set.
-- [ ] The access token expires after the planned run, and is not close to its expiry date (section 3).
-- [ ] After the run: the drift check passes the next day, and the run is recorded in the PR or the decision record.
+## 13. Current state (2026-11-29)
+
+- **Production history.** Recorded up to `20261115140000_add_transaction_status_events.sql`. **Eleven migrations are pending**, from `20261118120000_add_policy_v2_state.sql` to `20261126120000_deny_anon_and_authenticated_table_access.sql`. They include the two destructive migrations in section 9.
+- **Backup.** `parmana-prod-20261129-1620.dump`, 1,763,074 bytes, 957 table-of-contents entries, dumped from server version 17.6 with pg_dump 17.12. It is kept on the owner's machine in `D:\backups`, outside the repository. Keep a copy of any dump you need outside GitHub: a workflow artifact expires after 30 days.
+- **Merged to `main`:** the workflow ([#836](https://github.com/pavancharak/parmana-core/pull/836)), the preflight ([#837](https://github.com/pavancharak/parmana-core/pull/837)), the environment name ([#840](https://github.com/pavancharak/parmana-core/pull/840)).
+- **Open, draft:** the CLI change ([#841](https://github.com/pavancharak/parmana-core/pull/841)), this runbook ([#838](https://github.com/pavancharak/parmana-core/pull/838)), the owner's approval record ([#839](https://github.com/pavancharak/parmana-core/pull/839)).
+- **Not yet done:** the read-only role and `SUPABASE_DB_URL_READONLY` for the drift check; the first successful plan run; the owner's approval in GitHub of the apply job, which comes after that plan run.
+- **Not verified.** The CLI with the Session pooler URL has not been run against production; #841 is the test. The backup step has not run in GitHub Actions; the first plan run after #841 is the test.
+
+## 14. Who decides what
+
+- **The owner (Pavan Charak)** approves production runs in GitHub, approves destructive migrations in writing, and owns the environment settings and the access token.
+- **Changes to this runbook, the workflow, or the preflight** go through a reviewed pull request. The owner reviews them by convention; they are not in the CODEOWNERS list.
+
+## 15. Before every production run
+
+- [ ] The migrations to be applied are in `supabase/migrations/`, and their change has been reviewed.
+- [ ] Any destructive migration has the owner's written approval (PRG-D8, or a later record).
+- [ ] The environment is `production.`, with the reviewer set and administrator bypass off.
+- [ ] The access token is not close to expiry (section 4).
+- [ ] A backup from this run exists, or the plan job is about to make one.
+- [ ] After the run: the migration list shows nothing pending, and the drift check passes the next day.
