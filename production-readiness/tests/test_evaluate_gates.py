@@ -169,6 +169,39 @@ class MergedPullRequestCheckTests(RepoFixture):
         self.assertEqual(reads.call_args.args[1], "pr-head-sha")
         self.assertEqual(result.evidence["pull_request"], 815)
 
+    def test_pull_request_run_before_merge_reads_the_head_commit(self):
+        runs_by_sha = {"abc123": {"dependency-review": "success"}}
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=None), \
+                mock.patch.object(eg, "github_check_runs", side_effect=lambda repo, sha, token: runs_by_sha.get(sha, {})) as reads:
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx(event="pull_request"))
+        self.assertEqual(result.status, eg.PASS)
+        self.assertEqual(reads.call_args.args[1], "abc123")
+        self.assertEqual(result.evidence["basis"], "pre-merge: head of the open pull request")
+        self.assertNotIn("pull_request", result.evidence)
+
+    def test_pull_request_run_before_merge_fails_on_a_failed_review(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=None), \
+                mock.patch.object(eg, "github_check_runs", return_value={"dependency-review": "failure"}):
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx(event="pull_request"))
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_pull_request_run_before_merge_fails_when_no_review_ran(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=None), \
+                mock.patch.object(eg, "github_check_runs", return_value={}):
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx(event="pull_request"))
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_push_run_without_a_merged_pull_request_still_fails(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=None), \
+                mock.patch.object(eg, "github_check_runs", return_value={"dependency-review": "success"}):
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx(event="push"))
+        self.assertEqual(result.status, eg.FAIL)
+        self.assertIn("no merged pull request", result.detail)
+
     def test_failed_review_on_the_pull_request_fails(self):
         with mock.patch.dict(os.environ, self.env, clear=True), \
                 mock.patch.object(eg, "merged_pull_request_head", return_value=(815, "pr-head-sha")), \
