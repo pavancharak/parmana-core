@@ -5,6 +5,7 @@ import referenceRoutes from "./routes/reference.js";
 import { createErrorHandler } from "./middleware/error-handler.js";
 import { createCallerAuthMiddleware } from "./middleware/caller-auth.js";
 import { createCorsMiddleware } from "./middleware/cors.js";
+import { createSecurityHeadersMiddleware } from "./middleware/security-headers.js";
 import {
   createExecuteRateLimiter,
   createAuthFailureRateLimiter,
@@ -267,6 +268,11 @@ export function createApp(
    * original client's.
    */
   app.set("trust proxy", 1);
+
+  /** Do not advertise the framework. */
+  app.disable("x-powered-by");
+
+  app.use(createSecurityHeadersMiddleware());
 
   if (options.corsOrigins !== undefined && options.corsOrigins.length > 0) {
     app.use(createCorsMiddleware(options.corsOrigins));
