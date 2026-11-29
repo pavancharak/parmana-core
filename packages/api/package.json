@@ -9,8 +9,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@aws-sdk/client-secrets-manager": "^3.1172.0",
-    "@aws-sdk/client-ses": "3.1172.0",
+    "@aws-sdk/client-secrets-manager": "^3.1178.0",
+    "@aws-sdk/client-ses": "3.1178.0",
     "@parmana/approval": "5.0.0",
     "@parmana/connector-sdk": "5.0.0",
     "@parmana/crypto": "5.0.0",
@@ -20,16 +20,16 @@
     "@parmana/policy": "5.0.0",
     "@parmana/runtime": "5.0.0",
     "@parmana/storage": "5.0.0",
-    "@vercel/connect": "^2.9.4",
-    "@vercel/oidc-aws-credentials-provider": "^3.3.21",
+    "@vercel/connect": "^2.9.6",
+    "@vercel/oidc-aws-credentials-provider": "^3.3.22",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
-    "nodemailer": "10.6.0",
+    "nodemailer": "10.6.1",
     "pg": "^8.23.1",
-    "resend": "^6.39.0"
+    "resend": "^6.40.1"
   },
   "devDependencies": {
-    "@apidevtools/json-schema-ref-parser": "^16.0.8",
+    "@apidevtools/json-schema-ref-parser": "^16.1.1",
     "@eslint/js": "^10.0.1",
     "@parmana/sdk": "1.1.1",
     "@types/js-yaml": "^4.0.9",
@@ -42,7 +42,7 @@
     "js-yaml": "^5.5.0",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
-    "typescript-eslint": "^8.73.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.0.3"
   },
   "license": "Apache-2.0",
