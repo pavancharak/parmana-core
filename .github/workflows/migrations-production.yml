@@ -1,16 +1,18 @@
 name: Production migrations
 
-# Applies supabase/migrations to the production database when they change on main.
+# Applies supabase/migrations to the production database.
 #
-# The apply job runs in the `production` environment. The environment must be set up
-# with required reviewers, so a person approves each run before it can read the
-# environment secrets. Before approving, confirm in the Supabase dashboard that a
-# recent backup exists, and read the dry-run output in the job log.
+# Two approvals, both in the `production` environment (required reviewers):
+#   1. plan: lists what is pending, prints the dry run, and takes a verified backup.
+#   2. apply: runs only after the reviewer has read the plan and the backup check.
+# The apply job cannot start until the plan job has succeeded.
 #
 # The job applies only migrations that the production database does not have recorded
 # in its migration history. It never re-runs a migration that was already applied.
 #
-# Environment secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD.
+# Environment secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_DB_URL.
+#   SUPABASE_DB_URL is the Session pooler connection string (IPv4). The direct connection
+#   is IPv6-only on this project and cannot be reached from every network.
 # Environment variable: SUPABASE_PROJECT_ID (the project reference, not a secret).
 
 on:
@@ -28,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  apply:
+  plan:
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -48,7 +50,52 @@ jobs:
         run: npx --yes supabase@3.1.0 migration list --remote="$SUPABASE_PROJECT_ID"
 
       - name: Dry run - print the migrations that would be applied
-        run: npx --yes supabase@3.1.0 db push --dry-run --remote="$SUPABASE_PROJECT_ID"
+        run: npx --yes supabase@3.1.0 db push --dry-run --remote="$SUPABASE_PROJECT_ID" | tee "$RUNNER_TEMP/dry-run.txt"
+
+      - name: Back up the production database
+        # The dump is taken with pg_dump from the image that matches the server's major
+        # version, so a server upgrade cannot break the backup. The dump is checked with
+        # pg_restore --list before the job continues. Nothing is restored.
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/backup"
+          server_num="$(docker run --rm -e DB_URL postgres:17 sh -c 'psql "$DB_URL" -Atc "show server_version_num"')"
+          major=$(( server_num / 10000 ))
+          echo "Server major version: $major"
+          docker run --rm -e DB_URL -v "$RUNNER_TEMP/backup:/backup" "postgres:$major" \
+            sh -c 'pg_dump "$DB_URL" -Fc -f /backup/prod.dump'
+          docker run --rm -v "$RUNNER_TEMP/backup:/backup" "postgres:$major" \
+            pg_restore --list /backup/prod.dump > "$RUNNER_TEMP/backup/toc.txt"
+          entries=$(grep -c '^[0-9]' "$RUNNER_TEMP/backup/toc.txt" || true)
+          if [ "$entries" -lt 1 ]; then
+            echo "::error::The backup has no table of contents entries. Do not apply."
+            exit 1
+          fi
+          echo "Backup verified: $entries entries."
+          ls -l "$RUNNER_TEMP/backup"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup/prod.dump
+          retention-days: 30
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
 
       - name: Apply the pending migrations
         run: npx --yes supabase@3.1.0 db push --remote="$SUPABASE_PROJECT_ID" --yes
