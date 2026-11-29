@@ -1,7 +1,7 @@
 # Proposal: read the dependency review from the pull request head before it merges
 
 - **Reference:** PRG-D5
-- **Status:** Proposed. Awaiting the owner's decision. Not in effect until the owner accepts it and the engine pin moves to a commit that contains this change.
+- **Status:** Accepted by the owner, 2026-11-29. Not in effect until the engine change merges to `main` and the engine pin moves to a commit that contains it.
 - **Source:** Pull request #818 (pin move to PRG-D4). Its `production-readiness` run failed at G3 Security on the pull request itself, before any merge. The other gates passed.
 - **Owner:** Pavan Charak
 
@@ -34,8 +34,8 @@ Option 1. The check runs on the pull request head are the same record that the m
 
 ## Decision needed
 
-- [ ] Accept PRG-D5 and approve the engine change. Then approve the separate pin-move pull request.
+- [x] Accept PRG-D5 and approve the engine change. Then approve the separate pin-move pull request.
 - [ ] Reject PRG-D5. Choose another way to unblock pull requests before merge.
 - [ ] Accept with changes: ______
 
-Owner decision, date, and reason: ______
+Owner decision: accepted on 2026-11-29 by the owner's instruction, given in a Claude Code session. The GitHub review on the engine change and the separate pin-move pull request are still required. Reason: a pull request cannot pass G3 before it merges, so the gate blocks every pull request; PRG-D5 is the smallest change that fixes this without weakening the rule.
