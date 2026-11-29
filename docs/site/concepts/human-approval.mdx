@@ -374,10 +374,9 @@ Nothing waits for a person. After a manager signs an approval, the agent sends a
 **Eligibility and fraud signals are still the caller's word.** `refundEligible` and
 `fraudCheckPassed` are not checked against another system. They can only refuse; the signed approval authorizes.
 
-**An approval covers the action and the resource, not every parameter.** An approval for a
-message channel does not fix the message text, and an approval for a record does not fix the
-new values. The approver trusts the agent with those details for that one use. An
-approval for a payment, an expense or a refund does cover the amount.
+**An approval covers the full request.** The approver's signature is bound to a digest of the action, the
+target and every parameter, so changing any of them after signing invalidates the approval. The business
+transaction ID is not covered, so a re-sent request can use the same approval.
 
 **There is no automatic path.** No action is authorized without a person, by design. Adding one
 would need a server side check that reads the facts itself, and a change to this rule.

@@ -280,6 +280,7 @@ This file is generated from the documentation navigation. Do not edit it by hand
 * [Connect a system](https://docs.parmanasystems.com/self-hosted/connectors): How a self hosted deployment releases authorized actions to an external connector. Parmana ships no built-in connectors.
 * [Offline verification](https://docs.parmanasystems.com/self-hosted/offline-verification): Prove, with one command, that a self hosted deployment authorizes, refuses and signs with no internet connection, and that its records verify offline.
 * [Operate a self hosted deployment](https://docs.parmanasystems.com/self-hosted/operations): Start, stop, upgrade, back up, restore, read logs and change the database password of a self hosted deployment.
+* [Secure deployment](https://docs.parmanasystems.com/self-hosted/secure-deployment): How to run Parmana so that API endpoints are protected: HTTPS, keys, network placement, downstream systems, approvals and what is still your responsibility.
 * [Self hosted configuration reference](https://docs.parmanasystems.com/self-hosted/configuration): Every setting, file, service, volume and port of the self hosted deployment, with defaults and exact behavior.
 * [Self hosted troubleshooting](https://docs.parmanasystems.com/self-hosted/troubleshooting): Every error the self hosted deployment is known to produce, what causes it, and the exact fix.
 ## Deploy and operate: Deploy

@@ -49,8 +49,9 @@ For any action, including one not in this table (such as an action an operator r
 `signals.approval` names the approval signal and where its resource (and amount) are in the request. Use the server's
 answer over this table if they ever differ.
 
-An approval covers the action and the resource, and the amount where the table names one. It does not fix other
-parameters: an approval for a message does not fix the message text, and an approval for a record update does not fix the new values.
+An approval covers the whole request the approver reviewed: the action, the target and every parameter. Changing any
+of them invalidates the approval. The business transaction ID is not part of it, so you can re-send the request under a
+new ID and use the same approval.
 
 Every request below carries this header: `Authorization: Bearer <PARMANA_API_KEY>`.
 
