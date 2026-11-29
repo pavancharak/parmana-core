@@ -87,6 +87,11 @@ async function managerSigns(target: string, maxAmount: number) {
     {
       ...MANAGER,
       capability: REFUND_ACTION,
+      requestFacts: {
+        action: REFUND_ACTION,
+        intentTarget: target,
+        intentParameters: { amount: maxAmount },
+      },
       resourceId: target,
       scope: { field: "value", comparator: "lte", value: maxAmount },
       ttlSeconds: 900,

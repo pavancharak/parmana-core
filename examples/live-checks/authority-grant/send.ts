@@ -124,6 +124,11 @@ async function main(): Promise<void> {
     approverId: required("--approver-id"),
     keyId: required("--approver-key-id"),
     capability: CAPABILITY,
+    requestFacts: {
+      action: CAPABILITY,
+      intentTarget: target,
+      intentParameters: { amount, note: "live check, acts on nothing" },
+    },
     resourceId: target,
   });
 
