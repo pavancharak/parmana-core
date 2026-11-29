@@ -146,6 +146,55 @@ class CheckRunTests(RepoFixture):
             self.assertEqual(eg.check_check_runs(dict(self.check, wait_s=0), self.ctx()).status, eg.FAIL)
 
 
+class MergedPullRequestCheckTests(RepoFixture):
+    """A check marked from_merged_pull_request reads the checks on the pull request's head."""
+
+    check = {"id": "dep", "type": "check_run", "names": ["dependency-review"], "from_merged_pull_request": True}
+    env = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "example/repo"}
+
+    def test_no_merged_pull_request_fails(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=None):
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx())
+        self.assertEqual(result.status, eg.FAIL)
+        self.assertIn("no merged pull request", result.detail)
+
+    def test_reads_the_pull_request_head_not_the_merge_commit(self):
+        runs_by_sha = {"pr-head-sha": {"dependency-review": "success"}}
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=(815, "pr-head-sha")), \
+                mock.patch.object(eg, "github_check_runs", side_effect=lambda repo, sha, token: runs_by_sha.get(sha, {})) as reads:
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx())
+        self.assertEqual(result.status, eg.PASS)
+        self.assertEqual(reads.call_args.args[1], "pr-head-sha")
+        self.assertEqual(result.evidence["pull_request"], 815)
+
+    def test_failed_review_on_the_pull_request_fails(self):
+        with mock.patch.dict(os.environ, self.env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request_head", return_value=(815, "pr-head-sha")), \
+                mock.patch.object(eg, "github_check_runs", return_value={"dependency-review": "failure"}):
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx())
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_merged_pull_request_lookup_matches_the_merge_commit_only(self):
+        pulls = [
+            {"number": 1, "merged_at": "2026-11-29T00:00:00Z", "merge_commit_sha": "other", "head": {"sha": "h1"}},
+            {"number": 2, "merged_at": None, "merge_commit_sha": "sha-x", "head": {"sha": "h2"}},
+            {"number": 3, "merged_at": "2026-11-29T00:00:00Z", "merge_commit_sha": "sha-x", "head": {"sha": "h3"}},
+        ]
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        with mock.patch.object(eg.urllib.request, "urlopen", return_value=FakeResponse()), \
+                mock.patch.object(eg.json, "load", return_value=pulls):
+            self.assertEqual(eg.merged_pull_request_head("example/repo", "sha-x", "t"), (3, "h3"))
+
+
 class FileAndConfigTests(RepoFixture):
     def test_file_exists(self):
         check = {"id": "f", "type": "file_exists", "path": "package.json"}

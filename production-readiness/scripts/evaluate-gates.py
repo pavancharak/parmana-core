@@ -121,6 +121,27 @@ def github_check_runs(repo: str, sha: str, token: str) -> dict[str, str]:
 CHECK_RUN_NOT_YET = ("pending", "missing")
 
 
+def merged_pull_request_head(repo: str, sha: str, token: str) -> tuple[int, str] | None:
+    """Return (number, head sha) of the pull request that merged into sha, or None.
+
+    Used by checks marked from_merged_pull_request: a check that ran on the pull
+    request is the record for the merge commit, because a push to main does not
+    run pull-request-only workflows such as dependency review.
+    """
+    url = f"https://api.github.com/repos/{repo}/commits/{sha}/pulls?per_page=100"
+    req = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    })
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        pulls = json.load(resp)
+    for pull in pulls:
+        if pull.get("merged_at") and pull.get("merge_commit_sha") == sha:
+            return int(pull["number"]), pull["head"]["sha"]
+    return None
+
+
 def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
     """Wait for the named check runs to finish, then require every one to succeed.
 
@@ -137,11 +158,22 @@ def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
         return CheckResult(check, FAIL, "GITHUB_TOKEN, GITHUB_REPOSITORY and --sha are required", {})
     wait_s = int(check.get("wait_s", 900))
     poll_s = int(check.get("poll_s", 30))
+    read_sha = sha
+    source: dict[str, Any] = {}
+    if check.get("from_merged_pull_request"):
+        try:
+            merged = merged_pull_request_head(repo, sha, token)
+        except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
+            return CheckResult(check, FAIL, f"could not read the merged pull request: {exc}", {})
+        if merged is None:
+            return CheckResult(check, FAIL, "no merged pull request has this commit as its merge commit", {"sha": sha})
+        number, read_sha = merged
+        source = {"pull_request": number, "pull_request_head": read_sha}
     deadline = time.monotonic() + wait_s
     polls = 0
     while True:
         try:
-            conclusions = github_check_runs(repo, sha, token)
+            conclusions = github_check_runs(repo, read_sha, token)
         except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
             return CheckResult(check, FAIL, f"could not read check runs: {exc}", {})
         polls += 1
@@ -151,7 +183,7 @@ def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
             break
         time.sleep(poll_s)
     failing = {name: c for name, c in found.items() if c != "success"}
-    evidence = {"sha": sha, "conclusions": found, "polls": polls, "wait_s": wait_s}
+    evidence = {"sha": sha, "conclusions": found, "polls": polls, "wait_s": wait_s, **source}
     if failing:
         detail = "not successful: " + ", ".join(f"{n}={c}" for n, c in failing.items())
         if waiting:

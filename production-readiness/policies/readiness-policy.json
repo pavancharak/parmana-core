@@ -80,9 +80,10 @@
         },
         {
           "id": "G3.dependency-review",
-          "title": "Dependency review passed for this commit",
+          "title": "Dependency review passed on the pull request that merged this commit",
           "type": "check_run",
-          "names": ["dependency-review"]
+          "names": ["dependency-review"],
+          "from_merged_pull_request": true
         },
         {
           "id": "G3.scorecard",
