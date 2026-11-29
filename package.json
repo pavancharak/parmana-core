@@ -40,7 +40,7 @@
     "docs:samples": "tsx scripts/run-docs-samples.ts",
     "generate:python-sdk-reference": "tsx scripts/generate-python-sdk-reference.ts",
     "rotate:verification-key": "tsx scripts/rotate-verification-key.ts",
-    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.json && node node_modules/typescript7/bin/tsc --noEmit -p examples/tsconfig.json",
+    "typecheck": "npm run build:packages && npm run build --workspace=typescript && node node_modules/typescript7/bin/tsc --noEmit -p tsconfig.json && node node_modules/typescript7/bin/tsc --noEmit -p examples/tsconfig.json",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
     "format": "prettier --write .",
