@@ -1,6 +1,6 @@
 import type { ApprovalScope, SignedApproval } from "@parmana/shared";
 
-const SUPPORTED_PAYLOAD_VERSION = 1;
+const SUPPORTED_PAYLOAD_VERSION = 2;
 
 function isApprovalScopeShape(
   value: unknown,
@@ -76,6 +76,7 @@ export function isSignedApprovalShape(value: unknown): value is SignedApproval {
   return (
     payload.version === SUPPORTED_PAYLOAD_VERSION &&
     typeof payload.approvalId === "string" &&
+    typeof payload.requestDigest === "string" &&
     typeof payload.issuedAt === "string" &&
     typeof payload.expiresAt === "string" &&
     typeof payload.capability === "string" &&

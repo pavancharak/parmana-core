@@ -8,6 +8,7 @@ import type {
 } from "@parmana/shared";
 
 import { ArtifactSigner } from "./ArtifactSigner.js";
+import { TrustRecordHasher } from "./TrustRecordHasher.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
@@ -27,7 +28,35 @@ export const APPROVAL_ARTIFACT_CRYPTO_PROVIDER: CryptoProvider = {
   signature: new Ed25519SignatureProvider(),
 };
 
+/**
+ * The facts of a request that an approval covers. The business transaction ID is deliberately
+ * excluded, so an agent that re-sends a refused request under a new ID can still use an approval for
+ * the same action.
+ */
+export interface ApprovalRequestFacts {
+  readonly action: string;
+  readonly intentTarget?: string | undefined;
+  readonly intentParameters?: Readonly<Record<string, unknown>> | undefined;
+}
+
+/**
+ * SHA-256 of the canonical JSON form of the request facts. The approver's signing tool and the verifier
+ * both call this, so they always agree.
+ */
+export function approvalRequestDigest(
+  crypto: CryptoProvider,
+  facts: ApprovalRequestFacts,
+): Promise<string> {
+  return new TrustRecordHasher(crypto).hash({
+    action: facts.action,
+    intentTarget: facts.intentTarget ?? null,
+    intentParameters: facts.intentParameters ?? {},
+  });
+}
+
 export interface ApprovalArtifactSignInput {
+  /** The full request the approver reviewed. Its digest is signed into the approval. */
+  readonly requestFacts: ApprovalRequestFacts;
   readonly approverId: string;
   readonly keyId: string;
   readonly capability: string;
@@ -56,8 +85,13 @@ export class ApprovalArtifactSigner {
       throw new Error(`Invalid approval TTL: ${input.ttlSeconds}`);
     }
 
+    const requestDigest = await approvalRequestDigest(
+      APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
+      input.requestFacts,
+    );
+
     const payload: ApprovalPayload = {
-      version: 1,
+      version: 2,
       approvalId: randomUUID(),
       issuer: { approverId: input.approverId, keyId: input.keyId },
       issuedAt: now.toISOString(),
@@ -66,6 +100,7 @@ export class ApprovalArtifactSigner {
       ).toISOString(),
       capability: input.capability,
       resourceId: input.resourceId,
+      requestDigest,
       scope: input.scope,
       nonce: randomUUID(),
     };

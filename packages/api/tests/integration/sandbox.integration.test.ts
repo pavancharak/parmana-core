@@ -166,7 +166,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
     const response = await request(buildApp())
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
-      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1" });
+      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1", requestFacts: { action: SANDBOX_CAPABILITY } });
 
     expect(response.status).toBe(404);
   });
@@ -174,7 +174,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   it("requires the key", async () => {
     const response = await request(buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
-      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1" });
+      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1", requestFacts: { action: SANDBOX_CAPABILITY } });
 
     expect(response.status).toBe(401);
   });
@@ -209,7 +209,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
     const response = await request(buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
-      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1" });
+      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1", requestFacts: { action: SANDBOX_CAPABILITY } });
 
     expect(response.status).toBe(201);
 
@@ -254,7 +254,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
     const response = await request(buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
-      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1" });
+      .send({ capability: SANDBOX_CAPABILITY, resourceId: "demo-1", requestFacts: { action: SANDBOX_CAPABILITY } });
 
     const production = new ApprovalVerifier({
       crypto: APPROVAL_ARTIFACT_CRYPTO_PROVIDER,

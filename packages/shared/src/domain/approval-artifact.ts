@@ -88,7 +88,7 @@ export interface ApprovalPayload {
    * (including missing) before attempting signature verification --
    * identical discipline to ExecutionAuthorizationPayload.version.
    */
-  readonly version: 1;
+  readonly version: 2;
 
   /**
    * Unique identifier for this artifact.
@@ -122,6 +122,12 @@ export interface ApprovalPayload {
    * Prevents authorization transfer to another business object.
    */
   readonly resourceId: string;
+
+  /**
+   * SHA-256 of the canonical full request the approver reviewed: the action, the target and
+   * every parameter. Changing any of them invalidates the approval.
+   */
+  readonly requestDigest: string;
 
   readonly scope: ApprovalScope;
 

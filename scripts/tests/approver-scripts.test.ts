@@ -1,5 +1,5 @@
 import { createPublicKey } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -48,6 +48,8 @@ function signArgs(privateKeyFile: string, extra: string[] = []): string[] {
     "erp:invoice-pay",
     "--resource-id",
     "ORD-1042",
+    "--request-file",
+    "request.json",
     "--max-amount",
     "75000",
     ...extra,
@@ -101,9 +103,16 @@ describe("sign-approval", () => {
       "manager-priya-key-1",
     );
 
-    const approval = await signApproval(
-      parseSignApprovalArguments(signArgs(files.privateKeyPath)),
-    );
+    const requestPath = join(dir, "request.json");
+    const reviewed = {
+      action: "erp:invoice-pay",
+      intentParameters: { orderId: "ORD-1042", amount: 75_000 },
+    };
+    writeFileSync(requestPath, JSON.stringify(reviewed));
+
+    const args = signArgs(files.privateKeyPath);
+    args[args.indexOf("request.json")] = requestPath;
+    const approval = await signApproval(parseSignApprovalArguments(args));
 
     const verifier = new ApprovalVerifier({
       crypto: APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
@@ -121,6 +130,7 @@ describe("sign-approval", () => {
 
     const request = {
       action: "erp:invoice-pay",
+      requestFacts: reviewed,
       resourceId: "ORD-1042",
       requestedValue: 75_000,
     };
@@ -156,9 +166,15 @@ describe("sign-approval", () => {
       "manager-priya",
       "manager-priya-key-1",
     );
+    const requestPath = join(dir, "request.json");
+    writeFileSync(
+      requestPath,
+      JSON.stringify({ action: "erp:record-update", intentTarget: "42" }),
+    );
     const args = signArgs(files.privateKeyPath);
     args[args.indexOf("erp:invoice-pay")] = "erp:record-update";
     args[args.indexOf("ORD-1042")] = "42";
+    args[args.indexOf("request.json")] = requestPath;
     args.splice(args.indexOf("--max-amount"), 2);
 
     const parsed = parseSignApprovalArguments(args);
@@ -190,6 +206,7 @@ describe("sign-approval", () => {
       (
         await verifier.verify(JSON.parse(JSON.stringify(approval)), {
           action: "erp:record-update",
+          requestFacts: { action: "erp:record-update", intentTarget: "42" },
           resourceId: "42",
           requestedValue: "42",
         })

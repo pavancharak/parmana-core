@@ -13,7 +13,7 @@
  * The private key never leaves the process that calls this function.
  */
 
-import { createPrivateKey, randomUUID, sign } from "node:crypto";
+import { createHash, createPrivateKey, randomUUID, sign } from "node:crypto";
 
 import { canonicalSerialize } from "./canonical.js";
 
@@ -27,14 +27,41 @@ export interface ApprovalScope {
     number | string | { readonly min: number; readonly max: number };
 }
 
+/**
+ * The request an approval covers: the action, its target and every parameter. The business transaction
+ * ID is not included, so the same approval works when the agent re-sends the request under a new ID.
+ */
+export interface ApprovalRequestFacts {
+  readonly action: string;
+  readonly intentTarget?: string | undefined;
+  readonly intentParameters?: Readonly<Record<string, unknown>> | undefined;
+}
+
+/**
+ * SHA-256 (hex) of the canonical JSON of the request facts. Matches the server's approvalRequestDigest.
+ */
+export function approvalRequestDigest(facts: ApprovalRequestFacts): string {
+  return createHash("sha256")
+    .update(
+      canonicalSerialize({
+        action: facts.action,
+        intentTarget: facts.intentTarget ?? null,
+        intentParameters: facts.intentParameters ?? {},
+      }),
+    )
+    .digest("hex");
+}
+
 export interface ApprovalPayload {
-  readonly version: 1;
+  readonly version: 2;
   readonly approvalId: string;
   readonly issuer: { readonly approverId: string; readonly keyId: string };
   readonly issuedAt: string;
   readonly expiresAt: string;
   readonly capability: string;
   readonly resourceId: string;
+  /** SHA-256 of the full request the approver reviewed. */
+  readonly requestDigest: string;
   readonly scope: ApprovalScope;
   readonly nonce: string;
 }
@@ -50,6 +77,9 @@ export interface SignedApproval {
 }
 
 export interface SignApprovalInput {
+  /** The full request the approver reviewed. Its digest is signed into the approval. */
+  readonly requestFacts: ApprovalRequestFacts;
+
   /**
    * The approver's Ed25519 private key, PEM (PKCS #8), as made by
    * scripts/generate-approver-key.ts.
@@ -140,14 +170,19 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
       ? { field: "value", comparator: "lte", value: input.maxAmount }
       : { field: "resourceId", comparator: "eq", value: input.resourceId };
 
+  if (input.requestFacts.action !== input.capability) {
+    throw new Error("requestFacts.action must equal the capability being approved.");
+  }
+
   const payload: ApprovalPayload = {
-    version: 1,
+    version: 2,
     approvalId: randomUUID(),
     issuer: { approverId: input.approverId, keyId: input.keyId },
     issuedAt: issuedAt.toISOString(),
     expiresAt: expiresAt.toISOString(),
     capability: input.capability,
     resourceId: input.resourceId,
+    requestDigest: approvalRequestDigest(input.requestFacts),
     scope,
     nonce: randomUUID(),
   };

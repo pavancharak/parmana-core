@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { CryptoBootstrap, ArtifactSigner } from "@parmana/crypto";
+import { CryptoBootstrap, ArtifactSigner, approvalRequestDigest } from "@parmana/crypto";
 import { MemoryNonceStore } from "@parmana/envelope-verifier";
 import type { ApprovalPayload, SignedApproval } from "@parmana/shared";
 
@@ -15,6 +15,9 @@ import { StaticApprovalIssuerRegistry } from "../../src/ApprovalIssuerRegistry.j
  * §10 of the Phase 3A approval artifact design (in git history).
  */
 const crypto = CryptoBootstrap.create();
+
+const DEFAULT_FACTS = { action: "hubspot:deal-update" };
+const DEFAULT_DIGEST = await approvalRequestDigest(crypto, DEFAULT_FACTS);
 
 function generateKeyPair() {
   return generateKeyPairSync("ed25519");
@@ -45,8 +48,9 @@ function buildPayload(
   const later = new Date(now.getTime() + 60 * 60 * 1000);
 
   return {
-    version: 1,
+    version: 2,
     approvalId: "approval-1",
+    requestDigest: DEFAULT_DIGEST,
     issuer: { approverId: "manager-jane", keyId: "manager-jane-key-1" },
     issuedAt: now.toISOString(),
     expiresAt: later.toISOString(),
@@ -84,6 +88,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -100,6 +105,7 @@ describe("ApprovalVerifier", () => {
       capabilityMatches: true,
       capabilityGranted: true,
       resourceMatches: true,
+      requestMatches: true,
       scopeSatisfied: true,
       nonceUnseen: true,
     });
@@ -125,12 +131,13 @@ describe("ApprovalVerifier", () => {
     });
 
     const artifact = await signPayload(
-      buildPayload({ version: 2 as unknown as 1 }),
+      buildPayload({ version: 3 as unknown as 2 }),
       privateKey,
     );
 
     const result = await verifier.verify(artifact, {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     });
@@ -158,6 +165,7 @@ describe("ApprovalVerifier", () => {
     const artifact = await signPayload(buildPayload(), privateKey);
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     };
@@ -195,13 +203,14 @@ describe("ApprovalVerifier", () => {
       nonceStore: new MemoryNonceStore(),
     });
     const artifact = await signPayload(
-      buildPayload({ version: 2 as unknown as 1 }),
+      buildPayload({ version: 3 as unknown as 2 }),
       privateKey,
     );
 
     expect(
       await verifier.verify(artifact, {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       }),
@@ -216,6 +225,7 @@ describe("ApprovalVerifier", () => {
         capabilityMatches: false,
         capabilityGranted: false,
         resourceMatches: false,
+        requestMatches: false,
         scopeSatisfied: false,
         nonceUnseen: false,
       },
@@ -237,6 +247,7 @@ describe("ApprovalVerifier", () => {
 
     const result = await verifier.verify(artifact, {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     });
@@ -271,6 +282,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -317,6 +329,7 @@ describe("ApprovalVerifier", () => {
       tampered,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -355,6 +368,7 @@ describe("ApprovalVerifier", () => {
       forged,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -390,6 +404,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -425,6 +440,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "payments:refund",
+        requestFacts: { action: "payments:refund" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -460,6 +476,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "SOME-OTHER-DEAL",
         requestedValue: 40_000,
       },
@@ -498,6 +515,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 999_999,
       },
@@ -530,6 +548,7 @@ describe("ApprovalVerifier", () => {
     const now = new Date("2026-08-05T12:30:00.000Z");
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
       consumeNonce: false,
@@ -588,6 +607,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -618,6 +638,7 @@ describe("ApprovalVerifier", () => {
     const artifact = await signPayload(buildPayload(), privateKey);
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     };
@@ -659,6 +680,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "WRONG-DEAL",
         requestedValue: 40_000,
       },
@@ -673,6 +695,7 @@ describe("ApprovalVerifier", () => {
       artifact,
       {
         action: "hubspot:deal-update",
+        requestFacts: { action: "hubspot:deal-update" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -703,6 +726,7 @@ describe("ApprovalVerifier", () => {
     const artifact = await signPayload(buildPayload(), privateKey);
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     };
@@ -743,6 +767,7 @@ describe("ApprovalVerifier", () => {
     const artifact = await signPayload(buildPayload(), privateKey);
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     };
@@ -791,6 +816,7 @@ describe("ApprovalVerifier", () => {
 
     const request = {
       action: "hubspot:deal-update",
+      requestFacts: { action: "hubspot:deal-update" },
       resourceId: "9005",
       requestedValue: 40_000,
     };

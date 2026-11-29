@@ -6,6 +6,7 @@ import {
   APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
   ApprovalArtifactSigner,
 } from "@parmana/crypto";
+import type { ApprovalRequestFacts } from "@parmana/crypto";
 import { MemoryNonceStore } from "@parmana/envelope-verifier";
 import type {
   Policy,
@@ -43,15 +44,32 @@ function setup() {
   };
 }
 
+/** The request each default test request carries, so an approval signed for it verifies against it. */
+function defaultRequestFacts(capability: string): ApprovalRequestFacts {
+  if (capability === "github:pr-merge") {
+    return {
+      action: capability,
+      intentTarget: "acme/api#42",
+      intentParameters: { mergeMethod: "squash" },
+    };
+  }
+  return {
+    action: capability,
+    intentParameters: { orderId: "order-1", amount: 75_000 },
+  };
+}
+
 async function sign(
   capability: string,
   resourceId: string,
   scope: ApprovalScope,
+  requestFacts: ApprovalRequestFacts = defaultRequestFacts(capability),
 ): Promise<PolicySignals["approvalArtifact"]> {
   const approval: SignedApproval = await new ApprovalArtifactSigner().sign(
     {
       approverId: "approver-1",
       keyId: "approver-1-key-1",
+      requestFacts,
       capability,
       resourceId,
       scope,
@@ -261,11 +279,16 @@ describe("ApprovalSignalVerifier", () => {
           }),
           {
             releaseManagerApproved: true,
-            approvalArtifact: await sign("github:pr-merge", "42", {
-              field: "resourceId",
-              comparator: "eq",
-              value: "42",
-            }),
+            approvalArtifact: await sign(
+              "github:pr-merge",
+              "42",
+              { field: "resourceId", comparator: "eq", value: "42" },
+              {
+                action: "github:pr-merge",
+                intentTarget: "acme/api#42",
+                intentParameters: { pullNumber: 42 },
+              },
+            ),
           },
         ),
       ).toEqual([]);
@@ -549,11 +572,15 @@ describe("ApprovalSignalVerifier", () => {
         }),
         {
           managerApproved: true,
-          approvalArtifact: await sign("paytm:refund", "order-1", {
-            field: "value",
-            comparator: "lte",
-            value: 500,
-          }),
+          approvalArtifact: await sign(
+            "paytm:refund",
+            "order-1",
+            { field: "value", comparator: "lte", value: 500 },
+            {
+              action: "paytm:refund",
+              intentParameters: { order: { id: "order-1", amount: 500 } },
+            },
+          ),
         },
       ),
     ).toEqual([]);

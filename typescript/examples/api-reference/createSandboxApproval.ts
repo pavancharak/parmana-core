@@ -11,6 +11,7 @@ const response = await fetch(
     body: JSON.stringify({
       capability: "sandbox:receipt",
       resourceId: "demo-order-1",
+      requestFacts: { action: "sandbox:receipt" },
     }),
   },
 );
