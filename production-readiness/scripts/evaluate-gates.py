@@ -165,10 +165,17 @@ def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
             merged = merged_pull_request_head(repo, sha, token)
         except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
             return CheckResult(check, FAIL, f"could not read the merged pull request: {exc}", {})
-        if merged is None:
+        if merged is not None:
+            number, read_sha = merged
+            source = {"pull_request": number, "pull_request_head": read_sha}
+        elif ctx.get("event") == "pull_request":
+            # Before the merge the pull request is still open, so no pull request has this
+            # commit as its merge commit. On a pull_request run the gate evaluates the
+            # pull request's head, and the check runs on that head are the record the merged
+            # lookup reads after the merge. The evidence says which basis was used.
+            source = {"pull_request_head": sha, "basis": "pre-merge: head of the open pull request"}
+        else:
             return CheckResult(check, FAIL, "no merged pull request has this commit as its merge commit", {"sha": sha})
-        number, read_sha = merged
-        source = {"pull_request": number, "pull_request_head": read_sha}
     deadline = time.monotonic() + wait_s
     polls = 0
     while True:
