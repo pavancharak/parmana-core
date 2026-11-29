@@ -18,6 +18,16 @@ key never leaves the process that calls this function.
 
 Needs the optional `cryptography` dependency: `pip install "parmana[verify]"`.
 
+#### approval_request_digest
+
+```python
+def approval_request_digest(request_facts: Mapping[str, Any]) -> str
+```
+
+SHA-256 (hex) of the canonical JSON of the request an approval covers: the
+action, the intent target and every parameter. Matches the server's
+approvalRequestDigest and the TypeScript SDK's approvalRequestDigest.
+
 #### sign_approval
 
 ```python
@@ -29,7 +39,8 @@ def sign_approval(
         capability: str,
         resource_id: str,
         max_amount: float | None = None,
-        ttl_seconds: int = DEFAULT_APPROVAL_TTL_SECONDS) -> dict[str, Any]
+        ttl_seconds: int = DEFAULT_APPROVAL_TTL_SECONDS,
+        request_facts: Mapping[str, Any] | None = None) -> dict[str, Any]
 ```
 
 Sign an approval of one action on one resource.
@@ -57,6 +68,13 @@ then names exactly this resource.
 
 ttl_seconds:
 How long the approval stays valid. Default 900, at most 86400.
+
+request_facts:
+The full request the approver reviewed: \{"action", "intentTarget"?,
+"intentParameters"?\}. The approval is bound to a digest of these, so the
+request sent must match them exactly. Defaults to the action alone, which
+matches a request with no target and no parameters. Its action must equal
+capability.
 
 ## Returns
 

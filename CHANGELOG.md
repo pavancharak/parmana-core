@@ -5,6 +5,14 @@ existed are in the git history.
 
 ## [Unreleased]
 
+- **Approvals are bound to the full request.** An approval now carries a SHA-256 digest of the action, the target
+  and every parameter the approver reviewed. Changing any of them after signing makes the approval invalid. Approvals
+  issued before this change (version 1) are refused: sign them again. The approver tools take the reviewed request:
+  `sign_approval(request_facts=...)` in Python, `requestFacts` in TypeScript, and `--request-file` in
+  `scripts/sign-approval.ts`. `approval_request_digest` and `approvalRequestDigest` return the digest.
+- **Plain HTTP can be refused.** `PARMANA_REQUIRE_HTTPS=true` makes the API return `403` for requests that did not arrive
+  over HTTPS, except `/health` and `/ready`. The local Docker setup keeps it `false`.
+- **Security headers** are sent on every response. See [Secure deployment](docs/site/self-hosted/secure-deployment.mdx).
 - Refusal Records are no longer lost when their write fails. The refusal's
   inputs are saved to a durable outbox (`refusal_record_outbox`), and a timer
   writes the record later (`PARMANA_REFUSAL_OUTBOX_SECONDS`, default 30). A

@@ -7,21 +7,22 @@ The API checks each action against your rules and signs the record. It can only 
 lists what to set and what to put around it, so that the API is the only way to change the systems it protects.
 
 <Warning>
-  The local setup in `docker-compose.yml` is for one machine, published on `127.0.0.1` only. Do not use it as a production
-  template without the steps below.
+  The local setup in `docker-compose.yml` is for one machine, published on
+  `127.0.0.1` only. Do not use it as a production template without the steps
+  below.
 </Warning>
 
 ## Checklist before go-live
 
-| Item                                                | Required setting or action                                                                               |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| HTTPS only                                          | `PARMANA_REQUIRE_HTTPS=true` (the server default). TLS terminated at one reverse proxy in front of the API. |
-| Keys                                                | One API key per calling system, stored in a secrets manager. Only hashes on the server.                  |
-| Network                                             | Only the reverse proxy can reach the API. The database is not reachable from outside the private network. |
-| Downstream systems                                  | Each system accepts changes only from Parmana's own credentials and network path.                        |
-| Approvers                                           | Named people, separate from anyone who requests actions, with a written revocation procedure.            |
-| Multiple API instances                              | Shared Postgres rate-limit store, so limits apply across all instances.                                  |
-| Verification                                        | Records checked regularly with the offline verifier.                                                     |
+| Item                   | Required setting or action                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| HTTPS only             | `PARMANA_REQUIRE_HTTPS=true` (the server default). TLS terminated at one reverse proxy in front of the API. |
+| Keys                   | One API key per calling system, stored in a secrets manager. Only hashes on the server.                     |
+| Network                | Only the reverse proxy can reach the API. The database is not reachable from outside the private network.   |
+| Downstream systems     | Each system accepts changes only from Parmana's own credentials and network path.                           |
+| Approvers              | Named people, separate from anyone who requests actions, with a written revocation procedure.               |
+| Multiple API instances | Shared Postgres rate-limit store, so limits apply across all instances.                                     |
+| Verification           | Records checked regularly with the offline verifier.                                                        |
 
 ## 1. Serve HTTPS only
 
@@ -33,6 +34,20 @@ except `GET /health` and `GET /ready`, which stay open for internal monitoring.
 - Use a current TLS configuration and redirect plain HTTP to HTTPS at the proxy.
 
 Local development runs over `http://127.0.0.1`. Set `PARMANA_REQUIRE_HTTPS=false` there, and only there.
+
+### Response headers
+
+Every response carries these headers:
+
+| Header                      | Value                                        | Why                                                                                                                                              |
+| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `X-Content-Type-Options`    | `nosniff`                                    | Stops browsers guessing a response's type.                                                                                                       |
+| `X-Frame-Options`           | `DENY`                                       | Stops the API being shown inside another site.                                                                                                   |
+| `Referrer-Policy`           | `no-referrer`                                | Stops URLs leaking to other sites.                                                                                                               |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`        | Tells browsers to use HTTPS only.                                                                                                                |
+| `Content-Security-Policy`   | `default-src 'none'; frame-ancestors 'none'` | Set on JSON responses. The HTML reference pages at `/documentation` and `/reference` are exempt, because they load their own scripts and styles. |
+
+The server does not send the `X-Powered-By` header.
 
 ## 2. Manage API keys
 

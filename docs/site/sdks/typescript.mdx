@@ -451,12 +451,22 @@ const approval = signApproval({
   approverId: "approver-example",
   keyId: "approver-example-key-1",
   capability: "erp:invoice-pay",
+  // The full request the approver reviewed. The approval is bound to it.
+  requestFacts: {
+    action: "erp:invoice-pay",
+    intentTarget: "INV-1042",
+    intentParameters: { amount: 75000, currency: "INR" },
+  },
   resourceId: "INV-1042",
   maxAmount: 75000, // leave out when the policy declares no amount
 });
 
 // The agent sends it in signals.approvalArtifact on a new request.
 ```
+
+The approval covers exactly the request in `requestFacts`: the action, the target and every parameter. If the
+agent sends a different amount, currency or target, the approval is refused and a new one is needed. `approvalRequestDigest(facts)`
+returns the digest the approval signs, if you want to check a request yourself.
 
 The approval is valid for 15 minutes by default (`ttlSeconds`, up to a day) and can be used
 once. See [Human approval](/concepts/human-approval).
