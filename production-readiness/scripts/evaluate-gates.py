@@ -121,13 +121,8 @@ def github_check_runs(repo: str, sha: str, token: str) -> dict[str, str]:
 CHECK_RUN_NOT_YET = ("pending", "missing")
 
 
-def merged_pull_request_head(repo: str, sha: str, token: str) -> tuple[int, str] | None:
-    """Return (number, head sha) of the pull request that merged into sha, or None.
-
-    Used by checks marked from_merged_pull_request: a check that ran on the pull
-    request is the record for the merge commit, because a push to main does not
-    run pull-request-only workflows such as dependency review.
-    """
+def merged_pull_request(repo: str, sha: str, token: str) -> dict[str, Any] | None:
+    """Return the merged pull request whose merge commit is sha, or None."""
     url = f"https://api.github.com/repos/{repo}/commits/{sha}/pulls?per_page=100"
     req = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {token}",
@@ -138,8 +133,44 @@ def merged_pull_request_head(repo: str, sha: str, token: str) -> tuple[int, str]
         pulls = json.load(resp)
     for pull in pulls:
         if pull.get("merged_at") and pull.get("merge_commit_sha") == sha:
-            return int(pull["number"]), pull["head"]["sha"]
+            return pull
     return None
+
+
+def merged_pull_request_head(repo: str, sha: str, token: str) -> tuple[int, str] | None:
+    """Return (number, head sha) of the pull request that merged into sha, or None.
+
+    Used by checks marked from_merged_pull_request: a check that ran on the pull
+    request is the record for the merge commit, because a push to main does not
+    run pull-request-only workflows such as dependency review.
+    """
+    pull = merged_pull_request(repo, sha, token)
+    if pull is None:
+        return None
+    return int(pull["number"]), pull["head"]["sha"]
+
+
+def pull_request_author(ctx: dict[str, Any], repo: str, sha: str, token: str) -> str | None:
+    """Return the login that opened the pull request under evaluation, or None if unknown.
+
+    On a pull_request run the author is read from the event payload that GitHub
+    writes for the run. On a push, it is the author of the merged pull request.
+    None means the author is unknown, and a check with exempt_authors then applies
+    its requirement in full. The exemption never applies without a positive match.
+    """
+    if ctx.get("event") == "pull_request":
+        path = os.environ.get("GITHUB_EVENT_PATH", "")
+        if not path:
+            return None
+        try:
+            payload = json.loads(Path(path).read_text(encoding="utf-8"))
+            return str(payload["pull_request"]["user"]["login"])
+        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+            return None
+    pull = merged_pull_request(repo, sha, token)
+    if pull is None:
+        return None
+    return str(pull["user"]["login"])
 
 
 def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
@@ -160,6 +191,16 @@ def check_check_runs(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
     poll_s = int(check.get("poll_s", 30))
     read_sha = sha
     source: dict[str, Any] = {}
+    exempt = [str(a) for a in check.get("exempt_authors", [])]
+    if exempt:
+        try:
+            author = pull_request_author(ctx, repo, sha, token)
+        except (urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
+            return CheckResult(check, FAIL, f"could not read the pull request author: {exc}", {})
+        if author is not None and author in exempt:
+            return CheckResult(check, NOT_APPLICABLE,
+                               f"author {author} is exempt from this check (PRG-D6)",
+                               {"exempt_author": author})
     if check.get("from_merged_pull_request"):
         try:
             merged = merged_pull_request_head(repo, sha, token)
