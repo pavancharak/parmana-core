@@ -54,7 +54,13 @@ Checked against `origin/main`, in `packages/storage`, `packages/policy/src/Polic
 
 ## 2. Scoping every governed table
 
-Each governed table gets a non-null `tenant_id` column referencing `tenants`. The inventory below is the set to confirm in phase 1. It was built from the migrations on `origin/main`, and it is not yet complete (see phase 1).
+Each governed table gets a non-null `tenant_id` column referencing `tenants`.
+
+**Inventory status (phase 1).** The inventory below was checked against the migrations on `origin/main` at commit `2f78e40` (2026-11-29). The migrations create 44 tables. Five are dropped by later migrations and are excluded: `overrides`, `razorpay_daily_refund_reservations`, `razorpay_webhook_audit_events`, `razorpay_webhook_events` and `settlement_confirmations`. That leaves 39 tables. The 35 below are governed. The four in the "Not yet decided" row need a decision before phase 2, because a tenant column on them is a design choice, not a mechanical change.
+
+Method: the table list comes from `create table` and `drop table` statements in `supabase/migrations`. The per-table code references are a keyword match over the storage, shared, API, runtime, policy and crypto packages. A keyword match is not a query audit, so phase 1 still needs a full audit of every SQL statement in `packages/storage` before phase 2 starts.
+
+Row-level security: every one of the 39 tables has `ENABLE ROW LEVEL SECURITY` in a migration. No migration uses `FORCE ROW LEVEL SECURITY`, and no migration adds a `tenant` column. Migration `20261126120000` on `main` revokes `anon`, `authenticated` and `PUBLIC` privileges from every public table. Whether it has been applied to production must be confirmed before phase 2.
 
 | Group                  | Tables                                                                                                                                                                                                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,8 +71,15 @@ Each governed table gets a non-null `tenant_id` column referencing `tenants`. Th
 | Refusals               | `refusal_records`, `refusal_record_outbox`, `inbound_decisions`, `inbound_outcomes`                                                                                                                                                         |
 | Connectors and sources | `external_connectors`, `external_connector_changes`, `business_signal_sources`, `business_signal_source_changes`, `authority_grants`, `authority_grant_changes`                                                                             |
 | Keys and revocations   | `caller_key_revocations`                                                                                                                                                                                                                    |
+| **Not yet decided**    | `kill_switch_state`, `kill_switch_probe` (the deployment-wide kill switch, see the decisions below), `rate_limit_counters` (operational counters), `handbook_download_leads` (personal lead data, not a governed record)                    |
 
-Tables already dropped by later migrations (for example `overrides` and the Razorpay tables) are excluded, and the inventory records each exclusion.
+Tables already dropped by later migrations (`overrides`, `razorpay_daily_refund_reservations`, `razorpay_webhook_audit_events`, `razorpay_webhook_events` and `settlement_confirmations`) are excluded, and the inventory records each exclusion.
+
+**Decisions needed for the "Not yet decided" tables** (proposed; owner to accept or change):
+
+- `kill_switch_state` and `kill_switch_probe`: the kill switch stops execution for every caller in the deployment (README). Proposed: keep both deployment-wide, and record a separate decision on whether a suspended tenant's execution should also stop. Do not add a tenant column until that decision is made.
+- `rate_limit_counters`: proposed: per tenant, keyed by tenant id, so one tenant's traffic does not throttle another. Needs a tenant column.
+- `handbook_download_leads`: proposed: not a governed record. Decide its owner, retention and whether it belongs in a tenant at all, before any change.
 
 Each table's unique keys become `(tenant_id, <existing key>)`. For example, a policy is unique on `(tenant_id, name, version)`, and a consumed nonce on `(tenant_id, nonce)`. Nonces are per tenant, so one tenant's use cannot block another's.
 
