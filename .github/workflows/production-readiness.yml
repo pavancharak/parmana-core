@@ -33,9 +33,10 @@ env:
   # at 1173d06; PRG-D2 moved it to d93f4d1 (event-scoped checks, G7 wait); PRG-D3
   # moves it to 1c4893b (licences from the installed tree); PRG-D4 and PRG-D5 move it
   # to d626ca1 (dependency review read from the merged pull request, and from the pull
-  # request head before it merges).
+  # request head before it merges); PRG-D6 moves it to b33462e (the DCO check exempts
+  # dependency-update pull requests, and is read from the merged pull request).
   # Change only by a reviewed pull request that also records the decision.
-  ENGINE_SHA: d626ca1c77f211db51e40f8e5b55d2e0e528df64
+  ENGINE_SHA: b33462e1636ac12fb9f91bb5c4d8493cdd0759c8
 
 concurrency:
   group: production-readiness-${{ github.ref }}
