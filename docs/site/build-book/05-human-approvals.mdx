@@ -93,8 +93,9 @@ A signed approval, as produced in [Chapter 2](/build-book/02-your-first-governed
 ```json
 {
   "payload": {
-    "version": 1,
+    "version": 2,
     "approvalId": "89e8fff3-7a67-4a54-be9b-c2954f9321d5",
+    "requestDigest": "<SHA-256 of the reviewed request: action, target and parameters>",
     "issuer": {
       "approverId": "local-test-approver",
       "keyId": "local-test-approver-key-1"
