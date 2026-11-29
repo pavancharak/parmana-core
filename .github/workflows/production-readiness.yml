@@ -31,9 +31,10 @@ permissions:
 env:
   # Commit that holds the reviewed engine and policy. PRG-D1 introduced the engine
   # at 1173d06; PRG-D2 moved it to d93f4d1 (event-scoped checks, G7 wait); PRG-D3
-  # moves it to 1c4893b (licences from the installed tree).
+  # moved it to 1c4893b (licences from the installed tree); PRG-D4 moves it to
+  # 34cfc80b (dependency review read from the pull request that merged).
   # Change only by a reviewed pull request that also records the decision.
-  ENGINE_SHA: 1c4893bac5bc2cdfc47e014edbcaee348d99f27f
+  ENGINE_SHA: 34cfc80b
 
 concurrency:
   group: production-readiness-${{ github.ref }}
