@@ -232,10 +232,19 @@
           "run_on": ["release"]
         },
         {
-          "id": "G8.dco-and-signatures",
-          "title": "DCO and commit-signature checks passed for this commit",
+          "id": "G8.dco",
+          "title": "DCO passed on the pull request that merged this commit, or the author is exempt (PRG-D6)",
           "type": "check_run",
-          "names": ["DCO", "verified-commits"]
+          "names": ["DCO"],
+          "from_merged_pull_request": true,
+          "exempt_authors": ["dependabot[bot]"]
+        },
+        {
+          "id": "G8.signatures",
+          "title": "Commit-signature check passed on the pull request that merged this commit",
+          "type": "check_run",
+          "names": ["verified-commits"],
+          "from_merged_pull_request": true
         },
         {
           "id": "G8.deployment-verification",

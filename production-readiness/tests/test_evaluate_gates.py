@@ -228,6 +228,72 @@ class MergedPullRequestCheckTests(RepoFixture):
             self.assertEqual(eg.merged_pull_request_head("example/repo", "sha-x", "t"), (3, "h3"))
 
 
+class ExemptAuthorTests(RepoFixture):
+    """exempt_authors (PRG-D6): a listed author is not held to a check; any other author is."""
+
+    check = {"id": "dco", "type": "check_run", "names": ["DCO"], "from_merged_pull_request": True,
+             "exempt_authors": ["dependabot[bot]"]}
+    env = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "example/repo"}
+
+    def event_file(self, author):
+        path = self.root / "event.json"
+        path.write_text(json.dumps({"pull_request": {"user": {"login": author}}}), encoding="utf-8")
+        return str(path)
+
+    def run_check(self, env_extra, event="pull_request", runs=None, merged=None):
+        env = dict(self.env, **env_extra)
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(eg, "merged_pull_request", return_value=merged), \
+                mock.patch.object(eg, "github_check_runs", return_value=runs or {}) as reads:
+            result = eg.check_check_runs(dict(self.check, wait_s=0), self.ctx(event=event))
+        return result, reads
+
+    def test_exempt_author_on_a_pull_request_is_not_applicable(self):
+        result, reads = self.run_check({"GITHUB_EVENT_PATH": self.event_file("dependabot[bot]")},
+                                       runs={"DCO": "skipped"})
+        self.assertEqual(result.status, eg.NOT_APPLICABLE)
+        self.assertEqual(result.evidence["exempt_author"], "dependabot[bot]")
+        reads.assert_not_called()
+
+    def test_human_author_on_a_pull_request_must_still_pass(self):
+        result, _ = self.run_check({"GITHUB_EVENT_PATH": self.event_file("pavancharak")},
+                                   runs={"DCO": "skipped"})
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_human_author_with_a_passing_dco_passes(self):
+        result, _ = self.run_check({"GITHUB_EVENT_PATH": self.event_file("pavancharak")},
+                                   runs={"DCO": "success"})
+        self.assertEqual(result.status, eg.PASS)
+
+    def test_unreadable_event_payload_is_not_exempt(self):
+        result, _ = self.run_check({"GITHUB_EVENT_PATH": str(self.root / "missing.json")},
+                                   runs={"DCO": "skipped"})
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_no_event_path_is_not_exempt(self):
+        result, _ = self.run_check({}, runs={"DCO": "skipped"})
+        self.assertEqual(result.status, eg.FAIL)
+
+    def test_push_run_reads_the_author_of_the_merged_pull_request(self):
+        merged = {"number": 830, "merge_commit_sha": "abc123", "merged_at": "2026-11-29T00:00:00Z",
+                  "head": {"sha": "pr-head"}, "user": {"login": "dependabot[bot]"}}
+        result, reads = self.run_check({}, event="push", merged=merged)
+        self.assertEqual(result.status, eg.NOT_APPLICABLE)
+        self.assertEqual(result.evidence["exempt_author"], "dependabot[bot]")
+        reads.assert_not_called()
+
+    def test_push_run_with_a_human_author_still_reads_the_dco_check(self):
+        merged = {"number": 831, "merge_commit_sha": "abc123", "merged_at": "2026-11-29T00:00:00Z",
+                  "head": {"sha": "pr-head"}, "user": {"login": "pavancharak"}}
+        result, reads = self.run_check({}, event="push", merged=merged, runs={"DCO": "success"})
+        self.assertEqual(result.status, eg.PASS)
+        self.assertEqual(reads.call_args.args[1], "pr-head")
+
+    def test_push_run_without_a_merged_pull_request_fails(self):
+        result, _ = self.run_check({}, event="push", merged=None)
+        self.assertEqual(result.status, eg.FAIL)
+
+
 class FileAndConfigTests(RepoFixture):
     def test_file_exists(self):
         check = {"id": "f", "type": "file_exists", "path": "package.json"}
