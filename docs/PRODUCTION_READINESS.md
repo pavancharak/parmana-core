@@ -48,9 +48,10 @@ The gate must not be able to approve itself. Three rules make that hold:
 
 1. **The engine and policy come from a pinned version, not from the change under review.**
    The workflow checks out a fixed commit, named in the workflow as `ENGINE_SHA`. It is
-   currently `d93f4d1` (PRG-D2). The owner plans to name it with the tag `prg-v1.0.0` and
-   pin to the tag (PRG-D2). A pull request that edits `production-readiness/` is judged by
-   the pinned version, not by its own edit.
+   `d626ca1` after pull request #829 merges (PRG-D4 and PRG-D5). Before that it is `1c4893b`
+   (PRG-D3). The owner plans to name the pin with the tag `prg-v1.0.0` and pin to the tag
+   (PRG-D2). A pull request that edits `production-readiness/` is judged by the pinned version,
+   not by its own edit.
 2. **Owner records come from the base branch.** The workflow checks out the pull
    request's base commit and reads `production-readiness/evidence/manual/` from there.
    An owner record counts only after it is merged into the base branch, so a pull request
@@ -69,15 +70,15 @@ no engine on `main` to read from. The bootstrap is recorded in
 
 ## 3. Components
 
-| Path                                                  | Purpose                                                                             |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `production-readiness/policies/readiness-policy.json` | The gates, checks, timeouts, events and the licence policy. Data, reviewed as data. |
-| `production-readiness/scripts/evaluate-gates.py`      | The engine. Standard library only. Evaluates the policy and writes evidence.        |
-| `production-readiness/tests/test_evaluate_gates.py`   | Unit tests for the engine: every check type and every fail-closed path.             |
-| `production-readiness/evidence/manual/`               | Owner records for G8, with `README.md` and `template.json`.                         |
-| `production-readiness/decisions/`                     | Decision records (PRG-D1 bootstrap, PRG-D2 tag pinning).                            |
-| `.github/workflows/production-readiness.yml`          | The CI job that runs the gate.                                                      |
-| `docs/PRODUCTION_READINESS.md`                        | This document.                                                                      |
+| Path                                                  | Purpose                                                                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `production-readiness/policies/readiness-policy.json` | The gates, checks, timeouts, events and the licence policy. Data, reviewed as data.                            |
+| `production-readiness/scripts/evaluate-gates.py`      | The engine. Standard library only. Evaluates the policy and writes evidence.                                   |
+| `production-readiness/tests/test_evaluate_gates.py`   | Unit tests for the engine: every check type and every fail-closed path.                                        |
+| `production-readiness/evidence/manual/`               | Owner records for G8, with `README.md` and `template.json`.                                                    |
+| `production-readiness/decisions/`                     | Decision records (PRG-D1 bootstrap, PRG-D2 tag pinning, PRG-D3 licences, PRG-D4 and PRG-D5 dependency review). |
+| `.github/workflows/production-readiness.yml`          | The CI job that runs the gate.                                                                                 |
+| `docs/PRODUCTION_READINESS.md`                        | This document.                                                                                                 |
 
 ## 4. The eight gates and every check
 
@@ -102,12 +103,12 @@ Commands run from the repository root with no shell. Timeouts are in the policy.
 
 ### G3 Security
 
-| Check                   | Proves                                                           | How                                                    | Failure means                                                                                    |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `G3.codeql`             | CodeQL analysis of JavaScript/TypeScript passed for this commit. | Reads the check run `Analyze (javascript-typescript)`. | CodeQL found issues, or the run did not finish successfully.                                     |
-| `G3.dependency-review`  | The pull request adds no vulnerable or denied dependency.        | Reads the check run `dependency-review`.               | Dependency review failed.                                                                        |
-| `G3.scorecard`          | OpenSSF Scorecard passed. **Runs on `push` only.**               | Reads the check run `Scorecard analysis`.              | Scorecard reported a finding. On pull requests the check is not applicable (see section 6).      |
-| `G3.secret-scan-config` | A secret-scanning rules file exists.                             | `.gitleaks.toml` exists.                               | The file is missing. **Note:** this does not run gitleaks. It only checks the rules file exists. |
+| Check                   | Proves                                                           | How                                                                                                                                                                                                                       | Failure means                                                                                    |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `G3.codeql`             | CodeQL analysis of JavaScript/TypeScript passed for this commit. | Reads the check run `Analyze (javascript-typescript)`.                                                                                                                                                                    | CodeQL found issues, or the run did not finish successfully.                                     |
+| `G3.dependency-review`  | The pull request adds no vulnerable or denied dependency.        | Before merge (a `pull_request` run): reads the check run `dependency-review` on the pull request head (PRG-D5). After merge (a push to `main`): reads it on the head of the pull request that merged the commit (PRG-D4). | Dependency review failed, or no review ran. A push with no merged pull request fails.            |
+| `G3.scorecard`          | OpenSSF Scorecard passed. **Runs on `push` only.**               | Reads the check run `Scorecard analysis`.                                                                                                                                                                                 | Scorecard reported a finding. On pull requests the check is not applicable (see section 6).      |
+| `G3.secret-scan-config` | A secret-scanning rules file exists.                             | `.gitleaks.toml` exists.                                                                                                                                                                                                  | The file is missing. **Note:** this does not run gitleaks. It only checks the rules file exists. |
 
 ### G4 Dependencies
 
@@ -268,6 +269,14 @@ Current decisions:
 - **PRG-D2 (pin and event scope):** the pin moves to commit `d93f4d1`, which adds
   event-scoped checks and the G7 wait. Approved by Pavan Charak on 2026-11-22. The tag
   `prg-v1.0.0` is to be created by the owner and used as the pin, with a follow-up decision.
+- **PRG-D3 (licences from the installed tree):** the pin moves to commit `1c4893b`. Recorded
+  on 2026-11-22 by Pavan Charak. The record has no status line, so its approval is not stated here.
+- **PRG-D4 (dependency review from the merged pull request):** G3 reads the review from the pull
+  request that merged the commit. Accepted by Pavan Charak on 2026-11-29. Takes effect with the
+  pin move to `d626ca1` (pull request #829).
+- **PRG-D5 (dependency review on the pull request head):** before merge, G3 reads the review on
+  the pull request head, so a pull request can pass its own gate. Accepted by Pavan Charak on
+  2026-11-29. Takes effect with the pin move to `d626ca1` (pull request #829).
 
 ## 9. Running the gate locally
 
@@ -316,24 +325,25 @@ Use Node 24 (`.nvmrc`). The pre-commit and pre-push hooks require it.
 
 ## 10. Current status and known gaps
 
-Status as of commit `ef7c741` on `claude/wonderful-wozniak-exparw` (pull request #768). The
-pin is `d93f4d1` (PRG-D2). This commit has not yet been run in CI, so the table reports two
-things: what the pinned engine is designed to do, and the last CI result observed.
+Status as of commit `ef7c741` on `claude/wonderful-wozniak-exparw` (pull request #768), updated
+for pull request #829. The pin in that commit was `d93f4d1` (PRG-D2); #829 moves it to `d626ca1`.
+The table reports two things: what the pinned engine is designed to do, and the last CI result
+observed. The CI results are from before the pin moved, so they are not results for `d626ca1`.
 
-| Item                     | Status                                                                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Engine unit tests        | 41 pass locally                                                                                                                                                                            |
-| Pin                      | `d93f4d1`, with `--event` and the `release` trigger (PRG-D2). The tag `prg-v1.0.0` is pending owner creation (GitHub refused the tag push from the build environment).                     |
-| G1 code quality          | Passed in the last CI run observed (on `0d1f6a0`)                                                                                                                                          |
-| G2 testing               | Passed in the last CI run observed (the full suite runs inside the gate)                                                                                                                   |
-| G3 security              | Scorecard is `push`-only from `d93f4d1`. Expected to pass on pull requests now, to be confirmed by CI.                                                                                     |
-| G4 dependencies          | Failed in CI, passes locally on the same lockfile. The CI detail could not be read from the build environment (the evidence file is on a storage host it cannot reach). Not yet diagnosed. |
-| G5 configuration         | Passed in the last CI run observed                                                                                                                                                         |
-| G6 reliability           | Passed in the last CI run observed                                                                                                                                                         |
-| G7 governance            | Wait for pending runs is in `d93f4d1`. Local commands pass. Expected to pass in CI now, to be confirmed.                                                                                   |
-| G8 release               | Runs on `release` only, except DCO and signatures. Fails on release until owner records exist. Not applicable on pull requests.                                                            |
-| Required check on `main` | Not yet set (owner action).                                                                                                                                                                |
-| Commit signing           | Not available: the signing key file in this environment is empty.                                                                                                                          |
+| Item                     | Status                                                                                                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine unit tests        | 41 pass locally                                                                                                                                                                                                                               |
+| Pin                      | `d626ca1` after pull request #829 merges (PRG-D4, PRG-D5). Before that, `1c4893b` (PRG-D3). The tag `prg-v1.0.0` is still pending owner creation.                                                                                             |
+| G1 code quality          | Passed in the last CI run observed (on `0d1f6a0`)                                                                                                                                                                                             |
+| G2 testing               | Passed in the last CI run observed (the full suite runs inside the gate)                                                                                                                                                                      |
+| G3 security              | Scorecard is `push`-only. `G3.dependency-review` reads the pull request head before merge and the merged pull request after (PRG-D4, PRG-D5), from `d626ca1`. Expected to pass on both, to be confirmed by CI after pull request #829 merges. |
+| G4 dependencies          | Failed in CI, passes locally on the same lockfile. The CI detail could not be read from the build environment (the evidence file is on a storage host it cannot reach). Not yet diagnosed.                                                    |
+| G5 configuration         | Passed in the last CI run observed                                                                                                                                                                                                            |
+| G6 reliability           | Passed in the last CI run observed                                                                                                                                                                                                            |
+| G7 governance            | Wait for pending runs is in `d93f4d1`. Local commands pass. Expected to pass in CI now, to be confirmed.                                                                                                                                      |
+| G8 release               | Runs on `release` only, except DCO and signatures. Fails on release until owner records exist. Not applicable on pull requests.                                                                                                               |
+| Required check on `main` | Not yet set (owner action).                                                                                                                                                                                                                   |
+| Commit signing           | Not available: the signing key file in this environment is empty.                                                                                                                                                                             |
 
 Known gaps, by design or in the implementation:
 

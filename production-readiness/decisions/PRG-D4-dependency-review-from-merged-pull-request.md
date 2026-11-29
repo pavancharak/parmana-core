@@ -1,7 +1,7 @@
 # Proposal: read the dependency review from the pull request that merged
 
 - **Reference:** PRG-D4
-- **Status:** Proposed. Awaiting the owner's decision. Not in effect until the owner accepts it and the engine pin moves.
+- **Status:** Accepted by the owner, 2026-11-29. Takes effect when the engine pin moves to `d626ca1` (pull request #829).
 - **Source:** Gate run 111 on `main` at 3ab0424 (28 November 2026): G3 Security failed.
 - **Owner:** Pavan Charak
 
