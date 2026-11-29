@@ -66,3 +66,5 @@ Status as of 29 November 2026. Approvals now cover the full request (version 2).
   - Failing, not yet diagnosed: `build-and-test`, `build-and-boot`, `production-readiness`. Read their logs before merging.
   - Reviewers: none requested.
 - [ ] **Not verified here:** the runtime and API integration tests, the OpenAPI route-parity test and the docs tests. They need a hosted test database or signing keys.
+
+For the current state of the approval binding, notification event and readiness gate, see `docs/internal/STATUS-approval-binding-and-readiness.md`.
