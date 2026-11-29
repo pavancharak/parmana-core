@@ -167,6 +167,9 @@ jobs:
           CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid';
           CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS 'SELECT NULL::text';
           CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS 'SELECT NULL::jsonb';
+          -- Match Supabase: its default privileges give the Data API roles access to new public tables.
+          -- Without this, the anon-table-privileges test cannot detect a regression in the default grants.
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
           SQL
           $PSQL "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f scripts/apply-all-migrations.sql
 
