@@ -69,6 +69,20 @@ To set it:
 
 Do not store a connection string in this secret. Building it by hand is what caused the failed runs.
 
+Its expiry is recorded in `config/credential-expiry.json` (90 days from the first set-up, 2026-11-30). The owner may choose a different period, and then changes that date in the file.
+
+### Rotating the reader password
+
+Order matters. Changing the role first and the secret second is what caused the earlier authentication failures, so follow these steps in this order:
+
+1. Choose a new password of at least 16 characters, with no spaces or line breaks. Type it at a secure prompt. Do not paste it in chat, a commit or a pull request.
+2. Set the role's password with `ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD ...`, using that value, in the Supabase SQL editor.
+3. Replace `SUPABASE_DB_READER_PASSWORD` with the same value, straight away.
+4. Run the **Migration drift** workflow by hand, and check that it passes. Until step 3 is done, the drift check fails. That is expected.
+5. Set `expiresOn` in `config/credential-expiry.json` to 90 days after today, and open a pull request.
+
+If the drift check reports `password authentication failed`, the role and the secret hold different values. Repeat steps 2 and 3 with one new value. Do not change the connection string by hand.
+
 ## 8. Testing the check locally
 
 ```
