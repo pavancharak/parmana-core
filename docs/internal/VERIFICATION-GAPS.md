@@ -4641,7 +4641,7 @@ Scope: a read-only review of `packages/policy/src/v2/evidence.ts`, the approve r
 
 **G-167. Nothing maps a registered step-up key to a named person.** The approval record now stores the key's fingerprint (G-168), which identifies the key, not the person. Claim 2.45 already says distinct credentials are not proven distinct people. Needs an owner decision on the registry format. Status: open, decision needed.
 
-**G-168. The approver-key fingerprint change is not fully tested.** The fingerprint is computed in `requireStepUpAuthorization` and stored in `approverKeyId`. The unit tests for `PolicyChangeApprovalService` and `policy-change-crypto` passed on Windows with Node 24 before this change. The new signature test (`PolicyChangeApproverKeyId.test.ts`) and a route-level test of the fingerprint are not yet run. Status: partly done, tests not yet run.
+**G-168. The approver-key fingerprint change is not fully tested.** The fingerprint is computed in `requireStepUpAuthorization` and stored in `approverKeyId`. The unit tests for `PolicyChangeApprovalService` and `policy-change-crypto` passed on Windows with Node 24 before this change. The signature test (`PolicyChangeApproverKeyId.test.ts`) passed on Node 24.22.2 on 2026-11-30, together with the approval-service and crypto tests (11 tests in 3 files). A route-level test that checks the stored fingerprint against the registered key is not yet written. Status: partly done, signature tests pass, route test open.
 
 **G-169. The named checker is not yet listed for any policy.** `POLICY_CHANGE_CHECKERS` does not include `mamta-checker`, and no approval by the named checker has been recorded in production. The policy name or names are needed from the owner. Status: open, decision needed.
 

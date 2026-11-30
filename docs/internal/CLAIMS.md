@@ -2192,10 +2192,10 @@ Run on 2026-10-26, Node 22.22.0: the eight files above pass, 88 of 88.
 
 - Detection of a rewritten approval chain depends on the custody of the signing key. A party holding that key can re-sign a chain, and the integrity check cannot tell. See 2.26 and G-170.
 - The step-up key registry has no revocation status yet (G-166). A revoked key would still be accepted until its entry is removed.
-- The fingerprint change is not fully tested: the signature test and the route-level test are written or planned but not yet run (G-168).
+- The fingerprint change is only partly tested: the signature tests pass, and a route-level test that checks the stored fingerprint against the registered key is not yet written (G-168).
 
 **Backed by:** `packages/api/src/auth/governanceGuards.ts` (`requireStepUpAuthorization` returns the fingerprint of the verified key); `packages/api/src/routes/pending-policy-changes.ts` (the approve route passes it to the service); `packages/api/src/governance/PolicyChangeApprovalService.ts` (writes it before signing); `packages/crypto/src/PolicyChangeCrypto.ts` (`canonicalRecord` includes it); `packages/storage/src/postgres/PostgresPolicyChangeApprovalRecordRepository.ts` (stores and reads it); migration `20261130140000_add_approver_key_id_to_policy_change_approval_records.sql` (nullable column).
 
-**Tests:** `packages/api/tests/unit/PolicyChangeApprovalService.test.ts` and `packages/crypto/tests/unit/policy-change-crypto.test.ts` passed (9 tests) on Windows with Node 24, before the fingerprint change. `packages/api/tests/unit/PolicyChangeApproverKeyId.test.ts` was written on 2026-11-30 to check that the stored value is signed and that changing it breaks the signature. It has not been run.
+**Tests:** `packages/api/tests/unit/PolicyChangeApprovalService.test.ts` and `packages/crypto/tests/unit/policy-change-crypto.test.ts` passed (9 tests) on Windows with Node 24, before the fingerprint change. `packages/api/tests/unit/PolicyChangeApproverKeyId.test.ts` was written on 2026-11-30 to check that the stored value is signed and that changing it breaks the signature. It passed on Node 24.22.2 on 2026-11-30, together with the two existing approval-record unit files: 3 files, 11 tests, all passing.
 
-**Status:** partially verified. Build, type-check and lint passed on the changed files. The new test and the storage and Postgres integration tests are not yet run.
+**Status:** partially verified. Build, type-check and lint passed on the changed files. The approval-record unit tests (11 tests, including the new signature test) passed on Node 24.22.2 on 2026-11-30. The storage and Postgres integration tests are not yet run, and the route-level fingerprint test is not yet written (G-168).
