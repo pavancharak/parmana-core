@@ -1,7 +1,7 @@
 # RFC-0032 D2: Id of the default tenant
 
 - **Reference:** RFC-0032-D2
-- **Status:** Proposed. Awaiting the owner's decision. Not in effect until the owner accepts it and the RFC is updated to match.
+- **Status:** Accepted by the owner, 2026-11-30: the recommended option (option 1). The RFC must be updated to match.
 - **Owner:** Pavan Charak
 - **RFC:** [RFC-0032-Tenant-Isolation.md](../RFC-0032-Tenant-Isolation.md)
 
@@ -25,8 +25,10 @@ Recommended: option 1. It matches the id rule in RFC section 1 and needs no conf
 
 ## Decision needed
 
-- [ ] Accept the recommended option (option 1).
+- [x] Accept the recommended option (option 1).
 - [ ] Accept a different option: ______
 - [ ] Reject all options. Reason: ______
 
-Owner decision, date, and reason: ______
+Owner decision: option 1, the recommended option, accepted on 2026-11-30 by the owner's instruction given in a Claude Code session.
+
+Open follow-up: Phase 3 backfills existing rows with `default`. Nothing is changed in the schema until phase 3 is approved.
