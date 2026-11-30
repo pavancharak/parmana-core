@@ -128,6 +128,8 @@ A deployment with one tenant uses a default tenant, with a fixed id (open questi
 
 1. **Inventory.** Enumerate every governed table, including `executions` and the `policy_v2_*` tables, and every query against them in `packages/storage`. Record the confirmed set and the excluded (dropped) tables in this RFC.
 2. **Roles.** Create the non-owner application role, and the owner role for migrations. Grant only the privileges the service needs. No behaviour changes yet.
+
+   *Draft:* `supabase/migrations/20261130130000_create_application_roles.sql`. It creates `parmana_app` and `parmana_migration_owner`, and grants `parmana_app` the statements the code uses on 36 tables (the 35 governed tables and `rate_limit_counters`), with sequence usage. `handbook_download_leads` gets no grant until D8 is decided. Tested on a scratch Postgres 16 with the whole bundle applied, and as `parmana_app` the grants behave as intended. Not applied to production.
 3. **Add `tenants` and `tenant_id`**, with the default tenant backfilled. Existing deployments change nothing else.
 4. **Scope the storage methods** by tenant, with the default tenant in use. Tests show a single-tenant deployment behaves as before.
 5. **Forced row-level security**, with tests that one tenant cannot read another's rows, through the application and through the database.
