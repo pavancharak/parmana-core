@@ -1,0 +1,12 @@
+{
+  "_comment": "Register of business-system routes that the no-bypass probe must cover (RFC-0024 decision 6, gap G-146). A route is covered only when its owner has named it, and the probe has verified that the route refuses a request with no approval. Adding or changing a route is a reviewed pull request. The route's URL is not written here: it stays in the BYPASS_PROBE_TARGET_URL secret, so the register can be read without exposing endpoints. Status values: not-yet-covered, covered.",
+  "routes": [
+    {
+      "name": "business-route",
+      "owner": "",
+      "status": "not-yet-covered",
+      "verifiedOn": null,
+      "note": "Placeholder. The business-system owner must name this route. Until then, the probe's URL secret points at no verified route."
+    }
+  ]
+}

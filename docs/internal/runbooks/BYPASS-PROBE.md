@@ -71,3 +71,14 @@ of every field except `signature`, with keys sorted at the top level, against th
 - Environment reader and runner: `packages/api/src/inbound/bypassProbeFromEnv.ts`
 - Script: `scripts/run-bypass-probe.ts`
 - Tests: `packages/api/tests/unit/inbound/bypassProbeFromEnv.test.ts`, and `packages/api/tests/unit/inbound/bypass-probe.test.ts`
+
+## Coverage register
+
+[config/bypass-probe-routes.json](../../../config/bypass-probe-routes.json) lists the business-system routes the probe must cover. Each run writes the register into its summary, as a table with each route's owner, status and verification date.
+
+- **not-yet-covered**: the route has no named owner, or the probe has not verified it. The run warns that nothing is covered.
+- **covered**: the owner is named, and the probe verified the route refuses a request with no approval. `verifiedOn` must hold a date. A covered route without an owner or a date fails the run, because the register would then claim coverage it cannot show.
+
+The route's URL is not in the register. It stays in the `BYPASS_PROBE_TARGET_URL` secret. A change to the register is a reviewed pull request, and the owner names each route.
+
+**Open decision.** A scheduled run with no route still fails, by design (see the workflow and `scripts/run-bypass-probe.ts`), so that an empty run never looks like a passing check. Changing that to a warning would make an uncovered repository look healthy, so it is not changed here. It needs the owner's decision, recorded before any change.
