@@ -1,7 +1,7 @@
 # Decision: apply two destructive migrations to production, after the plan job's backup check
 
 - **Reference:** PRG-D8
-- **Status:** Accepted by the owner, 2026-11-29. Conditional: the apply job runs only after the plan job's backup check has passed and its dry run has been read.
+- **Status:** Accepted by the owner, 2026-11-29. Applied, 2026-11-30 (UTC), by run `46287642810`, after the conditions below were met.
 - **Owner:** Pavan Charak
 - **Runbook:** [docs/internal/runbooks/PRODUCTION-MIGRATIONS.md](../../docs/internal/runbooks/PRODUCTION-MIGRATIONS.md), section 8
 
@@ -44,3 +44,13 @@ If any condition fails, do not approve the apply job. This decision does not aut
 - Dropping the `signature_json` column removes legacy signatures stored in existing trust records. The production check found no stored values (zero non-null rows), so no record loses data. Current records keep their signatures in `signatures_json`, which the migration does not touch.
 - Dropping `overrides` removes the table and any rows it holds. The row count was zero.
 - Recovery is from the backup above, into a scratch database first (runbook, section 7).
+
+## Outcome
+
+- **Plan job, run `46287642810`, attempt 1.** Preflight passed. The dry run listed the 11 pending migrations, including the two covered by this decision. The backup was verified: `production-backup-46287642810`, 957 table-of-contents entries by `pg_restore --list`, created 00:35:20 UTC, before any change.
+- **Approvals.** The owner approved the `production.` environment twice in the run: once for the plan job, and once for the apply job, after the plan job's log was read.
+- **Apply job, same attempt.** Applied the 11 migrations in filename order, including `20261121120000_drop_legacy_signature_from_execution_trust_records.sql` and `20261121130000_drop_overrides_table.sql`. The job finished without error.
+- **Verification, attempt 2 (re-run).** The plan job's dry run printed "Remote database is up to date." The apply job printed the same. No changes were made.
+- **Backup after the apply.** 938 table-of-contents entries. The difference from 957 is expected: the `overrides` table and its objects were dropped.
+- **Not determined.** A banner on the first run said "There was a problem approving one of the gates." Both approvals and both jobs are recorded as successful. The cause is not known.
+- **Not verified.** The daily drift check has not yet run against the updated database. It needs the read-only role and its secret.
