@@ -423,10 +423,14 @@ export function createPendingPolicyChangesRouter(
         //
         requirePendingForResolution(existing, id);
 
-        await requireStepUpAuthorization(req, stepUpVerifier, {
-          pendingPolicyChangeId: id,
-          action: "approve",
-        });
+        const approverKeyId = await requireStepUpAuthorization(
+          req,
+          stepUpVerifier,
+          {
+            pendingPolicyChangeId: id,
+            action: "approve",
+          },
+        );
 
         if (policyChangeApprovalService === undefined) {
           throw new Error(
@@ -437,7 +441,11 @@ export function createPendingPolicyChangesRouter(
           );
         }
 
-        await policyChangeApprovalService.approve(existing, req.callerId);
+        await policyChangeApprovalService.approve(
+          existing,
+          req.callerId,
+          approverKeyId,
+        );
 
         const resolved = await pendingPolicyChangeRepository.resolve(id, {
           outcome: "approved",

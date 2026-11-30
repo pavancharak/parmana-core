@@ -49,6 +49,16 @@ export interface PolicyChangeApprovalRecord {
 
   readonly approvedBy: string;
 
+  /**
+   * The keyId of the step-up key the checker signed the approval with
+   * (PolicyChangeStepUpAuthorization.keyId, verified by the approve
+   * route before this record is created). Lets an auditor match the
+   * approving key to a registered person, so that "two caller IDs"
+   * can be shown to mean "two people". Absent only on records written
+   * before this field existed, which cannot be re-signed.
+   */
+  readonly approverKeyId?: string;
+
   readonly proposedAt: Date;
 
   readonly approvedAt: Date;

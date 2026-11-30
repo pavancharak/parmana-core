@@ -128,7 +128,7 @@ export async function requireStepUpAuthorization(
     readonly pendingPolicyChangeId: string;
     readonly action: "approve" | "reject";
   },
-): Promise<void> {
+): Promise<string> {
   const { stepUpAuthorization } = req.body ?? {};
 
   /**
@@ -174,4 +174,9 @@ export async function requireStepUpAuthorization(
   if (!result.valid) {
     fail(result.checks);
   }
+
+  // The key that signed the verified envelope. The approve route records
+  // it in the approval record, so an auditor can match the approver to a
+  // registered person rather than trusting the caller ID alone.
+  return stepUpAuthorization.keyId;
 }
