@@ -44,7 +44,7 @@
     {
       "id": "RFC-0032-phase3-start",
       "title": "Start phase 3: add tenant table and tenant columns",
-      "status": "proposed",
+      "status": "accepted",
       "reviewBy": "2026-12-07",
       "gatesPaths": [
         "supabase/migrations/*tenant*",
