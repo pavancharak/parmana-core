@@ -66,7 +66,16 @@ Status key: VERIFIED (I read it in code or ran it), SLIDE (from a talk, not veri
 - **For Parmana:** "No single keeper" is the property Parmana does not have today, because one operator holds the evidence log. That is why the external witness and checkpoint design is needed. The "still hard" items match the drawbacks in 1.5, and they are reasons not to put Parmana's audit log on a public chain.
 - **SLIDE.**
 
-### 1.10 Summary of the talks for Parmana's design
+### 1.10 What we saw: summary of the session (John Augustine)
+
+- **Balance, not extremes:** centralisation and decentralisation are a seesaw.
+- **Decentralisation is hard:** a third or more Byzantine participants can break agreement.
+- **Jointly operated ledgers:** the backbone of decentralised trust; Bitcoin let anyone co-keep one.
+- **Programmable trust:** Ethereum turned the shared ledger into a shared computer.
+- **For Parmana:** A single operator is at the centralised extreme. External witnesses move toward the balance the slide describes, but only if the witnesses are independent of one another, not several copies run by one party. If the witness set is used for agreement, fewer than a third of its members may be faulty or dishonest. This sets the minimum size of the witness set.
+- **SLIDE.**
+
+### 1.11 Summary of the talks for Parmana's design
 
 1. A single operator does not need consensus. It needs a signed head, witnesses, and a published checkpoint.
 2. Checkpoint interval is a design decision with a stated exposure window.
