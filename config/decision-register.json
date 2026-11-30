@@ -1,0 +1,40 @@
+{
+  "_comment": "Machine-readable decision register. scripts/check-decision-register.sh reads it. A decision gates the paths in gatesPaths: a pull request that changes any of them fails unless the decision's status is accepted or applied. Overdue open decisions (reviewBy in the past) are reported as warnings. Status values: proposed, open, accepted, applied, recorded. Human-readable register: docs/internal/DECISION-REGISTER.md.",
+  "decisions": [
+    {
+      "id": "RFC-0032-D1-thresholds",
+      "title": "p95 thresholds and target tenant count for the 1,000-tenant load test",
+      "status": "open",
+      "reviewBy": "2026-12-07",
+      "gatesPaths": ["scripts/load-test/**"]
+    },
+    {
+      "id": "RFC-0032-D6-suspension",
+      "title": "Whether suspending a tenant also stops its execution",
+      "status": "proposed",
+      "reviewBy": "2026-12-07",
+      "gatesPaths": ["packages/api/src/tenant-suspension/**"]
+    },
+    {
+      "id": "RFC-0032-D8-handbook-retention",
+      "title": "Retention period for handbook_download_leads",
+      "status": "open",
+      "reviewBy": "2026-12-07",
+      "gatesPaths": ["supabase/migrations/*handbook*"]
+    },
+    {
+      "id": "RFC-0032-D4-operator-read",
+      "title": "Operator read procedure",
+      "status": "proposed",
+      "reviewBy": "2026-12-07",
+      "gatesPaths": ["packages/api/src/operator-read/**"]
+    },
+    {
+      "id": "PRG-D3-licences",
+      "title": "Licences from the installed tree (approval not stated in its record)",
+      "status": "recorded",
+      "reviewBy": null,
+      "gatesPaths": []
+    }
+  ]
+}

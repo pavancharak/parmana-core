@@ -1,0 +1,35 @@
+name: Decision register
+
+# Fails a pull request that changes work a decision is still waiting on (config/decision-register.json).
+# A decision blocks the paths it names in gatesPaths until its status is accepted or applied.
+# A daily run reports decisions that are past their review date, as warnings.
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check the changed files against the decision register
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" | scripts/check-decision-register.sh config/decision-register.json
+
+      - name: Report decisions past their review date
+        if: github.event_name != 'pull_request'
+        run: scripts/check-decision-register.sh config/decision-register.json < /dev/null
