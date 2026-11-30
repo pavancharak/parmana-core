@@ -83,6 +83,16 @@ Tables already dropped by later migrations (`overrides`, `razorpay_daily_refund_
 
 Each table's unique keys become `(tenant_id, <existing key>)`. For example, a policy is unique on `(tenant_id, name, version)`, and a consumed nonce on `(tenant_id, nonce)`. Nonces are per tenant, so one tenant's use cannot block another's.
 
+**Phase 1 audit (2026-11-30).** This replaces the keyword match with a read of the SQL. Checked against `origin/main` at commit `18435252`.
+
+- **Storage SQL.** 25 files in `packages/storage/src/postgres` contain SQL statements. Each table was read from the `FROM`, `INTO`, `UPDATE` and `JOIN` clauses. `PostgresTransactionExecutionLock.ts` names no table. It is expected to use an advisory lock, and phase 2 confirms that.
+- **Governed tables with a query in `packages/storage`: 28 of 35.** These are the policy-change tables, approval issuers and nonces, the execution and decision records, `receipts`, `verifications`, `challenge_records`, refusals, inbound records, connectors, authority grants, and `caller_key_revocations`.
+- **Governed tables queried outside `packages/storage`: 7.** `caller_audit_events` is queried in `packages/api` (`PostgresCallerAuditSink.ts`, `audit-verify.ts`). The five `policy_v2_*` tables and `policies` are queried in `packages/policy` (`src/v2/persistence.ts`) and `packages/shared`. The `policies` query was not read in this audit, and phase 2 must confirm it.
+- **Not yet decided tables with a storage query:** `rate_limit_counters` and `handbook_download_leads`. The two kill-switch tables have no storage query in this package.
+- **Method limit.** The statements were found by pattern matching, not by a parser. Queries built from string concatenation can be missed, so phase 2 starts with a second pass over those files.
+
+Corrections to the migration plan: step 1 covers queries in every package, not only `packages/storage`. The acceptance criterion "every governed query takes a tenant" therefore covers `packages/api` and `packages/policy` as well.
+
 ## 3. Database enforcement
 
 The database enforces the separation, not only the application.
