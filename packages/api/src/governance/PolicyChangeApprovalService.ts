@@ -65,6 +65,7 @@ export class PolicyChangeApprovalService {
   async approve(
     change: PendingPolicyChange,
     approvedBy: string,
+    approverKeyId?: string,
   ): Promise<PolicyChangeApprovalRecord> {
     const proposedContent = change.proposedContent as unknown as Policy;
     const writeVersion = proposedContent.policyVersion;
@@ -161,6 +162,7 @@ export class PolicyChangeApprovalService {
       policyVersion: writeVersion,
       proposedBy: change.proposedBy,
       approvedBy,
+      ...(approverKeyId !== undefined ? { approverKeyId } : {}),
       proposedAt: change.proposedAt,
       approvedAt: new Date(),
       ...(contentHashBefore !== undefined ? { contentHashBefore } : {}),

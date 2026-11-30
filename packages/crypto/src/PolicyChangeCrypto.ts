@@ -48,6 +48,8 @@ export class PolicyChangeCrypto {
 
       approvedBy: record.approvedBy,
 
+      approverKeyId: record.approverKeyId,
+
       proposedAt: record.proposedAt,
 
       approvedAt: record.approvedAt,

@@ -30,6 +30,8 @@ test files, coverage measured via `npm run coverage` (`@vitest/coverage-v8`).
 
 Everything not listed here is closed, with its evidence in its own entry below.
 
+**Updated 2026-11-30:** G-163 to G-175 are open. They are in the section "Gaps opened in the 2026-11-30 governance and evidence-log review" below. This table was not re-sorted to include them.
+
 | Entry      | What is open                                                                                                                                                                                                                                                                                                                                                                                                                       | Severity                      | Status                                                                                                      |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | G-4        | Hybrid (Ed25519 and ML-DSA-65) signing covers Trust Records and receipts only; refusal records, audit events and authorizations are signed with one algorithm.                                                                                                                                                                                                                                                                     | pre-production                | Decision D-2 required                                                                                       |
@@ -4624,6 +4626,36 @@ These gaps came from checking the approval-to-execution claims against the code,
 **G-161. Private signing keys reach the server through environment variables, in production as well as Preview.** `PARMANA_KEY_MATERIAL_JSON` holds each private key PEM in an environment variable, and the platform stores that variable. Anyone with project access can read it, and it may appear in dashboards and logs. Status: partly closed. Option A (PR #493) loads the keys at startup from one AWS Secrets Manager secret, referenced by `PARMANA_KEY_MATERIAL_SECRET`, and the environment holds no key. Still open: production has not moved, so `PARMANA_KEY_MATERIAL_JSON` still holds the production keys until the move (owner date: 10 November 2026). The Vercel identity that reads the secret has not been verified. Closing it needs the move, then rotation of the keys that were in the variable. Process: `runbooks/SECRETS-MANAGER-KEYS.md`, `runbooks/KEY-DELIVERY.md`.
 
 **G-162. Schema version 3 (whole-record) records cannot be verified by the SDKs.** Schema version 3 signs every top-level field, but the SDKs refused any record with a hybrid `signatures` array. Status: closed on `main` (PR #491). The Python and TypeScript SDKs verify the Ed25519 and ML-DSA-65 entries over the whole-record message, and the verifier reads v3 (PR #34 and PR #35 in parmana-verifier). The server still issues v2. Turning v3 on is a separate step, not closed by this entry: it needs hybrid signing on a deployment, the ML-DSA-65 key held through option A, and the rollout in `runbooks/SCHEMA-V3-ROLLOUT.md`. Tracked by parmana-core #291.
+
+## Gaps opened in the 2026-11-30 governance and evidence-log review
+
+Scope: a read-only review of `packages/policy/src/v2/evidence.ts`, the approve route, the step-up guard and `PolicyChangeCrypto`, plus the talk notes in the learnings document. Entries marked "verified in code" were read in the source on 2026-11-30. No live deployment was checked. Nothing in this section was closed.
+
+**G-163. The policy v2 evidence log is hash-chained but not signed.** `EvidenceLog.verifyChain` (`packages/policy/src/v2/evidence.ts`) checks that each record's hash matches its contents and links to the one before. Nothing signs the records or the head, so a party with write access to storage can rewrite a record, recompute every later hash, and the chain still verifies. This blocks any claim that these decisions are tamper-evident against the operator. Verified in code. Status: open.
+
+**G-164. Truncation of the latest policy v2 evidence records is undetected.** Deleting the most recent records leaves a valid, shorter chain. No head hash is published outside the database, so nothing exists to compare against. Verified in code. Status: open.
+
+**G-165. No single-record proof for policy v2 evidence.** `verifyChain` walks every record from genesis. A single decision cannot be verified offline from a signed root and its path. Verified in code. Status: open.
+
+**G-166. The checker's step-up key has no status or effective date.** The key is held in the caller's registry entry (`stepUpPublicKey`). There is no revoked, superseded, or effective-from field, so a compromised key keeps approving until its entry is removed. Grants have an `authorizationNotRevoked` check; checker keys do not. Verified in code. Status: open.
+
+**G-167. Nothing maps a registered step-up key to a named person.** The approval record now stores the key's fingerprint (G-168), which identifies the key, not the person. Claim 2.45 already says distinct credentials are not proven distinct people. Needs an owner decision on the registry format. Status: open, decision needed.
+
+**G-168. The approver-key fingerprint change is not fully tested.** The fingerprint is computed in `requireStepUpAuthorization` and stored in `approverKeyId`. The unit tests for `PolicyChangeApprovalService` and `policy-change-crypto` passed on Windows with Node 24 before this change. The new signature test (`PolicyChangeApproverKeyId.test.ts`) and a route-level test of the fingerprint are not yet run. Status: partly done, tests not yet run.
+
+**G-169. The named checker is not yet listed for any policy.** `POLICY_CHANGE_CHECKERS` does not include `mamta-checker`, and no approval by the named checker has been recorded in production. The policy name or names are needed from the owner. Status: open, decision needed.
+
+**G-170. The gateway and its key custody are the first single point of failure.** A compromised gateway can release an action while the log stays internally consistent. Connector credentials and signing keys are held at the edge (see G-161 for keys in environment variables). Status: open.
+
+**G-171. Personal data in evidence records conflicts with erasure.** Policy v2 records are append-only and hash-chained, so a record cannot be edited to remove personal data without breaking the chain. Whether production records contain personal data has not been checked. Status: open, needs a privacy review.
+
+**G-172. Signals are claims from registered sources, and the documents say they are facts.** A signed signal proves that the registered source made the claim, not that the claim is true. Wording in the brief and the claims must say "attested by a registered source." Status: open, wording only.
+
+**G-173. Partners cannot check decisions without a distributed public key.** The inbound examples verify with a key held in the process. There is no design for how partners obtain the key, how they know it is the right key, or how it is rotated. Status: open.
+
+**G-174. Interoperability is per partner.** Each integration needs its own format and checks, so the work grows with the number of partners. No shared decision format, verifier library, or steward exists. Status: open, design needed.
+
+**G-175. Identifiers are configuration, not decentralised identifiers.** Checker and partner identities live in API configuration. A DID-based design, with a separate identifier per governance context, is an option that has not been built. Status: open, design option only.
 
 ## Security review, 2026-11 (findings repository): open items
 

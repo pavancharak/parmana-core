@@ -128,7 +128,7 @@ export async function requireStepUpAuthorization(
     readonly pendingPolicyChangeId: string;
     readonly action: "approve" | "reject";
   },
-): Promise<void> {
+): Promise<string> {
   const { stepUpAuthorization } = req.body ?? {};
 
   /**
@@ -174,4 +174,14 @@ export async function requireStepUpAuthorization(
   if (!result.valid) {
     fail(result.checks);
   }
+
+  // Fingerprint of the checker's registered step-up public key, derived
+  // here from the key that verified the signature (req.callerStepUpPublicKey,
+  // never a client-supplied field). The approve route records it, so an
+  // auditor can match the approver to a registered person. The envelope's
+  // own keyId is a client-supplied label and is deliberately not used.
+  return crypto
+    .createHash("sha256")
+    .update(publicKey.export({ type: "spki", format: "der" }))
+    .digest("hex");
 }

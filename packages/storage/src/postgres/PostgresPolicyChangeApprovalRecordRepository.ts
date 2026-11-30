@@ -59,6 +59,7 @@ export class PostgresPolicyChangeApprovalRecordRepository implements PolicyChang
       record.contentHashAfter,
       JSON.stringify(record.signature),
       record.previousRecordHash ?? null,
+      record.approverKeyId ?? null,
     ]);
   }
 
@@ -142,9 +143,9 @@ const INSERT_APPROVAL_RECORD_SQL = `
   INSERT INTO policy_change_approval_records
     (policy_change_approval_record_id, pending_policy_change_id, policy_name, policy_version,
      proposed_by, approved_by, proposed_at, approved_at, content_hash_before,
-     content_hash_after, signature_json, previous_record_hash)
+     content_hash_after, signature_json, previous_record_hash, approver_key_id)
   VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13)
 `;
 
 const SELECT_BY_ID_SQL = `
@@ -199,6 +200,7 @@ interface PolicyChangeApprovalRecordRow {
   readonly content_hash_after: string;
   readonly signature_json: Signature;
   readonly previous_record_hash: string | null;
+  readonly approver_key_id: string | null;
 }
 
 function toPolicyChangeApprovalRecord(
@@ -222,6 +224,10 @@ function toPolicyChangeApprovalRecord(
 
     ...(row.previous_record_hash != null
       ? { previousRecordHash: row.previous_record_hash }
+      : {}),
+
+    ...(row.approver_key_id != null
+      ? { approverKeyId: row.approver_key_id }
       : {}),
 
     signature: row.signature_json,

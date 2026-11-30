@@ -474,3 +474,9 @@ Before:
 After:
 
 > - **The schema applied to that database, manually.** `supabase/migrations/` must be applied to the target PostgreSQL database before a real deployment can serve traffic. The tracked runner, `npm run db:migrate -- apply`, applies each file once. `scripts/apply-all-migrations.sql` (a concatenation of every migration file) is for an empty database only. **Corrected 2026-09-25:** this section used to call the bundle idempotent and safe to run again. It is not safe to run again on a database that holds data (`docs/internal/VERIFICATION-GAPS.md` G-61). The container itself does not migrate at boot. The Docker Compose deployment of 2.40 runs the migrations for it, each once, and since 2026-09-25 `npm run db:migrate` does the same for any Postgres, with `baseline` for a database set up with the bundle (G-61, closed).
+
+## 2.45 Approver Keys Are Added and Revoked Through Maker Checker, With No Deploy (Scoped, 2026-09-29)
+
+_Originally at line 545 of `CLAIMS.md`._
+
+**Update (2026-11-30):** the approval record for a policy change now stores `approverKeyId`, the SHA-256 of the checker's registered step-up public key, derived by the server (claim 2.60). It identifies the key that approved, not the person. The key-to-person mapping is open (G-167), so the distinct-credentials limit above still holds.
