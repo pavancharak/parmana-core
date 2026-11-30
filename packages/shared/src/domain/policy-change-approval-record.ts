@@ -50,12 +50,13 @@ export interface PolicyChangeApprovalRecord {
   readonly approvedBy: string;
 
   /**
-   * The keyId of the step-up key the checker signed the approval with
-   * (PolicyChangeStepUpAuthorization.keyId, verified by the approve
-   * route before this record is created). Lets an auditor match the
-   * approving key to a registered person, so that "two caller IDs"
-   * can be shown to mean "two people". Absent only on records written
-   * before this field existed, which cannot be re-signed.
+   * SHA-256 (hex) of the checker's registered step-up public key, as
+   * SPKI DER. Derived by the server from the key that verified the
+   * approval signature, never from a client-supplied field, so it
+   * cannot be chosen by the caller. Lets an auditor match the approving
+   * key to the registered person, so that "two caller IDs" can be shown
+   * to mean "two people". Absent only on records written before this
+   * field existed, which cannot be re-signed.
    */
   readonly approverKeyId?: string;
 

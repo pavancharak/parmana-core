@@ -175,8 +175,13 @@ export async function requireStepUpAuthorization(
     fail(result.checks);
   }
 
-  // The key that signed the verified envelope. The approve route records
-  // it in the approval record, so an auditor can match the approver to a
-  // registered person rather than trusting the caller ID alone.
-  return stepUpAuthorization.keyId;
+  // Fingerprint of the checker's registered step-up public key, derived
+  // here from the key that verified the signature (req.callerStepUpPublicKey,
+  // never a client-supplied field). The approve route records it, so an
+  // auditor can match the approver to a registered person. The envelope's
+  // own keyId is a client-supplied label and is deliberately not used.
+  return crypto
+    .createHash("sha256")
+    .update(publicKey.export({ type: "spki", format: "der" }))
+    .digest("hex");
 }
