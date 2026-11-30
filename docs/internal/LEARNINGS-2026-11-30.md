@@ -106,6 +106,26 @@ Status key: VERIFIED (I read it in code or ran it), SLIDE (from a talk, not veri
 
 ---
 
+### 1.15 Further talk notes (John Augustine, later slides)
+
+Each item is a slide, not verified for Parmana, unless marked.
+
+- **Decentralised core, centralised edges.** Trust re-centralises at exchanges and custodians. For Parmana the edge is the gateway and its key custody, which is the first single point of failure to address. SLIDE.
+- **What went wrong, in principle.** Volatility; trust moved, it didn't vanish; no recourse (irreversible transfers, lost keys); weak accountability; code is law; "trust in what?". Parmana's kill switch halts new execution but does not recall released actions, so it must not be described as recourse. SLIDE, and VERIFIED against the README.
+- **What trust actually needs.** Who you are (identity), what you have earned (credentials), what is true in the world (facts attested by an accountable party), who answers when it goes wrong. A token gives none of these. Parmana's caller IDs prove possession, not identity, until registered to a person (item 1). SLIDE.
+- **Why it works: the DPI pattern.** Standardise a national bottleneck (identity, payments, documents, consented data); build open, interoperable rails, stewarded centrally and specified openly; let the ecosystem compete on top. Parmana should be the layer on top of standard identity, not its own identity system. SLIDE.
+- **Already moving toward minimal proofs.** Share only the needed fields; signed data verified offline; verifiers don't store the number. Parmana's inbound decision (example 05) already returns only the needed fields. The evidence log does not yet do this. SLIDE, and VERIFIED for example 05.
+- **The next bottleneck: repeated proof.** Costs: citizen effort, institutional cost (each verifier rebuilds verification), fraud, privacy. Parmana's offline signature check and nonce rejection address the cost and fraud parts (examples 04 and 05). SLIDE, and VERIFIED for examples 04 and 05.
+- **Trust silos are multiplying.** Each sector has its own ledger, wallet and rules, and the person routes data between them. A Parmana instance per institution would become one more silo unless the format and verifier are shared. SLIDE.
+- **Trust is like currency.** Money is accepted everywhere; trust today is one per app. A Parmana decision is accepted only by partners holding the matching key. SLIDE.
+- **From N × M to N + M.** Direct integrations grow as N × M; a shared layer reduces that to N + M. Examples 05 to 07 are per-partner integrations today. SLIDE.
+- **Decentralised identifiers (DIDs).** A DID resolves to a document with public keys, service endpoints and an update authority; one identity can have many identifiers, so records cannot be joined across domains. Parmana's checker keys could sit in DID documents, with a separate identifier per governance context. Design option, not implemented. SLIDE.
+- **Verifiable credentials (VCs).** Signed by the issuer, held by the subject, machine-verifiable, status checked (revoked, superseded, expired). Parmana has an `authorizationNotRevoked` check for grants but no equivalent for checker keys. Gap, see Part 6, G8. SLIDE, and VERIFIED for the grant check.
+- **The trust triangle.** Issuer signs, holder keeps, verifier checks without calling the issuer. An agent that checks automatically is only as trustworthy as its trusted keys and status checks. Parmana's gateway must verify independently of the agent it serves. SLIDE, and consistent with the design rule that an agent must not verify its own authority.
+- **Use case: GI tagging and provenance.** Many issuers certify one holder; issuers register keys with a shared registry (SETHU); verifiers check key and status. The limit: it verifies the credential, not the physical product. SLIDE.
+- **Use case: property settlement.** Funds and title move together; the same triangle. Marked "illustrative, not yet deployed." Parmana's inbound refund flow has the same structure; describe Parmana's own flows as tested, not deployed, unless a partner has integrated them. SLIDE.
+- **And many more.** Public services, money and business, mobility and trade, sustainability and culture. Banner: "Same triangle. Same rails. Build once, reuse." Caption: each institution building its own chain gives no shared governance value. SLIDE.
+
 ## Part 2: What we learned from the engineering work
 
 ### 2.1 The evidence log is tamper-evident only against naive edits (VERIFIED)
@@ -188,6 +208,53 @@ Status key: VERIFIED (I read it in code or ran it), SLIDE (from a talk, not veri
 7. Owner decides whether the Q&A question and the LinkedIn post should go out, and whether the connection request to "John" should be withdrawn.
 
 ---
+
+## Part 6: Gaps (consolidated)
+
+Each gap has a status: OPEN (no work yet), PARTIAL (some work done), or DECISION (needs the owner).
+
+| ID  | Gap                                                                                                                   | Status                                             | Source                      |
+| --- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------- |
+| G1  | Evidence log is hash-chained but not signed; a full rewrite goes undetected                                           | OPEN                                               | Part 2.1                    |
+| G2  | Truncation of the latest records goes undetected; no published head                                                   | OPEN                                               | Part 2.2                    |
+| G3  | No single-record inclusion proof; verification walks the whole log                                                    | OPEN                                               | Part 2.3                    |
+| G4  | Maker and checker credentials held by one person in production (T11, A7)                                              | DECISION (names given: pavancharak, mamta-checker) | Part 2.4                    |
+| G5  | Only one approver key trusted in production (T3)                                                                      | OPEN                                               | Brief item 7                |
+| G6  | `POLICY_CHANGE_CHECKERS` not yet set for mamta-checker's policy scope                                                 | DECISION (policy name needed)                      | Part 3                      |
+| G7  | Approver fingerprint change: unit test for signature and fingerprint not yet run or written as integration test       | PARTIAL                                            | Part 2.6                    |
+| G8  | Checker key registry has no status (active, revoked, superseded) or effective date                                    | OPEN                                               | Part 1.15 (VCs)             |
+| G9  | No mapping from key ID to named person (registry not built)                                                           | DECISION (registry or credential field)            | Part 3                      |
+| G10 | Gateway and its key custody are the first single point of failure at the edge                                         | OPEN                                               | Part 1.15 (edges)           |
+| G11 | Personal data in the evidence log conflicts with erasure; not yet checked what records contain                        | OPEN                                               | Part 1.12                   |
+| G12 | Signals are claims from registered sources, not verified facts; docs must say so                                      | OPEN (wording)                                     | Part 1.13                   |
+| G13 | Partners cannot check signatures without the right public key; distribution and trust root not designed               | OPEN                                               | Part 1.15 (repeated proof)  |
+| G14 | Interoperability is per partner (N × M); no shared format, verifier, or steward                                       | OPEN                                               | Part 1.15 (N + M, silos)    |
+| G15 | Identity is in API configuration, not in DIDs or any external registry                                                | DESIGN OPTION                                      | Part 1.15 (DIDs)            |
+| G16 | Kill switch does not recall released actions; not recourse                                                            | OPEN (wording)                                     | Part 1.15 (what went wrong) |
+| G17 | Signed-payload test and storage and Postgres tests not run on Windows                                                 | PARTIAL                                            | Part 2.6                    |
+| G18 | Evidence log does not yet store the minimal fields replay needs, separate from personal data                          | OPEN                                               | Part 1.15 (minimal proofs)  |
+| G19 | README's "signed, offline-verifiable records" claim not verified outside evidence.ts                                  | OPEN                                               | Part 2.1                    |
+| G20 | No independent audit; no production traffic; connectors not run live; agents' own credentials not governed (RFC-0024) | OPEN                                               | Brief                       |
+| G21 | Two untracked infra files on Windows whose contents are unknown                                                       | DECISION (owner review)                            | Part 2.8                    |
+| G22 | Node 24 and a test database needed to commit and push; sandbox setup only                                             | PARTIAL (sandbox works)                            | Part 2.7                    |
+
+## Part 7: Opportunities (consolidated)
+
+Opportunities are hypotheses, not validated. Each needs a check before it is pursued.
+
+| ID  | Opportunity                                                                                                                                                            | Basis                                                                 | Next check                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| O1  | Design review from Prof. Janakiram (fault model, witness set) and John Augustine (hash chains, checkpoints)                                                            | Day 2 session; talk content                                           | Send the short note (drafted earlier); owner decides who to contact |
+| O2  | Joint paper on verifiable limits for AI agents, or a study of checkpoint intervals and split-view detection                                                            | Brief's DSCI-style paper idea; talk topics                            | Owner decides; needs G1 to G3 first                                 |
+| O3  | Students or researchers as contributors (Merkle proofs, witness protocol, connectors)                                                                                  | Attendee profile                                                      | Publish a good-first-issue list once checkpoints are specified      |
+| O4  | Credibility through the LinkedIn post and anonymous questions                                                                                                          | Drafts exist                                                          | Owner approves wording; post only after G4 is closed                |
+| O5  | Shared decision format and verifier library, governed by one steward (N + M, "build once, reuse")                                                                      | DPI slide; N × M slide; "and many more"                               | Draft a one-page format spec; see G14                               |
+| O6  | Parmana as the authority layer on top of standard identity and payment rails (DPI step 3)                                                                              | DPI slide; Indian rails (UPI, CBDC) mentioned in talk                 | Check which rails the partner integrations use                      |
+| O7  | Vendor and receivables cases: procurement vendor credentials, MSME receivables financing, insurance claims                                                             | "And many more" slide; brief target market (payments, vendor finance) | Compare against the brief's payments opportunity (item 01)          |
+| O8  | Privacy-preserving minimal decisions as a selling point                                                                                                                | Minimal-proofs slide; example 05 returns only needed fields           | Extend the same minimisation to the evidence log (G18)              |
+| O9  | Deterministic replay as an audit selling point                                                                                                                         | EVM slide; `evidence.ts` replay route                                 | Test replay on a sample of records                                  |
+| O10 | A clear answer to "why not a blockchain?": Parmana is a single-operator authority layer, and a shared ledger is warranted only where no operator is accepted as keeper | "When is a blockchain warranted" and "Good fit, poor fit" slides      | Use in partner conversations; add to the brief                      |
+| O11 | Partner scenario (examples 05 to 07) as the first multi-party case, where the shared-keeper question applies                                                           | Blockchain-warranted slide                                            | Ask one partner whether they would accept Parmana as keeper         |
 
 ## Part 5: Sources
 
