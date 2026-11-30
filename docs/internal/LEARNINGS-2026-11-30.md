@@ -92,7 +92,13 @@ Status key: VERIFIED (I read it in code or ran it), SLIDE (from a talk, not veri
   - **Good fit** matches the partner scenario in examples 05 to 07.
 - **SLIDE.**
 
-### 1.13 Summary of the talks for Parmana's design
+### 1.13 The oracle problem (John Augustine)
+
+- **What it says:** A ledger records faithfully whatever it is told, so garbage in becomes immutable garbage out. Trust in real-world facts (did the shipment arrive, is the land yours, was the degree earned) needs an accountable issuer who attests to them.
+- **For Parmana:** Parmana's business signals (example 04, "payment approved") are claims from registered sources. Sources are registered through the maker-checker process (`packages/api/src/routes/business-signal-sources.ts`), and each signed claim names its source. The log proves that the registered source made the claim. It does not prove the claim is true. Documentation should describe a signal as "a claim attested by a registered source," not as a verified fact. The design relies on the source's registration and accountability.
+- **SLIDE, and VERIFIED for the source registration path.**
+
+### 1.14 Summary of the talks for Parmana's design
 
 1. A single operator does not need consensus. It needs a signed head, witnesses, and a published checkpoint.
 2. Checkpoint interval is a design decision with a stated exposure window.
