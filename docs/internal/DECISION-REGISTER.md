@@ -31,7 +31,7 @@ Review: each open item needs an owner review date. Until one is set, the review 
 | RFC-0032 D6      | Kill switch tables                             | accepted (option 1)            | 2026-11-30 | **Open follow-up:** whether suspension also stops execution (drafted in RFC-0032-D6-suspension-stops-execution.md). Owner decision: not yet made. |
 | RFC-0032 D7      | Rate limit counters                            | accepted (option 1)            | 2026-11-30 | Tenant column added in phase 4.                                                                                                                   |
 | RFC-0032 D8      | Handbook download leads                        | accepted (option 1)            | 2026-11-30 | **Open follow-up:** the retention period. Owner has not named one.                                                                                |
-| RFC-0032 phase 3 | Start phase 3: tenant table and tenant columns | proposed                       | —          | Not yet decided. Gates migrations named `*tenant*` and storage files named `tenant*` (config/decision-register.json).                             |
+| RFC-0032 phase 3 | Start phase 3: tenant table and tenant columns | accepted | 2026-11-30 | Owner decision on 2026-11-30. Start after phase 2 (PR #857) is merged and applied. Gates migrations named `*tenant*` and storage files named `tenant*`. |
 
 ## Migrations and infrastructure
 
