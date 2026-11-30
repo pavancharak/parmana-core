@@ -136,6 +136,10 @@ jobs:
           # Not GITHUB_SHA: GitHub reserves GITHUB_* names and ignores overrides, so
           # the gate read check runs for the merge commit and always timed out.
           PRG_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          # The check-run gates (G3, G7 ci-required-jobs, G8 dco, signatures) read check runs
+          # through the GitHub API. They fail with "GITHUB_TOKEN ... required" without this.
+          # The job has checks: read, so the token can read them.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 -I ../trusted/production-readiness/scripts/evaluate-gates.py \
             --policy ../trusted/production-readiness/policies/readiness-policy.json \
