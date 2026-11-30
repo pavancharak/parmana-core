@@ -184,7 +184,7 @@ Each step is merged on its own, and the single-tenant deployment is tested after
 
 # Proposed answers to the open questions
 
-The owner, Pavan Charak, accepted the recommended option (option 1) for each question on 2026-11-30. Each decision is recorded in [RFC-0032-decisions](RFC-0032-decisions/), with the follow-up its acceptance leaves open. The follow-ups are listed in those records, and phase 3 cannot start until D5 is confirmed.
+The owner, Pavan Charak, accepted the recommended option (option 1) for each question on 2026-11-30. Each decision is recorded in [RFC-0032-decisions](RFC-0032-decisions/), with the follow-up its acceptance leaves open. The follow-ups are listed in those records, and D5 is confirmed: no deployment serves more than one organisation.
 
 1. **Tenant limits.** Propose no hard limit in the first release. Before any public install, load-test the scoped queries and indexes with 1,000 tenants and record the result here. Propose a soft limit of 100 tenants per deployment until that test passes.
 2. **Default tenant id.** Propose `default`. It meets the id rule in Section 1 and is the id existing rows are backfilled with.
