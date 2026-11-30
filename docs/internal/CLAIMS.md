@@ -550,6 +550,8 @@ Dated updates for this claim are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
 
 **Scope:** distinct credentials, not proven distinct people. Keys listed in code still change only by deploy. An operator with database access can bypass the API. Not live until the migration is applied in production.
 
+**Update (2026-11-30):** the approval record for a policy change now stores `approverKeyId`, the SHA-256 of the checker's registered step-up public key, derived by the server (claim 2.60). It identifies the key that approved, not the person. The key-to-person mapping is open (G-167), so the distinct-credentials limit above still holds.
+
 ## 2.46 An Approver Is Notified When a Request Waits Only for Their Approval
 
 **Claim.** When a request is refused only because a signed approval is missing, Parmana can notify an approver. It sends one `approval.needed` event that names what to sign. A failed notification never changes the refusal.
@@ -2179,3 +2181,21 @@ Run on 2026-10-26, Node 22.22.0: the eight files above pass, 88 of 88.
 - The alert has not yet been seen firing on a real failure. It is verified by reading the workflow, not by a failed run.
 - The duplicate check is a text search. It can match another open issue with similar words, and then the new failure is not reported.
 - The probe key is still not rotated on a schedule (G-145). The server refuses to start with the kill switch on and no `kill-switch-probe` entry holding exactly `kill-switch:probe` (`packages/api/src/bootstrap/assertProbeKeyEntry.ts`). The server cannot read the repository secret, so the probe workflow checks its key with Parmana before each run and reports a rejected key as a key mismatch (PR #450).
+
+## 2.60 Approval Records Name the Approving Key, Not the Person (Scoped, 2026-11-30)
+
+**Claim:** the approve route verifies the checker's step-up signature against the public key registered for that caller. The approval record stores `approverKeyId`, the SHA-256 (hex) of that key's SPKI DER, inside its signed payload. The server derives the value from the key that verified the signature. It is never taken from the envelope's `keyId`, which is a client-supplied label.
+
+**Scope:** the value identifies a key. It does not identify a person. The mapping from key to named person is not built (G-167). Records written before this change have no `approverKeyId` and are not re-signed.
+
+**Limits:**
+
+- Detection of a rewritten approval chain depends on the custody of the signing key. A party holding that key can re-sign a chain, and the integrity check cannot tell. See 2.26 and G-170.
+- The step-up key registry has no revocation status yet (G-166). A revoked key would still be accepted until its entry is removed.
+- The fingerprint change is not fully tested: the signature test and the route-level test are written or planned but not yet run (G-168).
+
+**Backed by:** `packages/api/src/auth/governanceGuards.ts` (`requireStepUpAuthorization` returns the fingerprint of the verified key); `packages/api/src/routes/pending-policy-changes.ts` (the approve route passes it to the service); `packages/api/src/governance/PolicyChangeApprovalService.ts` (writes it before signing); `packages/crypto/src/PolicyChangeCrypto.ts` (`canonicalRecord` includes it); `packages/storage/src/postgres/PostgresPolicyChangeApprovalRecordRepository.ts` (stores and reads it); migration `20261130140000_add_approver_key_id_to_policy_change_approval_records.sql` (nullable column).
+
+**Tests:** `packages/api/tests/unit/PolicyChangeApprovalService.test.ts` and `packages/crypto/tests/unit/policy-change-crypto.test.ts` passed (9 tests) on Windows with Node 24, before the fingerprint change. `packages/api/tests/unit/PolicyChangeApproverKeyId.test.ts` was written on 2026-11-30 to check that the stored value is signed and that changing it breaks the signature. It has not been run.
+
+**Status:** partially verified. Build, type-check and lint passed on the changed files. The new test and the storage and Postgres integration tests are not yet run.
