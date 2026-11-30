@@ -6,6 +6,10 @@
 #       Reads config/credential-expiry.json (names and dates only). Warns when a credential
 #       expires within 30 days. Fails once it has expired.
 #
+#   scripts/check-credentials.sh password NAME
+#       Fails if the named variable is empty, has whitespace, or is shorter than 16 characters.
+#       It never prints the value.
+#
 #   scripts/check-credentials.sh secrets NAME [NAME ...]
 #       Fails if any named environment variable is empty. Run it in a job that maps each
 #       secret into the environment. It prints the names of missing secrets, never a value.
@@ -54,8 +58,23 @@ case "$mode" in
     fi
     echo "All ${#} required secrets are set."
     ;;
+  password)
+    shift
+    name="${1:-}"
+    if [ -z "$name" ]; then echo "usage: $0 password NAME" >&2; exit 2; fi
+    value="${!name:-}"
+    if [ -z "$value" ]; then
+      echo "::error::$name is not set."
+      exit 1
+    fi
+    if [[ "$value" =~ [[:space:]] ]] || [ "${#value}" -lt 16 ]; then
+      echo "::error::$name must be at least 16 characters and contain no spaces or line breaks. Its value is not shown."
+      exit 1
+    fi
+    echo "$name has a valid format. Its value is not shown."
+    ;;
   *)
-    echo "usage: $0 expiry [register] [today] | secrets NAME [NAME ...]" >&2
+    echo "usage: $0 expiry [register] [today] | secrets NAME [NAME ...] | password NAME" >&2
     exit 2
     ;;
 esac

@@ -63,7 +63,7 @@ Confirm all four settings after any change to the environment.
 | Secret   | `SUPABASE_DB_URL`       | The **Session pooler** connection string, with the password in place of `[YOUR-PASSWORD]`. See section 5.                |
 | Variable | `SUPABASE_PROJECT_ID`   | Not used by the workflow any longer. Can be deleted. The project reference comes from `supabase/production-target.json`. |
 
-Repository secret (not in the environment): `SUPABASE_DB_URL_READONLY`, for the drift check (section 9).
+Repository secret (not in the environment): `SUPABASE_DB_READER_PASSWORD`, the reader password for the drift check (section 10).
 
 ### 3.4 The preflight
 
@@ -155,13 +155,24 @@ A check that flags new destructive migrations automatically is not in place yet.
 
 ## 10. The drift check
 
-[.github/workflows/migration-drift.yml](../../../.github/workflows/migration-drift.yml) runs daily at 06:37 UTC. It compares the migration files with the history table (`supabase_migrations.schema_migrations`), using the read-only connection in `SUPABASE_DB_URL_READONLY`. It fails if a migration is pending, or if production records one the repository does not have. While migrations are pending, it fails on purpose.
+[.github/workflows/migration-drift.yml](../../../.github/workflows/migration-drift.yml) runs daily at 06:37 UTC. It compares the migration files with the history table (`supabase_migrations.schema_migrations`), using the read-only role `parmana_migration_reader`. It fails if a migration is pending, or if production records one the repository does not have. While migrations are pending, it fails on purpose.
 
-The read-only role, `parmana_migration_reader`, is created by the migration `20261130120000_create_migration_reader_role.sql`. It has `SELECT` on the history table, and nothing else. The migration creates it with no login. The owner gives it a login and a password once, outside the repository:
+**The read-only role** is created by the migration `20261130120000_create_migration_reader_role.sql`. It has `SELECT` on the history table, and nothing else. The migration creates it with no login. The owner gives it a login and a password once, outside the repository:
 
-````sql
+```sql
 ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD '<from the secret manager>';
-``` Store its connection string as the repository secret `SUPABASE_DB_URL_READONLY`. Until both exist, the job fails on every run, by design. This connection string must also be a Session pooler string, for the same IPv4 reason as section 5.
+```
+
+**The repository secret** is `SUPABASE_DB_READER_PASSWORD`. It holds only the reader's password, never a connection string. The drift workflow builds the connection string from it with [scripts/build-db-url.sh](../../../scripts/build-db-url.sh). The role name, project reference and pooler host come from [supabase/production-target.json](../../../supabase/production-target.json), so the password is the only secret involved.
+
+Rules for the password:
+
+- at least 16 characters, with no spaces or line breaks;
+- it may contain any other character, because the script URL-encodes it.
+
+The daily credentials check fails if the password is missing or breaks these rules. It never prints the value.
+
+The old secret `SUPABASE_DB_URL_READONLY` held a whole connection string. It is replaced by `SUPABASE_DB_READER_PASSWORD`, and should be deleted once the new one works.
 
 ## 11. Troubleshooting
 
@@ -204,7 +215,7 @@ The first run to reach the apply job was `46287642810` (attempt 1). It applied t
 - **Backup.** `parmana-prod-20261129-1620.dump`, 1,763,074 bytes, 957 table-of-contents entries, dumped from server version 17.6 with pg_dump 17.12. It is kept on the owner's machine in `D:\backups`, outside the repository. Keep a copy of any dump you need outside GitHub: a workflow artifact expires after 30 days.
 - **Merged to `main`:** the workflow ([#836](https://github.com/pavancharak/parmana-core/pull/836)), the preflight ([#837](https://github.com/pavancharak/parmana-core/pull/837)), the environment name ([#840](https://github.com/pavancharak/parmana-core/pull/840)).
 - **Open, draft:** the CLI change ([#841](https://github.com/pavancharak/parmana-core/pull/841)), this runbook ([#838](https://github.com/pavancharak/parmana-core/pull/838)), the owner's approval record ([#839](https://github.com/pavancharak/parmana-core/pull/839)).
-- **Not yet done:** the read-only role and `SUPABASE_DB_URL_READONLY` for the drift check; the first successful plan run; the owner's approval in GitHub of the apply job, which comes after that plan run.
+- **Not yet done:** the reader password secret `SUPABASE_DB_READER_PASSWORD` (replacing the old connection-string secret); the first successful plan run; the owner's approval in GitHub of the apply job, which comes after that plan run.
 - **Verified.** The CLI with the Session pooler URL worked against production in runs `46287642810`. The backup step ran in GitHub Actions and was checked by hand.
 - **Not verified.** The drift check's next run, which needs the read-only role and its secret, has not been checked.
 
@@ -221,4 +232,7 @@ The first run to reach the apply job was `46287642810` (attempt 1). It applied t
 - [ ] The access token is not close to expiry (section 4).
 - [ ] A backup from this run exists, or the plan job is about to make one.
 - [ ] After the run: the migration list shows nothing pending, and the drift check passes the next day.
-````
+
+```
+
+```

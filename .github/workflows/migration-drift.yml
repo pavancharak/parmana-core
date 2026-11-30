@@ -7,9 +7,10 @@ name: Migration drift
 # While a migration is pending on main, this job fails. That is the intended signal:
 # migrations-production.yml applies them after approval, and then this job passes.
 #
-# Needs the repository secret SUPABASE_DB_URL_READONLY, a connection string for a
-# role that has SELECT on supabase_migrations.schema_migrations and nothing else.
-# Until that secret exists, the job fails on every run, by design.
+# Needs the repository secret SUPABASE_DB_READER_PASSWORD, the password of the read-only role
+# parmana_migration_reader (which has SELECT on supabase_migrations.schema_migrations and nothing
+# else). The connection string is built from it by scripts/build-db-url.sh, so it is never
+# pasted or assembled by hand. Until the secret exists, the job fails, by design.
 # It never runs on pull requests, so forks never see the secret.
 
 on:
@@ -33,7 +34,10 @@ jobs:
       - name: Install the PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
 
-      - name: Compare the migration files with the database history
+      - name: Build the read-only connection string (value not shown)
         env:
-          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+          DB_PASSWORD: ${{ secrets.SUPABASE_DB_READER_PASSWORD }}
+        run: scripts/build-db-url.sh supabase/production-target.json
+
+      - name: Compare the migration files with the database history
         run: scripts/check-migration-drift.sh supabase/migrations

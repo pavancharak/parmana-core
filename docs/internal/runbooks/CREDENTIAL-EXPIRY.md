@@ -58,11 +58,16 @@ The check warns 30 days before 2027-02-27, which is 2027-01-28. Rotate before th
 | `<file> is missing.`                                                                | The file the check reads is not at that path.   | Restore the file.                                            |
 | `jq is required.`                                                                   | The check cannot run.                           | Fix the environment.                                         |
 
-## 7. The read-only secret
+## 7. The read-only password
 
-`SUPABASE_DB_URL_READONLY` is needed by the drift check and by this check. Until it is set, this check fails on every daily run. That is deliberate: a missing secret is visible rather than silent.
+The drift check and this check both use the read-only role `parmana_migration_reader`. Its password is the repository secret `SUPABASE_DB_READER_PASSWORD`. This check fails if it is missing or breaks the rules in [PRODUCTION-MIGRATIONS.md, section 10](PRODUCTION-MIGRATIONS.md): at least 16 characters, no spaces or line breaks. It never prints the value.
 
-To set it, the read-only role must have a login. The migration `20261130120000_create_migration_reader_role.sql` creates the role without one. The owner runs the one-time `ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD ...` step from [PRODUCTION-MIGRATIONS.md, section 9](PRODUCTION-MIGRATIONS.md), then stores the connection string as this secret. Use the Session pooler form, as in [PRODUCTION-MIGRATIONS.md, section 5](PRODUCTION-MIGRATIONS.md).
+To set it:
+
+1. The owner gives the role a login, once, with `ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD ...` (PRODUCTION-MIGRATIONS.md, section 10).
+2. The owner stores that same password as `SUPABASE_DB_READER_PASSWORD`. Only the password is stored. The connection string is built from it by the workflow.
+
+Do not store a connection string in this secret. Building it by hand is what caused the failed runs.
 
 ## 8. Testing the check locally
 

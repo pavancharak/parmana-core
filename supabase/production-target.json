@@ -1,5 +1,7 @@
 {
   "projectRef": "ltjadvsjlpcygborxzet",
   "name": "parmana-production-db",
-  "note": "The production database that .github/workflows/migrations-production.yml migrates. The reference is not a secret. A change to it is a reviewed pull request, and the preflight check (scripts/check-production-config.sh) fails if it is not a Supabase project reference."
+  "note": "The production database that .github/workflows/migrations-production.yml migrates. The reference is not a secret. A change to it is a reviewed pull request, and the preflight check (scripts/check-production-config.sh) fails if it is not a Supabase project reference. The reader role and pooler host are not secrets; the reader password is the only secret, in SUPABASE_DB_READER_PASSWORD.",
+  "poolerHost": "aws-0-ap-south-1.pooler.supabase.com",
+  "readerRole": "parmana_migration_reader"
 }
