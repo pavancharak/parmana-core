@@ -75,12 +75,12 @@ printf 'scripts/load-test/run.ts\n' | scripts/check-decision-register.sh config/
 
 It prints the result and exits 0 (pass) or 1 (fail). Pass a date to test overdue warnings.
 
-## Known limits
+## Limits
 
-- The check protects only the paths listed in `gatesPaths`. A new gated path needs a register change, and a new decision.
-- It does not check that the human-readable register matches the JSON. Keep them in step by hand until that check exists.
-- The workflow's first run on GitHub is the first real test. Until it has run, treat the check as untested in CI.
-- It cannot tell whether an accepted decision was accepted properly. That depends on the owner's written decision and on the register being reviewed.
+- **It protects only the paths listed in `gatesPaths`.** A path nobody has listed is not protected. Holding future work is done by listing it before the work starts. The current gates are the load-test tooling (D1), the handbook migration (D8), the suspension and operator read code (D6 and D4), and the phase 3 tenant migrations and storage (the phase 3 start decision). Anything else needs its own gate, added in a reviewed change to the register.
+- **The readable register must match the JSON.** The check fails when a decision has no row in the readable register, or when the row's open or recorded status disagrees with the JSON. It does not check the other words in the row.
+- **It cannot tell whether an accepted decision was accepted properly.** That depends on the owner's written decision and on the register being reviewed.
+- **The workflow has run on GitHub.** The first run on a pull request passed and checked the changed files. The check is tested in CI.
 
 ## Who decides
 

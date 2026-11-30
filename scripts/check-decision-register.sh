@@ -75,6 +75,39 @@ if [ -n "$overdue" ]; then
   while read -r line; do echo "::warning::Overdue: $line. Its default applies only once the register says so."; done <<< "$overdue"
 fi
 
+# The human-readable register must agree with the JSON: each decision with a registerLabel has a row
+# in registerDoc, and the row says the same open or recorded status.
+doc="$(jq -r '.registerDoc // empty' "$register")"
+if [ -n "$doc" ]; then
+  if [ ! -f "$doc" ]; then
+    echo "::error::registerDoc $doc is missing."
+    errors=$((errors + 1))
+  else
+    while IFS=$'\t' read -r id status label; do
+      row="$(awk -F'|' -v l="$label" '{ c=$2; gsub(/^[ \t]+|[ \t]+$/, "", c); if (c == l) { print; exit } }' "$doc")"
+      if [ -z "$row" ]; then
+        echo "::error::$id has no row labelled \"$label\" in $doc."
+        errors=$((errors + 1))
+        continue
+      fi
+      case "$status" in
+        open|proposed)
+          if ! printf '%s' "$row" | grep -qi -E 'open|proposed'; then
+            echo "::error::$id is $status in the register, but its row in $doc does not say so."
+            errors=$((errors + 1))
+          fi
+          ;;
+        recorded)
+          if ! printf '%s' "$row" | grep -qi 'recorded'; then
+            echo "::error::$id is recorded in the register, but its row in $doc does not say so."
+            errors=$((errors + 1))
+          fi
+          ;;
+      esac
+    done < <(jq -r '.decisions[] | select(.registerLabel != null) | [.id, .status, .registerLabel] | @tsv' "$register")
+  fi
+fi
+
 if [ "$errors" -gt 0 ]; then
   echo "Decision register check failed: $errors problem(s)."
   exit 1
