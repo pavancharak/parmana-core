@@ -23,6 +23,7 @@ Operator guides for running Parmana in production and for working on it locally.
 | `npm audit` reports a finding or the audit gate fails in CI, or a dependency override is changed                                            | [NPM-AUDIT-RECORD.md](NPM-AUDIT-RECORD.md)                                   |
 | Refusals were recorded and you need the ones refused for a missing human approval, to retry after approval                                  | [APPROVAL-REFUSAL-LISTER.md](APPROVAL-REFUSAL-LISTER.md)                     |
 | A production migration is pending, a plan or apply run failed, a backup or restore is needed, or the Supabase access token is due to expire | [PRODUCTION-MIGRATIONS.md](PRODUCTION-MIGRATIONS.md)                         |
+| A credential is close to expiry or expired, or a secret the scheduled checks need is missing                                                | [CREDENTIAL-EXPIRY.md](CREDENTIAL-EXPIRY.md)                                 |
 
 ## Rules that apply to every runbook
 
