@@ -31,4 +31,4 @@ Recommended: option 1, once the owner confirms that none exists.
 
 Owner decision: option 1, the recommended option, accepted on 2026-11-30 by the owner's instruction given in a Claude Code session.
 
-Open follow-up: Confirm with the owner that no multi-organisation deployment exists before phase 3 starts.
+Confirmed on 2026-11-30 by the owner: no deployment serves more than one organisation. Phase 3 is not blocked by D5.
