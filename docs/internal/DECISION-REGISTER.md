@@ -40,7 +40,7 @@ Review: each open item needs an owner review date. Until one is set, the review 
 | Production migrations: 11 pending | applied      | 2026-11-30         | Run `46287642810`. Verified by a re-run: up to date.                                           |
 | Production access token           | in use       | created 2026-11-29 | Expires **2027-02-27**. Rotation is due before then.                                           |
 | Bypass probe route                | not covered  | —                  | No route named. Scheduled runs fail on purpose until one is. Open decision in BYPASS-PROBE.md. |
-| Migration drift check             | not verified | —                  | Needs the read-only role and `SUPABASE_DB_URL_READONLY`.                                       |
+| Migration drift check             | not verified | —                  | Needs the read-only role and its password secret `SUPABASE_DB_READER_PASSWORD`.                |
 
 ## Open items, in order
 
