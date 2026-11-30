@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why we are testing whether our tests can be trusted · Parmana Blog</title>
+  <meta name="description" content="Why building trustworthy autonomous systems requires testing whether our tests can detect when the code is wrong.">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a href="../index.html">Parmana Blog</a>
+      <p>Notes on institutional authority for autonomous systems.</p>
+    </header>
+
+    <p class="meta" style="margin-top:32px">Essay · Testing</p>
+    <h1>Why we are testing whether our tests can be trusted</h1>
+    <p class="lede">The engineering thinking behind mutation testing at Parmana.</p>
+
+    <blockquote>If a system claims that unauthorized actions cannot execute, we must test whether our tests would detect the mechanisms that make that claim false.</blockquote>
+
+    <p>That sentence is the argument of this essay. The rest explains why we think it matters, why ordinary testing does not fully answer it, and what we are doing about it at Parmana.</p>
+
+    <h2>What happens if our code is wrong but our tests still pass?</h2>
+    <p>Every engineering team should occasionally ask itself this question.</p>
+    <p>We spend considerable effort writing tests, improving coverage, fixing failing cases and checking that new features behave as expected. When the suite passes, we gain confidence that the implementation works.</p>
+    <p>That confidence is worth less than it appears. A test can pass without testing what we think it tests. It can execute a function without verifying its important behavior. It can check that a response exists without checking whether the response is correct. It can exercise a security mechanism without checking whether that mechanism would notice a violation.</p>
+    <p>For most software, that is an inconvenience. For software that enforces business authority, it is a serious problem, and it is the reason we have started applying mutation testing to the cryptographic core of Parmana.</p>
+
+    <h2>The problem we are working on</h2>
+    <p>AI systems are moving beyond answering questions and generating recommendations. They are being connected to business systems, APIs, databases, payment infrastructure and operational workflows. An agent may interpret a request, identify an appropriate action and initiate an operation.</p>
+    <p>There is a fundamental difference between understanding what should happen and having the authority to make it happen. A business may allow an agent to approve refunds up to a set amount, or let it read records without modifying them. Those are the boundaries of business authority, and when software acts autonomously, the systems that execute actions must enforce them.</p>
+
+    <p>Read the full essay in the repository: <a href="../../essays/why-we-are-testing-whether-our-tests-can-be-trusted.md">docs/essays/why-we-are-testing-whether-our-tests-can-be-trusted.md</a>.</p>
+
+    <footer class="site">
+      <a href="../index.html">← All posts</a>
+    </footer>
+  </div>
+</body>
+</html>
