@@ -62,7 +62,7 @@ The check warns 30 days before 2027-02-27, which is 2027-01-28. Rotate before th
 
 `SUPABASE_DB_URL_READONLY` is needed by the drift check and by this check. Until it is set, this check fails on every daily run. That is deliberate: a missing secret is visible rather than silent.
 
-To set it, create the read-only role from the SQL in the description of [PR #827](https://github.com/pavancharak/parmana-core/pull/827), then store its connection string as this secret. Use the Session pooler form, as in [PRODUCTION-MIGRATIONS.md, section 5](PRODUCTION-MIGRATIONS.md).
+To set it, the read-only role must have a login. The migration `20261130120000_create_migration_reader_role.sql` creates the role without one. The owner runs the one-time `ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD ...` step from [PRODUCTION-MIGRATIONS.md, section 9](PRODUCTION-MIGRATIONS.md), then stores the connection string as this secret. Use the Session pooler form, as in [PRODUCTION-MIGRATIONS.md, section 5](PRODUCTION-MIGRATIONS.md).
 
 ## 8. Testing the check locally
 
