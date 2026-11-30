@@ -37,6 +37,35 @@ jobs:
         with:
           node-version: 24.22.2
 
+      # Shows the register of covered routes in the run summary, before the probe runs, so the
+      # coverage is visible even when the probe itself fails. The register is config/bypass-probe-routes.json.
+      - name: Coverage status from the route register
+        run: |
+          set -euo pipefail
+          register=config/bypass-probe-routes.json
+          allowed='["not-yet-covered","covered"]'
+          bad_status=$(jq --argjson ok "$allowed" '[.routes[] | select((.status as $s | $ok | index($s)) == null)] | length' "$register")
+          if [ "$bad_status" -ne 0 ]; then
+            echo "::error::A route in $register has a status other than not-yet-covered or covered."
+            exit 1
+          fi
+          incomplete=$(jq '[.routes[] | select(.status=="covered" and ((.owner // "") == "" or .verifiedOn == null))] | length' "$register")
+          if [ "$incomplete" -ne 0 ]; then
+            echo "::error::A covered route in $register needs an owner and a verifiedOn date."
+            exit 1
+          fi
+          {
+            echo "## Bypass probe coverage"
+            echo ""
+            echo "| Route | Owner | Status | Verified on |"
+            echo "| --- | --- | --- | --- |"
+            jq -r '.routes[] | "| \(.name) | \(if (.owner // "") == "" then "not named" else .owner end) | \(.status) | \(.verifiedOn // "never") |"' "$register"
+          } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          covered=$(jq '[.routes[] | select(.status=="covered")] | length' "$register")
+          if [ "$covered" -eq 0 ]; then
+            echo "::warning::No business-system route is covered yet. The probe cannot show that any route refuses unapproved requests."
+          fi
+
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
