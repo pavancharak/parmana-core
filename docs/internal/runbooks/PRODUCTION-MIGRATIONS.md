@@ -157,7 +157,11 @@ A check that flags new destructive migrations automatically is not in place yet.
 
 [.github/workflows/migration-drift.yml](../../../.github/workflows/migration-drift.yml) runs daily at 06:37 UTC. It compares the migration files with the history table (`supabase_migrations.schema_migrations`), using the read-only connection in `SUPABASE_DB_URL_READONLY`. It fails if a migration is pending, or if production records one the repository does not have. While migrations are pending, it fails on purpose.
 
-To create the read-only role, use the SQL in the description of [PR #827](https://github.com/pavancharak/parmana-core/pull/827). It grants `SELECT` on the history table, and nothing else. Store its connection string as the repository secret `SUPABASE_DB_URL_READONLY`. Until both exist, the job fails on every run, by design. This connection string must also be a Session pooler string, for the same IPv4 reason as section 5.
+The read-only role, `parmana_migration_reader`, is created by the migration `20261130120000_create_migration_reader_role.sql`. It has `SELECT` on the history table, and nothing else. The migration creates it with no login. The owner gives it a login and a password once, outside the repository:
+
+````sql
+ALTER ROLE parmana_migration_reader WITH LOGIN PASSWORD '<from the secret manager>';
+``` Store its connection string as the repository secret `SUPABASE_DB_URL_READONLY`. Until both exist, the job fails on every run, by design. This connection string must also be a Session pooler string, for the same IPv4 reason as section 5.
 
 ## 11. Troubleshooting
 
@@ -217,3 +221,4 @@ The first run to reach the apply job was `46287642810` (attempt 1). It applied t
 - [ ] The access token is not close to expiry (section 4).
 - [ ] A backup from this run exists, or the plan job is about to make one.
 - [ ] After the run: the migration list shows nothing pending, and the drift check passes the next day.
+````
