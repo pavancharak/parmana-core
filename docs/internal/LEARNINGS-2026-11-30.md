@@ -75,7 +75,24 @@ Status key: VERIFIED (I read it in code or ran it), SLIDE (from a talk, not veri
 - **For Parmana:** A single operator is at the centralised extreme. External witnesses move toward the balance the slide describes, but only if the witnesses are independent of one another, not several copies run by one party. If the witness set is used for agreement, fewer than a third of its members may be faulty or dishonest. This sets the minimum size of the witness set.
 - **SLIDE.**
 
-### 1.11 Summary of the talks for Parmana's design
+### 1.11 When is a blockchain warranted? (John Augustine)
+
+- **What it says:** Warranted when multiple parties must collaborate and share a record or workflow, don't trust each other, and no one is accepted as keeper, yet still need tamper-evidence, audit, and agreed rules.
+- **For Parmana:** A single company running its own authority log does not meet the "no one accepted as keeper" condition, so signed, witnessed checkpoints should be enough. The inbound partner scenario (examples 05 to 07) does. If a partner won't accept the operator as keeper, a shared witness or ledger becomes warranted. The design question is which parties must trust the log, and whether each would accept the operator as keeper.
+- **SLIDE.**
+
+### 1.12 Good fit, poor fit (John Augustine)
+
+- **Good fit:** many parties with no common trusted operator; a shared tamper-evident record; audit trails and provenance; rules that should run as code.
+- **Poor fit:** a trusted authority already works; high-volume private data; personal data that must be erasable; facts about the physical world.
+- **For Parmana:**
+  - **Personal data that must be erasable.** The evidence log is append-only and hash-chained, so records cannot be edited without breaking the chain. If a decision record holds personal data (for example a payer's identifier), an erasure right conflicts with the design. Options: keep personal data out of the log and store only a hash or pseudonymous reference, with the personal data held separately so it can be deleted. Action: check what the current records contain (not yet checked).
+  - **Facts about the physical world.** Signals such as "payment approved" (example 04) are claims from a signed source. The log proves what the source claimed, not that the claim is true. Parmana should say so plainly.
+  - **A trusted authority already works.** For a single company with an internal audit function, a signed, witnessed log may be enough without a shared ledger.
+  - **Good fit** matches the partner scenario in examples 05 to 07.
+- **SLIDE.**
+
+### 1.13 Summary of the talks for Parmana's design
 
 1. A single operator does not need consensus. It needs a signed head, witnesses, and a published checkpoint.
 2. Checkpoint interval is a design decision with a stated exposure window.
