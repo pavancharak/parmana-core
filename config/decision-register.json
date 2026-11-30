@@ -12,7 +12,7 @@
     {
       "id": "RFC-0032-D6-suspension",
       "title": "Whether suspending a tenant also stops its execution",
-      "status": "proposed",
+      "status": "accepted",
       "reviewBy": "2026-12-07",
       "gatesPaths": ["packages/api/src/tenant-suspension/**"],
       "registerLabel": "RFC-0032 D6"
@@ -28,7 +28,7 @@
     {
       "id": "RFC-0032-D4-operator-read",
       "title": "Operator read procedure",
-      "status": "proposed",
+      "status": "accepted",
       "reviewBy": "2026-12-07",
       "gatesPaths": ["packages/api/src/operator-read/**"],
       "registerLabel": "RFC-0032 D4"
