@@ -760,3 +760,73 @@ describe("classical-only signing in production (CRYPTO-D1)", () => {
     expect(classicalWarnings(checks)).toHaveLength(0);
   });
 });
+
+describe("outbound destinations (self-hosted: a closed deployment lists where it sends data)", () => {
+  const outbound = (checks: DoctorCheck[]): DoctorCheck[] =>
+    checks.filter(
+      (item) =>
+        item.name === "ALERT_WEBHOOK_URL" ||
+        item.name === "DATABASE_URL" ||
+        item.name === "KEY_PROVIDER" ||
+        item.name === "OUTBOUND",
+    );
+
+  it("lists the host of each configured destination, and nothing else", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ALERT_WEBHOOK_URL:
+          "https://hooks.customer.example/path?token=secret-value",
+      }),
+      readers(),
+    );
+    const alert = outbound(checks).find(
+      (item) => item.name === "ALERT_WEBHOOK_URL",
+    );
+    expect(alert?.level).toBe("pass");
+    expect(alert?.message).toContain("hooks.customer.example");
+    expect(JSON.stringify(checks)).not.toContain("secret-value");
+    expect(JSON.stringify(checks)).not.toContain("/path");
+  });
+
+  it("never reports a database password", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        DATABASE_URL:
+          "postgresql://parmana:db-password-value@db.customer.example:5432/parmana",
+      }),
+      readers(),
+    );
+    expect(JSON.stringify(checks)).toContain("db.customer.example");
+    expect(JSON.stringify(checks)).not.toContain("db-password-value");
+  });
+
+  it("warns when a destination is the vendor's hosted service", () => {
+    const checks = diagnoseConfiguration(
+      env({ ALERT_WEBHOOK_URL: "https://parmana-api-real.vercel.app/hook" }),
+      readers(),
+    );
+    expect(
+      outbound(checks).find((item) => item.name === "ALERT_WEBHOOK_URL")?.level,
+    ).toBe("warn");
+  });
+
+  it("fails a destination that is not a valid URL, and says so", () => {
+    const checks = diagnoseConfiguration(
+      env({ ALERT_WEBHOOK_URL: "not a url" }),
+      readers(),
+    );
+    expect(
+      outbound(checks).find((item) => item.name === "ALERT_WEBHOOK_URL")?.level,
+    ).toBe("fail");
+  });
+
+  it("reports that nothing is configured when no destination is set", () => {
+    const checks = diagnoseConfiguration(
+      env({ ALERT_WEBHOOK_URL: undefined, DATABASE_URL: undefined }),
+      readers(),
+    );
+    expect(
+      outbound(checks).find((item) => item.name === "OUTBOUND")?.level,
+    ).toBe("pass");
+  });
+});
