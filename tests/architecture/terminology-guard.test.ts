@@ -93,9 +93,11 @@ function findViolations(): string[] {
 }
 
 describe("CI terminology guard (Phase 2C regression coverage)", () => {
+  // The scan of the whole repository takes about 15 seconds alone, and longer under the full
+  // preflight load, so it needs more than the 120-second default.
   it("the repository, as checked by the guard, currently has zero violations", () => {
     expect(findViolations()).toEqual([]);
-  });
+  }, 600_000);
 
   it("active documentation contains no instance of the retired phrase, excluded or not", () => {
     const activeDocs = [
