@@ -50,3 +50,7 @@
 ###############################################################################
 
 package-lock.json text eol=lf
+
+# Vendored third-party code, stored byte for byte. The server checks its SHA-256, so no line-ending
+# or text conversion may touch it (docs/site/vendor/redoc/README.md).
+docs/site/vendor/** -text

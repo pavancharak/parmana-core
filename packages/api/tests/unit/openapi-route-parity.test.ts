@@ -123,7 +123,12 @@ function findBundledSpec(): string {
  * this test fails: this is the regression coverage that api-reference/
  * introduction.mdx's Info callout notes does not otherwise exist.
  */
-const DOC_SURFACE_ALLOWLIST = new Set(["get /documentation", "get /reference"]);
+const DOC_SURFACE_ALLOWLIST = new Set([
+  "get /documentation",
+  "get /reference",
+  // The vendored ReDoc bundle that /reference loads. A static file, not an API resource.
+  "get /reference/redoc.standalone.2.5.4.js",
+]);
 
 interface ExpressLayer {
   route?: {
