@@ -112,6 +112,7 @@ describe("output formats", () => {
     const result = await run(
       ["policy", "status", "customer-refund", "1.3.0", "--output", "json"],
       {
+        env: { PARMANA_API_URL: "https://api.example.test" },
         responses: [new Response('{"changes":[]}', { status: 200 })],
       },
     );
@@ -151,7 +152,7 @@ describe("output formats", () => {
             policyVersion: "1.3.0",
           }),
         },
-        env: { PARMANA_TOKEN: "" },
+        env: { PARMANA_API_URL: "https://api.example.test", PARMANA_TOKEN: "" },
       },
     );
     expect(text.code).toBe(0);
@@ -179,7 +180,7 @@ describe("output formats", () => {
             policyVersion: "1.3.0",
           }),
         },
-        env: { PARMANA_TOKEN: "" },
+        env: { PARMANA_API_URL: "https://api.example.test", PARMANA_TOKEN: "" },
       },
     );
     expect(JSON.parse(json.out)).toMatchObject({

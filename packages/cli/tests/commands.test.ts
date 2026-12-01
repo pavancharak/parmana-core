@@ -24,7 +24,7 @@ const SETTINGS: Settings = {
   verbose: false,
   timeoutMs: 5000,
   flagProfile: undefined,
-  flagApiUrl: undefined,
+  flagApiUrl: "https://api.example.test",
 };
 
 interface Fake {
@@ -124,7 +124,7 @@ describe("policy status", () => {
       RequestInit,
     ];
     expect(url).toBe(
-      "https://parmana-api-real.vercel.app/policies/pending-changes?status=PENDING_APPROVAL",
+      "https://api.example.test/policies/pending-changes?status=PENDING_APPROVAL",
     );
     expect((init.headers as Record<string, string>)["Authorization"]).toBe(
       "Bearer test-token",
@@ -186,7 +186,7 @@ describe("policy propose", () => {
       RequestInit,
     ];
     expect(url).toBe(
-      "https://parmana-api-real.vercel.app/policies/customer-refund/1.3.0/pending-changes",
+      "https://api.example.test/policies/customer-refund/1.3.0/pending-changes",
     );
     const sent = JSON.parse(String(init.body)) as {
       proposedContent: { policyId: string };
@@ -209,7 +209,7 @@ describe("policy propose", () => {
     expect(result.code).toBe(0);
     expect(result.text).toContain("Dry run. Nothing was sent.");
     expect(result.text).toContain(
-      "POST https://parmana-api-real.vercel.app/policies/customer-refund/1.3.0/pending-changes",
+      "POST https://api.example.test/policies/customer-refund/1.3.0/pending-changes",
     );
     expect(result.text).toContain("Authorization: Bearer ***");
     expect(fake.fetchMock).not.toHaveBeenCalled();
