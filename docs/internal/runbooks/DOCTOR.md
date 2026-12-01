@@ -178,6 +178,18 @@ These apply only with `--production`. Each one mirrors a refusal the server make
 
 With `KEY_PROVIDER=aws-kms`, the default key stays in KMS, so the doctor does not look for local key files. It checks that the key folder is set. KMS reachability is checked with `--online`.
 
+## Outbound destinations
+
+Doctor lists every destination the environment configures, so you can confirm a deployment is closed. It reports the host only, never a path, query string or password.
+
+- `ALERT_WEBHOOK_URL`: the alert destination.
+- `DATABASE_URL`: the database host. Only a `postgres://` or `postgresql://` URL is listed. A wrong scheme is reported by the database check instead.
+- `KEY_PROVIDER` with `AWS_REGION`: the KMS endpoint for that region.
+
+A destination whose host is the vendor's hosted service (`parmana-api-real.vercel.app` or `parmanasystems.com`) is a warning. A destination that is not a valid URL fails.
+
+Doctor cannot see hard-coded hosts in the code. The known ones are listed in `docs/internal/designs/SELF-HOSTED-DEPLOYMENT.md`, section 2.
+
 ## Stage 3: online checks (`--online`)
 
 `--online` makes network calls and reads the database. It writes nothing. Each check uses the probe the server uses.
@@ -311,15 +323,16 @@ The connect service (`parmana-connect`) has its own doctor, with its own setting
 
 ## Status and verification
 
-| Piece                                             | Pull request      | Status                              |
-| ------------------------------------------------- | ----------------- | ----------------------------------- |
-| Stage 1: local checks                             | parmana-core #319 | Merged                              |
-| Stage 2: production rules                         | parmana-core #321 | Merged                              |
-| Stage 3: online checks                            | parmana-core #322 | Merged                              |
-| CA certificate setting (file and text)            | parmana-core #323 | Merged                              |
-| Install-script approvals (`re2`, `esbuild`)       | parmana-core #325 | Merged                              |
-| One-step production command (`doctor:production`) | parmana-core #324 | Check GitHub for the current status |
-| CI doctor step and memory-storage fix             | parmana-core #326 | Check GitHub for the current status |
+| Piece                                                               | Pull request                | Status                                                                                                   |
+| ------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Stage 1: local checks                                               | parmana-core #319           | Merged                                                                                                   |
+| Stage 2: production rules                                           | parmana-core #321           | Merged                                                                                                   |
+| Stage 3: online checks                                              | parmana-core #322           | Merged                                                                                                   |
+| Outbound destinations (environment-set hosts only, host names only) | This branch, not yet pushed | Implemented and tested (`packages/shared/tests/unit/doctor.test.ts`). See "Outbound destinations" above. |
+| CA certificate setting (file and text)                              | parmana-core #323           | Merged                                                                                                   |
+| Install-script approvals (`re2`, `esbuild`)                         | parmana-core #325           | Merged                                                                                                   |
+| One-step production command (`doctor:production`)                   | parmana-core #324           | Check GitHub for the current status                                                                      |
+| CI doctor step and memory-storage fix                               | parmana-core #326           | Check GitHub for the current status                                                                      |
 
 Verified against real systems:
 
