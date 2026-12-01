@@ -47,8 +47,15 @@ Not done, and not decided here:
 - The verifier policy file that lists the required signatures. Both verifiers should read it.
 - Removal of old record-format references in tests and scripts. The published conformance vectors stay as they are.
 - Verification of the KMS hybrid path against a real key.
-- Confirmation of whether `CRYPTO_MODE=single` writes a `signatures` array. The ADR amendment of 2026-11-20 says it does not, and the code suggests it may.
+- Answered 2026-12-01: `CRYPTO_MODE=single` does write a `signatures` array, with one classical entry. The ADR amendment of 2026-11-20 was wrong, and ADR-0016 has a second amendment that corrects it.
 - A trusted timestamp for records, so the cutover cannot be bypassed by backdating.
+
+## Recommended answers to the open questions (proposed, not decided)
+
+- **Default and end state.** Hybrid (Ed25519 plus ML-DSA-65) during transition, ML-DSA-65 only as the end state. The default changes to ML-DSA-65 only once KMS support and the verifier work (G-121) are done, not before.
+- **Review date for exceptions.** 90 days from approval. The Doctor check should fail once the date passes, so an exception cannot run unnoticed.
+- **Anthropic's ML-DSA claim.** Read the primary paper before relying on any press report. Record the answer, and the date it was read, in this record. Until then the claim stays unresolved.
+- **Timestamp on every record.** Recommended, because it is the only durable fix for backdating. It is tracked in `docs/internal/designs/VERIFIER-POLICY.md`, section 7, question 10.
 
 ## Exception register: classical-only deployments
 

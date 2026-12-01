@@ -127,12 +127,14 @@ These go into both TypeScript and Python test suites, with shared vectors so the
 
 ## 7. Open questions for the owner
 
-1. **Who holds the policy key?** The owner's key, held in the usual key process. Losing it blocks all verification, so a backup and a rotation procedure are needed.
-2. **Which timestamp authority?** A commercial RFC 3161 service, or an internal one. This decides the certificate pinned in the policy.
-3. **Which phase is in force on adoption?** Phase 1 is proposed, to match today's behaviour. Confirm.
-4. **Is the policy signed before it's checked in?** Proposed: yes. The key that signs it is not stored in the repository.
-5. **Who may change phases?** Proposed: only the owner, through a decision record.
-6. **Are older records allowed to fail when a stricter phase starts?** Under the fail-safe rule in section 2.4, yes: a classical-only record would stop verifying when hybrid becomes required. That may be wrong for evidence that was valid when it was made. Options: (a) accept it, and require a re-timestamp of old records before each phase change; (b) judge each record by its signing time, which needs the timestamp in section 2.5 first. The owner decides, and the answer should be recorded before phase 2 is proposed.
+Each question has a recommended answer. None is decided until the owner records it in a decision register row.
+
+1. **Who holds the policy key?** Recommended: a dedicated offline key on a hardware token, held by the owner, with one named second custodian for recovery. It is separate from the record-signing keys, and never stored in the repository or in an environment variable.
+2. **Which timestamp authority?** Recommended: a commercial RFC 3161 service with a long public track record. An internal authority would be trusted only by us, which weakens the evidence for anyone else. The policy pins the authority's certificate hash, and the pin is updated when the certificate rotates.
+3. **Which phase is in force on adoption?** Recommended: phase 1, Ed25519 only. The owner has confirmed the plan: Ed25519 now, hybrid during transition, ML-DSA-65 at the end.
+4. **Is the policy signed before it is checked in?** Recommended: yes. CI verifies the policy signature, so an unsigned or altered file cannot merge.
+5. **Who may change phases?** Recommended: only the owner, through a decision record and a policy version bump. Phases move forward only. A change that weakens a requirement needs its own recorded decision.
+6. **Should older records fail when a stricter phase starts?** Recommended: no. A record should be judged by its signing time, which needs the timestamp in question 10. Until then, such a record is reported as "signed before phase N, no independent time," which is a result separate from "invalid." Evidence should not silently disappear at a phase change. This changes the verifier's result states, so it needs the owner's decision before phase 2 is proposed.
 
 ## 8. Not decided here
 
