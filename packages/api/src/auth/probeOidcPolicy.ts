@@ -1,21 +1,25 @@
 import type { GitHubOidcPolicy } from "./GitHubOidcAuthenticator.js";
 
 /**
- * The pinned policy for the kill-switch probe's OIDC identity. Values come from
+ * The pinned policy for the kill-switch probe's OIDC identity. The issuer and JWKS
+ * are GitHub's and are the same for every deployment. Everything that names this
+ * deployment or its repository comes from the caller and has no default: the
+ * numeric repository id, the audience (this deployment's own https URL), and the
+ * probe workflow. Values and their reasons are in
  * docs/internal/designs/PROBE-OIDC-AUTH.md section 4.2.
- *
- * The numeric repository id is not known to this code. The owner must supply it
- * from the repository, so there is no default.
  */
-export function probeOidcPolicy(repositoryId: string): GitHubOidcPolicy {
+export function probeOidcPolicy(
+  repositoryId: string,
+  audience: string,
+  jobWorkflowRef: string,
+): GitHubOidcPolicy {
   return {
     issuer: "https://token.actions.githubusercontent.com",
     jwksUrl: "https://token.actions.githubusercontent.com/.well-known/jwks",
-    audience: "https://parmana-api-real.vercel.app",
+    audience,
     repositoryId,
     ref: "refs/heads/main",
-    jobWorkflowRef:
-      "pavancharak/parmana-core/.github/workflows/kill-switch-probe.yml@refs/heads/main",
+    jobWorkflowRef,
     allowedEventNames: ["schedule", "workflow_dispatch"],
     callerId: "github-actions:kill-switch-probe",
     capability: "kill-switch:probe",
