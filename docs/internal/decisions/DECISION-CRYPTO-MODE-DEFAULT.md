@@ -35,19 +35,19 @@ Pending. The owner's comment on 2026-12-01: "hybrid is not ready."
 
 ## Exception register: classical-only deployments
 
-| Deployment | Mode | Approved by | Reason | Review date | Status |
-| ---------- | ---- | ----------- | ------ | ----------- | ------ |
-| _none recorded_ | | | | | |
+| Deployment      | Mode | Approved by | Reason | Review date | Status |
+| --------------- | ---- | ----------- | ------ | ----------- | ------ |
+| _none recorded_ |      |             |        |             |        |
 
 A deployment that runs `CRYPTO_MODE=single` is not compliant with this decision until a row exists for it. The review date is set by the owner. No default is assumed.
 
 ## Effect on the documents
 
-| Document | Change |
-| -------- | ------ |
-| `docs/internal/DECISION-REGISTER.md` | Add CRYPTO-D1 as proposed, with the owner review date not yet set. |
+| Document                                      | Change                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `docs/internal/DECISION-REGISTER.md`          | Add CRYPTO-D1 as proposed, with the owner review date not yet set.                                       |
 | `docs/internal/runbooks/SCHEMA-V3-ROLLOUT.md` | None in this decision. The rollback section was corrected separately (see the commit that corrected it). |
-| `packages/shared/src/config/Doctor.ts` | Planned: warn on `CRYPTO_MODE=single` in production. Not yet implemented. |
+| `packages/shared/src/config/Doctor.ts`        | Planned: warn on `CRYPTO_MODE=single` in production. Not yet implemented.                                |
 
 ## Not changed by this decision
 

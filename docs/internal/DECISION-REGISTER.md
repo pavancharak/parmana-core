@@ -44,8 +44,8 @@ Review: each open item needs an owner review date. Until one is set, the review 
 
 ## Signing (docs/internal/decisions/)
 
-| Record  | Decision                                              | Status   | Date       | Owner note                                                                                                                                                                              |
-| ------- | ----------------------------------------------------- | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Record    | Decision                                               | Status   | Date       | Owner note                                                                                                                                                       |
+| --------- | ------------------------------------------------------ | -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CRYPTO-D1 | Default `CRYPTO_MODE` and the classical-only exception | proposed | 2026-12-01 | No owner decision. The owner said "hybrid is not ready." Default stays `single`. The exception register in the record is empty. **Review: not yet set (owner).** |
 
 ## Open items, in order
