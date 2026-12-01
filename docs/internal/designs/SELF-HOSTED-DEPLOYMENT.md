@@ -48,7 +48,7 @@ Signed, append-only records conflict with a right to erasure. The design answer 
 
 ## 5. Tests required
 
-1. With no network access, the server starts, serves requests and produces records. **Open.**
+1. With no network access, the server starts and serves requests. **Partly done:** `packages/api/tests/unit/no-network-server.test.ts` checks the health check, the API document and the reference page, run with no outbound route (see `docs/internal/runbooks/NO-NETWORK-TEST.md`). **Open:** a check that the server writes records with no network, which needs the execution flow.
 2. No default URL points at the vendor. **Partly done:** the CLI, the handbook routes and the reference page are covered. The OIDC probe defaults are removed.
 3. The API reference page loads with no external request. **Done:** `packages/api/tests/unit/reference-api.test.ts` checks for the CDN address and for the served bundle's hash.
 4. Doctor lists every configured outbound destination. **Done** for environment-set destinations, with tests in `packages/shared/tests/unit/doctor.test.ts`. Hard-coded hosts are not covered by this check.
@@ -59,7 +59,7 @@ Test results on the machine where these changes were made: the CLI suite passes 
 ## 6. Open items
 
 - Hard-coded hosts that Doctor cannot see. The known ones are in section 2.
-- Run the server with no outbound access, and test it (section 5, test 1).
+- The no-network check that writes records (section 5, test 1).
 - Erasure design (section 4), for counsel.
 - Whether a customer can opt in to vendor support telemetry, and on what terms.
 - Packaging and licensing for self-hosted distribution.
