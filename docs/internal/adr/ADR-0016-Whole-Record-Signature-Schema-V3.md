@@ -133,3 +133,14 @@ Consequences:
 - There is no supported rollback to schema version 2 in configuration. Rolling back means rolling back the application code, which is an owner decision.
 - The offline verifier and the server verifier both reject schema version 2, so the schema-version downgrade described in "Known gap" above is closed for verification.
 - Open: whether `CRYPTO_MODE=single` (the default) writes the `signatures` array described in the 2026-11-20 amendment. The builder and the single-mode signer need to be checked before that sentence is relied on.
+
+## Amendment (2026-12-01, second): single mode writes a schema version 3 record
+
+The 2026-11-20 amendment says a server in `CRYPTO_MODE=single` writes no hybrid envelope and no schema 3 record. That is incorrect. The code shows:
+
+- `VerificationCrypto.signWholeRecord()` (`packages/crypto/src/VerificationCrypto.ts`) returns `signSingle()` when the mode is not `hybrid`. `signSingle()` returns one `signatures` entry for the configured primary algorithm (`packages/crypto/src/HybridSignatureProvider.ts`).
+- `BusinessTrustRecordBuilder` (`packages/runtime/src/BusinessTrustRecordBuilder.ts`) sets `schemaVersion` to 3 and attaches that array for every record, in either mode.
+
+So every record a default (`single`) server issues is a schema version 3 record with one classical signature. The server verifier accepts it through `verifySingle`. This is the classical-only exposure recorded in CRYPTO-D1 (`docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md`). It is not a v2 record, and a v2 record cannot be produced.
+
+The open question in the decision record, whether single mode writes a `signatures` array, is answered: it does.
