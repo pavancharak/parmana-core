@@ -48,6 +48,12 @@ Review: each open item needs an owner review date. Until one is set, the review 
 | --------- | ------------------------------------------------------ | -------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CRYPTO-D1 | Default `CRYPTO_MODE` and the classical-only exception | proposed | 2026-12-01 | No owner decision. The owner said "hybrid is not ready." Default stays `single`. Doctor warns on `single` in production (implemented, commit pending). Negative tests added (commit pending). The exception register in the record is empty. **Review: not yet set (owner).** |
 
+## Privacy (docs/internal/designs/SELF-HOSTED-DEPLOYMENT.md)
+
+| Record      | Decision                                                | Status                         | Date       | Owner note                                                                                                                                                                                                                                                                                                          |
+| ----------- | ------------------------------------------------------- | ------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HANDBOOK-D1 | Remove the email requirement from the handbook download | applied (code; commit pending) | 2026-12-01 | Owner decision. The download no longer asks for an email and records nothing. **Open:** whether to delete the existing rows in `handbook_download_leads`, which hold email addresses captured before this change. Deletion is destructive, so it needs an explicit owner decision. **Review: not yet set (owner).** |
+
 ## Open items, in order
 
 1. D1: set the p95 thresholds and the target tenant count.
