@@ -714,3 +714,49 @@ describe("configuration doctor, production rules", () => {
     expect(check(checks, "PARMANA_STORAGE").level).toBe("warn");
   });
 });
+
+describe("classical-only signing in production (CRYPTO-D1)", () => {
+  const classicalWarnings = (checks: DoctorCheck[]): DoctorCheck[] =>
+    checks.filter(
+      (item) =>
+        item.name === "CRYPTO_MODE" &&
+        item.message.includes("single in production"),
+    );
+
+  it("warns when a production run uses CRYPTO_MODE=single", () => {
+    const checks = diagnoseConfiguration(
+      { ...PROD_ENV, CRYPTO_MODE: "single" },
+      readers(),
+      PRODUCTION,
+    );
+    const warnings = classicalWarnings(checks);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.level).toBe("warn");
+  });
+
+  it("treats an unset CRYPTO_MODE in production as single, the default, and warns", () => {
+    const { CRYPTO_MODE: _unused, ...withoutMode } = PROD_ENV as Record<
+      string,
+      string | undefined
+    > & { CRYPTO_MODE?: string };
+    const checks = diagnoseConfiguration(withoutMode, readers(), PRODUCTION);
+    expect(classicalWarnings(checks)).toHaveLength(1);
+  });
+
+  it("does not warn when CRYPTO_MODE=hybrid in production", () => {
+    const checks = diagnoseConfiguration(
+      { ...PROD_ENV, CRYPTO_MODE: "hybrid" },
+      readers(),
+      PRODUCTION,
+    );
+    expect(classicalWarnings(checks)).toHaveLength(0);
+  });
+
+  it("does not warn outside production, where single is the normal local setting", () => {
+    const checks = diagnoseConfiguration(
+      env({ CRYPTO_MODE: "single" }),
+      readers(),
+    );
+    expect(classicalWarnings(checks)).toHaveLength(0);
+  });
+});

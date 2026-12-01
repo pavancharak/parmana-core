@@ -33,6 +33,23 @@ All of these must hold. The owner decides the switch once they do.
 
 Pending. The owner's comment on 2026-12-01: "hybrid is not ready."
 
+## Implementation status (2026-12-01)
+
+Done, on branch `claude/amazing-wright-yzoy50`. Commits are pending on the owner's machine, because the local commit check requires Node 24.
+
+- **Doctor warning.** `checkClassicalOnly` in `packages/shared/src/config/Doctor.ts` warns when `CRYPTO_MODE` is `single` or unset in a production run. It is a warning, not a failure. Tests: `packages/shared/tests/unit/doctor.test.ts`, the block titled "classical-only signing in production (CRYPTO-D1)". 57 of 57 pass on Node 22.
+- **Negative tests for downgrade and stripping.** `packages/crypto/tests/unit/schema-downgrade-negative.test.ts`: 11 tests, Ed25519 only, passing on Node 22. They cover a relabelled schema version 2, a version 2 record with only the legacy signature, a stripped or empty `signatures` array, an unsupported algorithm name, a duplicated algorithm, a changed signed field, and the hybrid cutover for single-entry records. One test documents a limit rather than a defence: a backdated record is accepted when the cutover is judged from `createdAt`.
+- **Runbook.** `docs/internal/runbooks/DOCTOR.md` lists the new warning in the production-rules table and in the status table.
+- **Corrections.** `docs/internal/runbooks/SCHEMA-V3-ROLLOUT.md` no longer offers a rollback to schema version 2. ADR-0016 has a dated amendment (2026-12-01) that corrects its 2026-11-20 amendment.
+
+Not done, and not decided here:
+
+- The verifier policy file that lists the required signatures. Both verifiers should read it.
+- Removal of old record-format references in tests and scripts. The published conformance vectors stay as they are.
+- Verification of the KMS hybrid path against a real key.
+- Confirmation of whether `CRYPTO_MODE=single` writes a `signatures` array. The ADR amendment of 2026-11-20 says it does not, and the code suggests it may.
+- A trusted timestamp for records, so the cutover cannot be bypassed by backdating.
+
 ## Exception register: classical-only deployments
 
 | Deployment      | Mode | Approved by | Reason | Review date | Status |
@@ -43,11 +60,13 @@ A deployment that runs `CRYPTO_MODE=single` is not compliant with this decision 
 
 ## Effect on the documents
 
-| Document                                      | Change                                                                                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `docs/internal/DECISION-REGISTER.md`          | Add CRYPTO-D1 as proposed, with the owner review date not yet set.                                       |
-| `docs/internal/runbooks/SCHEMA-V3-ROLLOUT.md` | None in this decision. The rollback section was corrected separately (see the commit that corrected it). |
-| `packages/shared/src/config/Doctor.ts`        | Planned: warn on `CRYPTO_MODE=single` in production. Not yet implemented.                                |
+| Document                                                       | Change                                                                                                   |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `docs/internal/DECISION-REGISTER.md`                           | Add CRYPTO-D1 as proposed, with the owner review date not yet set.                                       |
+| `docs/internal/runbooks/SCHEMA-V3-ROLLOUT.md`                  | None in this decision. The rollback section was corrected separately (see the commit that corrected it). |
+| `packages/shared/src/config/Doctor.ts`                         | Implemented: warns on `CRYPTO_MODE=single` in production (`checkClassicalOnly`).                         |
+| `docs/internal/runbooks/DOCTOR.md`                             | Lists the new warning, in the production rules and the status table.                                     |
+| `packages/crypto/tests/unit/schema-downgrade-negative.test.ts` | New: negative tests for schema-version downgrade and signature stripping.                                |
 
 ## Not changed by this decision
 

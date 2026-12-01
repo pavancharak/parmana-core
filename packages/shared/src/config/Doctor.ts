@@ -113,6 +113,7 @@ export function diagnoseConfiguration(
   checkDatabaseCaFile(env, readers, add);
   checkCrypto(env, add, production);
   checkHybrid(env, add);
+  checkClassicalOnly(env, add, production);
   const keyProvider = keyProviderOf(env);
   checkKeys(env, readers, add, keyProvider);
   checkPolicy(env, readers, add);
@@ -437,6 +438,37 @@ function checkCrypto(
   }
 
   add({ name: "KEY_PROVIDER", level: "pass", message: "local key files" });
+}
+
+/**
+ * In CRYPTO_MODE=single (the default) the server accepts one classical signature, so a
+ * record with only that signature verifies. In production that exposure is recorded in
+ * the exception register (CRYPTO-D1) and is warned about here. It is not a failure, so
+ * the existing single-mode behaviour does not change.
+ */
+function checkClassicalOnly(
+  env: Env,
+  add: (check: DoctorCheck) => void,
+  production: boolean,
+): void {
+  if (!production) {
+    return;
+  }
+
+  const mode =
+    env.CRYPTO_MODE === undefined || env.CRYPTO_MODE.trim() === ""
+      ? "single"
+      : env.CRYPTO_MODE.trim();
+
+  if (mode === "single") {
+    add({
+      name: "CRYPTO_MODE",
+      level: "warn",
+      message:
+        "CRYPTO_MODE=single in production: the server accepts a classical-only signature. The exception must be recorded in docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md (CRYPTO-D1).",
+      fix: "Set CRYPTO_MODE=hybrid once the CRYPTO-D1 exit criteria are met, or record this deployment in the exception register with an approver and a review date",
+    });
+  }
 }
 
 function checkHybrid(env: Env, add: (check: DoctorCheck) => void): void {
