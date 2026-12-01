@@ -42,6 +42,12 @@ Review: each open item needs an owner review date. Until one is set, the review 
 | Bypass probe route                | not covered  | —                  | No route named. Scheduled runs fail on purpose until one is. Open decision in BYPASS-PROBE.md. |
 | Migration drift check             | not verified | —                  | Needs the read-only role and its password secret `SUPABASE_DB_READER_PASSWORD`.                |
 
+## Signing (docs/internal/decisions/)
+
+| Record  | Decision                                              | Status   | Date       | Owner note                                                                                                                                                                              |
+| ------- | ----------------------------------------------------- | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CRYPTO-D1 | Default `CRYPTO_MODE` and the classical-only exception | proposed | 2026-12-01 | No owner decision. The owner said "hybrid is not ready." Default stays `single`. The exception register in the record is empty. **Review: not yet set (owner).** |
+
 ## Open items, in order
 
 1. D1: set the p95 thresholds and the target tenant count.
