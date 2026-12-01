@@ -4,13 +4,14 @@ This test shows that the API answers from its own process, with no outbound netw
 
 ## What it covers
 
-`packages/api/tests/unit/no-network-server.test.ts` checks three things, with no outbound route:
+Two test files run with no outbound route:
+
+- `packages/api/tests/unit/no-network-records.test.ts` executes a transaction, and checks that its signed Execution Trust Record is stored and reads back with a SHA-256 hash.
+- `packages/api/tests/unit/no-network-server.test.ts` checks three things:
 
 - the health check answers 200;
 - the API document is served by this server;
 - the reference page is served, loads its script from this server, and does not point at a third-party host.
-
-It does not yet check that the server writes records. That needs a fuller setup and is an open item.
 
 ## Requirements
 
@@ -49,4 +50,5 @@ unshare -n sh -c 'python3 /tmp/lo-up.py && npx vitest run tests/unit/no-network-
 ## Limits
 
 - The namespace blocks the network, but the test runs in the same process as the code it checks. It shows what the server needs at run time, not what it might try later. Keep the test in the suite, and rerun it whenever a route is added.
-- The test checks what is served, not what is written.
+- The records test needs the root test setup, which registers the test approver. That setup generates ML-DSA keys, which need Node 24. On Node 22 the setup fails before any test runs. For a local Node 22 run only, a stand-in key can replace the ML-DSA key in `vitest.setup.ts`. Never commit that change. The preflight on Node 24 runs the real setup.
+- Run the records test from the repository root, so the root setup loads: `npx vitest run packages/api/tests/unit/no-network-records.test.ts`. Running it from `packages/api` skips the setup, and the execute request is then refused.
