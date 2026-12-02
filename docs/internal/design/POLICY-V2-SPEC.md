@@ -77,7 +77,7 @@ Rules are evaluated in the order listed, and the first match decides. Tiers must
 
 1. `refuse`: a trusted value says no, or a required trusted value is missing.
 2. `review`: an untrusted value would change the outcome.
-3. `tier1`: automatic approval. Reads only `sourced` values, and stays within thresholds.
+3. `tier1`: automatic approval. Reads only `sourced` values, and stays within thresholds. A policy may contain a `tier1` rule only for an action the register has enabled for tier 1. The policy cannot enable it for itself (check 21).
 4. `tier2`: approval that needs a verified approval for the exact value.
 5. `reject`: one catch-all rule, always last.
 
@@ -88,6 +88,8 @@ Review settings (section 2, `review`) are set per action within platform caps: a
 ## 6. Examples in two domains
 
 The same format is used in each. The names differ, and the structure does not.
+
+Each example has a `tier1` rule. That rule takes effect only when the register enables tier 1 for the example's action (check 21, section 7). Until then, the policy is refused at load time.
 
 ### 6a. Vendor payment (procurement system)
 
@@ -435,6 +437,15 @@ What the two examples show:
 19. **Each sourced value names a data owner's source.** The register must show a signer for that source. An intermediary signer must be registered with a named operator and a review date (D8).
 20. **No placeholders in an approved policy.** Owner names, approvers, threshold values, units, dates and model names written as `<angle-brackets>` are placeholders. A policy or register entry that contains one cannot be approved or used for decisions, and the refusal names the placeholder.
 
+21. **Tier 1 is enabled in the register, never in the policy.** A policy with a `tier1` rule is refused unless the register enables tier 1 for the policy's `capability`. The register is the only source of that setting. A policy cannot set it, and a caller cannot set it.
+
+Enabling tier 1 for an action is a maker-checker change, in two steps:
+
+- **Propose.** The action's owner or successor proposes it.
+- **Approve.** A gate owner who is neither the proposer, nor the owner, nor the successor approves it. Nothing is enabled until the approval.
+
+Disabling tier 1 is immediate, with no proposal. The gate owner, or the action's owner or successor, may do it. Every step is written to the audit log. Enabling or disabling tier 1 does not change any policy version.
+
 A policy that fails any check is refused at load and at maker-checker proposal, naming the rule and the check.
 
 ## 8. Agreement with the caller's values is the platform's job
@@ -453,10 +464,11 @@ The decision already records the policy hash and the matched rule id (plan D13).
 - Each review window and approval validity is a value set by the action owner, within the platform caps. A change to either needs a second approver (plan 4.11).
 - Each intermediary signer is named in the register with its operating team, and is reviewed yearly (plan 4.11).
 - Decisions in the plan and spec are confirmed only through a dated decision record kept by the Parmana owner. A changed decision is recorded as a new decision (plan 4.11).
+- Tier 1 is enabled per action in the register, not per policy version (check 21). Enabling it is a two-step maker-checker change. Disabling it is immediate. A decision records whether tier 1 was enabled at the time, through the register snapshot it was made against, so replay reproduces it without any extra input.
 
 ## 11. Tests
 
-- Each example in section 6 passes the validator.
+- Each example in section 6 passes the validator, with tier 1 enabled for its action in the register.
 - A `tier1` rule reading an `untrusted` value fails check 5.
 - A `tier2` rule reading an `approved` value without `is_true` fails check 6.
 - An `approve` outcome in a `refuse` rule fails check 7.
@@ -469,6 +481,10 @@ The decision already records the policy hash and the matched rule id (plan D13).
 - A rule comparing a value in one unit with a threshold in another unit fails check 16.
 - A source or claim that is not registered fails check 17.
 - A caller value that disagrees with the sourced value is refused as INVALID by the platform, even when the rules would approve (section 8).
+- A policy with a `tier1` rule is refused by check 21 when the register does not enable tier 1 for its capability, and accepted when it does.
+- A policy cannot enable tier 1 for itself: a policy field that claims it is refused, because only the register is read.
+- Enabling tier 1 takes two people: a proposal by the action's owner or successor, and an approval by a gate owner who is neither of them. Approval by the proposer, or by the owner or successor, is refused.
+- Disabling tier 1 takes effect at once, by the gate owner or the action's owner or successor, and no other person may do it.
 - A review window of four business days is refused by check 18.
 - An approval validity of 90 minutes is refused by check 18.
 - A sourced value whose source has an intermediary signer with no named operator fails check 19.
@@ -476,16 +492,17 @@ The decision already records the policy hash and the matched rule id (plan D13).
 
 ## 12. Decisions
 
-| ID  | Decision                                                                                                              | Status                                           |
-| --- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| D16 | Rules never compare two values. Agreement with a sourced value is a platform check.                                   | Recommended long-term answer (not yet confirmed) |
-| D17 | Every numeric value and threshold declares a unit. Comparisons need matching units. Sources state their units.        | Recommended long-term answer (not yet confirmed) |
-| D18 | Every number in a rule is a named threshold, except zero.                                                             | Recommended long-term answer (not yet confirmed) |
-| D19 | Sourced values name a registered source and claim, checked at load time.                                              | Recommended long-term answer (not yet confirmed) |
-| D7  | REVIEW is its own record type, which refers to the decision that opened it.                                           | Recommended long-term answer (not yet confirmed) |
-| D8  | An intermediary may be the signer for a source that cannot sign. The data owner stays accountable. Both are recorded. | Recommended long-term answer (not yet confirmed) |
-| D9  | Thresholds are set by the business, with a second approver, reason and review date. A standing group reviews them.    | Recommended long-term answer (not yet confirmed) |
-| D11 | Review windows and approval validity are set per action, within caps of three business days and 60 minutes.           | Recommended long-term answer (not yet confirmed) |
+| ID  | Decision                                                                                                                                              | Status                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| D16 | Rules never compare two values. Agreement with a sourced value is a platform check.                                                                   | Recommended long-term answer (not yet confirmed)                   |
+| D17 | Every numeric value and threshold declares a unit. Comparisons need matching units. Sources state their units.                                        | Recommended long-term answer (not yet confirmed)                   |
+| D18 | Every number in a rule is a named threshold, except zero.                                                                                             | Recommended long-term answer (not yet confirmed)                   |
+| D19 | Sourced values name a registered source and claim, checked at load time.                                                                              | Recommended long-term answer (not yet confirmed)                   |
+| D7  | REVIEW is its own record type, which refers to the decision that opened it.                                                                           | Recommended long-term answer (not yet confirmed)                   |
+| D8  | An intermediary may be the signer for a source that cannot sign. The data owner stays accountable. Both are recorded.                                 | Recommended long-term answer (not yet confirmed)                   |
+| D9  | Thresholds are set by the business, with a second approver, reason and review date. A standing group reviews them.                                    | Recommended long-term answer (not yet confirmed)                   |
+| D11 | Review windows and approval validity are set per action, within caps of three business days and 60 minutes.                                           | Recommended long-term answer (not yet confirmed)                   |
+| D28 | Tier 1 is enabled per action in the register, by maker-checker, and is off by default (check 21). Option 2 selected (v2 only, no tier 1 for refunds). | Built on branch `claude/tier1-guard`; pending the owner's decision |
 
 ## 13. Open points
 
