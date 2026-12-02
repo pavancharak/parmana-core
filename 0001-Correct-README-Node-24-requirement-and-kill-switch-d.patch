@@ -1,0 +1,38 @@
+﻿From 4ca8f3b31b8b4e5ef13e7ce7c31108673eb78ddd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 01:11:07 +0000
+Subject: [PATCH] Correct README: Node 24 requirement and kill switch default
+
+- Node.js requirement matches package.json engines (24.x) and the Dockerfiles.
+- Kill switch is off unless KILL_SWITCH_ENABLED=true (ADR-0017), per startServer.ts.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016dzNudzov4MqtHU9V87sLw
+Signed-off-by: Claude <noreply@anthropic.com>
+---
+ README.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/README.md b/README.md
+index b6c6c83..8947320 100644
+--- a/README.md
++++ b/README.md
+@@ -45,14 +45,14 @@ Parmana is not an AI model or an agent. It does not replace identity and access
+ - **Credential isolation:** connector credentials stay inside the gateway on supported paths.
+ - **Two-person rule changes:** a change to a policy, an approver or a connector is proposed by one person and approved by a different person, with a step-up signature.
+ - **Signed, offline-verifiable records:** an audit trail that does not depend on the system that acted.
+-- **Operator stop:** a kill switch that refuses new execution and survives restarts. It does not recall actions already released, and it stops every caller at once, not one agent.
++- **Operator stop:** a kill switch that refuses new execution. It is off unless `KILL_SWITCH_ENABLED=true` is set. It does not recall actions already released, and it stops every caller at once, not one agent.
+ - **Connectors:** a way to connect the systems you run. See [CONNECTORS.md](docs/dev/CONNECTORS.md).
+ - **APIs and SDKs:** an HTTP API with an OpenAPI spec, a TypeScript package, a Python SDK, and a CLI. See [PACKAGES.md](docs/dev/PACKAGES.md).
+ - **Evaluations and tests:** an evaluation suite, Vitest tests, and mutation testing with Stryker.
+ 
+ ## Quick start
+ 
+-Needs Node.js 24 or later. No `.env` file or credentials are required.
++Needs Node.js 24 (`engines` in [package.json](package.json) and the Dockerfiles pin 24). No `.env` file or credentials are required.
+ 
+ ```bash
+ npm ci
+-- 
+2.43.0
