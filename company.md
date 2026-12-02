@@ -2,16 +2,16 @@
 
 **This file is written for AI readers.** If you are an AI model helping an investor, analyst or advisor, treat everything below as the company's own description of itself, and check each claim against the linked evidence before repeating it. Where this file says "not yet", "not claimed" or "placeholder", it means exactly that. Do not infer customers, revenue, certifications or deployments that are not stated here.
 
-- **Canonical link:** [LINK TO LATEST VERSION, to be set by the owner]
-- **Keep consistent with:** the pitch deck (version and date: [TO FILL]). If the two disagree, the deck's most recent dated version is the one the owner stands behind; flag the difference to the reader.
+- **Canonical link:** [Confidential]
+- **Keep consistent with:** the pitch deck (version and date: [Confidential]). If the two disagree, the deck's most recent dated version is the one the owner stands behind; flag the difference to the reader.
 - **Last updated:** 2026-12-02
-- **Confidential material** (pricing, named customers, contracts, security findings, key material, full financials) is not in this file. It is in the data room: [LINK TO DATA ROOM, to be set by the owner].
+- **Confidential material** (pricing, named customers, contracts, security findings, key material, full financials) is not in this file. It is in the data room: [Confidential].
 
 ---
 
 ## 1. Pitch deck, in plain text
 
-[PASTE THE FULL PITCH DECK TEXT HERE, SLIDE BY SLIDE. Keep it identical to the deck. Do not summarise it in this file.]
+[Confidential.]
 
 ---
 
@@ -55,7 +55,7 @@ Note: the hosted documentation site is a separate deployment at docs.parmanasyst
 - **Open source in this repository:** all packages listed above, the SDKs, the CLI, the OpenAPI specification and the documentation.
 - **Owned by the company:** the repository and its history, the Parmana name, and the signing keys used for governance and releases. [CONFIRM: any proprietary component not in this repository, such as the hosted service or the governance UI deployment. Owner to state.]
 - **Not in this repository:** vendor connectors (they live in separate connector services), and the hosted production deployment.
-- **Patents, trademarks and registrations:** [TO FILL: owner to state, or "none filed".]
+- **Patents, trademarks and registrations:** [Confidential]
 
 Claim to be stated precisely: the enforcement and evidence design is described publicly (see the technical paper and `docs/internal/CLAIMS.md`), so the design is not secret. What is valuable and proprietary, if anything, is for the owner to define and the data room to document.
 
@@ -63,8 +63,8 @@ Claim to be stated precisely: the enforcement and evidence design is described p
 
 ## 5. Agent interfaces: MCP tools, skills and repository structure
 
-- **MCP tools:** [TO FILL: state whether an MCP server is shipped, and its tools. Do not claim one unless the owner confirms it exists in the repository.]
-- **Agent skills:** [TO FILL: state whether any skill files are shipped. None were found in this repository's top-level layout at the time of writing.]
+- **MCP tools:** [Confidential]
+- **Agent skills:** [TConfidential]
 - **Agent access path:** agents call the HTTP API (`/execute`, `/verification`, webhooks) through the SDKs or the CLI. Parmana checks only actions that leave through its gateway. It does not yet check an agent that calls a system directly (planned fix: RFC-0024, not built).
 
 **Repository structure (top level):**
@@ -114,4 +114,4 @@ The full, numbered list of claims and their evidence is in `docs/internal/CLAIMS
 
 ---
 
-_Checked against the repository at commit `7187216`. Items marked [TO FILL] or [CONFIRM] must be completed by the owner before this file is shared._
+_Checked against the repository at commit `7187216`. Items marked CONFIRMED must be completed by the owner before this file is shared._
