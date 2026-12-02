@@ -107,7 +107,8 @@ function buildRegister(): PolicyRegister {
     actionOwner,
   );
   register.approveThreshold(CAPABILITY, "reviewRiskScoreAbove", second);
-  register.setTier1(CAPABILITY, true, gate);
+  register.proposeTier1(CAPABILITY, actionOwner);
+  register.approveTier1(CAPABILITY, gate);
   return register;
 }
 

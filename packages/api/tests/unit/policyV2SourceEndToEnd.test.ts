@@ -90,7 +90,8 @@ function buildRegister(): policyV2.register.PolicyRegister {
     owner,
   );
   register.approveThreshold(CAPABILITY, "automaticLimit", second);
-  register.setTier1(CAPABILITY, true, gate);
+  register.proposeTier1(CAPABILITY, owner);
+  register.approveTier1(CAPABILITY, gate);
   return register;
 }
 
