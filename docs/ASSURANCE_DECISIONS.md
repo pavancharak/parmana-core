@@ -149,19 +149,20 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 ## Record
 
-| Decision | Owner decision                                                 | Date       | Recorded by                              |
-| -------- | -------------------------------------------------------------- | ---------- | ---------------------------------------- |
-| D7       | In scope                                                       | 2026-11-14 | Recorded in session at owner's direction |
-| D8       | Define as proposed                                             | 2026-11-14 | Recorded in session at owner's direction |
-| D9       | Reject non-canonical encodings                                 | 2026-11-14 | Recorded in session at owner's direction |
-| D10      | Pending                                                        |            |                                          |
-| D11      | Pending                                                        |            |                                          |
-| D12      | Pending                                                        |            |                                          |
-| D13      | Adopted: permanent direction                                   | 2026-11-14 | Recorded in session at owner's direction |
-| D14      | Adopted: razorpay:refund policy version                        | 2026-11-14 | Owner confirmed version 1.3.0            |
-| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27            | 2026-11-19 | Recorded in session at owner's direction |
-| D24      | Decided: v3 only, v2 discarded (implementation pending review) | 2026-11-21 | Section D24 below                        |
-| D27      | Adopted: new policy, neutral name now (no window), no tier 1   | 2026-11-19 | Owner approved all three                 |
+| Decision | Owner decision                                                                               | Date                         | Recorded by                                                                     |
+| -------- | -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| D7       | In scope                                                                                     | 2026-11-14                   | Recorded in session at owner's direction                                        |
+| D8       | Define as proposed                                                                           | 2026-11-14                   | Recorded in session at owner's direction                                        |
+| D9       | Reject non-canonical encodings                                                               | 2026-11-14                   | Recorded in session at owner's direction                                        |
+| D10      | Pending                                                                                      |                              |                                                                                 |
+| D11      | Pending                                                                                      |                              |                                                                                 |
+| D12      | Pending                                                                                      |                              |                                                                                 |
+| D13      | Adopted: permanent direction                                                                 | 2026-11-14                   | Recorded in session at owner's direction                                        |
+| D14      | Adopted: razorpay:refund policy version                                                      | 2026-11-14                   | Owner confirmed version 1.3.0                                                   |
+| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27                                          | 2026-11-19                   | Recorded in session at owner's direction                                        |
+| D24      | Decided: v3 only, v2 discarded (implementation pending review)                               | 2026-11-21                   | Section D24 below                                                               |
+| D27      | Adopted: new policy, neutral name now (no window), no tier 1                                 | 2026-11-19                   | Owner approved all three                                                        |
+| D28      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker | (date of owner confirmation) | Recorded from the owner's approval; see the entry; to be confirmed by the owner |
 
 ---
 
@@ -478,3 +479,37 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 4. Bind the neutral name to the approved policy version, once step 1 is approved.
 
 **Not changed by this decision:** the validator, the tier model in the design documents, and the signed records that already exist. Commit signing is a separate open item and is not decided here.
+
+---
+
+## D28. Policy language v2 only, and tier 1 enabled per action in the register
+
+- **Reference:** D28
+- **Source:** docs/internal/design/POLICY-V2-SPEC.md (check 21); docs/guides/policy-writing.md, sections 4 and 6; D23 and D27
+- **Date recorded:** (to be set by the owner when confirming)
+- **Owner:** Pavan Charak
+- **Status:** Approved in the conversation. Recorded on branch `claude/tier1-guard`, not yet merged. Confirmation by the owner is pending on review.
+
+**Question.** Should policy language v2 become the only policy language, and should tier 1 (automatic approval) be available, and if so, how is it enabled?
+
+**Options considered.**
+
+1. Keep v1 and v2 side by side, with no tier 1.
+2. Make v2 the only language, with no tier 1 for refunds. Refund policies use tier 2 only.
+3. Make v2 the only language, and allow tier 1 for refunds.
+
+**Recommendation.** Option 2 now. Tier 1 is built as a mechanism but stays off until the owner enables it for a named action. Option 3 is a separate decision, to be taken once the switch to v2 is proven.
+
+**Owner decision.**
+
+Recorded from the conversation, in reply to the question "yes approve": the owner approved option 2, and approved the design in which tier 1 is enabled per action in the register, by maker-checker (a proposal by the action's owner or successor, approved by a gate owner who is neither the proposer, the owner nor the successor), with disabling immediate for the gate owner or the action's owner or successor. The owner's words should replace this line when confirmed.
+
+**Effect on the documents.**
+
+| Document                               | Change                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| docs/internal/design/POLICY-V2-SPEC.md | Check 21 added; tier 1 enablement described in sections 5, 6, 7, 10, 11 and 12.                             |
+| docs/guides/policy-templates/          | Drafts and examples added. None is in effect.                                                               |
+| packages/policy, packages/api          | Tier 1 is refused unless the register enables it. v2 decision and review routes are behind the kill switch. |
+
+**Not changed by this decision.** No policy is in effect. Tier 1 is enabled for no action. The v1 validator stays in place until the switch to v2 is approved and proven. The phase exit criteria and the score policy are unchanged.
