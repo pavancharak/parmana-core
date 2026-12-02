@@ -108,7 +108,24 @@ function probeOidcAuthenticator(config: Config): CallerAuthenticator {
     );
   }
 
+  const audience = config.auth.probeOidc?.audience;
+  if (audience === undefined || !audience.startsWith("https://")) {
+    throw new Error(
+      "PARMANA_PROBE_OIDC_ENABLED=true needs PARMANA_PROBE_AUDIENCE set to this " +
+        "deployment's own https URL. Refusing to start: there is no default audience.",
+    );
+  }
+
+  const jobWorkflowRef = config.auth.probeOidc?.jobWorkflowRef;
+  if (jobWorkflowRef === undefined || !jobWorkflowRef.includes("@")) {
+    throw new Error(
+      "PARMANA_PROBE_OIDC_ENABLED=true needs PARMANA_PROBE_JOB_WORKFLOW_REF set to the " +
+        "probe workflow, as owner/repo/.github/workflows/file@refs/heads/branch. " +
+        "Refusing to start: there is no default workflow.",
+    );
+  }
+
   return new GitHubOidcAuthenticator({
-    policy: probeOidcPolicy(repositoryId),
+    policy: probeOidcPolicy(repositoryId, audience, jobWorkflowRef),
   });
 }

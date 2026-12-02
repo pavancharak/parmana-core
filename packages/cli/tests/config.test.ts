@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   configPath,
-  DEFAULT_API_URL,
   parseConfigFile,
   requireToken,
   resolveTarget,
@@ -132,14 +131,15 @@ describe("resolveTarget", () => {
     expect(target.baseUrl).toBe("https://api.example.test");
   });
 
-  it("falls back to production when there is no config file", () => {
-    const target = resolveTarget({
-      flagProfile: undefined,
-      flagApiUrl: undefined,
-      env: {},
-      config: undefined,
-    });
-    expect(target.baseUrl).toBe(DEFAULT_API_URL);
+  it("refuses to choose a server when no address is given: there is no default", () => {
+    expect(() =>
+      resolveTarget({
+        flagProfile: undefined,
+        flagApiUrl: undefined,
+        env: {},
+        config: undefined,
+      }),
+    ).toThrow(CliUsageError);
   });
 
   it("refuses an unknown profile named on the command line", () => {

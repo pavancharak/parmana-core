@@ -2,8 +2,6 @@ import { join } from "node:path";
 
 import { CliUsageError } from "./errors.js";
 
-export const DEFAULT_API_URL = "https://parmana-api-real.vercel.app";
-
 /**
  * The optional config file holds only non-secret settings: named API addresses.
  * Tokens are never stored in it. They come from PARMANA_TOKEN only.
@@ -91,9 +89,10 @@ export function validateBaseUrl(url: string): string {
 }
 
 /**
- * Chooses the API address. Order: --api-url, PARMANA_API_URL, the profile's
- * apiUrl, then the production default. The profile itself is chosen by
- * --profile, then PARMANA_PROFILE, then the config file's default.
+ * Chooses the API address. Order: --api-url, PARMANA_API_URL, then the profile's
+ * apiUrl. There is no default server: the CLI sends nothing anywhere unless the
+ * operator names an address. The profile itself is chosen by --profile, then
+ * PARMANA_PROFILE, then the config file's default.
  */
 export function resolveTarget(input: {
   readonly flagProfile: string | undefined;
@@ -114,10 +113,12 @@ export function resolveTarget(input: {
   const profile =
     profileName === undefined ? undefined : input.config?.profiles[profileName];
   const raw =
-    input.flagApiUrl ??
-    input.env["PARMANA_API_URL"] ??
-    profile?.apiUrl ??
-    DEFAULT_API_URL;
+    input.flagApiUrl ?? input.env["PARMANA_API_URL"] ?? profile?.apiUrl;
+  if (raw === undefined || raw.trim().length === 0) {
+    throw new CliUsageError(
+      "No API address is set. Give one with --api-url, set PARMANA_API_URL, or add an apiUrl to a profile in the config file. The CLI has no default server.",
+    );
+  }
   return { baseUrl: validateBaseUrl(raw), profile: profileName };
 }
 

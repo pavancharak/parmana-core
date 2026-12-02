@@ -15,6 +15,13 @@ export default [
 
       // Legacy/generated JS examples
       "typescript/**",
+
+      // Third-party code, vendored unchanged (docs/site/vendor/redoc/README.md).
+      "docs/site/vendor/**",
+
+      // Third-party code, vendored unchanged (docs/site/vendor/redoc/README.md).
+      // It is minified upstream, and is checked by its SHA-256, not by lint.
+      "docs/site/vendor/**",
     ],
   },
 

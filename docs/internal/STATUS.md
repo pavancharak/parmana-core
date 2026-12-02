@@ -110,6 +110,27 @@ These are tracked outside this repository. Each needs an owner decision:
 - G-133: there has been no live run between parmana-core and parmana-connect. Needs a public HTTPS endpoint for the connector.
 - G-134: the production connector key is not pinned. Code now requires the pin while release-only is on (2026-11-25, parmana-connect branch `claude/g-134-pin-connector-key`). Needs its fingerprint confirmed through a second channel and set on the deployed connector.
 
+### 3.9 Long-term verifiability of evidence (owner decides, then engineering)
+
+Requirement: Parmana evidence remains verifiable for as long as it is renewed before each algorithm it relies on is deprecated. No scheme can keep a signature provable after its algorithm breaks, so renewal before the break is the requirement, not a one-time setup. Design: `docs/internal/designs/VERIFIER-POLICY.md`. Decisions: `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` (CRYPTO-D1).
+
+Owner decisions, in order:
+
+1. Policy key custody: a dedicated offline key on a hardware token, with one named second custodian (VERIFIER-POLICY section 7, question 1).
+2. Timestamp authority: a commercial RFC 3161 service, with its certificate pinned in the policy (question 2).
+3. Old-record handling: judge records by signing time, and report "signed before phase N, no independent time" rather than "invalid" (question 6).
+4. Timestamp every record (question 10).
+
+Engineering, after the decisions above:
+
+1. Verifier policy file, read by both verifiers, signed and checked in CI (VERIFIER-POLICY sections 2 and 5).
+2. Trusted timestamp token (RFC 3161) on every record at signing time, and its verification.
+3. Renewal of the timestamp chain before each deprecation date, with the verification metadata kept with each record (algorithm, parameters, public key, hash algorithm, policy version).
+4. Deadlines in the policy file, and a Doctor check that fails on any record past its renewal deadline.
+5. Hash agility: a renewal can switch the hash algorithm without changing the evidence format.
+
+Not started. There are no timestamps, no renewal and no deadlines in the code today.
+
 ## 4. Checking the repository
 
 ```bash

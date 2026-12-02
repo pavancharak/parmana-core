@@ -150,3 +150,14 @@ Failure should produce one alert, not repeated P1 issues. The existing "open an 
 ## 10. What this doc does not decide
 
 It does not change the static-key policy for other callers, the kill-switch semantics, or the bypass probe. It does not pick the implementation library for JWT verification; that should be chosen in review against the existing dependency policy.
+
+## Amendment (2026-12-01): the audience and workflow are configured, not defaults
+
+The values in section 4.2 named the vendor's hosted service and the vendor's repository as fixed defaults in the code. That made every deployment accept, and expect, the vendor's identity. The audience and the probe workflow now come from configuration, with no default:
+
+- `PARMANA_PROBE_AUDIENCE`: this deployment's own `https://` URL.
+- `PARMANA_PROBE_JOB_WORKFLOW_REF`: the probe workflow, as `owner/repo/.github/workflows/file@refs/heads/branch`.
+
+With `PARMANA_PROBE_OIDC_ENABLED=true`, the server refuses to start unless both are set, as it already does for `PARMANA_PROBE_REPOSITORY_ID`. The issuer and JWKS are GitHub's and are unchanged. The repository id, the ref (`refs/heads/main`), the allowed events, the caller id, the capability and the lifetime limits are unchanged.
+
+The vendor's own probe deployment must set both, to `https://parmana-api-real.vercel.app` and `pavancharak/parmana-core/.github/workflows/kill-switch-probe.yml@refs/heads/main`.

@@ -20,7 +20,14 @@ const REPOSITORY_ID = "123456789";
 const NOW = 1_800_000_000;
 const KID = "test-kid-1";
 
-const policy: GitHubOidcPolicy = probeOidcPolicy(REPOSITORY_ID);
+const AUDIENCE = "https://probe-test.example";
+const JOB_WORKFLOW_REF =
+  "example/repo/.github/workflows/kill-switch-probe.yml@refs/heads/main";
+const policy: GitHubOidcPolicy = probeOidcPolicy(
+  REPOSITORY_ID,
+  AUDIENCE,
+  JOB_WORKFLOW_REF,
+);
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,

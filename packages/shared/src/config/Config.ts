@@ -331,6 +331,19 @@ export interface ProbeOidcConfig {
 
   /** Numeric id of the repository, from PARMANA_PROBE_REPOSITORY_ID. */
   readonly repositoryId: string | undefined;
+
+  /**
+   * The audience the probe's token must carry: this deployment's own https URL, from
+   * PARMANA_PROBE_AUDIENCE. There is no default, so a self-hosted deployment never
+   * accepts a token minted for the vendor's hosted service.
+   */
+  readonly audience?: string;
+
+  /**
+   * The workflow the probe's token must come from, from PARMANA_PROBE_JOB_WORKFLOW_REF,
+   * in the form owner/repo/.github/workflows/file@refs/heads/branch. No default.
+   */
+  readonly jobWorkflowRef?: string;
 }
 
 /**
@@ -424,6 +437,9 @@ export function parseHybridRequiredFrom(
 
 export function loadConfig(): Readonly<Config> {
   loadDotEnvOnce();
+  const probeAudience = process.env.PARMANA_PROBE_AUDIENCE?.trim();
+  const probeJobWorkflowRef =
+    process.env.PARMANA_PROBE_JOB_WORKFLOW_REF?.trim();
 
   return Object.freeze({
     environment: Object.freeze({
@@ -511,6 +527,9 @@ export function loadConfig(): Readonly<Config> {
 
         repositoryId:
           process.env.PARMANA_PROBE_REPOSITORY_ID?.trim() || undefined,
+
+        ...(probeAudience ? { audience: probeAudience } : {}),
+        ...(probeJobWorkflowRef ? { jobWorkflowRef: probeJobWorkflowRef } : {}),
       }),
     }),
 

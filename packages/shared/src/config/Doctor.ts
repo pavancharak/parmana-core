@@ -65,6 +65,8 @@ const SCHEMA_NAME = /^[a-z_][a-z0-9_]{0,62}$/;
  */
 export const KNOWN_PARMANA_SETTINGS: readonly string[] = [
   "PARMANA_API_BASE_URL",
+  "PARMANA_PROBE_AUDIENCE",
+  "PARMANA_PROBE_JOB_WORKFLOW_REF",
   "PARMANA_API_KEYS",
   "PARMANA_API_URL",
   "PARMANA_AUTH_DISABLED",
@@ -113,6 +115,8 @@ export function diagnoseConfiguration(
   checkDatabaseCaFile(env, readers, add);
   checkCrypto(env, add, production);
   checkHybrid(env, add);
+  checkClassicalOnly(env, add, production);
+  checkOutboundDestinations(env, add);
   const keyProvider = keyProviderOf(env);
   checkKeys(env, readers, add, keyProvider);
   checkPolicy(env, readers, add);
@@ -437,6 +441,115 @@ function checkCrypto(
   }
 
   add({ name: "KEY_PROVIDER", level: "pass", message: "local key files" });
+}
+
+/**
+ * In CRYPTO_MODE=single (the default) the server accepts one classical signature, so a
+ * record with only that signature verifies. In production that exposure is recorded in
+ * the exception register (CRYPTO-D1) and is warned about here. It is not a failure, so
+ * the existing single-mode behaviour does not change.
+ */
+function checkClassicalOnly(
+  env: Env,
+  add: (check: DoctorCheck) => void,
+  production: boolean,
+): void {
+  if (!production) {
+    return;
+  }
+
+  const mode =
+    env.CRYPTO_MODE === undefined || env.CRYPTO_MODE.trim() === ""
+      ? "single"
+      : env.CRYPTO_MODE.trim();
+
+  if (mode === "single") {
+    add({
+      name: "CRYPTO_MODE",
+      level: "warn",
+      message:
+        "CRYPTO_MODE=single in production: the server accepts a classical-only signature. The exception must be recorded in docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md (CRYPTO-D1).",
+      fix: "Set CRYPTO_MODE=hybrid once the CRYPTO-D1 exit criteria are met, or record this deployment in the exception register with an approver and a review date",
+    });
+  }
+}
+
+/** The host of a URL, or undefined. Never the path, query or credentials. */
+function hostOf(value: string): string | undefined {
+  try {
+    return new URL(value).hostname || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Hosts that belong to the vendor's own hosted service. A customer's deployment should not use them. */
+const VENDOR_HOSTS = ["parmana-api-real.vercel.app", "parmanasystems.com"];
+
+/**
+ * Lists every outbound destination the environment configures, by host only, so a
+ * customer can confirm the deployment is closed. Passwords, tokens and paths are
+ * never reported. A destination on the vendor's hosted service is a warning.
+ */
+function checkOutboundDestinations(
+  env: Env,
+  add: (check: DoctorCheck) => void,
+): void {
+  const listed: string[] = [];
+
+  const report = (setting: string, host: string | undefined): void => {
+    if (host === undefined) {
+      add({
+        name: setting,
+        level: "fail",
+        message: `${setting} is set but is not a valid URL, so its destination cannot be checked`,
+        fix: `Set ${setting} to a full URL, such as https://example.com/path`,
+      });
+      return;
+    }
+    listed.push(setting);
+    const onVendor = VENDOR_HOSTS.some(
+      (vendor) => host === vendor || host.endsWith(`.${vendor}`),
+    );
+    add({
+      name: setting,
+      level: onVendor ? "warn" : "pass",
+      message: onVendor
+        ? `${setting} sends to ${host}, which is the vendor's hosted service, not this deployment's own host`
+        : `${setting} sends to host ${host}`,
+      fix: onVendor
+        ? `Point ${setting} at this deployment's own host`
+        : "Confirm this destination is expected",
+    });
+  };
+
+  const alertWebhook = env.ALERT_WEBHOOK_URL?.trim();
+  if (alertWebhook !== undefined && alertWebhook !== "") {
+    report("ALERT_WEBHOOK_URL", hostOf(alertWebhook));
+  }
+
+  const databaseUrl = env.DATABASE_URL?.trim();
+  // Only a real Postgres URL is a destination. A wrong scheme is refused by the database check above.
+  if (databaseUrl !== undefined && /^postgres(ql)?:\/\//.test(databaseUrl)) {
+    report("DATABASE_URL", hostOf(databaseUrl));
+  }
+
+  if (
+    env.KEY_PROVIDER === "aws-kms" &&
+    env.AWS_REGION !== undefined &&
+    env.AWS_REGION !== ""
+  ) {
+    report("KEY_PROVIDER", `kms.${env.AWS_REGION}.amazonaws.com`);
+  }
+
+  if (listed.length === 0) {
+    add({
+      name: "OUTBOUND",
+      level: "pass",
+      message: "No outbound destination is set by the environment",
+      fix: "None needed",
+    });
+  }
 }
 
 function checkHybrid(env: Env, add: (check: DoctorCheck) => void): void {

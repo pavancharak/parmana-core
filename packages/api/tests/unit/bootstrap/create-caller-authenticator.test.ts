@@ -134,6 +134,8 @@ describe("probe OIDC acceptance (PROBE-OIDC-AUTH phase 2)", () => {
   function configWith(probeOidc?: {
     enabled: boolean;
     repositoryId: string | undefined;
+    audience?: string;
+    jobWorkflowRef?: string;
   }) {
     return {
       ...baseConfig(),
@@ -165,7 +167,13 @@ describe("probe OIDC acceptance (PROBE-OIDC-AUTH phase 2)", () => {
 
   it("keeps static keys working when the flag is on", async () => {
     const result = createCallerAuthenticator(
-      configWith({ enabled: true, repositoryId: REPO_ID }),
+      configWith({
+        enabled: true,
+        repositoryId: REPO_ID,
+        audience: "https://probe-test.example",
+        jobWorkflowRef:
+          "example/repo/.github/workflows/kill-switch-probe.yml@refs/heads/main",
+      }),
     );
     if (result.disabled) throw new Error("unreachable");
 
@@ -176,7 +184,13 @@ describe("probe OIDC acceptance (PROBE-OIDC-AUTH phase 2)", () => {
 
   it("routes a JWT-shaped credential to OIDC when the flag is on, and refuses it", async () => {
     const result = createCallerAuthenticator(
-      configWith({ enabled: true, repositoryId: REPO_ID }),
+      configWith({
+        enabled: true,
+        repositoryId: REPO_ID,
+        audience: "https://probe-test.example",
+        jobWorkflowRef:
+          "example/repo/.github/workflows/kill-switch-probe.yml@refs/heads/main",
+      }),
     );
     if (result.disabled) throw new Error("unreachable");
 
@@ -233,5 +247,44 @@ describe("PARMANA_LOCAL_MODE under the wrong NODE_ENV refuses to start", () => {
         },
       } as never),
     ).toThrow(/PARMANA_LOCAL_MODE=true is refused unless NODE_ENV is exactly/);
+  });
+});
+
+describe("probe OIDC acceptance refuses an unpinned identity (no default audience or workflow)", () => {
+  const REPO_ID = "1424855835";
+
+  it("refuses to start without PARMANA_PROBE_AUDIENCE", () => {
+    expect(() =>
+      createCallerAuthenticator({
+        ...baseConfig(),
+        auth: {
+          keys: [{ callerId: "caller-1", keyHash: hashApiKey("a-key") }],
+          disabled: false,
+          probeOidc: {
+            enabled: true,
+            repositoryId: REPO_ID,
+            jobWorkflowRef:
+              "example/repo/.github/workflows/kill-switch-probe.yml@refs/heads/main",
+          },
+        },
+      } as never),
+    ).toThrow(/PARMANA_PROBE_AUDIENCE/);
+  });
+
+  it("refuses to start without PARMANA_PROBE_JOB_WORKFLOW_REF", () => {
+    expect(() =>
+      createCallerAuthenticator({
+        ...baseConfig(),
+        auth: {
+          keys: [{ callerId: "caller-1", keyHash: hashApiKey("a-key") }],
+          disabled: false,
+          probeOidc: {
+            enabled: true,
+            repositoryId: REPO_ID,
+            audience: "https://probe-test.example",
+          },
+        },
+      } as never),
+    ).toThrow(/PARMANA_PROBE_JOB_WORKFLOW_REF/);
   });
 });

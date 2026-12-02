@@ -4,7 +4,7 @@
     {
       "id": "RFC-0032-D1-thresholds",
       "title": "p95 thresholds and target tenant count for the 1,000-tenant load test",
-      "status": "open",
+      "status": "accepted",
       "reviewBy": "2026-12-07",
       "gatesPaths": ["scripts/load-test/**"],
       "registerLabel": "RFC-0032 D1"
@@ -20,7 +20,7 @@
     {
       "id": "RFC-0032-D8-handbook-retention",
       "title": "Retention period for handbook_download_leads",
-      "status": "open",
+      "status": "accepted",
       "reviewBy": "2026-12-07",
       "gatesPaths": ["supabase/migrations/*handbook*"],
       "registerLabel": "RFC-0032 D8"

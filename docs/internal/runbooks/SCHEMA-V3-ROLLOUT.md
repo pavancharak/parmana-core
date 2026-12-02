@@ -14,7 +14,7 @@ v3 records are hybrid-signed: one Ed25519 entry and one ML-DSA-65 entry (`dilith
 
 - The SDKs verify v3 hybrid records (parmana-core PR #491, merged or open at the time of reading).
 - The verifier reads v3 (parmana-verifier PR #34).
-- The server issues v2 everywhere. Nothing in production issues hybrid records today (gap G-119).
+- Schema version 2 is discarded (decision D24). The trust record builder writes schema version 3, and the server verifier rejects any other version. Nothing in production issues hybrid records today (gap G-119).
 - Preview on Vercel shows Node 26.x through an override. Production shows the same. See `NODE-VERSION.md`.
 
 ## Preconditions (all must hold before turning v3 on)
@@ -72,7 +72,7 @@ Do not start this step until Preview has run cleanly for an agreed period, and t
 
 ## Rollback
 
-- **Preview or Production, records look wrong:** unset `HYBRID_SCHEMA_VERSION` (or set it to `2`), then redeploy. New records are v2 again. Existing v3 records still verify, because they carry their own `schemaVersion`.
+- **Preview or Production, records look wrong:** there is no supported rollback to schema version 2. Setting `HYBRID_SCHEMA_VERSION=2` fails at startup, because schema version 2 is discarded (decision D24). Leave the variable unset or set it to `3`. If records are still wrong, roll back the application code to a release that predates D24, and treat that as an owner decision, because verifiers that have dropped v2 will reject records it issues. Existing v3 records still verify, because they carry their own `schemaVersion`.
 - **Signing fails:** unset `CRYPTO_MODE` (or set it to `single`), then redeploy. Records are issued with the legacy signature only.
 - **Key problem:** revoke the ML-DSA-65 key through the owner's key process. Do not delete key files on the host. Record the incident in `04-INCIDENTS-LOG.md`.
 
