@@ -148,9 +148,19 @@ function collectLeaves(condition: unknown, path: string, out: Leaf[]): void {
  * @param policy the parsed policy document
  * @param register the sources and their claims, as registered
  */
+/**
+ * Options for the validator. `allowTier1` is off by default: a policy with a `tier1` rule
+ * is refused (check 21) unless the operator turns tier 1 on. Tier 1 approves without a
+ * person, so it stays off until the owner decides to use it (decision D27, D28).
+ */
+export interface ValidationOptions {
+  readonly allowTier1?: boolean;
+}
+
 export function validatePolicyV2(
   policy: unknown,
   register: ValidationRegister,
+  options: ValidationOptions = {},
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const thresholdUsedInTier1 = new Set<string>();
@@ -461,6 +471,14 @@ export function validatePolicyV2(
       return;
     }
     tiersSeen.push(TIER_ORDER[tier] ?? 0);
+    // Check 21: tier 1 (automatic approval) is off unless the operator enables it.
+    if (tier === "tier1" && options.allowTier1 !== true) {
+      err(
+        21,
+        `${path}.tier`,
+        "Tier 1 (automatic approval) is not enabled. Remove the tier1 rule, or enable tier 1 by an owner decision.",
+      );
+    }
     if (tier === "reject") {
       rejectCount += 1;
       if (

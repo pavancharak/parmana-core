@@ -1,0 +1,112 @@
+{
+  "policyId": "example-tiered",
+  "policyVersion": "1.0.0-draft",
+  "schemaVersion": "2.0.0",
+  "capability": "example:tiered",
+  "description": "Example, not in effect. Shows all tiers in one policy: refuse, review, tier1 within a threshold, tier2 with a signed approval, reject.",
+  "owner": "TEST-OWNER",
+  "signals": {
+    "sourceConfirms": {
+      "type": "boolean",
+      "provenance": "sourced",
+      "source": "example-ledger",
+      "claim": "action.permitted",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "parameters": ["amount"]
+    },
+    "sourcedAmount": {
+      "type": "number",
+      "provenance": "sourced",
+      "source": "example-ledger",
+      "claim": "action.amount",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "unit": "USD"
+    },
+    "requestedValue": {
+      "type": "number",
+      "provenance": "untrusted",
+      "unit": "USD"
+    },
+    "approverApproval": {
+      "type": "approval",
+      "provenance": "approved",
+      "approvalFor": { "resourceId": "target", "value": "requestedValue" },
+      "scope": "exact"
+    }
+  },
+  "thresholds": {
+    "autoLimit": {
+      "value": 100,
+      "unit": "USD",
+      "owner": "TEST-OWNER",
+      "approvedBy": "TEST-APPROVER",
+      "reason": "Actions up to this value run automatically after trusted checks pass.",
+      "nextReview": "2027-06-01"
+    }
+  },
+  "review": { "reviewWindowBusinessDays": 1, "approvalValidityMinutes": 15 },
+  "rules": [
+    {
+      "id": "refuse-source-denies",
+      "tier": "refuse",
+      "when": { "fact": "sourceConfirms", "operator": "is_false" },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refused. The source does not confirm the action is permitted."
+      }
+    },
+    {
+      "id": "review-untrusted-over-limit",
+      "tier": "review",
+      "when": {
+        "fact": "requestedValue",
+        "operator": "gt",
+        "value": { "threshold": "autoLimit" }
+      },
+      "outcome": {
+        "action": "review",
+        "reason": "The requested value is above the automatic limit and is unverified. A person should check it."
+      }
+    },
+    {
+      "id": "tier1-automatic-within-limit",
+      "tier": "tier1",
+      "when": {
+        "all": [
+          { "fact": "sourceConfirms", "operator": "is_true" },
+          {
+            "fact": "sourcedAmount",
+            "operator": "lte",
+            "value": { "threshold": "autoLimit" }
+          }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Tier 1: the source confirms the action and its amount is within the automatic limit."
+      }
+    },
+    {
+      "id": "tier2-approved-action",
+      "tier": "tier2",
+      "when": {
+        "all": [
+          { "fact": "sourceConfirms", "operator": "is_true" },
+          { "fact": "approverApproval", "operator": "is_true" }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Tier 2: the source confirms the action, and a signed approver approval covers this exact value."
+      }
+    },
+    {
+      "id": "reject-by-default",
+      "tier": "reject",
+      "when": { "always": true },
+      "outcome": { "action": "reject", "reason": "Refused. No tier applies." }
+    }
+  ]
+}
