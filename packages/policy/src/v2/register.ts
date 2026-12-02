@@ -101,6 +101,11 @@ export interface ActionInput {
 export interface ActionRecord extends ActionInput {
   readonly live: boolean;
   readonly testedTiers: readonly string[];
+  /**
+   * Automatic approval (tier 1) for this action. Off unless the gate owner turns it on
+   * (setTier1). Absent on records made before this field existed, which means off.
+   */
+  readonly tier1Enabled?: boolean;
 }
 
 export interface AuditEvent {
@@ -1034,6 +1039,35 @@ export class PolicyRegister {
   }
 
   /**
+   * Turns automatic approval (tier 1) on or off for an action (decisions D27, D28).
+   * Enabling needs the gate owner, who may not be the action's owner or successor. Disabling
+   * is the kill switch: the gate owner, or the action's owner or successor, may do it at once.
+   */
+  setTier1(capability: string, enabled: boolean, by: Person): ActionRecord {
+    const action = this.requireAction(capability);
+    if (enabled) {
+      requireRole(by, "gate-owner", "enable tier 1");
+      refuseGateByOwnerOrSuccessor(action, by, "enable tier 1");
+    } else if (
+      !hasRole(by, "gate-owner") &&
+      by.id !== action.owner &&
+      by.id !== action.successor
+    ) {
+      throw new RegisterError(
+        `${by.id} may not disable tier 1 for ${capability}. Only the gate owner or the action's owner may.`,
+      );
+    }
+    const updated: ActionRecord = { ...action, tier1Enabled: enabled };
+    this.actions.set(capability, updated);
+    this.record(
+      by.id,
+      enabled ? "action.tier1-enabled" : "action.tier1-disabled",
+      capability,
+    );
+    return updated;
+  }
+
+  /**
    * The go-live checklist, read only (design 5.7). Lists every item that is missing,
    * without running the gate. The console shows this to the gate owner.
    */
@@ -1169,7 +1203,10 @@ export class PolicyRegister {
         claims: source.claims,
       };
     }
-    return { sources };
+    const tier1Enabled = [...this.actions.values()]
+      .filter((action) => action.tier1Enabled === true)
+      .map((action) => action.capability);
+    return { sources, tier1Enabled };
   }
 
   /**

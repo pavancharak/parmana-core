@@ -25,6 +25,11 @@ export interface RegisterSource {
 
 export interface ValidationRegister {
   readonly sources: Readonly<Record<string, RegisterSource>>;
+  /**
+   * Capabilities whose action has automatic approval (tier 1) turned on by the gate owner.
+   * A policy with a tier1 rule is refused (check 21) unless its capability is listed here.
+   */
+  readonly tier1Enabled?: readonly string[];
 }
 
 export interface ValidationError {
@@ -148,19 +153,9 @@ function collectLeaves(condition: unknown, path: string, out: Leaf[]): void {
  * @param policy the parsed policy document
  * @param register the sources and their claims, as registered
  */
-/**
- * Options for the validator. `allowTier1` is off by default: a policy with a `tier1` rule
- * is refused (check 21) unless the operator turns tier 1 on. Tier 1 approves without a
- * person, so it stays off until the owner decides to use it (decision D27, D28).
- */
-export interface ValidationOptions {
-  readonly allowTier1?: boolean;
-}
-
 export function validatePolicyV2(
   policy: unknown,
   register: ValidationRegister,
-  options: ValidationOptions = {},
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const thresholdUsedInTier1 = new Set<string>();
@@ -172,6 +167,11 @@ export function validatePolicyV2(
     err(0, "$", "The policy must be an object.");
     return { ok: false, errors };
   }
+
+  // Check 21 reads the register, never the policy: a policy cannot switch tier 1 on for itself.
+  const tier1IsEnabled =
+    typeof policy["capability"] === "string" &&
+    (register.tier1Enabled ?? []).includes(policy["capability"]);
 
   // Check 20: placeholders anywhere in the policy or the register.
   const reportPlaceholder = (path: string, text: string): void =>
@@ -471,12 +471,12 @@ export function validatePolicyV2(
       return;
     }
     tiersSeen.push(TIER_ORDER[tier] ?? 0);
-    // Check 21: tier 1 (automatic approval) is off unless the operator enables it.
-    if (tier === "tier1" && options.allowTier1 !== true) {
+    // Check 21: tier 1 (automatic approval) needs the gate owner to have enabled it for this action.
+    if (tier === "tier1" && !tier1IsEnabled) {
       err(
         21,
         `${path}.tier`,
-        "Tier 1 (automatic approval) is not enabled. Remove the tier1 rule, or enable tier 1 by an owner decision.",
+        "Tier 1 (automatic approval) is not enabled for this action. The gate owner enables it in the register.",
       );
     }
     if (tier === "reject") {

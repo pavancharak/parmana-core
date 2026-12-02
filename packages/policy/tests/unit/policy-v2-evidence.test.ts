@@ -55,6 +55,7 @@ const sourceOwner: Person = { id: "src-owner", roles: ["source-owner"] };
 const second: Person = { id: "second-1", roles: ["second-approver"] };
 const parmana: Person = { id: "parmana-1", roles: ["parmana-owner"] };
 const actionOwner: Person = { id: "action-owner-1", roles: ["action-owner"] };
+const gate: Person = { id: "gate-1", roles: ["gate-owner"] };
 
 function buildRegister(): PolicyRegister {
   const register = new PolicyRegister(() => NOW);
@@ -106,6 +107,7 @@ function buildRegister(): PolicyRegister {
     actionOwner,
   );
   register.approveThreshold(CAPABILITY, "reviewRiskScoreAbove", second);
+  register.setTier1(CAPABILITY, true, gate);
   return register;
 }
 
@@ -303,8 +305,6 @@ async function decideAndRecord(
     nonces: new MemoryNonceStore(() => NOW),
     approvals: approvalChecker(w.approvers),
     now: () => NOW,
-    // The scenarios use a tier 1 rule, so tier 1 is enabled for them.
-    validation: { allowTier1: true },
   };
   const decision = await decide(request, deps);
   const snapshot = snapshotFor(
@@ -424,7 +424,7 @@ describe("replay", () => {
   it("reproduces a tier 1 approval from the record alone", async () => {
     const w = world();
     const record = await decideAndRecord(w, 4000);
-    const result = await replay(record, w.policies, { allowTier1: true });
+    const result = await replay(record, w.policies);
     expect(result).toMatchObject({ reproduced: true, differences: [] });
     expect(result.replayed?.matchedRuleId).toBe("tier1-automatic-payment");
   });
@@ -438,9 +438,7 @@ describe("replay", () => {
       "tier2-finance-approved-payment",
     );
     w.approvers.revoke(APPROVER, APPROVER_KEY);
-    expect(
-      await replay(record, w.policies, { allowTier1: true }),
-    ).toMatchObject({
+    expect(await replay(record, w.policies)).toMatchObject({
       reproduced: true,
     });
   });
@@ -449,9 +447,7 @@ describe("replay", () => {
     const w = world();
     const record = await decideAndRecord(w, 4000);
     w.register.revokeSource("ledger", parmana, "key exposed");
-    expect(
-      await replay(record, w.policies, { allowTier1: true }),
-    ).toMatchObject({
+    expect(await replay(record, w.policies)).toMatchObject({
       reproduced: true,
     });
   });
@@ -461,9 +457,7 @@ describe("replay", () => {
     w.unavailable.add("ledger");
     const record = await decideAndRecord(w, 4000);
     expect(record.decision.refusal?.code).toBe("SOURCE_UNAVAILABLE");
-    expect(
-      await replay(record, w.policies, { allowTier1: true }),
-    ).toMatchObject({
+    expect(await replay(record, w.policies)).toMatchObject({
       reproduced: true,
     });
   });
@@ -475,7 +469,7 @@ describe("replay", () => {
       ...record,
       decision: { ...record.decision, outcome: "REJECT" },
     };
-    const result = await replay(altered, w.policies, { allowTier1: true });
+    const result = await replay(altered, w.policies);
     expect(result.reproduced).toBe(false);
     expect(result.differences.join(" ")).toMatch(/outcome/);
   });

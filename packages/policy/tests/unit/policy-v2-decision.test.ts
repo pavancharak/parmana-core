@@ -39,7 +39,7 @@ const actionOwner: Person = { id: "action-owner-1", roles: ["action-owner"] };
 const gate: Person = { id: "gate-1", roles: ["gate-owner"] };
 
 /** A register with three trusted sources, the action, and two approved thresholds. */
-function buildRegister(): PolicyRegister {
+function buildRegister(enableTier1 = true): PolicyRegister {
   const register = new PolicyRegister(() => NOW);
   const sources: [string, Record<string, string>][] = [
     ["procurement-system", { "invoice.amount": "USD" }],
@@ -90,6 +90,7 @@ function buildRegister(): PolicyRegister {
   );
   register.approveThreshold(CAPABILITY, "reviewRiskScoreAbove", second);
   void gate;
+  if (enableTier1) register.setTier1(CAPABILITY, true, gate);
   return register;
 }
 
@@ -224,6 +225,8 @@ interface Scenario {
   readonly tamper?: Record<string, "unsigned" | "unavailable">;
   readonly observedAgoMs?: number;
   readonly policyOverride?: unknown;
+  /** Default true: the scenarios use a tier 1 rule. Set false to test the default-off refusal. */
+  readonly tier1Enabled?: boolean;
 }
 
 /** Builds deps and a request. The source client signs each answer with the source's registered key. */
@@ -231,7 +234,7 @@ function setup(
   scenario: Scenario,
   requestOverrides: Partial<DecisionRequest> = {},
 ) {
-  const register = buildRegister();
+  const register = buildRegister(scenario.tier1Enabled ?? true);
   const nonces = new MemoryNonceStore(() => NOW);
   const sourceClient: DecisionDeps["sources"] = async (query) => {
     const mode = scenario.tamper?.[query.source];
@@ -267,8 +270,6 @@ function setup(
     approvals: async (_signal, artifact, expected) =>
       artifact === `approved:${String(expected.value)}`,
     now: () => NOW,
-    // The scenarios use a tier 1 rule, so tier 1 is enabled for them. The default-off case is tested separately.
-    validation: { allowTier1: true },
   };
   const request: DecisionRequest = {
     capability: CAPABILITY,
@@ -360,8 +361,11 @@ describe("decide: outcomes", () => {
 
 describe("decide: tier 1 guard", () => {
   it("refuses a policy with a tier 1 rule as POLICY_INVALID when tier 1 is not enabled", async () => {
-    const { deps, request } = setup({ sourceValues: funds(4000) });
-    const decision = await decide(request, { ...deps, validation: undefined });
+    const { deps, request } = setup({
+      sourceValues: funds(4000),
+      tier1Enabled: false,
+    });
+    const decision = await decide(request, deps);
     expect(decision.refusal?.code).toBe("POLICY_INVALID");
     expect(decision.outcome).not.toBe("APPROVE");
   });

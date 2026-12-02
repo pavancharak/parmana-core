@@ -42,6 +42,11 @@ const sourceOwner: policyV2.register.Person = {
   id: "src-owner",
   roles: ["source-owner"],
 };
+const gate: policyV2.register.Person = {
+  id: "gate-1",
+  roles: ["gate-owner"],
+};
+
 const parmana: policyV2.register.Person = {
   id: "parmana-1",
   roles: ["parmana-owner"],
@@ -85,6 +90,7 @@ function buildRegister(): policyV2.register.PolicyRegister {
     owner,
   );
   register.approveThreshold(CAPABILITY, "automaticLimit", second);
+  register.setTier1(CAPABILITY, true, gate);
   return register;
 }
 
@@ -180,8 +186,6 @@ function decide(target: string, sources: policyV2.decision.SourceClient) {
     nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => NOW),
     approvals: async () => false,
     now: () => NOW,
-    // The policy under test has a tier 1 rule, so tier 1 is enabled for this test.
-    validation: { allowTier1: true },
   };
   return policyV2.decision.decide(
     {

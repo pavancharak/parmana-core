@@ -21,10 +21,7 @@ import {
   type DecisionRegister,
   type DecisionRequest,
 } from "./decision.js";
-import type {
-  ValidationOptions,
-  ValidationRegister,
-} from "./validatePolicyV2.js";
+import type { ValidationRegister } from "./validatePolicyV2.js";
 import {
   canonicalize,
   MemoryNonceStore,
@@ -256,7 +253,6 @@ export interface ReplayResult {
 export async function replay(
   record: EvidenceRecord,
   policies: PolicyStore,
-  validation?: ValidationOptions,
 ): Promise<ReplayResult> {
   const differences: string[] = [];
   const policy =
@@ -296,7 +292,6 @@ export async function replay(
   };
 
   const replayed = await decide(record.request, {
-    validation,
     policies: (capability) =>
       capability === record.request.capability && policy !== undefined
         ? { policy }

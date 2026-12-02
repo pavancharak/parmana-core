@@ -7,17 +7,15 @@ import {
 } from "../../src/v2/validatePolicyV2.js";
 
 /**
- * Tier 1 (automatic approval) is off by default (check 21). It turns on only when the
- * operator passes allowTier1: true. See decisions D27 and D28.
+ * Tier 1 (automatic approval) is enabled per action in the register, by the gate owner
+ * (check 21). A policy cannot enable it for itself. See decisions D27 and D28.
  */
 
-const register: ValidationRegister = {
-  sources: {
-    "example-ledger": {
-      status: "trusted",
-      signer: { kind: "system" },
-      claims: { "action.permitted": "", "action.amount": "USD" },
-    },
+const sources = {
+  "example-ledger": {
+    status: "trusted" as const,
+    signer: { kind: "system" as const },
+    claims: { "action.permitted": "", "action.amount": "USD" },
   },
 };
 
@@ -28,20 +26,33 @@ function load(name: string): unknown {
 }
 
 describe("policy v2 tier 1 guard", () => {
-  it("refuses a policy with a tier1 rule when tier 1 is not enabled", () => {
+  it("refuses a tier1 rule when the register does not enable tier 1 for the capability", () => {
+    const register: ValidationRegister = { sources };
     const result = validatePolicyV2(load("tiered-policy.json"), register);
     expect(result.ok).toBe(false);
     expect(result.errors.map((e) => e.check)).toContain(21);
   });
 
-  it("accepts a policy with a tier1 rule once tier 1 is enabled", () => {
-    const result = validatePolicyV2(load("tiered-policy.json"), register, {
-      allowTier1: true,
-    });
+  it("refuses a tier1 rule when the register enables tier 1 for a different capability", () => {
+    const register: ValidationRegister = {
+      sources,
+      tier1Enabled: ["some:other-action"],
+    };
+    const result = validatePolicyV2(load("tiered-policy.json"), register);
+    expect(result.errors.map((e) => e.check)).toContain(21);
+  });
+
+  it("accepts a tier1 rule when the register enables tier 1 for its capability", () => {
+    const register: ValidationRegister = {
+      sources,
+      tier1Enabled: ["example:tiered"],
+    };
+    const result = validatePolicyV2(load("tiered-policy.json"), register);
     expect(result.ok).toBe(true);
   });
 
-  it("accepts a policy with no tier1 rule with tier 1 off", () => {
+  it("accepts a policy with no tier1 rule when tier 1 is not enabled", () => {
+    const register: ValidationRegister = { sources };
     const result = validatePolicyV2(load("tier2-only-policy.json"), register);
     expect(result.ok).toBe(true);
   });
