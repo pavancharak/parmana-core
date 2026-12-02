@@ -267,6 +267,8 @@ function setup(
     approvals: async (_signal, artifact, expected) =>
       artifact === `approved:${String(expected.value)}`,
     now: () => NOW,
+    // The scenarios use a tier 1 rule, so tier 1 is enabled for them. The default-off case is tested separately.
+    validation: { allowTier1: true },
   };
   const request: DecisionRequest = {
     capability: CAPABILITY,
@@ -353,6 +355,15 @@ describe("decide: outcomes", () => {
       value: 10,
       provenance: "untrusted",
     });
+  });
+});
+
+describe("decide: tier 1 guard", () => {
+  it("refuses a policy with a tier 1 rule as POLICY_INVALID when tier 1 is not enabled", async () => {
+    const { deps, request } = setup({ sourceValues: funds(4000) });
+    const decision = await decide(request, { ...deps, validation: undefined });
+    expect(decision.refusal?.code).toBe("POLICY_INVALID");
+    expect(decision.outcome).not.toBe("APPROVE");
   });
 });
 

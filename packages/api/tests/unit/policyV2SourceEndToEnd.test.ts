@@ -180,6 +180,8 @@ function decide(target: string, sources: policyV2.decision.SourceClient) {
     nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => NOW),
     approvals: async () => false,
     now: () => NOW,
+    // The policy under test has a tier 1 rule, so tier 1 is enabled for this test.
+    validation: { allowTier1: true },
   };
   return policyV2.decision.decide(
     {

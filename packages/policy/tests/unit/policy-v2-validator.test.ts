@@ -364,13 +364,17 @@ function checks(policy: unknown, reg: ValidationRegister = register): number[] {
 
 describe("validatePolicyV2: the two specification examples", () => {
   it("accepts the vendor payment example with its placeholders filled in", () => {
-    const result = validatePolicyV2(copy(vendorPayment), register);
+    const result = validatePolicyV2(copy(vendorPayment), register, {
+      allowTier1: true,
+    });
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
   it("accepts the deployment example with its placeholders filled in", () => {
-    const result = validatePolicyV2(copy(deployment), register);
+    const result = validatePolicyV2(copy(deployment), register, {
+      allowTier1: true,
+    });
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
   });

@@ -1,82 +1,65 @@
 {
-  "policyId": "payments-refund",
-  "policyVersion": "2.0.0-draft",
+  "policyId": "example-action",
+  "policyVersion": "1.0.0-draft",
   "schemaVersion": "2.0.0",
-  "capability": "payments:refund",
-  "description": "Draft, not in effect. Refunds a payment only when the payment source confirms it is refundable and a signed manager approval covers this exact amount. Tier 2 only: no automatic approval. The caller cannot declare any fact.",
+  "capability": "example:act",
+  "description": "Example, not in effect. Performs an action only when a registered source confirms it is permitted and a signed approver approval covers this exact amount. Tier 2 only. The caller cannot declare any fact.",
   "owner": "TEST-OWNER",
   "signals": {
-    "paymentRefundable": {
+    "sourceConfirms": {
       "type": "boolean",
       "provenance": "sourced",
-      "source": "razorpay",
-      "claim": "payment.refundable",
+      "source": "example-ledger",
+      "claim": "action.permitted",
       "subject": "target",
       "maxAgeSeconds": 60,
       "parameters": ["amount"]
     },
-    "refundAmount": {
+    "requestedAmount": {
       "type": "number",
       "provenance": "untrusted",
-      "unit": "INR"
+      "unit": "USD"
     },
-    "managerApproval": {
+    "approverApproval": {
       "type": "approval",
       "provenance": "approved",
-      "approvalFor": {
-        "resourceId": "target",
-        "value": "refundAmount"
-      },
+      "approvalFor": { "resourceId": "target", "value": "requestedAmount" },
       "scope": "exact"
     }
   },
   "thresholds": {},
-  "review": {
-    "reviewWindowBusinessDays": 1,
-    "approvalValidityMinutes": 15
-  },
+  "review": { "reviewWindowBusinessDays": 1, "approvalValidityMinutes": 15 },
   "rules": [
     {
-      "id": "refuse-not-refundable",
+      "id": "refuse-source-denies",
       "tier": "refuse",
-      "when": {
-        "fact": "paymentRefundable",
-        "operator": "is_false"
-      },
+      "when": { "fact": "sourceConfirms", "operator": "is_false" },
       "outcome": {
         "action": "reject",
-        "reason": "Refund refused. The payment source does not confirm the payment is refundable for this amount."
+        "reason": "Refused. The source does not confirm the action is permitted."
       }
     },
     {
-      "id": "tier2-refund-with-exact-approval",
+      "id": "tier2-approved-action",
       "tier": "tier2",
       "when": {
         "all": [
-          {
-            "fact": "paymentRefundable",
-            "operator": "is_true"
-          },
-          {
-            "fact": "managerApproval",
-            "operator": "is_true"
-          }
+          { "fact": "sourceConfirms", "operator": "is_true" },
+          { "fact": "approverApproval", "operator": "is_true" }
         ]
       },
       "outcome": {
         "action": "approve",
-        "reason": "Tier 2: the payment source confirms the payment is refundable, and a signed manager approval covers this exact amount."
+        "reason": "Approved. The source confirms the action is permitted, and a signed approver approval covers this exact amount."
       }
     },
     {
       "id": "reject-by-default",
       "tier": "reject",
-      "when": {
-        "always": true
-      },
+      "when": { "always": true },
       "outcome": {
         "action": "reject",
-        "reason": "Refund refused. Neither tier applies. Automatic tier 1 approval is not enabled, so every refund without a signed manager approval is refused."
+        "reason": "Refused. Neither tier applies. Automatic tier 1 approval is not enabled, so every action without a signed approver approval is refused."
       }
     }
   ]

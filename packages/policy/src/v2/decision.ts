@@ -16,7 +16,10 @@ import { createHash } from "node:crypto";
 
 import type { KeyObject } from "node:crypto";
 
-import type { ValidationRegister } from "./validatePolicyV2.js";
+import type {
+  ValidationOptions,
+  ValidationRegister,
+} from "./validatePolicyV2.js";
 import {
   canonicalize,
   verifySourceAnswer,
@@ -128,6 +131,11 @@ export type ApprovalChecker = (
 ) => Promise<boolean>;
 
 export interface DecisionDeps {
+  /**
+   * Validator options. Tier 1 is off unless set (check 21). A policy with a tier1 rule
+   * is refused as POLICY_INVALID otherwise. See decisions D27 and D28.
+   */
+  readonly validation?: ValidationOptions | undefined;
   readonly policies: (capability: string) => ApprovedPolicy | undefined;
   /**
    * True when a version is approved for the capability but its action has not passed the
@@ -344,6 +352,7 @@ async function decideCore(
   const validation = validatePolicyV2(
     approved.policy,
     deps.register.toValidationRegister(),
+    deps.validation,
   );
   if (!validation.ok) {
     return refuse(
