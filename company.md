@@ -27,23 +27,23 @@ Parmana does not decide what an agent should do. It decides whether the agent wa
 
 ## 3. Technology stack, layer by layer
 
-| Layer | What is used | Source |
-|---|---|---|
-| Language and runtime | TypeScript on Node.js 24 (npm workspaces) | `package.json`, `packages/` |
-| HTTP API | `@parmana/api`, with an OpenAPI 3 specification | `packages/api`, `openapi/` |
-| Orchestration | `@parmana/runtime` (business transaction through policy, execution and evidence) | `packages/runtime` |
-| Policy evaluation | `@parmana/policy`: deterministic, sequential rules, first match wins, fail closed when no rule matches | `packages/policy` |
-| Enforcement boundary | `@parmana/execution-gateway` and `@parmana/execution-control`: releases an approved action once, and keeps connector credentials inside the gateway on supported paths | `packages/execution-gateway`, `packages/execution-control` |
-| Signing | `@parmana/crypto`: Ed25519 by default; ML-DSA-65 (post-quantum) in the Node packages, which need Node 24 and OpenSSL 3.5 or later | `packages/crypto` |
-| Approvals | `@parmana/approval`: verifies signed approvals from a trusted approver | `packages/approval` |
-| Offline verification | `@parmana/envelope-verifier`; the standalone verifier is released from its own repository | `packages/envelope-verifier` |
-| Storage | `@parmana/storage`: append-only; in memory, or PostgreSQL-backed | `packages/storage`, `supabase/` |
-| Governance | Two-person rule changes (maker and checker), with a hash-chained approval log | `governance/`, `packages/governance-ui` |
-| Connectors | `@parmana/connector-sdk` (authoring contract). Vendor connectors live outside this repository, in connector services | `packages/connector-sdk`, ADR-0018 |
-| SDKs and CLI | TypeScript SDK, Python SDK, Python connector SDK, CLI (`parmana-ops`) | `typescript/`, `python/`, `python-connector-sdk/`, `packages/cli` |
-| Testing | Vitest, fuzz tests, Stryker mutation testing, an evaluation suite of 16 attack scenarios | `tests/`, `evaluations/`, `scripts/mutation.ts` |
-| Deployment | Docker Compose (self-hosted, with an offline enforcement check), Dockerfiles, hosted API | `docker/`, `docker-compose.yml`, `Dockerfile*` |
-| CI and supply chain | GitHub Actions, CodeQL, OpenSSF Scorecard, signed build provenance for releases | `.github/` |
+| Layer                | What is used                                                                                                                                                           | Source                                                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Language and runtime | TypeScript on Node.js 24 (npm workspaces)                                                                                                                              | `package.json`, `packages/`                                       |
+| HTTP API             | `@parmana/api`, with an OpenAPI 3 specification                                                                                                                        | `packages/api`, `openapi/`                                        |
+| Orchestration        | `@parmana/runtime` (business transaction through policy, execution and evidence)                                                                                       | `packages/runtime`                                                |
+| Policy evaluation    | `@parmana/policy`: deterministic, sequential rules, first match wins, fail closed when no rule matches                                                                 | `packages/policy`                                                 |
+| Enforcement boundary | `@parmana/execution-gateway` and `@parmana/execution-control`: releases an approved action once, and keeps connector credentials inside the gateway on supported paths | `packages/execution-gateway`, `packages/execution-control`        |
+| Signing              | `@parmana/crypto`: Ed25519 by default; ML-DSA-65 (post-quantum) in the Node packages, which need Node 24 and OpenSSL 3.5 or later                                      | `packages/crypto`                                                 |
+| Approvals            | `@parmana/approval`: verifies signed approvals from a trusted approver                                                                                                 | `packages/approval`                                               |
+| Offline verification | `@parmana/envelope-verifier`; the standalone verifier is released from its own repository                                                                              | `packages/envelope-verifier`                                      |
+| Storage              | `@parmana/storage`: append-only; in memory, or PostgreSQL-backed                                                                                                       | `packages/storage`, `supabase/`                                   |
+| Governance           | Two-person rule changes (maker and checker), with a hash-chained approval log                                                                                          | `governance/`, `packages/governance-ui`                           |
+| Connectors           | `@parmana/connector-sdk` (authoring contract). Vendor connectors live outside this repository, in connector services                                                   | `packages/connector-sdk`, ADR-0018                                |
+| SDKs and CLI         | TypeScript SDK, Python SDK, Python connector SDK, CLI (`parmana-ops`)                                                                                                  | `typescript/`, `python/`, `python-connector-sdk/`, `packages/cli` |
+| Testing              | Vitest, fuzz tests, Stryker mutation testing, an evaluation suite of 16 attack scenarios                                                                               | `tests/`, `evaluations/`, `scripts/mutation.ts`                   |
+| Deployment           | Docker Compose (self-hosted, with an offline enforcement check), Dockerfiles, hosted API                                                                               | `docker/`, `docker-compose.yml`, `Dockerfile*`                    |
+| CI and supply chain  | GitHub Actions, CodeQL, OpenSSF Scorecard, signed build provenance for releases                                                                                        | `.github/`                                                        |
 
 Note: the hosted documentation site is a separate deployment at docs.parmanasystems.com. [CONFIRM hosting provider for the hosted API before sharing.]
 
@@ -69,15 +69,15 @@ Claim to be stated precisely: the enforcement and evidence design is described p
 
 **Repository structure (top level):**
 
-| Path | Contents |
-|---|---|
-| `packages/` | Core workspace packages, including the API server |
-| `typescript/`, `python/`, `python-connector-sdk/` | SDKs |
-| `openapi/`, `schemas/`, `postman/` | API specification, JSON schemas, Postman collection |
-| `supabase/`, `docker/`, `docker-compose.yml`, `Dockerfile*` | Database and deployment files |
-| `scripts/`, `tests/`, `evaluations/` | Build, verification and test tooling |
-| `docs/` | Developer, internal and site documentation |
-| `governance/`, `policies/` | Governance records and policy definitions |
+| Path                                                        | Contents                                            |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `packages/`                                                 | Core workspace packages, including the API server   |
+| `typescript/`, `python/`, `python-connector-sdk/`           | SDKs                                                |
+| `openapi/`, `schemas/`, `postman/`                          | API specification, JSON schemas, Postman collection |
+| `supabase/`, `docker/`, `docker-compose.yml`, `Dockerfile*` | Database and deployment files                       |
+| `scripts/`, `tests/`, `evaluations/`                        | Build, verification and test tooling                |
+| `docs/`                                                     | Developer, internal and site documentation          |
+| `governance/`, `policies/`                                  | Governance records and policy definitions           |
 
 ---
 
@@ -106,12 +106,12 @@ The full, numbered list of claims and their evidence is in `docs/internal/CLAIMS
 
 ## 8. Questions this file answers, and where the answer lives
 
-- *Which parts are proprietary?* Section 4. The design is public; anything beyond it is for the owner to define.
-- *Why would a customer stop paying?* Section 7 (customers who left). If that section is empty, the company has not yet had churn to report.
-- *Is this in production?* Section 7 and section 6. Read both before answering.
-- *Is it audited?* No independent audit is claimed (section 6).
-- *Where can I verify a claim?* `docs/internal/CLAIMS.md`, with each claim's evidence and tests.
+- _Which parts are proprietary?_ Section 4. The design is public; anything beyond it is for the owner to define.
+- _Why would a customer stop paying?_ Section 7 (customers who left). If that section is empty, the company has not yet had churn to report.
+- _Is this in production?_ Section 7 and section 6. Read both before answering.
+- _Is it audited?_ No independent audit is claimed (section 6).
+- _Where can I verify a claim?_ `docs/internal/CLAIMS.md`, with each claim's evidence and tests.
 
 ---
 
-*Checked against the repository at commit `7187216`. Items marked [TO FILL] or [CONFIRM] must be completed by the owner before this file is shared.*
+_Checked against the repository at commit `7187216`. Items marked [TO FILL] or [CONFIRM] must be completed by the owner before this file is shared._
