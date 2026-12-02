@@ -45,14 +45,14 @@ Parmana is not an AI model or an agent. It does not replace identity and access 
 - **Credential isolation:** connector credentials stay inside the gateway on supported paths.
 - **Two-person rule changes:** a change to a policy, an approver or a connector is proposed by one person and approved by a different person, with a step-up signature.
 - **Signed, offline-verifiable records:** an audit trail that does not depend on the system that acted.
-- **Operator stop:** a kill switch that refuses new execution and survives restarts. It does not recall actions already released, and it stops every caller at once, not one agent.
+- **Operator stop:** a kill switch that refuses new execution. It is off unless `KILL_SWITCH_ENABLED=true` is set. It does not recall actions already released, and it stops every caller at once, not one agent.
 - **Connectors:** a way to connect the systems you run. See [CONNECTORS.md](docs/dev/CONNECTORS.md).
 - **APIs and SDKs:** an HTTP API with an OpenAPI spec, a TypeScript package, a Python SDK, and a CLI. See [PACKAGES.md](docs/dev/PACKAGES.md).
 - **Evaluations and tests:** an evaluation suite, Vitest tests, and mutation testing with Stryker.
 
 ## Quick start
 
-Needs Node.js 24 or later. No `.env` file or credentials are required.
+Needs Node.js 24 (`engines` in [package.json](package.json) and the Dockerfiles pin 24). No `.env` file or credentials are required.
 
 ```bash
 npm ci
