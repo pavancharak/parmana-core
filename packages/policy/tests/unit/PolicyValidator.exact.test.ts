@@ -330,6 +330,14 @@ describe("PolicyValidator refusals, exactly", () => {
     it("refuses a pattern that is not a regular expression", () => {
       refuses(matching("[a-"), "Invalid regular expression '[a-'.");
     });
+
+    // The engine is re2js, a pure-JavaScript RE2 port. It must refuse the same constructs RE2 does.
+    it.each(["(?=x)x", "(?!x)y", "(?<=a)b", "(a)\\1"])(
+      "refuses %s, which RE2 does not support",
+      (pattern) => {
+        refuses(matching(pattern), `Invalid regular expression '${pattern}'.`);
+      },
+    );
   });
 
   it("names every fact neither bound nor acknowledged", () => {
