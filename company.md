@@ -45,7 +45,7 @@ Parmana does not decide what an agent should do. It decides whether the agent wa
 | Deployment           | Docker Compose (self-hosted, with an offline enforcement check), Dockerfiles, hosted API                                                                               | `docker/`, `docker-compose.yml`, `Dockerfile*`                    |
 | CI and supply chain  | GitHub Actions, CodeQL, OpenSSF Scorecard, signed build provenance for releases                                                                                        | `.github/`                                                        |
 
-Note: the hosted documentation site is a separate deployment at docs.parmanasystems.com. 
+Note: the hosted documentation site is a separate deployment at docs.parmanasystems.com.
 
 ---
 
