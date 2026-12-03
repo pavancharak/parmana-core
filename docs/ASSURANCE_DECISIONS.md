@@ -511,12 +511,12 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 **Effect on the documents:**
 
-| Document                                    | Change                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `docs/ASSURANCE_DECISIONS.md`               | D28 recorded. D24 is completed by D28.                                            |
-| `docs/assurance/D28-DRAFT.md`               | Superseded by this entry.                                                         |
-| `docs/assurance/frozen-core.manifest.json`  | Not regenerated. Pending review.                                                  |
-| `docs/site/cryptography/overview.mdx`       | Still to do: the "No algorithm migration path yet" section is partly out of date. |
-| `parmana-verifier` `test/vectors/README.md` | Still to do: the vector description needs the `hashAlgorithm` field.              |
+| Document                                    | Change                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`               | D28 recorded. D24 is completed by D28.                                                                              |
+| `docs/assurance/D28-DRAFT.md`               | Superseded by this entry.                                                                                           |
+| `docs/assurance/frozen-core.manifest.json`  | Regenerated in `6d7db90` after owner approval.                                                                      |
+| `docs/site/cryptography/overview.mdx`       | Done: the record hash section now describes `hashAlgorithm`. The signature-migration gap is kept as a Future Claim. |
+| `parmana-verifier` `test/vectors/README.md` | Done: the vector description names the `hashAlgorithm` field.                                                       |
 
 **Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, and Ed25519 as the default signer.

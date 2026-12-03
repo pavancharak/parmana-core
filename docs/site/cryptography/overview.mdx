@@ -107,7 +107,17 @@ unaffected, since verification always resolves the public key by the record's ow
 key a deployment currently holds, and `GET /keys/:keyId` / `GET /.well-known/jwks.json`
 make them fetchable by a third party.
 
-## No algorithm migration path yet
+## Record hash algorithm is named in the record
+
+Every schema version 3 trust record names the hash it was made with in a `hashAlgorithm`
+field (decision D28). The field is written before the record hash is computed, and it sits
+inside the whole-record signature, so it cannot be changed without breaking the signature.
+The offline verifiers in Node, Python and the browser refuse any record whose `hashAlgorithm`
+is missing or is not `sha256`, the only algorithm implemented today, so a record cannot be
+checked under a hash the verifier does not understand. Adding a second hash algorithm is a
+change to the verifiers, not a new record format.
+
+## No signature algorithm migration path yet
 
 `AuthorizationVerifier` does not dispatch verification based on the envelope's `algorithm`
 field, a verifying process supports exactly one configured `PRIMARY_SIGNATURE_PROVIDER` at a
@@ -115,5 +125,5 @@ time. Re-keying from Ed25519 to ML-DSA-65 while retaining the ability to verify
 previously-signed records is an explicit Future Claim, not yet built. The
 key rotation above is same-algorithm only (a new Ed25519 key replacing an old Ed25519 key,
 for example) — it does not close this gap, which is specifically about _changing which
-algorithm_ a verifying process trusts while old records under the previous algorithm
-remain verifiable.
+signature algorithm_ a verifying process trusts while old records under the previous
+algorithm remain verifiable. The record's `hashAlgorithm` field does not address this gap.
