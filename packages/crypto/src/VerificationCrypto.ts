@@ -13,6 +13,7 @@ import {
 } from "./ExecutionTrustRecordCanonicalView.js";
 import { HybridSignatureProvider } from "./HybridSignatureProvider.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
+import { KeyValidityStore } from "./KeyValidityStore.js";
 import { ArtifactSigner } from "./ArtifactSigner.js";
 import { SignatureVerifier } from "./SignatureVerifier.js";
 import type { Signer } from "./Signer.js";
@@ -38,6 +39,12 @@ export class VerificationCrypto {
   private readonly crypto = CryptoBootstrap.create();
 
   private readonly config = loadConfig();
+
+  // Key validity windows (decision D30, phase 1). Loaded when this instance is built, so a
+  // redeploy or a new instance picks up a changed key-validity.json.
+  private readonly keyValidity = KeyValidityStore.load(
+    this.config.keys.keyDirectory ?? "./keys",
+  );
 
   /**
    * Signer (ADR-0009) -- LocalFileSigner or KmsSigner depending on
@@ -326,6 +333,14 @@ export class VerificationCrypto {
     const expectedHash = await this.hash(trustRecord);
 
     if (expectedHash !== trustRecord.trustRecordHash) {
+      return false;
+    }
+
+    //
+    // Each signature entry must be within its key's validity window, and the key must not be
+    // compromised (decision D30, phase 1). Checked before the signatures are read.
+    //
+    if (this.keyValidity.refusalFor(trustRecord) !== null) {
       return false;
     }
 

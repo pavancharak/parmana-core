@@ -5,6 +5,7 @@ existed are in the git history.
 
 ## [Unreleased]
 
+- **Key validity windows (decision D30, phase 1).** An optional `key-validity.json` in the key directory gives each verification key a `validFrom`, an exclusive `validUntil`, its algorithm and a `compromised` flag. When the file is present, every signature entry on a trust record must name a listed key, match its algorithm, and fall in its window, or the record is refused. A malformed file stops the process at startup. Without the file, verification is unchanged. Algorithm migration for records signed under a retired algorithm is phase 1b and is not included.
 - **The approval-needed event carries the full request.** `approval.needed` now includes a `request` object with the
   action, the target and every parameter. An approval is bound to all of them, so an approver needs them to sign.
   Parameters are sent to the configured endpoint, so use an endpoint you control over HTTPS.

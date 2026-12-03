@@ -4,7 +4,7 @@
 - **Source:** cryptographic agility audit (`docs/site/cryptography/overview.mdx`, "No signature algorithm migration path yet"), and the D28 record of 2026-12-03
 - **Date recorded:** 2026-12-03 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed, awaiting owner decision. This draft records no decision.
+- **Status:** Proposed, awaiting owner decision. This draft records no decision. Phase 1 (key validity windows on the server) is implemented on branch `claude/crypto-agility-proposal`, not merged and not reviewed. The frozen-core manifest is not regenerated; `VerificationCrypto.ts` is not on the frozen list, so phase 1 touches no frozen file. Phase 1b (retired algorithms) and phase 2 (`OfflineVerifier.ts`, frozen) are not started.
 
 ## Question
 
