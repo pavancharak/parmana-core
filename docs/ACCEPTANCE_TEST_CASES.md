@@ -385,10 +385,13 @@ Record each run here. Do not edit earlier entries. Correct them with a dated not
 
 | 2026-12-03 | 542b419 | Per-case run: 85 non-database test files cited by the plan, `npx vitest run` | 1,166 tests: 1,165 passed, 1 pending | 0 | — | Maps to 88 cases. A case is Pass here when its cited file passed, not when each behaviour was checked. |
 
+| 2026-12-03 | 8ae1e59 (run on Windows, PowerShell, with Postgres) | Database-backed tests: `npx vitest run packages/storage packages/policy/tests/integration packages/api/tests/integration scripts/tests` | 119 files, 726 tests passed; 1 expected fail; 2 skipped | 0 | 2 skipped, 1 expected fail | Ran on the Windows machine, not the Linux sandbox. Includes the 10 cases previously blocked on the database. |
+
 **Per-case status for this run (cases in the plan: 175)**
 
+- **Pass after the database run (10 cases, Windows machine with Postgres):** C-06, G-01, G-02, G-03, G-06, H-03, Q-01, Q-02, Q-03, Q-04. Their files were in the database run below, and all passed.
 - **Pass (file-level, 88 cases):** the cited test file passed. Examples: A-04, B-01, B-02, B-04, B-06, B-08, B-10, C-01, C-02, C-03, C-05, C-10, C-12, C-13, D-02, D-03, D-04, D-06, D-07, D-09, E-01, E-03, E-04.
-- **Blocked, database needed (10 cases):** C-06, G-01, G-02, G-03, G-06, H-03, Q-01, Q-02, Q-03, Q-04.
+- **Blocked, database needed:** none now. The 10 database cases were run (see above).
 - **Not run, no test file yet (51 cases):** marked "New" or "to be confirmed" in the plan. Examples: A-01, A-02, A-03, A-05 to A-10, B-03, B-05, B-09, B-12, C-04, C-07 to C-09, C-11, C-14, D-01, D-05, D-08, E-02, E-05, E-08, F-05, F-06, G-05, H-01, H-07, H-08, J-04, K-06, L-06, M-01, M-05, M-06, N-02, N-05, O-05, P-03, P-04, P-06, P-07, U-04, U-05, W-01, W-02, W-04, X-03, X-04.
 - **Not run, other reasons (26 cases):** cited file not in the run set, or the case is a tool run that wasn't done (for example B-11, K-08, L-03, S-01 to S-04, T-01, U-01, U-06, U-07, V-01 to V-03, W-03, X-01, X-02, and a few others whose evidence column is a claim reference).
 
