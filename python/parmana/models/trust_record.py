@@ -55,6 +55,8 @@ class ExecutionTrustRecord:
 
     schema_version: float | None = None
 
+    hash_algorithm: HashAlgorithm | None = None
+
     signatures: list[SignatureEntry] | None = None
 
     evidence_anchor: EvidenceAnchor | None = None
