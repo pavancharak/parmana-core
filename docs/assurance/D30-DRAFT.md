@@ -4,7 +4,15 @@
 - **Source:** cryptographic agility audit (`docs/site/cryptography/overview.mdx`, "No signature algorithm migration path yet"), and the D28 record of 2026-12-03
 - **Date recorded:** 2026-12-03 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed, awaiting owner decision. This draft records no decision. Phase 1 (key validity windows on the server) is implemented on branch `claude/crypto-agility-proposal`, not merged and not reviewed. The frozen-core manifest is not regenerated; `VerificationCrypto.ts` is not on the frozen list, so phase 1 touches no frozen file. Phase 1b (retired algorithms) and phase 2 (`OfflineVerifier.ts`, frozen) are not started.
+- **Status:** Proposed, awaiting owner decision. This draft records no decision. Phase 1 (key validity windows on the server) and phase 1b (verifying records under a retired algorithm, with the downgrade guard) are implemented on branch `claude/crypto-agility-proposal`, not merged and not reviewed. Phase 1b tests: `packages/crypto/tests/unit/key-validity-algorithm-migration.test.ts`. The frozen-core manifest is not regenerated; `VerificationCrypto.ts`, `KeyValidityStore.ts` and `CryptoBootstrap.ts` are not on the frozen list, so phases 1 and 1b touch no frozen file. Phase 2 (`OfflineVerifier.ts`, frozen, windows parity and manifest regeneration) is not started.
+
+### Phase 1b as implemented
+
+- Each signature entry is verified under its own algorithm (`CryptoBootstrap.signatureProviderFor`), so an ML-DSA-65 entry is checked after the server has moved to Ed25519.
+- Downgrade guard: every key listed in `key-validity.json` whose window covers the record's `createdAt` (and is not compromised) must have signed the record. Removing an entry that was required at creation refuses the record.
+- A record carries at most one entry per algorithm, and zero entries are refused.
+- `validUntil` stays exclusive. Compromised keys are refused for every record, whatever the date.
+- Open for the owner: whether the same behaviour should be mirrored in the frozen `OfflineVerifier.ts` (phase 2).
 
 ## Question
 

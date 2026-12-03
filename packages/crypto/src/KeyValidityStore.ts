@@ -82,7 +82,15 @@ export class KeyValidityStore {
       return "createdAt is not a timestamp.";
     }
 
-    for (const entry of trustRecord.signatures ?? []) {
+    const entries = trustRecord.signatures ?? [];
+
+    if (entries.length === 0) {
+      return "record has no signatures.";
+    }
+
+    const signedBy = new Set<string>();
+
+    for (const entry of entries) {
       const reason = this.refusalForEntry(
         entry.keyId,
         entry.algorithm,
@@ -92,9 +100,34 @@ export class KeyValidityStore {
       if (reason !== null) {
         return reason;
       }
+
+      signedBy.add(entry.keyId);
+    }
+
+    // Downgrade guard. The signatures array is not covered by the signatures, so an entry could be
+    // removed without breaking the others. Every key that was valid when the record was created must
+    // therefore have signed it.
+    for (const keyId of this.requiredKeyIds(createdAt)) {
+      if (!signedBy.has(keyId)) {
+        return `record is missing the signature of keyId "${keyId}", which was valid when the record was created.`;
+      }
     }
 
     return null;
+  }
+
+  /**
+   * The keyIds a record created at `createdAt` must be signed by: listed, not compromised, and inside
+   * their window. Empty when no file was loaded.
+   */
+  requiredKeyIds(createdAt: number): string[] {
+    if (this.entries === undefined) {
+      return [];
+    }
+
+    return Object.entries(this.entries)
+      .filter(([, entry]) => !entry.compromised && inWindow(entry, createdAt))
+      .map(([keyId]) => keyId);
   }
 
   private refusalForEntry(
@@ -177,4 +210,12 @@ function validateEntry(keyId: string, value: unknown): void {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function inWindow(entry: KeyValidityEntry, createdAt: number): boolean {
+  if (createdAt < Date.parse(entry.validFrom)) {
+    return false;
+  }
+
+  return entry.validUntil === null || createdAt < Date.parse(entry.validUntil);
 }
