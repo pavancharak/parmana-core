@@ -121,10 +121,11 @@ precise scoping note.
   Ed25519, `pq.*.pem` is ML-DSA-65, they are not interchangeable.
 - **ML-DSA-65 throws about unsupported algorithm.** Confirm `node --version` is 24 or
   higher, native support was added there.
-- **No algorithm migration in production.** `AuthorizationVerifier` supports exactly one
-  configured `PRIMARY_SIGNATURE_PROVIDER` at a time for envelope verification, re-keying while
-  retaining the ability to verify previously-signed records is not yet built, see
-  [Roadmap](/roadmap).
+- **Algorithm migration.** Trust records can move to a new algorithm and still verify records
+  made under the old one, while their key's validity window covers them. This needs a signed
+  `key-validity.json`, see [Cryptography overview](/cryptography/overview). Authorization
+  envelopes still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time, so that
+  migration is not yet built, see [Roadmap](/roadmap).
 
 ## Next
 

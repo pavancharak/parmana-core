@@ -5,6 +5,10 @@ existed are in the git history.
 
 ## [Unreleased]
 
+- **Key validity windows (decision D30, phase 1).** An optional `key-validity.json` in the key directory gives each verification key a `validFrom`, an exclusive `validUntil`, its algorithm and a `compromised` flag. When the file is present, every signature entry on a trust record must name a listed key, match its algorithm, and fall in its window, or the record is refused. A malformed file stops the process at startup. Without the file, verification is unchanged.
+- **Offline verification applies the same windows (decision D30, phase 2).** `verifyExecutionTrustRecordOffline` takes an optional `keyValidity` input. When given, each signature must name a listed, non-compromised key whose algorithm matches and whose window covers the record's creation, and every key valid at creation must have signed. Without the input, behaviour is unchanged.
+- **The windows file must be signed.** When `key-validity.json` is present, the process also needs `key-validity.json.sig`, a detached Ed25519 signature over the file's exact bytes, made by the key named in `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`. The process refuses to start if that variable is unset, the signature is missing, or it does not verify. The pinned key must live outside the key directory.
+- **Records signed under a retired algorithm can be verified (decision D30, phase 1b).** When `key-validity.json` is present, each signature entry is verified under its own algorithm, so an entry for a retired ML-DSA-65 key is checked while that key's window covers the record. Every key valid at the record's creation must have signed it; removing such an entry refuses the record. A record with no entries, or with two entries for one algorithm, is refused.
 - **The approval-needed event carries the full request.** `approval.needed` now includes a `request` object with the
   action, the target and every parameter. An approval is bound to all of them, so an approver needs them to sign.
   Parameters are sent to the configured endpoint, so use an endpoint you control over HTTPS.

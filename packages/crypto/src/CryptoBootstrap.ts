@@ -7,6 +7,7 @@ import { CryptoBuilder } from "./CryptoBuilder.js";
 
 import { HashRegistry } from "./providers/HashRegistry.js";
 import { SignatureRegistry } from "./providers/SignatureRegistry.js";
+import type { SignatureProvider } from "./providers/SignatureProvider.js";
 
 // Built-in Providers
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
@@ -56,6 +57,23 @@ export class CryptoBootstrap {
       .withSignature(signatureRegistry.get(signatureAlgorithm))
 
       .build();
+  }
+
+  /**
+   * The signature provider for a named algorithm, whether or not this process signs with it. It
+   * lets a verifier check a record signed under an algorithm it no longer uses (decision D30,
+   * phase 1b). Throws for an algorithm with no built-in provider.
+   */
+  static signatureProviderFor(
+    algorithm: SignatureAlgorithm,
+  ): SignatureProvider {
+    const signatureRegistry = new SignatureRegistry();
+
+    signatureRegistry.register(new Ed25519SignatureProvider());
+
+    signatureRegistry.register(new Dilithium3SignatureProvider());
+
+    return signatureRegistry.get(algorithm);
   }
 
   /**

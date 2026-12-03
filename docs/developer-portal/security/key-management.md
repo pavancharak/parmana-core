@@ -91,21 +91,54 @@ Obtain a key's fingerprint with `parmana-verify key-fingerprint <public-key.pem>
 - **Routine retirement:** set the key's `validUntil` in the trust file. The window excludes that instant, so records at or after it are not accepted under that key.
 - **Compromise:** set `compromised: true` in the trust file. Verifiers then refuse that key for every record, including records signed before the compromise. Decide before doing this whether those records need to be signed again.
 
+## Key validity windows
+
+A key may be given a validity window, so that records signed under a retired algorithm or key stay verifiable while the key was trusted, and records after its end are refused. This is decision D30. The windows are optional. Without a validity file, no windows are enforced.
+
+**The file.** `key-validity.json` in `PARMANA_KEY_DIR` is a JSON object keyed by `keyId`. Each key gives:
+
+- `algorithm`: `ed25519` or `dilithium3` (ML-DSA-65). A signature must use the algorithm its key is listed for.
+- `validFrom`: the first instant the key is trusted. Inclusive.
+- `validUntil`: the instant it stops being trusted. Exclusive. `null` means no end.
+- `compromised`: `true` refuses every record signed by the key, whatever its date. Decide first whether those records need to be signed again.
+
+A record created at `validFrom` is accepted. A record created at `validUntil` is refused.
+
+**Signing the file.** The server trusts `key-validity.json` only with a detached Ed25519 signature in `key-validity.json.sig`, made over the exact bytes of the file. The signing key must not be on the server. Make the signature with:
+
+```bash
+openssl genpkey -algorithm ed25519 -out validity-signing.key
+openssl pkey -in validity-signing.key -pubout -out key-validity.public.pem
+openssl pkeyutl -sign -rawin -inkey validity-signing.key -in key-validity.json -out key-validity.json.sig
+```
+
+Copy `key-validity.public.pem` to the server, outside `PARMANA_KEY_DIR`, and set `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE` to its path. The server does not check where that file is kept, so the protection depends on keeping the signing key off the server. Re-sign after every change to `key-validity.json`.
+
+**Rotation with windows.** Give the old key a `validUntil` and the new key a `validFrom` at the same instant. Keep the old key in the file until no record signed under it still needs checking. Each rotation changes a signed file, so re-sign it and check that it loads before you rely on it.
+
+**Verifiers.** The offline verifier checks the same windows when it is given them. The standalone `parmana-verifier` requires its own trust file to be signed with a trust anchor, as the server does for its windows file (see the verifier README, "Trust file signing").
+
 ## Failure modes
 
-| Condition                                                       | What happens                                                                                |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `CRYPTO_MODE=hybrid` with `aws-kms` and no `PARMANA_HYBRID_KMS` | Refused at start-up.                                                                        |
-| Secret named but not readable or not a PEM key                  | Refused at start-up.                                                                        |
-| `AWS_REGION` unset with a secret or KMS                         | Refused at start-up.                                                                        |
-| Secret becomes unreadable after start-up                        | Signing fails for that record, and the failure is not cached; the next request tries again. |
-| Verifier does not pin the secondary key                         | The record is refused with "no trusted key".                                                |
+| Condition                                                                 | What happens                                                                                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `CRYPTO_MODE=hybrid` with `aws-kms` and no `PARMANA_HYBRID_KMS`           | Refused at start-up.                                                                        |
+| Secret named but not readable or not a PEM key                            | Refused at start-up.                                                                        |
+| `AWS_REGION` unset with a secret or KMS                                   | Refused at start-up.                                                                        |
+| Secret becomes unreadable after start-up                                  | Signing fails for that record, and the failure is not cached; the next request tries again. |
+| Verifier does not pin the secondary key                                   | The record is refused with "no trusted key".                                                |
+| `key-validity.json` present, `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE` unset | Refused at start-up.                                                                        |
+| `key-validity.json` present, `key-validity.json.sig` missing              | Refused at start-up.                                                                        |
+| `key-validity.json` present, signature does not verify                    | Refused at start-up.                                                                        |
+| `key-validity.json` malformed                                             | Refused at start-up.                                                                        |
+| Record signed by a key outside its window, or a compromised key           | The record is refused.                                                                      |
+| Record lacks the signature of a key valid at its creation                 | The record is refused (downgrade guard).                                                    |
 
 ## What is not covered
 
 - Not run against real AWS KMS. The code paths are tested with fakes and with the verifier.
 - Secrets Manager: run once in a test account on 2026-11-21. The server role read the secret from an EC2 instance, and the stored key was ML-DSA-65. Not run against production. The record is in `TEST-ACCOUNT-SECRET-CHECK.md`.
-- The server does not check the trust file. Each verifier is updated by hand.
+- The server checks the signature on its own key validity file (see "Key validity windows"). It does not check verifiers' trust files. Each verifier checks the signature on its own trust file when it runs.
 - Rotation is not automated.
 - The startup check that reads the secret has unit tests with an injected reader. The same read and the same key-type test were run by hand on the test account (see above). The check function itself was not run inside the API server.
 - The classical key is not read from a secret. Only the secondary key can be.
