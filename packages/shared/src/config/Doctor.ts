@@ -564,8 +564,8 @@ function checkHybrid(env: Env, add: (check: DoctorCheck) => void): void {
     add({
       name: "HYBRID_SCHEMA_VERSION",
       level: "fail",
-      message: "HYBRID_SCHEMA_VERSION must be 2 or 3 (unset means 3)",
-      fix: "Set HYBRID_SCHEMA_VERSION to 2 or 3, or unset it for the default, 3 (ADR-0016)",
+      message: "HYBRID_SCHEMA_VERSION must be 3 (unset means 3)",
+      fix: "Unset HYBRID_SCHEMA_VERSION, or set it to 3. Schema version 2 is discarded (decision D24)",
     });
   }
 

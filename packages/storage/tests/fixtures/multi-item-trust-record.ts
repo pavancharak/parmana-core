@@ -179,6 +179,7 @@ export async function buildSignedMultiExecutionRecord(
   const now = new Date("2026-07-11T00:00:05Z");
 
   const draft = {
+    hashAlgorithm: "sha256" as const,
     trustRecordId: crypto.randomUUID(),
 
     businessTransactionId,

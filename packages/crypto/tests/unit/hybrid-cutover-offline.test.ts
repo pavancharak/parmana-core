@@ -29,6 +29,7 @@ async function buildSingleRecord(
   privateKey: ReturnType<typeof generateKeyPairSync<"ed25519">>["privateKey"],
 ): Promise<ExecutionTrustRecord> {
   const draft = {
+    hashAlgorithm: "sha256",
     trustRecordId: "txn-cutover",
     businessTransactionId: "txn-cutover",
     transaction: { businessTransactionId: "txn-cutover", status: "RECEIVED" },

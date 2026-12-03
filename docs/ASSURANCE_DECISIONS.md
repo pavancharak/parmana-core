@@ -478,3 +478,45 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 4. Bind the neutral name to the approved policy version, once step 1 is approved.
 
 **Not changed by this decision:** the validator, the tier model in the design documents, and the signed records that already exist. Commit signing is a separate open item and is not decided here.
+
+---
+
+## D28. Schema version 3 completion and the record hash algorithm (3 December 2026)
+
+- **Reference:** D28 (amends D24)
+- **Source:** [docs/assurance/D28-DRAFT.md](assurance/D28-DRAFT.md); cryptographic agility audit of parmana-core at `83cf63f`
+- **Date recorded:** 2026-12-03
+- **Owner:** Pavan Charak
+
+**Question:** D24 made every trust record schema version 3 and dropped the legacy `signature` field, but the code only partly followed it. Should the v3 format also name the hash algorithm that produced `trustRecordHash`, and should the schema version 2 path be removed in the same change?
+
+**Options considered:**
+
+1. Finish D24 only: remove the v2 path and the `2 | 3` type. The record hash stays implicitly SHA-256.
+2. Finish D24 and add `hashAlgorithm` to the signed v3 record. The field sits inside the whole-record signature, so it is covered without changing the signed field list.
+3. Option 2, and also extend the signature envelope to approvals, step-up authorizations and source answers. Recommended as a separate decision, D29.
+
+**Owner decision (2026-12-03):** Option 2, given in this session as "Approve D28 option 2 and implement". Option 3 is not decided.
+
+**What was implemented on branch `ccr-8581a15c-lxyo0q`:**
+
+- `ExecutionTrustRecordCanonicalView.ts`: the schema version 2 canonical view and `hybridCanonicalExecutionTrustRecord` are removed. `hybridSignedCanonicalView` throws for any version other than 3.
+- `Config.ts`: `hybridSchemaVersion` is typed `3`.
+- `ExecutionTrustRecord` (shared): new optional `hashAlgorithm`. `BusinessTrustRecordBuilder` writes it before the hash is computed.
+- `VerificationCrypto`, `OfflineVerifier`, `parmana-verifier` (Node and Python) and the browser verifier snippet: a schema version 3 record is refused unless `hashAlgorithm` is `sha256`. The name is covered by the whole-record signatures, so changing it breaks them.
+- Test vectors in `parmana-verifier` were regenerated with the generator, and the docs example record was re-signed. The generators now set `hashAlgorithm`.
+- Receipts are unchanged. They still use schema version 2 (`ReceiptCrypto.ts`). This is a separate record type, outside D24, and needs its own decision.
+
+**Status:** implemented, not reviewed. The frozen-core manifest was **not** regenerated, so `tests/assurance/frozen-core.test.ts` fails on this branch by design. It must pass after the owner's review and the manifest regeneration described in `FROZEN_CORE.md`.
+
+**Effect on the documents:**
+
+| Document                                    | Change                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`               | D28 recorded. D24 is completed by D28.                                            |
+| `docs/assurance/D28-DRAFT.md`               | Superseded by this entry.                                                         |
+| `docs/assurance/frozen-core.manifest.json`  | Not regenerated. Pending review.                                                  |
+| `docs/site/cryptography/overview.mdx`       | Still to do: the "No algorithm migration path yet" section is partly out of date. |
+| `parmana-verifier` `test/vectors/README.md` | Still to do: the vector description needs the `hashAlgorithm` field.              |
+
+**Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, and Ed25519 as the default signer.

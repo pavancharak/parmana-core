@@ -91,6 +91,7 @@ async function buildAndSealDraft(
   const now = new Date("2026-09-07T00:00:05Z");
 
   const draft = {
+    hashAlgorithm: "sha256" as const,
     trustRecordId,
     businessTransactionId: transaction.businessTransactionId,
     transaction,
@@ -179,6 +180,7 @@ describe("VerificationCrypto — authorization envelope coverage (NF-003)", () =
     // key present at all, not merely `undefined` -- to prove nothing
     // about this reconstructs differently for genuinely legacy data.
     const legacyDraft = {
+      hashAlgorithm: "sha256" as const,
       trustRecordId,
       businessTransactionId: transaction.businessTransactionId,
       transaction,

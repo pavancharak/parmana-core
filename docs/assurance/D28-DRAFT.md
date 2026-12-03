@@ -1,3 +1,5 @@
+> **Superseded:** this draft is recorded as D28 in `docs/ASSURANCE_DECISIONS.md`, which is the authoritative copy.
+
 # Decision: Schema v3 completion and hash algorithm identifier (DRAFT)
 
 - **Reference:** D28 (amends D24)
@@ -18,13 +20,13 @@ Specifically:
 
 ## Current state (from the audit)
 
-| Item | State | Location |
-| ---- | ----- | -------- |
-| v3-only acceptance in offline verification | Done | `packages/crypto/src/OfflineVerifier.ts`, `packages/crypto/src/VerificationCrypto.ts`, `parmana-verifier/src/verify.mjs` |
-| v2 canonical path still present | Not done | `packages/crypto/src/ExecutionTrustRecordCanonicalView.ts` |
-| `hybridSchemaVersion` typed `2 \| 3` | Not done | `packages/shared/src/config/Config.ts` |
-| Legacy `signature` field in records | Unconfirmed | Not checked in full. The v3 canonical view excludes it from coverage. |
-| Record hash algorithm | Fixed to SHA-256, no identifier | `packages/crypto/src/providers/hash/SHA256HashProvider.ts`, `parmana-verifier/src/verify.mjs` |
+| Item                                       | State                           | Location                                                                                                                 |
+| ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| v3-only acceptance in offline verification | Done                            | `packages/crypto/src/OfflineVerifier.ts`, `packages/crypto/src/VerificationCrypto.ts`, `parmana-verifier/src/verify.mjs` |
+| v2 canonical path still present            | Not done                        | `packages/crypto/src/ExecutionTrustRecordCanonicalView.ts`                                                               |
+| `hybridSchemaVersion` typed `2 \| 3`       | Not done                        | `packages/shared/src/config/Config.ts`                                                                                   |
+| Legacy `signature` field in records        | Unconfirmed                     | Not checked in full. The v3 canonical view excludes it from coverage.                                                    |
+| Record hash algorithm                      | Fixed to SHA-256, no identifier | `packages/crypto/src/providers/hash/SHA256HashProvider.ts`, `parmana-verifier/src/verify.mjs`                            |
 
 ## Options considered
 
@@ -44,15 +46,15 @@ _Pending. To be recorded in the owner's words once decided._
 
 ## Effect on the documents
 
-| Document | Change (on implementation, not on this draft) |
-| -------- | -------- |
-| `docs/ASSURANCE_DECISIONS.md` | D24 status updated to "partly landed, completed by D28". D28 recorded as decided. |
-| `docs/assurance/OPEN_ITEMS.md` | Remove the D24 open item when D28 is implemented. Add D29 if option 3 is chosen. |
-| `docs/assurance/frozen-core.manifest.json` | Regenerated in the same diff as the source change, after review. |
-| `docs/assurance/FROZEN_CORE.md` | None expected. |
-| `docs/site/cryptography/overview.mdx` | Replace the "No algorithm migration path yet" section, which is partly out of date for the offline verifiers. |
-| `packages/shared/src/config/Config.ts` | `hybridSchemaVersion` typed as `3` only. |
-| `parmana-verifier` (`src/verify.mjs`, `OPERATING-MODES.md`, test vectors) | Read `hashAlgorithm`. Remove any v2 handling. Add vectors. |
+| Document                                                                  | Change (on implementation, not on this draft)                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`                                             | D24 status updated to "partly landed, completed by D28". D28 recorded as decided.                             |
+| `docs/assurance/OPEN_ITEMS.md`                                            | Remove the D24 open item when D28 is implemented. Add D29 if option 3 is chosen.                              |
+| `docs/assurance/frozen-core.manifest.json`                                | Regenerated in the same diff as the source change, after review.                                              |
+| `docs/assurance/FROZEN_CORE.md`                                           | None expected.                                                                                                |
+| `docs/site/cryptography/overview.mdx`                                     | Replace the "No algorithm migration path yet" section, which is partly out of date for the offline verifiers. |
+| `packages/shared/src/config/Config.ts`                                    | `hybridSchemaVersion` typed as `3` only.                                                                      |
+| `parmana-verifier` (`src/verify.mjs`, `OPERATING-MODES.md`, test vectors) | Read `hashAlgorithm`. Remove any v2 handling. Add vectors.                                                    |
 
 ## Not changed by this decision
 

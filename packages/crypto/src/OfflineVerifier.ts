@@ -149,9 +149,22 @@ export async function verifyExecutionTrustRecordOffline(
     canonicalExecutionTrustRecord(trustRecord),
   );
 
-  const hashValid = expectedHash === trustRecord.trustRecordHash;
+  //
+  // The record must name the hash it was made with (decision D28). This verifier implements only
+  // sha256, so any other name, or none, is a rejection. The name is covered by the signatures.
+  //
+  const hashAlgorithmValid = trustRecord.hashAlgorithm === "sha256";
 
-  if (!hashValid) {
+  if (!hashAlgorithmValid) {
+    errors.push(
+      `unsupported or missing hashAlgorithm ${String(trustRecord.hashAlgorithm)}: this verifier implements sha256 (decision D28).`,
+    );
+  }
+
+  const hashValid =
+    hashAlgorithmValid && expectedHash === trustRecord.trustRecordHash;
+
+  if (hashAlgorithmValid && !hashValid) {
     errors.push(
       `trustRecordHash mismatch: expected ${expectedHash}, got ${trustRecord.trustRecordHash}.`,
     );

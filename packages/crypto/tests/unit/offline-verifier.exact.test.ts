@@ -42,6 +42,7 @@ const otherEdKeys = generateKeyPairSync("ed25519");
 
 async function v3Record(id = "txn-exact"): Promise<ExecutionTrustRecord> {
   const draft = {
+    hashAlgorithm: "sha256",
     trustRecordId: id,
     businessTransactionId: id,
     transaction: {

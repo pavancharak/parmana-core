@@ -1,5 +1,9 @@
 import { KeyProviders, loadConfig } from "@parmana/shared";
-import type { ExecutionTrustRecord, SignatureEntry } from "@parmana/shared";
+import type {
+  ExecutionTrustRecord,
+  HashAlgorithm,
+  SignatureEntry,
+} from "@parmana/shared";
 
 import { CryptoBootstrap } from "./CryptoBootstrap.js";
 import {
@@ -131,6 +135,14 @@ export class VerificationCrypto {
       undefined,
       primarySigner,
     );
+  }
+
+  /**
+   * The hash algorithm this process computes trustRecordHash with, and writes
+   * into every new record (decision D28).
+   */
+  get hashAlgorithm(): HashAlgorithm {
+    return this.crypto.hash.algorithm;
   }
 
   /**
@@ -300,6 +312,14 @@ export class VerificationCrypto {
    * Trust Record.
    */
   async verify(trustRecord: ExecutionTrustRecord): Promise<boolean> {
+    //
+    // The record must name the hash it was made with, and that must be the hash this process
+    // computes (decision D28). A missing or different name is a rejection, never a guess.
+    //
+    if (trustRecord.hashAlgorithm !== this.hashAlgorithm) {
+      return false;
+    }
+
     //
     // Verify hash integrity.
     //

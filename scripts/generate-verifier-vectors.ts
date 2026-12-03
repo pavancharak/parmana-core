@@ -101,6 +101,8 @@ const at = hybrid ? "2026-03-01T00:00:00.000Z" : "2026-11-21T00:00:00.000Z";
 const id = hybrid ? "whole-record-v3-fixture" : "single-record-v3-fixture";
 
 const draft = {
+  // Written before the hash is computed, so the whole-record signature covers it (decision D28).
+  hashAlgorithm: crypto.hashAlgorithm,
   trustRecordId: id,
   businessTransactionId: id,
   transaction: {
