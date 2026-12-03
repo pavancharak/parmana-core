@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createPublicKey, verify } from "node:crypto";
 import { join } from "node:path";
 
 import type { ExecutionTrustRecord } from "@parmana/shared";
@@ -28,6 +29,17 @@ import type { ExecutionTrustRecord } from "@parmana/shared";
  */
 export const KEY_VALIDITY_FILE = "key-validity.json";
 
+/**
+ * A signed file. The windows file is trusted only when `key-validity.json.sig` holds a detached
+ * Ed25519 signature over the exact bytes of the file, made by the key whose public half is named in
+ * `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`. That public key is pinned outside the key directory, so
+ * changing the directory alone is not enough to change which keys are valid. With the file present
+ * and no pinned key, or a missing or invalid signature, the process refuses to start.
+ */
+export const KEY_VALIDITY_SIGNATURE_SUFFIX = ".sig";
+export const KEY_VALIDITY_TRUST_ANCHOR_ENV =
+  "PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE";
+
 export interface KeyValidityEntry {
   readonly algorithm: string;
   readonly validFrom: string;
@@ -40,14 +52,24 @@ type KeyValidityMap = Readonly<Record<string, KeyValidityEntry>>;
 export class KeyValidityStore {
   private constructor(private readonly entries: KeyValidityMap | undefined) {}
 
-  static load(keyDirectory: string): KeyValidityStore {
+  static load(
+    keyDirectory: string,
+    trustAnchorFile: string | undefined = process.env[
+      KEY_VALIDITY_TRUST_ANCHOR_ENV
+    ],
+  ): KeyValidityStore {
     const file = join(keyDirectory, KEY_VALIDITY_FILE);
 
     if (!existsSync(file)) {
       return new KeyValidityStore(undefined);
     }
 
-    const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+    // Verify the signature over the exact bytes before trusting any of their content.
+    const bytes = readFileSync(file);
+
+    verifyWindowsSignature(file, bytes, trustAnchorFile);
+
+    const parsed: unknown = JSON.parse(bytes.toString("utf8"));
 
     if (!isPlainObject(parsed)) {
       throw new Error(
@@ -210,6 +232,42 @@ function validateEntry(keyId: string, value: unknown): void {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function verifyWindowsSignature(
+  file: string,
+  bytes: Buffer,
+  trustAnchorFile: string | undefined,
+): void {
+  if (trustAnchorFile === undefined || trustAnchorFile === "") {
+    throw new Error(
+      `${KEY_VALIDITY_FILE} is present, but ${KEY_VALIDITY_TRUST_ANCHOR_ENV} is not set. The windows file must be signed by a key pinned outside the key directory (decision D30).`,
+    );
+  }
+
+  const signaturePath = `${file}${KEY_VALIDITY_SIGNATURE_SUFFIX}`;
+
+  if (!existsSync(signaturePath)) {
+    throw new Error(
+      `${KEY_VALIDITY_FILE} is present without ${KEY_VALIDITY_FILE}${KEY_VALIDITY_SIGNATURE_SUFFIX}; refusing to trust it (decision D30).`,
+    );
+  }
+
+  const publicKey = createPublicKey(readFileSync(trustAnchorFile, "utf8"));
+
+  if (publicKey.asymmetricKeyType !== "ed25519") {
+    throw new Error(
+      `${KEY_VALIDITY_TRUST_ANCHOR_ENV} must name an Ed25519 public key.`,
+    );
+  }
+
+  const valid = verify(null, bytes, publicKey, readFileSync(signaturePath));
+
+  if (!valid) {
+    throw new Error(
+      `${KEY_VALIDITY_FILE} does not verify against ${KEY_VALIDITY_TRUST_ANCHOR_ENV} (decision D30).`,
+    );
+  }
 }
 
 function inWindow(entry: KeyValidityEntry, createdAt: number): boolean {

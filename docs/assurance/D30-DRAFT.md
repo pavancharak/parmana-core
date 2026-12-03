@@ -47,9 +47,9 @@ Partly recorded, 2026-12-03. In the session the owner asked for "the best long t
 
 - **Option 2 (allowlist with validity windows)** implemented: server (phase 1, 1b) and offline verifier (phase 2).
 - **Refusal scope:** records created at or after a key's `validUntil` are refused; earlier records stay verifiable. The downgrade guard requires every key valid at creation to have signed.
-- **Still open:** whether the trust file itself is signed. Not decided. Left for the owner.
+- **Trust file signed:** `key-validity.json` is trusted only with a detached Ed25519 signature in `key-validity.json.sig`, made over the exact file bytes by the key pinned in `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`. The pinned key lives outside the key directory. A present file with no pinned key, no signature, or a signature that does not verify stops the process at startup. Taken as the recommended option in the owner's "best long term permanent fix" direction, 2026-12-03.
 
-The frozen manifest regeneration is part of the owner's review, not part of this record.
+The frozen manifest regeneration for phase 2 is part of the owner's review, not part of this record.
 
 ## Effect on the documents
 

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ExecutionTrustRecord } from "@parmana/shared";
 
 import { VerificationCrypto } from "../../src/VerificationCrypto.js";
-import { KEY_VALIDITY_FILE } from "../../src/KeyValidityStore.js";
+import {
+  pinValidityKey,
+  writeValidityFile,
+  type PinnedValidityKey,
+} from "./key-validity-fixture.js";
 
 /**
  * Decision D30, phase 1: each signature entry is checked against its own key's validity window,
@@ -52,8 +56,11 @@ async function signRecord(
 describe("key validity windows (D30, phase 1)", () => {
   let keyDir: string;
   let originalKeyDir: string | undefined;
+  let pinned: PinnedValidityKey;
 
   beforeEach(() => {
+    pinned = pinValidityKey();
+
     const source = process.env.PARMANA_KEY_DIR;
 
     if (!source) {
@@ -80,10 +87,11 @@ describe("key validity windows (D30, phase 1)", () => {
   afterEach(() => {
     process.env.PARMANA_KEY_DIR = originalKeyDir;
     rmSync(keyDir, { recursive: true, force: true });
+    pinned.restore();
   });
 
   function writeValidity(content: unknown): void {
-    writeFileSync(join(keyDir, KEY_VALIDITY_FILE), JSON.stringify(content));
+    writeValidityFile(keyDir, JSON.stringify(content), pinned.privateKey);
   }
 
   function entry(overrides: Record<string, unknown> = {}) {

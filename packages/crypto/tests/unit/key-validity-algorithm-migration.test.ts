@@ -20,7 +20,11 @@ import type { ExecutionTrustRecord, SignatureEntry } from "@parmana/shared";
 import { CanonicalSerializer } from "../../src/CanonicalSerializer.js";
 import { CryptoBootstrap } from "../../src/CryptoBootstrap.js";
 import { hybridSignedCanonicalView } from "../../src/ExecutionTrustRecordCanonicalView.js";
-import { KEY_VALIDITY_FILE } from "../../src/KeyValidityStore.js";
+import {
+  pinValidityKey,
+  writeValidityFile,
+  type PinnedValidityKey,
+} from "./key-validity-fixture.js";
 import { VerificationCrypto } from "../../src/VerificationCrypto.js";
 import { isMlDsa65Supported } from "../../src/support/MlDsaSupport.js";
 
@@ -112,12 +116,15 @@ function window(
 
 describe("key validity: algorithm migration and the downgrade guard (D30, phase 1b)", () => {
   let keyDir: string;
+  let pinned: PinnedValidityKey;
   let originalKeyDir: string | undefined;
   let defaultPrivate: KeyObject;
   let secondPrivate: KeyObject;
   let retiredPrivate: KeyObject | undefined;
 
   beforeEach(() => {
+    pinned = pinValidityKey();
+
     const source = process.env.PARMANA_KEY_DIR;
 
     if (!source) {
@@ -157,6 +164,7 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
   afterEach(() => {
     process.env.PARMANA_KEY_DIR = originalKeyDir;
     rmSync(keyDir, { recursive: true, force: true });
+    pinned.restore();
   });
 
   function writePair(
@@ -175,7 +183,7 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
   }
 
   function writeValidity(content: unknown): void {
-    writeFileSync(join(keyDir, KEY_VALIDITY_FILE), JSON.stringify(content));
+    writeValidityFile(keyDir, JSON.stringify(content), pinned.privateKey);
   }
 
   it("verifies a record signed only by a retired ML-DSA-65 key while that key's window covers it", async () => {
