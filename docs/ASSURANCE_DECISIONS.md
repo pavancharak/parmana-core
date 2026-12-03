@@ -573,4 +573,6 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 **Dated note (2026-12-03, later the same day).** The standalone verifier's trust file is now signed: `parmana-verifier` `69bb239` on branch `claude/d30-algorithm-allowlist`, not merged. The verifier also applies the downgrade guard (`321d657`). Authorization envelope migration is not decided. See [D29-DRAFT.md](assurance/D29-DRAFT.md).
 
+**Dated note (2026-12-03, pull requests).** The owner approved the `parmana-verifier` trust-file signing change the same day. Pull requests, both open against `main` and not merged: parmana-core [#882](https://github.com/pavancharak/parmana-core/pull/882) (this entry, phases 1 to 2 and the signed key validity file) and parmana-verifier [#49](https://github.com/pavancharak/parmana-verifier/pull/49) (signed trust file and downgrade guard, Node and Python). The owner's review of `4cc7fb5` is still open.
+
 **Owner approval (2026-12-03), recorded in the same session:** "approve the verifier trust-file change". This approves `parmana-verifier` `69bb239` (trust file must be signed; `--unsigned-trust` opt-out) and the downgrade guard in `321d657`. It does not approve the server's signed windows file (`4cc7fb5`), which remains for review. It does not merge anything to `main`. Merge and any pull request are not yet requested.

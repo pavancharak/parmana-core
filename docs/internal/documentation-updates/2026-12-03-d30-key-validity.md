@@ -57,6 +57,13 @@
 
 1. `AUTH-MIG`: authorization envelope migration. `AuthorizationVerifier` still uses one configured primary.
 2. `D30-KEY-OPS`: operator procedure and custody of the signing key and the pinned public key.
-3. `D30-VER`: the standalone verifier's trust file is unsigned.
-4. The owner has not yet reviewed the trust-file signing change (`4cc7fb5`). Phase 2 was approved.
-5. The branch `claude/crypto-agility-proposal` is not merged and no pull request is open.
+3. `D30-VER`: done and approved by the owner. The standalone verifier's trust file is signed (`parmana-verifier` `69bb239`), and the verifier applies the downgrade guard (`321d657`). Not merged.
+4. The owner has not yet reviewed the server trust-file signing change (`4cc7fb5`). Phase 2 was approved.
+5. Pull requests, open against `main`, not merged: parmana-core [#882](https://github.com/pavancharak/parmana-core/pull/882) (branch `claude/crypto-agility-proposal`) and parmana-verifier [#49](https://github.com/pavancharak/parmana-verifier/pull/49) (branch `claude/d30-algorithm-allowlist`). Remote CI for both was not checked in this update.
+
+## Update after the verifier change
+
+- `parmana-verifier` `README.md`: the Windows examples now pass `--unsigned-trust`, because the vector trust file is unsigned. Trust-file signing section added.
+- `parmana-verifier` `examples/06-command-line.mjs`: it previously ran the CLI without `--unsigned-trust`, which exits 2 now. It now signs a throwaway trust file and passes `--trust-anchor`, and it checks the refusal of an unsigned file. `npm run examples` passes (9 of 9 examples, exit 0, observed on 2026-12-03).
+- `parmana-verifier` `docs/REMAINING-WORK.md` and `docs/SECURITY-REVIEW.md`: trust-file signing and the downgrade guard are recorded, and the stale points 2 and 3 of the security review are noted.
+- This core checklist's "Not verified" item about the verifier is now superseded by the verifier pull request above.
