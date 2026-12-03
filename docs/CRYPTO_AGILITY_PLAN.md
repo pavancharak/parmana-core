@@ -15,14 +15,14 @@ The joint statement from ONCD, NSA and CISA (December 2, 2026) says that recent 
 
 ## Plan
 
-| Step | What it involves | Exit check |
-|---|---|---|
-| 1. Inventory | List every use of cryptography: signing, hashing, key exchange, key storage, and the libraries that provide them. | A reviewed list in the repository, with an owner for each entry. |
-| 2. Version artifacts | Add algorithm identifier and format version to each signed record. | Old and new records both carry the identifiers; a verifier can read them. |
-| 3. Abstract primitives | Put signing and hashing behind interfaces that callers use, so an algorithm can be added or retired in one place. | No caller imports an algorithm library directly. |
-| 4. Hybrid signing | Where standards and the verifier ecosystem allow, sign with a classical and a post-quantum algorithm during the transition. | A record verifies under either algorithm; policy controls which is required. |
-| 5. Historical verification | Keep verifying existing records after an algorithm is deprecated for new signatures. | A test suite of archived records passes after each algorithm change. |
-| 6. Standards tracking | Confirm current NIST post-quantum guidance (FIPS 203, 204, 205, published 2024) and any updates before choosing algorithms. | A dated decision record names the algorithms chosen and why. |
+| Step                       | What it involves                                                                                                            | Exit check                                                                   |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 1. Inventory               | List every use of cryptography: signing, hashing, key exchange, key storage, and the libraries that provide them.           | A reviewed list in the repository, with an owner for each entry.             |
+| 2. Version artifacts       | Add algorithm identifier and format version to each signed record.                                                          | Old and new records both carry the identifiers; a verifier can read them.    |
+| 3. Abstract primitives     | Put signing and hashing behind interfaces that callers use, so an algorithm can be added or retired in one place.           | No caller imports an algorithm library directly.                             |
+| 4. Hybrid signing          | Where standards and the verifier ecosystem allow, sign with a classical and a post-quantum algorithm during the transition. | A record verifies under either algorithm; policy controls which is required. |
+| 5. Historical verification | Keep verifying existing records after an algorithm is deprecated for new signatures.                                        | A test suite of archived records passes after each algorithm change.         |
+| 6. Standards tracking      | Confirm current NIST post-quantum guidance (FIPS 203, 204, 205, published 2024) and any updates before choosing algorithms. | A dated decision record names the algorithms chosen and why.                 |
 
 ## Open questions
 
