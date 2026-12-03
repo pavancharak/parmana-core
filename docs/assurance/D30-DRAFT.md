@@ -4,7 +4,7 @@
 - **Source:** cryptographic agility audit (`docs/site/cryptography/overview.mdx`, "No signature algorithm migration path yet"), and the D28 record of 2026-12-03
 - **Date recorded:** 2026-12-03 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed, awaiting owner decision. This draft records no decision. Phase 1 (key validity windows on the server) and phase 1b (verifying records under a retired algorithm, with the downgrade guard) are implemented on branch `claude/crypto-agility-proposal`, not merged and not reviewed. Phase 1b tests: `packages/crypto/tests/unit/key-validity-algorithm-migration.test.ts`. The frozen-core manifest is not regenerated; `VerificationCrypto.ts`, `KeyValidityStore.ts` and `CryptoBootstrap.ts` are not on the frozen list, so phases 1 and 1b touch no frozen file. Phase 2 (`OfflineVerifier.ts`, frozen, windows parity and manifest regeneration) is not started.
+- **Status:** Proposed, awaiting owner decision. This draft records no decision. Phase 1 (key validity windows on the server) and phase 1b (verifying records under a retired algorithm, with the downgrade guard) are implemented on branch `claude/crypto-agility-proposal`, not merged and not reviewed. Phase 1b tests: `packages/crypto/tests/unit/key-validity-algorithm-migration.test.ts`. Phase 2 (key validity in the frozen `OfflineVerifier.ts`, optional `keyValidity` input) is implemented on the same branch, with tests in `packages/crypto/tests/unit/offline-key-validity.test.ts`. `OfflineVerifier.ts` is frozen, so `tests/assurance/frozen-core.test.ts` now fails on this branch by design. The manifest is **not** regenerated. It needs CODEOWNERS review first (`FROZEN_CORE.md`, step 4). `VerificationCrypto.ts`, `KeyValidityStore.ts` and `CryptoBootstrap.ts` are not frozen.
 
 ### Phase 1b as implemented
 
@@ -43,7 +43,13 @@ Two points need the owner's decision before implementation:
 
 ## Owner decision
 
-_Pending. To be recorded in the owner's words once decided._
+Partly recorded, 2026-12-03. In the session the owner asked for "the best long term permanent fix" for this gap. Taken as the recommended option:
+
+- **Option 2 (allowlist with validity windows)** implemented: server (phase 1, 1b) and offline verifier (phase 2).
+- **Refusal scope:** records created at or after a key's `validUntil` are refused; earlier records stay verifiable. The downgrade guard requires every key valid at creation to have signed.
+- **Still open:** whether the trust file itself is signed. Not decided. Left for the owner.
+
+The frozen manifest regeneration is part of the owner's review, not part of this record.
 
 ## Effect on the documents
 
