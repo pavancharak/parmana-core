@@ -22,7 +22,7 @@ from .business_transaction import (
     BusinessTransactionStatus,
     BusinessTransaction,
 )
-from .signature import SignatureAlgorithm, Signature, SignatureEntry
+from .signature import SignatureAlgorithm, HashAlgorithm, Signature, SignatureEntry
 from .execution_evidence import ExecutionEvidence, ExecutionCorrespondence
 from .business_validation import (
     AuthorityStatus,
@@ -103,6 +103,7 @@ __all__ = [
     "ExecutionMode",
     "ExecutionStatus",
     "ExecutionTrustRecord",
+    "HashAlgorithm",
     "Intent",
     "PendingPolicyChange",
     "PendingPolicyChangeStatus",

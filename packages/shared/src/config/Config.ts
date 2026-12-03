@@ -228,7 +228,7 @@ export interface CryptoConfig {
    * are not readable by verifiers that implement only version 2, so
    * switch to 3 only once those consumers are updated.
    */
-  readonly hybridSchemaVersion: 2 | 3;
+  readonly hybridSchemaVersion: 3;
 }
 /**
  * Key management.

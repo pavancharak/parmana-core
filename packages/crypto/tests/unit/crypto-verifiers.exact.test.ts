@@ -552,6 +552,7 @@ describe.skipIf(!isMlDsa65Supported())(
 
     async function hybridRecord(crypto: VerificationCrypto) {
       const draft = {
+        hashAlgorithm: "sha256",
         trustRecordId: "t-1",
         businessTransactionId: "t-1",
         transaction: { businessTransactionId: "t-1" },

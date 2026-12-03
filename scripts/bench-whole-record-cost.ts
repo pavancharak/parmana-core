@@ -61,6 +61,7 @@ function measure(mode: Mode, keyDir: string, iterations: number): void {
     const at = "2026-03-01T00:00:00.000Z";
     const schemaVersion = mode === "v3" ? 3 : 2;
     const draft = {
+      hashAlgorithm: "sha256" as const,
       trustRecordId: "bench",
       businessTransactionId: "bench",
       transaction: {

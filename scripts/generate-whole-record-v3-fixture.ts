@@ -68,6 +68,8 @@ const crypto = new VerificationCrypto();
 const at = "2026-03-01T00:00:00.000Z";
 
 const draft = {
+  // Written before the hash is computed, so the whole-record signature covers it (decision D28).
+  hashAlgorithm: crypto.hashAlgorithm,
   trustRecordId: "whole-record-v3-fixture",
   businessTransactionId: "whole-record-v3-fixture",
   transaction: {

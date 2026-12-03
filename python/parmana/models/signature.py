@@ -21,6 +21,12 @@ class SignatureAlgorithm(str, Enum):
     SPHINCS_PLUS = "sphincs-plus"
 
 
+class HashAlgorithm(str, Enum):
+    SHA256 = "sha256"
+    SHA3512 = "sha3-512"
+    BLAKE3 = "blake3"
+
+
 @dataclass(frozen=True)
 class Signature:
     algorithm: SignatureAlgorithm

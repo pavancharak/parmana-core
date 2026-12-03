@@ -73,9 +73,17 @@ export const RecordVerifier = ({ exampleRecord, examplePublicKey }) => {
     };
     const hashBytes = canonicalBytes(view);
 
+    // The record must name the hash it was made with (decision D28). This page implements sha256 only.
+    const hashAlgorithmValid = record.hashAlgorithm === "sha256";
+    if (!hashAlgorithmValid) {
+      errors.push(
+        `unsupported or missing hashAlgorithm ${String(record.hashAlgorithm)}: this verifier implements sha256 (decision D28).`,
+      );
+    }
+
     const digest = hex(await subtle.digest("SHA-256", hashBytes));
-    const hashValid = digest === record.trustRecordHash;
-    if (!hashValid) {
+    const hashValid = hashAlgorithmValid && digest === record.trustRecordHash;
+    if (hashAlgorithmValid && !hashValid) {
       errors.push(
         `trustRecordHash does not match the content: computed ${digest}, record says ${String(record.trustRecordHash)}.`,
       );

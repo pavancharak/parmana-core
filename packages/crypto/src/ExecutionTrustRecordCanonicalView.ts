@@ -39,25 +39,10 @@ export function canonicalExecutionTrustRecord(
 }
 
 /**
- * The canonical view signed/verified by the hybrid `signatures`
- * array: the same content as canonicalExecutionTrustRecord(), plus
- * schemaVersion. Kept separate so the legacy `signature` field's
- * signed content -- and therefore its verifiability by pre-hybrid-era
- * verifiers, including the published third-party verifier -- never changes.
- */
-export function hybridCanonicalExecutionTrustRecord(
-  trustRecord: ExecutionTrustRecord,
-  schemaVersion: number,
-) {
-  return {
-    ...canonicalExecutionTrustRecord(trustRecord),
-    schemaVersion,
-  };
-}
-
-/**
- * Schema version of a hybrid envelope that signs the whole record
- * (ADR-0016). Version 2 signs only the canonical fields plus schemaVersion.
+ * Schema version of the envelope that signs the whole record (ADR-0016,
+ * decision D24). The only version that is signed or accepted. Schema
+ * version 2, which signed only the canonical fields plus schemaVersion, is
+ * discarded and has no canonical view here.
  */
 export const WHOLE_RECORD_SCHEMA_VERSION = 3;
 
@@ -80,25 +65,29 @@ export function isAtOrAfterCutover(
 }
 
 /**
- * Hybrid schema versions this codebase can sign and verify. Anything else
- * is rejected rather than canonicalized under a guessed view.
+ * Schema versions this codebase can sign and verify (decision D24). Anything
+ * else is rejected rather than canonicalized under a guessed view.
  */
-export const SUPPORTED_HYBRID_SCHEMA_VERSIONS = [2, 3] as const;
+export const SUPPORTED_HYBRID_SCHEMA_VERSIONS = [
+  WHOLE_RECORD_SCHEMA_VERSION,
+] as const;
 
 /**
- * Selects the canonical view that a hybrid `signatures` array covers for
- * a given schema version. Version 3 covers the whole record; every other
- * version keeps the version 2 view, so existing records verify unchanged.
+ * The canonical view that a `signatures` array covers. Only version 3 is
+ * supported; any other version throws, so no caller can sign or verify under
+ * a view it has guessed.
  */
 export function hybridSignedCanonicalView(
   trustRecord: ExecutionTrustRecord,
   schemaVersion: number,
 ) {
-  if (schemaVersion === WHOLE_RECORD_SCHEMA_VERSION) {
-    return wholeRecordCanonicalView(trustRecord, schemaVersion);
+  if (schemaVersion !== WHOLE_RECORD_SCHEMA_VERSION) {
+    throw new Error(
+      `unsupported schemaVersion ${String(schemaVersion)}: only schemaVersion 3 is supported (decision D24).`,
+    );
   }
 
-  return hybridCanonicalExecutionTrustRecord(trustRecord, schemaVersion);
+  return wholeRecordCanonicalView(trustRecord, schemaVersion);
 }
 
 /**

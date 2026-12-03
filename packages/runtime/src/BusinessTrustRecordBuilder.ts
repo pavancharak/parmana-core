@@ -114,6 +114,9 @@ export class BusinessTrustRecordBuilder {
     const evidenceAnchor = await this.buildEvidenceAnchor(context);
 
     const draft: TrustRecordDraft = {
+      // Written before the hash is computed, so the whole-record signatures cover it (decision D28).
+      hashAlgorithm: this.crypto.hashAlgorithm,
+
       trustRecordId: crypto.randomUUID(),
 
       businessTransactionId: context.transaction.businessTransactionId,
