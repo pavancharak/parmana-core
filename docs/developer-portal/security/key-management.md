@@ -116,7 +116,7 @@ Copy `key-validity.public.pem` to the server, outside `PARMANA_KEY_DIR`, and set
 
 **Rotation with windows.** Give the old key a `validUntil` and the new key a `validFrom` at the same instant. Keep the old key in the file until no record signed under it still needs checking. Each rotation changes a signed file, so re-sign it and check that it loads before you rely on it.
 
-**Verifiers.** The offline verifier checks the same windows when it is given them. The standalone `parmana-verifier` reads its own trust file, which is not yet signed (see "What is not covered").
+**Verifiers.** The offline verifier checks the same windows when it is given them. The standalone `parmana-verifier` requires its own trust file to be signed with a trust anchor, as the server does for its windows file (see the verifier README, "Trust file signing").
 
 ## Failure modes
 
@@ -138,7 +138,7 @@ Copy `key-validity.public.pem` to the server, outside `PARMANA_KEY_DIR`, and set
 
 - Not run against real AWS KMS. The code paths are tested with fakes and with the verifier.
 - Secrets Manager: run once in a test account on 2026-11-21. The server role read the secret from an EC2 instance, and the stored key was ML-DSA-65. Not run against production. The record is in `TEST-ACCOUNT-SECRET-CHECK.md`.
-- The server checks the signature on its own key validity file (see "Key validity windows"). It does not check verifiers' trust files, which are updated by hand and are not signed.
+- The server checks the signature on its own key validity file (see "Key validity windows"). It does not check verifiers' trust files. Each verifier checks the signature on its own trust file when it runs.
 - Rotation is not automated.
 - The startup check that reads the secret has unit tests with an injected reader. The same read and the same key-type test were run by hand on the test account (see above). The check function itself was not run inside the API server.
 - The classical key is not read from a secret. Only the secondary key can be.

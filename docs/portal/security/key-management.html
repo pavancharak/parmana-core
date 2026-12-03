@@ -157,7 +157,7 @@ openssl pkey -in validity-signing.key -pubout -out key-validity.public.pem
 openssl pkeyutl -sign -rawin -inkey validity-signing.key -in key-validity.json -out key-validity.json.sig</code></pre></div>
 <p>Copy <code>key-validity.public.pem</code> to the server, outside <code>PARMANA_KEY_DIR</code>, and set <code>PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE</code> to its path. The server does not check where that file is kept, so the protection depends on keeping the signing key off the server. Re-sign after every change to <code>key-validity.json</code>.</p>
 <p><strong>Rotation with windows.</strong> Give the old key a <code>validUntil</code> and the new key a <code>validFrom</code> at the same instant. Keep the old key in the file until no record signed under it still needs checking. Each rotation changes a signed file, so re-sign it and check that it loads before you rely on it.</p>
-<p><strong>Verifiers.</strong> The offline verifier checks the same windows when it is given them. The standalone <code>parmana-verifier</code> reads its own trust file, which is not yet signed (see &quot;What is not covered&quot;).</p>
+<p><strong>Verifiers.</strong> The offline verifier checks the same windows when it is given them. The standalone <code>parmana-verifier</code> requires its own trust file to be signed with a trust anchor, as the server does for its windows file (see the verifier README, &quot;Trust file signing&quot;).</p>
 <h2 id="failure-modes">Failure modes<a class="anchor" href="#failure-modes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
@@ -215,7 +215,7 @@ openssl pkeyutl -sign -rawin -inkey validity-signing.key -in key-validity.json -
 <ul>
 <li>Not run against real AWS KMS. The code paths are tested with fakes and with the verifier.</li>
 <li>Secrets Manager: run once in a test account on 2026-11-21. The server role read the secret from an EC2 instance, and the stored key was ML-DSA-65. Not run against production. The record is in <code>TEST-ACCOUNT-SECRET-CHECK.md</code>.</li>
-<li>The server checks the signature on its own key validity file (see &quot;Key validity windows&quot;). It does not check verifiers&#39; trust files, which are updated by hand and are not signed.</li>
+<li>The server checks the signature on its own key validity file (see &quot;Key validity windows&quot;). It does not check verifiers&#39; trust files. Each verifier checks the signature on its own trust file when it runs.</li>
 <li>Rotation is not automated.</li>
 <li>The startup check that reads the secret has unit tests with an injected reader. The same read and the same key-type test were run by hand on the test account (see above). The check function itself was not run inside the API server.</li>
 <li>The classical key is not read from a secret. Only the secondary key can be.</li>

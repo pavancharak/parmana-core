@@ -151,10 +151,9 @@ Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLI
 
 ### Offline verification
 
-`verifyExecutionTrustRecordOffline` accepts a `keyValidity` option with the same rules. The caller supplies the windows, so the caller is responsible for their integrity. The standalone `parmana-verifier` applies the windows in its own trust file. That trust file is not yet signed.
+`verifyExecutionTrustRecordOffline` accepts a `keyValidity` option with the same rules. The caller supplies the windows, so the caller is responsible for their integrity. The standalone `parmana-verifier` applies the windows in its own trust file. That trust file must be signed with a trust anchor, see the verifier README, "Trust file signing".
 
 ### Not yet covered
 
 - **Authorization envelopes** (`AuthorizationVerifier`) still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Migration for them is open (see `docs/assurance/OPEN_ITEMS.md`).
 - **Choosing the signing algorithm** is still a configuration change. `PRIMARY_SIGNATURE_PROVIDER` decides the algorithm new records are signed with. The windows decide which older keys still verify.
-- **Trust files of the standalone verifier** are not signed.

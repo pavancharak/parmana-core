@@ -570,3 +570,5 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | `docs/internal/documentation-updates/2026-12-03-d30-key-validity.md` | Documentation checklist for this change.                                                                                      |
 
 **Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, schema version 3 and the D28 `hashAlgorithm` rule, and Ed25519 as the default signer.
+
+**Dated note (2026-12-03, later the same day).** The standalone verifier's trust file is now signed: `parmana-verifier` `69bb239` on branch `claude/d30-algorithm-allowlist`, not merged. The verifier also applies the downgrade guard (`321d657`). Authorization envelope migration is not decided. See [D29-DRAFT.md](assurance/D29-DRAFT.md).
