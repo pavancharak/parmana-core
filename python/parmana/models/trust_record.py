@@ -16,7 +16,7 @@ from .execution import Execution
 from .execution_authorization import SignedExecutionAuthorization
 from .policy import PolicyGovernanceAnchorStatus
 from .receipt import Receipt
-from .signature import SignatureEntry
+from .signature import HashAlgorithm, SignatureEntry
 from .verification import Verification
 
 
