@@ -162,6 +162,8 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | D23      | Adopted: G-77 change; points 1 to 3 resolved by D27            | 2026-11-19 | Recorded in session at owner's direction |
 | D24      | Decided: v3 only, v2 discarded (implementation pending review) | 2026-11-21 | Section D24 below                        |
 | D27      | Adopted: new policy, neutral name now (no window), no tier 1   | 2026-11-19 | Owner approved all three                 |
+| D28      | Decided: `hashAlgorithm` in the v3 record, v2 removed          | 2026-12-03 | Section D28 below                        |
+| D30      | Decided: key validity windows, signed trust file (implemented) | 2026-12-03 | Section D30 below                        |
 
 ---
 
@@ -520,3 +522,51 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | `parmana-verifier` `test/vectors/README.md` | Still to do: the vector description needs the `hashAlgorithm` field.              |
 
 **Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, and Ed25519 as the default signer.
+
+## D30. Signature algorithm migration for trust records (3 December 2026)
+
+- **Reference:** D30 (completes the algorithm-agility gap left open by D24 and D28)
+- **Source:** [docs/assurance/D30-DRAFT.md](assurance/D30-DRAFT.md), now superseded by this entry; cryptographic agility audit (`docs/site/cryptography/overview.mdx`, "No algorithm migration path yet")
+- **Date recorded:** 2026-12-03
+- **Owner:** Pavan Charak
+
+**Question:** A deployment can move from one signature algorithm to another. Can records signed under the old algorithm still be verified, and on what terms?
+
+**Options considered:**
+
+1. Keep the current behaviour and document it. Records stay verifiable only while their algorithm is configured. Records under a retired algorithm become unverifiable by the server.
+2. Algorithm allowlist with validity windows (recommended). Each key has a validity window, and verification dispatches on each entry's own algorithm. Retiring a key is a dated change to a trust file.
+3. Re-sign historical records on each migration. Rejected: it rewrites history and breaks the record's own commitments.
+
+**Owner decision (2026-12-03):** "Best long term permanent fix", given in this session. Taken as option 2, with the recommended answers to the two open points in the draft:
+
+- Refusal scope: a record created at or after a key's `validUntil` is refused. Earlier records stay verifiable.
+- Trust file: signed. Decided in the same session as the "best long term permanent fix" direction, so the signing scheme below is the owner's choice by that direction, not a separately recorded decision.
+
+**What was implemented on branch `claude/crypto-agility-proposal`:**
+
+- Phase 1, `5e1eb74`: server-side key validity windows (`KeyValidityStore.ts`, `VerificationCrypto.ts`).
+- Phase 1b, `587d715`: each signature entry is verified under its own algorithm (`CryptoBootstrap.signatureProviderFor`). Downgrade guard: every key valid at creation must have signed the record. One entry per algorithm; zero entries refused.
+- Phase 2, `02db098`, with the manifest regenerated in `5740dd4` after owner approval: an optional `keyValidity` input to the frozen `OfflineVerifier.ts`, with the same rules.
+- Trust file signing, `4cc7fb5`: `key-validity.json` is trusted only with a detached Ed25519 signature in `key-validity.json.sig`, verified against the key pinned in `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`. The process refuses to start if the pinned key is unset, the signature is missing, or it does not verify.
+
+**Status:** implemented and tested on the branch, not merged. The owner approved the phase 2 change to the frozen file. The trust-file signing change has not been reviewed by the owner. The crypto suite passed (451 tests, 1 skipped) on the last run before this entry. The frozen-core test passes with the regenerated manifest.
+
+**Effect on the documents:**
+
+| Document                                                             | Change                                                                                                                        |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`                                        | D30 recorded. The D28 row was missing from the table and is added.                                                            |
+| `docs/assurance/D30-DRAFT.md`                                        | Superseded by this entry.                                                                                                     |
+| `docs/assurance/frozen-core.manifest.json`                           | Regenerated in `5740dd4` for `OfflineVerifier.ts`, after owner approval.                                                      |
+| `docs/site/cryptography/overview.mdx`                                | "No algorithm migration path yet" replaced. This closes the open item in the D28 effects table.                               |
+| `docs/site/self-hosted/configuration.mdx`                            | `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE` added.                                                                                 |
+| `docs/developer-portal/security/key-management.md`                   | Key validity windows section, signing procedure, failure modes. The "server does not check the trust file" line is corrected. |
+| `docs/site/guides/choose-a-signature-provider.mdx`                   | Migration status corrected: trust records yes, authorization envelopes no.                                                    |
+| `docs/site/roadmap.mdx`                                              | Migration row corrected to the same scope.                                                                                    |
+| `docs/assurance/OPEN_ITEMS.md`                                       | Open: authorization envelope migration, operation of the signed file, signed trust file for `parmana-verifier`.               |
+| `docs/assurance/COVERAGE_REGISTER.md`                                | Claim row added for retired algorithms and windows, with what is not covered.                                                 |
+| `CHANGELOG.md`                                                       | Phase 1 and signed-file entries under Unreleased.                                                                             |
+| `docs/internal/documentation-updates/2026-12-03-d30-key-validity.md` | Documentation checklist for this change.                                                                                      |
+
+**Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, schema version 3 and the D28 `hashAlgorithm` rule, and Ed25519 as the default signer.
