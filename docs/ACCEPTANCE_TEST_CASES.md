@@ -393,7 +393,13 @@ Record each run here. Do not edit earlier entries. Correct them with a dated not
 - **Pass (file-level, 88 cases):** the cited test file passed. Examples: A-04, B-01, B-02, B-04, B-06, B-08, B-10, C-01, C-02, C-03, C-05, C-10, C-12, C-13, D-02, D-03, D-04, D-06, D-07, D-09, E-01, E-03, E-04.
 - **Blocked, database needed:** none now. The 10 database cases were run (see above).
 - **Not run, no test file yet (51 cases):** marked "New" or "to be confirmed" in the plan. Examples: A-01, A-02, A-03, A-05 to A-10, B-03, B-05, B-09, B-12, C-04, C-07 to C-09, C-11, C-14, D-01, D-05, D-08, E-02, E-05, E-08, F-05, F-06, G-05, H-01, H-07, H-08, J-04, K-06, L-06, M-01, M-05, M-06, N-02, N-05, O-05, P-03, P-04, P-06, P-07, U-04, U-05, W-01, W-02, W-04, X-03, X-04.
-- **Not run, other reasons (26 cases):** cited file not in the run set, or the case is a tool run that wasn't done (for example B-11, K-08, L-03, S-01 to S-04, T-01, U-01, U-06, U-07, V-01 to V-03, W-03, X-01, X-02, and a few others whose evidence column is a claim reference).
+- **Option 2 results (the 26 cases that had not been run), recorded on 2026-12-03:**
+  - **Pass (18):** B-07, B-11, G-04, H-05, I-07 (one file only: mutation 6 of 6 killed in `canonicalSignatureBytes.ts`), L-03, L-05, M-02, O-06, Q-05, S-01, S-02 (second full run: same 101 failures in the same 33 files as the first), S-03, T-01, U-01 (OpenAPI lint valid, 3 warnings), U-06 (CLI reference regenerated, no diff), X-01, X-02.
+  - **Fail (1):** V-01. Three GitHub Actions references are not pinned to a commit SHA: `actions/checkout@v7` and two `slsa-github-generator` workflows at `@v2.1.0`. `THREAT-MODEL.md` T17 says actions are pinned, so the claim and the repo disagree.
+  - **Open finding (1):** V-03. `gitleaks` reports one `generic-api-key` match in `docs/assurance/frozen-core.manifest.json` (line 10). The value is a SHA-256 hash of a source file, so this looks like a false positive. The owner should decide whether to add an allowlist entry. Not changed in this run.
+  - **Blocked (1):** K-08, blocked by D19 item 3 (needs real approvals and CI secrets).
+  - **Not run (5):** K-07 (needs a production-configuration run), S-04 (the report template parses, but no generator runs it), U-07 (no specific test named in the plan), V-02 (SLSA workflows exist, but no provenance output was checked), W-03 (Docker smoke test runs in CI only).
+  - **Totals for all 175 cases now:** 116 pass at file level, 1 blocked, 1 fail, 1 open finding, 56 not run.
 
 **Notes on this run**
 
