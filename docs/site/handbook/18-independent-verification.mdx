@@ -36,12 +36,11 @@ It checks three things, and reports each independently rather than collapsing th
 opaque boolean: `hashValid` (does the record's own `trustRecordHash` match a fresh hash of its
 canonical content), and `hybridSignaturesValid` (whether the record's `signatures` array verifies:
 one or two entries, each for a supported algorithm, with no algorithm repeated, and from the
-cutover on, both hybrid entries are required). The function's own comment is explicit
-about a real limitation: the hash check recomputes SHA-256 unconditionally, because that's the
-only hash algorithm this codebase actually implements today (other config-declared algorithms
-like `sha3-512`/`blake3` have no real provider), a record hashed under a genuinely different
-algorithm could not be distinguished from a tampered one by this check alone, since the
-algorithm used isn't itself recorded on the artifact separately from the hash value.
+cutover on, both hybrid entries are required). The hash check recomputes SHA-256, the only
+hash algorithm this codebase implements today (other config-declared algorithms like
+`sha3-512`/`blake3` have no real provider). A schema version 3 record names its hash in
+`hashAlgorithm` (decision D28), and the verifier refuses any value other than `sha256`, so a
+record hashed under another algorithm is reported as unsupported, not as tampered.
 
 The offline verifier is a separate, public repository, `pavancharak/parmana-verifier`, published on npm as `@parmana/verifier`, with a Python version in its `python/` folder. It recomputes a
 record's hash and checks its signatures against keys the verifier operator pins. It makes no network calls.
