@@ -157,3 +157,13 @@ Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLI
 
 - **Authorization envelopes** (`AuthorizationVerifier`) still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Migration for them is open (see `docs/assurance/OPEN_ITEMS.md`).
 - **Choosing the signing algorithm** is still a configuration change. `PRIMARY_SIGNATURE_PROVIDER` decides the algorithm new records are signed with. The windows decide which older keys still verify.
+
+## Record hash algorithm is named in the record
+
+Every schema version 3 trust record names the hash it was made with in a `hashAlgorithm`
+field (decision D28). The field is written before the record hash is computed, and it sits
+inside the whole-record signature, so it cannot be changed without breaking the signature.
+The offline verifiers in Node, Python and the browser refuse any record whose `hashAlgorithm`
+is missing or is not `sha256`, the only algorithm implemented today, so a record cannot be
+checked under a hash the verifier does not understand. Adding a second hash algorithm is a
+change to the verifiers, not a new record format.

@@ -170,7 +170,8 @@ def verify_execution_trust_record_offline(
     Schema version 3 only (decision D24): the signatures array covers the
     whole record. A record with one valid entry is accepted, unless it was
     created at or after `hybrid_required_from` (ADR-0016), where both hybrid
-    entries are required.
+    entries are required. The record must also name its hash as `hashAlgorithm`
+    set to `sha256` (decision D28), or it is refused.
     """
 
     trust_record = _as_json(trust_record)

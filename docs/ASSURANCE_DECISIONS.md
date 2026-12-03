@@ -505,6 +505,7 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 - `ExecutionTrustRecordCanonicalView.ts`: the schema version 2 canonical view and `hybridCanonicalExecutionTrustRecord` are removed. `hybridSignedCanonicalView` throws for any version other than 3.
 - `Config.ts`: `hybridSchemaVersion` is typed `3`.
 - `ExecutionTrustRecord` (shared): new optional `hashAlgorithm`. `BusinessTrustRecordBuilder` writes it before the hash is computed.
+- `PostgresExecutionTrustRecordRepository` and migration `20261203120000_add_hash_algorithm_to_execution_trust_records.sql`: a nullable `hash_algorithm` column is written on insert and read back. Without this a reloaded record failed verification (found by the Postgres ordering integration test on PR #880).
 - `VerificationCrypto`, `OfflineVerifier`, `parmana-verifier` (Node and Python) and the browser verifier snippet: a schema version 3 record is refused unless `hashAlgorithm` is `sha256`. The name is covered by the whole-record signatures, so changing it breaks them.
 - Test vectors in `parmana-verifier` were regenerated with the generator, and the docs example record was re-signed. The generators now set `hashAlgorithm`.
 - Receipts are unchanged. They still use schema version 2 (`ReceiptCrypto.ts`). This is a separate record type, outside D24, and needs its own decision.
@@ -513,13 +514,13 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 **Effect on the documents:**
 
-| Document                                    | Change                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `docs/ASSURANCE_DECISIONS.md`               | D28 recorded. D24 is completed by D28.                                            |
-| `docs/assurance/D28-DRAFT.md`               | Superseded by this entry.                                                         |
-| `docs/assurance/frozen-core.manifest.json`  | Not regenerated. Pending review.                                                  |
-| `docs/site/cryptography/overview.mdx`       | Still to do: the "No algorithm migration path yet" section is partly out of date. |
-| `parmana-verifier` `test/vectors/README.md` | Still to do: the vector description needs the `hashAlgorithm` field.              |
+| Document                                    | Change                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`               | D28 recorded. D24 is completed by D28.                                                                              |
+| `docs/assurance/D28-DRAFT.md`               | Superseded by this entry.                                                                                           |
+| `docs/assurance/frozen-core.manifest.json`  | Regenerated in `6d7db90` after owner approval.                                                                      |
+| `docs/site/cryptography/overview.mdx`       | Done: the record hash section now describes `hashAlgorithm`. The signature-migration gap is kept as a Future Claim. |
+| `parmana-verifier` `test/vectors/README.md` | Done: the vector description names the `hashAlgorithm` field.                                                       |
 
 **Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, and Ed25519 as the default signer.
 
