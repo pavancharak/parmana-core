@@ -3,6 +3,10 @@
 This file records user-visible changes by version. Entries before this file
 existed are in the git history.
 
+## [6.0.2]
+
+- **The release workflow publishes the npm packages again.** The publish step in 6.0.1 read `release-dist/` as a GitHub shorthand, so the first package failed before anything was published. The path is now `./release-dist/`. 6.0.1 is not on npm or PyPI. This release is the first published version of the workflow's npm publish.
+
 ## [6.0.1]
 
 - **The envelope verifier no longer ships its TypeScript build cache.** `@parmana/envelope-verifier` wrote `dist/.tsbuildinfo` into its package, so its tarball depended on the machine that built it. The cache now sits outside `dist/` and is not packed. The release workflow refuses to build a package that contains one. The code is unchanged.
