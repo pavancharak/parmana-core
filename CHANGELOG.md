@@ -3,6 +3,10 @@
 This file records user-visible changes by version. Entries before this file
 existed are in the git history.
 
+## [6.0.4]
+
+- **The Python packages are published by the release workflow.** The `publish-pypi` job uploads `parmana` and `parmana-connector-sdk` from the same build as npm, using PyPI trusted publishing. No PyPI token is stored. 6.0.3 was uploaded by hand; 6.0.4 is the first release published to PyPI this way.
+
 ## [6.0.3]
 
 - **The npm packages declare their repository.** The publish step of 6.0.2 failed on its first package: npm's provenance check needs `repository` in each `package.json` to match this repository, and none had it. Each package now declares `repository`, with its folder. 6.0.2 is not on npm or PyPI. 6.0.3 is the first 6.x version on npm and PyPI, and the first published through the workflow.

@@ -1,6 +1,6 @@
 {
   "name": "@parmana/sdk",
-  "version": "6.0.3",
+  "version": "6.0.4",
   "private": false,
   "description": "Official Parmana TypeScript SDK",
   "license": "Apache-2.0",
