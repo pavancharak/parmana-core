@@ -41,5 +41,5 @@ This page records each mistake made while releasing the SDK packages, with the c
 - Done: an architecture test checks the registry list against the manifest (item 3, PR #895).
 - Done: an architecture test checks each npm package's `repository` field (item 2, PR #895).
 - Done: PyPI publishing is automated through the `publish-pypi` job, pinned to v1.14.3, with trusted publishing. Its first run was the 6.0.4 release (PR #896, PR #897).
-- Open: the `publish-npm` wait loop allows 10 minutes per package. Item 24 shows that a package can take longer. Consider a longer wait, or a retry that checks `npm view` before it fails.
+- Done: the `publish-npm` wait loop allows 30 minutes per package, up from 10 (item 24, branch `claude/release-wait-loop`). It still checks the registry before each wait.
 - Open: an architecture test that the runbook lists every package in the release manifest. Item 23 shows that the runbook drifted without anything failing.

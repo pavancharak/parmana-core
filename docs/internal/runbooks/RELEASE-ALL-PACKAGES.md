@@ -132,7 +132,7 @@ Only state "published" for a registry after the workflow job for it is green (le
 Publishing the release starts **Release artifacts** (`.github/workflows/release.yml`). It runs only for tags beginning `sdk-v`.
 
 1. **build** checks that the tag equals `sdk-v` followed by the manifest version. It then builds and packs the packages with the composite action `.github/actions/build-release`, and records the SHA-256 of every file.
-2. **publish-npm** (environment `release`) checks its files against the build record, dry-runs each npm publish, then publishes in dependency order: `shared`, `crypto`, `cli`, `connector-sdk`, `sdk`, `envelope-verifier`. After each publish it waits, up to 20 times 30 seconds, for the version to appear on npm.
+2. **publish-npm** (environment `release`) checks its files against the build record, dry-runs each npm publish, then publishes in dependency order: `shared`, `crypto`, `cli`, `connector-sdk`, `sdk`, `envelope-verifier`. After each publish it waits, up to 60 times 30 seconds (30 minutes), for the version to appear on npm.
 3. **publish-pypi** (environment `release`) checks its files against the build record, then publishes the four Python files with `pypa/gh-action-pypi-publish`, pinned to v1.14.3, using trusted publishing. No PyPI token is stored.
 4. **sbom** writes a CycloneDX SBOM for each npm package and each wheel, and attaches the packages and SBOMs to the release.
 5. **provenance** attaches SLSA build provenance (`multiple.intoto.jsonl`) covering every file.
