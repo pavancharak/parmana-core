@@ -9,8 +9,8 @@
 # To change the version, edit docker/cli/package.json and regenerate the lock:
 #   (cd docker/cli && npm install --package-lock-only --ignore-scripts)
 #
-#   docker build -f Dockerfile.cli -t parmana-cli:5.0.0 .
-#   docker run --rm parmana-cli:5.0.0 --help
+#   docker build -f Dockerfile.cli -t parmana-cli:6.0.0 .
+#   docker run --rm parmana-cli:6.0.0 --help
 #
 # The command inside the image is parmana-ops. The name parmana is the
 # verifier tool's, so this image does not use it.
@@ -18,7 +18,7 @@
 FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 # The version of the CLI image. It must match .github/release/release-manifest.json.
-ARG PARMANA_CLI_VERSION=5.0.0
+ARG PARMANA_CLI_VERSION=6.0.0
 LABEL org.opencontainers.image.version="$PARMANA_CLI_VERSION"
 
 WORKDIR /opt/parmana-cli
