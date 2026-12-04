@@ -3,7 +3,7 @@
 This file records user-visible changes by version. Entries before this file
 existed are in the git history.
 
-## [Unreleased]
+## [6.0.0]
 
 - **Key validity windows (decision D30, phase 1).** An optional `key-validity.json` in the key directory gives each verification key a `validFrom`, an exclusive `validUntil`, its algorithm and a `compromised` flag. When the file is present, every signature entry on a trust record must name a listed key, match its algorithm, and fall in its window, or the record is refused. A malformed file stops the process at startup. Without the file, verification is unchanged.
 - **Offline verification applies the same windows (decision D30, phase 2).** `verifyExecutionTrustRecordOffline` takes an optional `keyValidity` input. When given, each signature must name a listed, non-compromised key whose algorithm matches and whose window covers the record's creation, and every key valid at creation must have signed. Without the input, behaviour is unchanged.
@@ -40,6 +40,20 @@ existed are in the git history.
   active-registration check.
 - Gateway attestations carry `expiresAt` (60 seconds from issue). The verifier
   refuses an attestation at or after that instant.
+
+- **Tier 1 automatic approval (off by default).** An action can be approved automatically only when maker-checker enables it for that action. A kill switch covers v2 approvals (#877).
+- **Hash algorithm in trust records.** Execution trust records carry `hashAlgorithm`, and schema v3 is complete (D28, #880, #881).
+- **Production Readiness Gate.** A strict, fail-closed release gate with eight checks (#768, #831, #829, #828, #834).
+- **Production migration workflow.** Plan and apply are separate jobs, and a backup is taken before apply. A read-only database role and a daily credential-expiry check are included (#836, #827, #852, #853, #854).
+- **Policy `payment-refund` 1.0.0** for maker-checker approval. It is not yet bound (#791).
+- **Conformance vectors** generated from the signing code (RFC-0033 phase 1, #812).
+- **Policy verdicts** name their method and report evidence completeness (R3, #779).
+- **Signal freshness fails closed** (G-149, #777).
+- **Approval records** record the approving key (#859).
+- **Signing hardening, outbound controls and no-network tests** (#874).
+- **CLI image** installs from a locked package set (#886).
+- **Readiness engine** is pinned to a release tag (PRG-D7, #834).
+- **Security:** replaced native `re2` with pure-JS `re2js` (#878); overrode `tar` to 8.1.2 (#884); cleared code-scanning findings (#885); a nonce named twice in one inbound decision is refused (#808); GitHub OIDC for the kill-switch probe, off by default (#809).
 
 ## [4.1.1]
 
