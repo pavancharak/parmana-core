@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "parmana"
-version = "6.0.3"
+version = "6.0.4"
 description = "Python SDK for Parmana Execution Trust Infrastructure."
 
 readme = { file = "README.md", content-type = "text/markdown" }

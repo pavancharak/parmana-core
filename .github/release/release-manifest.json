@@ -1,5 +1,5 @@
 {
-  "version": "6.0.3",
+  "version": "6.0.4",
   "npm": [
     "@parmana/sdk",
     "@parmana/connector-sdk",
