@@ -45,16 +45,16 @@ Use the sections below for detail. This list is the order. Do not skip a check, 
 
 **Create the release (section 3)**
 
-8. Create the GitHub release: tag `sdk-vX.Y.Z`, target `main`, title `Parmana X.Y.Z`, with the description from section 3. Release artifacts and CLI image will fail at this point. That is expected: they install the packages from npm, which is not published yet. Do not re-run them until step 10 is done.
+8. Create the GitHub release: tag `sdk-vX.Y.Z`, target `main`, title `Parmana X.Y.Z`, with the description from section 3. Publishing the release starts **Release artifacts**, which publishes the npm packages itself (step 9). Do not publish npm by hand for an `sdk-v` release.
 
-**Publish npm, from the step 7 files (section 5)**
+**Publish npm (the release workflow, section 5)**
 
-9. Check the npm files' SHA-256 against the step 7 record. Publish `@parmana/shared`, then `@parmana/crypto`, then `@parmana/cli`, then `@parmana/connector-sdk`, then `@parmana/sdk`. For each one: `npm publish <file>.tgz --access public`, then `npm view @parmana/<name>@X.Y.Z version`. If `npm view` prints nothing, wait a few minutes and check again. Do not publish the same package again.
+9. In the **Release artifacts** run, the `build` job checks the tag against the release manifest and builds the packages. The `publish-npm` job checks that its files match the `build` job's SHA-256 record, then publishes `shared`, `crypto`, `cli`, `connector-sdk`, `sdk` and `envelope-verifier` in that order, with npm trusted publishing and provenance. It waits for each version to appear on npm before it starts the next. The `sbom` and `provenance` jobs run after it. If `publish-npm` stops partway, run `npm view` for each package before you do anything else. Do not publish a package that is already live, and do not re-run the job until you know which packages are live.
 10. If npm says `409 Cannot publish over previously staged version`, run `npm stage list` and `npm view` first. Never retry blindly.
 
 **Confirm the release files (section 4)**
 
-11. Re-run **Release artifacts** and **CLI image** from their run pages (Re-run failed jobs). Both must be green.
+11. Check that **Release artifacts** is green. If **CLI image** failed before the npm packages were published, re-run it from its run page (Re-run failed jobs). It installs from npm, so it must run after step 9.
 12. Download the ten package files and `multiple.intoto.jsonl` from the release into one new, empty folder. Check each release file's SHA-256 against the step 7 record. The release files must match the step 7 files exactly. If any differ, stop and report it. npm already has the step 7 files, so the release is then the one that is wrong.
 13. Run `slsa-verifier verify-artifact` on each `.tgz` and each Python file, with `--source-uri github.com/pavancharak/parmana-core --source-tag sdk-vX.Y.Z`. Each must print `PASSED`.
 
@@ -75,7 +75,7 @@ Use the sections below for detail. This list is the order. Do not skip a check, 
 - Publish npm files that differ from the step 7 record. Check them in step 9 before you publish.
 - Publish PyPI files from anything other than the release files checked in steps 12 and 13.
 - Publish or re-publish a version that steps 12, 13 or 15 has not confirmed, unless the owner decides it.
-- Re-run **Release artifacts** or **CLI image** before the npm packages are published. They fail until then.
+- Publish the npm packages by hand for an `sdk-v` release, or re-run **Release artifacts** after `publish-npm` stopped partway without checking `npm view` first.
 - Use `--no-verify` on a commit or a push. If a hook fails, fix the cause (gitleaks on `PATH`, a running test database).
 - Push to `main` directly, or push to a branch that isn't your own `claude/` branch.
 

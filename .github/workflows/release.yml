@@ -1,14 +1,21 @@
-# Builds the four SDK packages when a GitHub release is published, attaches
-# them to the release with a CycloneDX SBOM for each (<package file>.cdx.json),
-# and attaches SLSA build provenance
-# (multiple.intoto.jsonl): a signed statement, made by GitHub's OIDC identity
-# for this workflow, of which commit and workflow produced each file and its
-# SHA-256. Anyone can check a downloaded package against it with
-# slsa-verifier (see docs/site/security/overview.mdx).
+# Runs when a GitHub release is published. For an sdk-v<version> release it:
 #
-# It does not publish to npm or PyPI; publishing stays a separate, manual
-# step. The release's tag should be the commit the packages were published
-# from (for example sdk-v1.5.0).
+#   1. builds the packages and records the SHA-256 of every file (build);
+#   2. publishes the six npm packages from those exact files, in dependency
+#      order, with npm trusted publishing and provenance (publish-npm);
+#   3. writes a CycloneDX SBOM for each package, attaches the packages and
+#      SBOMs to the release (sbom), then attaches SLSA build provenance
+#      (multiple.intoto.jsonl) covering every file (provenance).
+#
+# The SBOM step runs after the npm publish because it resolves each package's
+# dependencies from npm; a new internal dependency is not on npm until the
+# publish step has run.
+#
+# PyPI is not published here yet. Publishing the Python packages stays a
+# manual step from the release files (see the release runbook).
+#
+# Anyone can check a downloaded package against the provenance with
+# slsa-verifier (see docs/site/security/overview.mdx).
 
 name: Release artifacts
 
@@ -20,107 +27,110 @@ permissions: read-all
 
 jobs:
   build:
+    if: startsWith(github.event.release.tag_name, 'sdk-v')
     runs-on: ubuntu-latest
     permissions:
-      contents: write # upload the packages to the release
+      contents: read
+    outputs:
+      hashes: ${{ steps.build.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The full history is needed to read the build timestamp.
+          fetch-depth: 0
+
+      - name: Check the tag matches the release manifest
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(jq -r .version .github/release/release-manifest.json)"
+          if [ "$TAG" != "sdk-v$version" ]; then
+            echo "The tag $TAG does not match the manifest version $version; not publishing."
+            exit 1
+          fi
+
+      - name: Build and check the packages
+        id: build
+        uses: ./.github/actions/build-release
+
+  publish-npm:
+    needs: build
+    runs-on: ubuntu-latest
+    # The environment holds the protection rules for publishing (see the
+    # runbook). Trusted publishing is configured per package on npmjs.com for
+    # this repository and workflow, so no npm token is stored.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing, with provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Build and check the packages
+        uses: ./.github/actions/build-release
+
+      - name: Check the npm files match the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.hashes }}
+        run: .github/release/check_hashes.sh "$EXPECTED"
+
+      - name: Publish the npm packages in dependency order
+        # Each file is published from the release-dist/ copy checked above.
+        # A package that depends on another is published after it.
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#sdk-v}"
+          for name in shared crypto cli connector-sdk sdk envelope-verifier; do
+            file="release-dist/parmana-$name-$version.tgz"
+            package="$(tar -xzOf "$file" package/package.json | jq -r .name)"
+            npm publish "$file" --access public --provenance
+            # The registry can take a few minutes to show a new version.
+            for attempt in $(seq 1 20); do
+              if [ "$(npm view "$package@$version" version)" = "$version" ]; then
+                echo "$package@$version is on npm"
+                break
+              fi
+              if [ "$attempt" -eq 20 ]; then
+                echo "$package@$version is not visible on npm after publishing; stopping."
+                exit 1
+              fi
+              sleep 30
+            done
+          done
+
+  sbom:
+    needs: [build, publish-npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the packages and SBOMs to the release
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The full history is needed to read the timestamp below.
           fetch-depth: 0
 
-      - name: Set the build timestamp
-        # The timestamp comes from the commit that last changed the release
-        # manifest, which is the version bump. Later commits on main (a docs
-        # change, a runbook change) therefore do not change the bytes of a
-        # package. A build from the same bump gives the same files, whichever
-        # commit the release is created from.
-        run: |
-          epoch="$(git log -1 --format=%ct -- .github/release/release-manifest.json)"
-          if ! [[ "$epoch" =~ ^[0-9]+$ ]]; then
-            echo "The release manifest has no history; not building."
-            exit 1
-          fi
-          echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
-          echo "Build timestamp: $epoch"
+      - name: Build and check the packages
+        uses: ./.github/actions/build-release
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24.22.2"
-          # No dependency cache: a release builds only from npm ci against
-          # the lock file, never from a cache another run could have written.
-          package-manager-cache: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-
-      - name: Install workspace
-        run: npm ci
-
-      - name: Build workspace
-        run: npm run build
-
-      - name: Pack the npm packages
-        # npm pack records the build machine's file modes and timestamps. The
-        # normalizer writes the same bytes for the same source, with the command
-        # files (the package.json `bin` entries) executable, so the file attached
-        # to the release is the file npm serves to users.
-        run: |
-          mkdir -p release-dist
-          npm pack --workspace=typescript --workspace=packages/connector-sdk \
-            --workspace=packages/shared --workspace=packages/crypto --workspace=packages/cli --workspace=packages/envelope-verifier \
-            --pack-destination release-dist
-          for tgz in release-dist/*.tgz; do
-            python .github/release/normalize_sdist.py "$tgz"
-          done
-
-      - name: Build the Python packages
-        # Reproducible: the same commit gives the same bytes, so a PyPI upload
-        # made from these files matches the files attached to the release.
-        # The timestamp is the commit's; the build tools are the hash-pinned
-        # versions in build-requirements.txt, used without build isolation so
-        # the build backend cannot be a different version from the pinned one.
-        run: |
-          pip install --require-hashes -r .github/release/build-requirements.txt
-          python -m build --no-isolation python --outdir release-dist
-          python -m build --no-isolation python-connector-sdk --outdir release-dist
-          for sdist in release-dist/*.tar.gz; do
-            python .github/release/normalize_sdist.py "$sdist"
-          done
-
-      - name: Check the packages rebuild identically
-        # A second build of the same commit must give the same bytes. If it does
-        # not, the release files cannot be matched by anyone else's build, so the
-        # release stops here rather than attaching files nobody can reproduce.
-        run: |
-          mkdir -p rebuild-check
-          python -m build --no-isolation python --outdir rebuild-check
-          python -m build --no-isolation python-connector-sdk --outdir rebuild-check
-          npm pack --workspace=typescript --workspace=packages/connector-sdk \
-            --workspace=packages/shared --workspace=packages/crypto --workspace=packages/cli --workspace=packages/envelope-verifier \
-            --pack-destination rebuild-check
-          for file in rebuild-check/*.tar.gz rebuild-check/*.tgz; do
-            python .github/release/normalize_sdist.py "$file"
-          done
-          for file in release-dist/*.whl release-dist/*.tar.gz release-dist/*.tgz; do
-            name="$(basename "$file")"
-            if ! cmp -s "$file" "rebuild-check/$name"; then
-              echo "$name differs between two builds of the same commit; not attaching the release files."
-              exit 1
-            fi
-            echo "$name rebuilds identically"
-          done
+      - name: Check the files match the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.hashes }}
+        run: .github/release/check_hashes.sh "$EXPECTED"
 
       - name: Write the SBOMs
         # One CycloneDX 1.5 file per package, named after it:
         # <package file>.cdx.json. Written before hashing, so the provenance
         # covers the SBOMs too. npm packages: from the packed package itself,
-        # runtime dependencies only. Wheels: from a clean environment holding
-        # just the wheel and the user facing extras named here.
+        # runtime dependencies only, resolved from npm. Wheels: from a clean
+        # environment holding just the wheel and the user facing extras named
+        # in python_sbom.py.
         run: |
           for tgz in release-dist/*.tgz; do
             work="$(mktemp -d)"
@@ -141,21 +151,21 @@ jobs:
             python .github/release/python_sbom.py "$wheel" "$wheel.cdx.json"
           done
 
-      - name: Hash the packages
+      - name: Hash the release files and SBOMs
         id: hash
         working-directory: release-dist
         run: |
           ls -l
           echo "hashes=$(sha256sum -- * | base64 -w0)" >> "$GITHUB_OUTPUT"
 
-      - name: Attach the packages to the release
+      - name: Attach the packages and SBOMs to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" release-dist/* --clobber --repo "$GITHUB_REPOSITORY"
 
   provenance:
-    needs: build
+    needs: sbom
     permissions:
       actions: read # read the workflow run
       id-token: write # sign the provenance with GitHub's OIDC identity
@@ -166,5 +176,5 @@ jobs:
     # that alert is dismissed as "won't fix" for this reason.
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0 # zizmor: ignore[unpinned-uses]
     with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
+      base64-subjects: ${{ needs.sbom.outputs.hashes }}
       upload-assets: true

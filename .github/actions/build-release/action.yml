@@ -1,0 +1,113 @@
+# Builds the npm and Python release files into release-dist/ and checks that a
+# second build of the same commit gives the same bytes. Used by every job in
+# the release workflow, so each job works from the same build recipe.
+#
+# Outputs: hashes, the base64 of `sha256sum` for the release files (npm tarballs,
+# wheels and sdists; not SBOMs). A later job compares its own files with this
+# value before it publishes or attaches anything.
+
+name: Build release packages
+description: Build the npm and Python packages reproducibly and check a second build matches.
+
+outputs:
+  hashes:
+    description: Base64 of the SHA-256 list for the release files in release-dist/
+    value: ${{ steps.hash.outputs.hashes }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set the build timestamp
+      shell: bash
+      # The timestamp comes from the commit that last changed the release
+      # manifest, which is the version bump. Later commits on main (a docs
+      # change, a runbook change) therefore do not change the bytes of a
+      # package. A build from the same bump gives the same files, whichever
+      # commit the release is created from.
+      run: |
+        epoch="$(git log -1 --format=%ct -- .github/release/release-manifest.json)"
+        if ! [[ "$epoch" =~ ^[0-9]+$ ]]; then
+          echo "The release manifest has no history; not building."
+          exit 1
+        fi
+        echo "SOURCE_DATE_EPOCH=$epoch" >> "$GITHUB_ENV"
+        echo "Build timestamp: $epoch"
+
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: "24.22.2"
+        # No dependency cache: a release builds only from npm ci against
+        # the lock file, never from a cache another run could have written.
+        package-manager-cache: false
+
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+
+    - name: Install workspace
+      shell: bash
+      run: npm ci
+
+    - name: Build workspace
+      shell: bash
+      run: npm run build
+
+    - name: Pack the npm packages
+      shell: bash
+      # npm pack records the build machine's file modes and timestamps. The
+      # normalizer writes the same bytes for the same source, with the command
+      # files (the package.json `bin` entries) executable, so the file attached
+      # to the release is the file npm serves to users.
+      run: |
+        mkdir -p release-dist
+        npm pack --workspace=typescript --workspace=packages/connector-sdk \
+          --workspace=packages/shared --workspace=packages/crypto --workspace=packages/cli --workspace=packages/envelope-verifier \
+          --pack-destination release-dist
+        for tgz in release-dist/*.tgz; do
+          python .github/release/normalize_sdist.py "$tgz"
+        done
+
+    - name: Build the Python packages
+      shell: bash
+      # The timestamp is the commit's; the build tools are the hash-pinned
+      # versions in build-requirements.txt, used without build isolation so
+      # the build backend cannot be a different version from the pinned one.
+      run: |
+        pip install --require-hashes -r .github/release/build-requirements.txt
+        python -m build --no-isolation python --outdir release-dist
+        python -m build --no-isolation python-connector-sdk --outdir release-dist
+        for sdist in release-dist/*.tar.gz; do
+          python .github/release/normalize_sdist.py "$sdist"
+        done
+
+    - name: Check the packages rebuild identically
+      shell: bash
+      # A second build of the same commit must give the same bytes. If it does
+      # not, the release files cannot be matched by anyone else's build, so the
+      # release stops here rather than publishing files nobody can reproduce.
+      run: |
+        mkdir -p rebuild-check
+        python -m build --no-isolation python --outdir rebuild-check
+        python -m build --no-isolation python-connector-sdk --outdir rebuild-check
+        npm pack --workspace=typescript --workspace=packages/connector-sdk \
+          --workspace=packages/shared --workspace=packages/crypto --workspace=packages/cli --workspace=packages/envelope-verifier \
+          --pack-destination rebuild-check
+        for file in rebuild-check/*.tar.gz rebuild-check/*.tgz; do
+          python .github/release/normalize_sdist.py "$file"
+        done
+        for file in release-dist/*.whl release-dist/*.tar.gz release-dist/*.tgz; do
+          name="$(basename "$file")"
+          if ! cmp -s "$file" "rebuild-check/$name"; then
+            echo "$name differs between two builds of the same commit; not publishing."
+            exit 1
+          fi
+          echo "$name rebuilds identically"
+        done
+
+    - name: Hash the release files
+      id: hash
+      shell: bash
+      working-directory: release-dist
+      run: |
+        ls -l
+        echo "hashes=$(sha256sum -- *.whl *.tar.gz *.tgz | base64 -w0)" >> "$GITHUB_OUTPUT"
