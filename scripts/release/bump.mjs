@@ -6,6 +6,11 @@
 //       image argument, internal @parmana/* pins) and regenerates the root
 //       lockfile. Does not touch anything that describes published packages.
 //
+//   node scripts/release/bump.mjs check
+//       Confirms that each published reference names a version that is on
+//       npm or PyPI. Makes no changes. Runs in CI on pull requests that touch
+//       the published references.
+//
 //   node scripts/release/bump.mjs publish-refs <X.Y.Z> [--dry-run]
 //       Refuses unless every manifest package is on npm or PyPI at <X.Y.Z>.
 //       Then sets the published references: the CLI image's npm pin and its
@@ -111,12 +116,12 @@ function sourceOfTruth() {
   }
 }
 
-async function onRegistry(name, kind) {
+async function onRegistry(name, kind, v = version) {
   if (kind === "npm") {
-    const res = await fetch(`https://registry.npmjs.org/${name}/${version}`);
+    const res = await fetch(`https://registry.npmjs.org/${name}/${v}`);
     return res.ok;
   }
-  const res = await fetch(`https://pypi.org/pypi/${name}/${version}/json`);
+  const res = await fetch(`https://pypi.org/pypi/${name}/${v}/json`);
   return res.ok;
 }
 
@@ -131,6 +136,47 @@ async function checkRegistries() {
       `Not published at ${version} yet: ${missing.join(", ")}. Publish first, then run publish-refs.`,
     );
   }
+}
+
+// Each published reference, with the registry it must exist on.
+function publishedReferenceVersions() {
+  const cli = JSON.parse(read("docker/cli/package.json")).dependencies?.[
+    "@parmana/cli"
+  ];
+  const sdk = JSON.parse(read("scripts/llms/publishedSdkVersions.json"));
+  return [
+    {
+      name: "@parmana/cli",
+      kind: "npm",
+      version: cli,
+      file: "docker/cli/package.json",
+    },
+    {
+      name: "@parmana/sdk",
+      kind: "npm",
+      version: sdk.typescript,
+      file: "scripts/llms/publishedSdkVersions.json",
+    },
+    {
+      name: "parmana",
+      kind: "pypi",
+      version: sdk.python,
+      file: "scripts/llms/publishedSdkVersions.json",
+    },
+  ];
+}
+
+async function checkPublishedReferences() {
+  const unpublished = [];
+  for (const ref of publishedReferenceVersions()) {
+    if (!(await onRegistry(ref.name, ref.kind, ref.version))) {
+      unpublished.push(
+        `${ref.file} names ${ref.name} ${ref.version}, which is not on ${ref.kind === "npm" ? "npm" : "PyPI"}`,
+      );
+    }
+  }
+  if (unpublished.length) throw new Error(unpublished.join("\n"));
+  console.log("Every published reference names a version on its registry.");
 }
 
 function publishedReferences() {
@@ -172,8 +218,14 @@ function publishedReferences() {
 }
 
 async function main() {
+  if (command === "check") {
+    await checkPublishedReferences();
+    return;
+  }
   if (!SEMVER.test(version ?? ""))
-    throw new Error("Usage: bump.mjs prepare|publish-refs <X.Y.Z> [--dry-run]");
+    throw new Error(
+      "Usage: bump.mjs prepare|publish-refs <X.Y.Z> [--dry-run], or bump.mjs check",
+    );
   if (command === "prepare") {
     sourceOfTruth();
   } else if (command === "publish-refs") {

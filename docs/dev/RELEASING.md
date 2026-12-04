@@ -37,6 +37,10 @@ The release-manifest test in `tests/architecture/` runs on every pull request. I
 
 `publish-refs` checks the registries before it changes anything. It cannot run until the new version is published.
 
+The **Published references** workflow runs `node scripts/release/bump.mjs check` on every pull request that touches a published reference or the release scripts. It fails if a published reference names a version that npm or PyPI does not have. So a pin cannot merge ahead of its publish. It can also be run by hand.
+
+The **Registry check** workflow is separate. It runs by hand after a release is published, and it confirms that the registry files are byte for byte the files the release's provenance covers.
+
 ## Conformance vectors
 
 The conformance vectors file is named for the core version it was built for, for example `tests/conformance/vectors/parmana-core-5.0.0.json`. Its contents are signed. Changing the version text, or the name, would make the file disagree with its own signatures, so it must not be edited to a new version.
