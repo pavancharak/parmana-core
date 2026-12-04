@@ -31,10 +31,13 @@ const manifest = JSON.parse(
     "utf8",
   ),
 ) as Manifest;
-const workflow = readFileSync(
+// The pack commands live in the shared build action, which the workflow calls.
+const workflow = [
   join(repoRoot, ".github", "workflows", "release.yml"),
-  "utf8",
-);
+  join(repoRoot, ".github", "actions", "build-release", "action.yml"),
+]
+  .map((file) => readFileSync(file, "utf8"))
+  .join("\n");
 const runbook = readFileSync(
   join(repoRoot, "docs", "internal", "runbooks", "RELEASE-ALL-PACKAGES.md"),
   "utf8",
