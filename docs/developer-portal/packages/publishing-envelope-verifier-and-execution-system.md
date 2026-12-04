@@ -79,6 +79,10 @@ The owner decided both packages are public. The owner has agreed to publish in t
 2. Release through the runbook, from the owner's npm account, at `4.1.1`. The runbook's other steps (the version bump PR, provenance, registry checks) apply.
 3. Leave `@parmana/execution-system` out of the release until its API is documented.
 
+### Update, 4 December 2026
+
+The first publish of `@parmana/envelope-verifier` is planned for release `6.0.1` through the release workflow's `publish-npm` job, not at `4.1.1` from the owner's account as the plan above says. The package is published at the same version as the other SDK packages, so the registry and the repository agree. Its build cache no longer ships in the tarball (6.0.1). This change of plan needs the owner's confirmation before the release. The API page must still match the source at the release commit.
+
 ## Recommendation
 
 Do not publish until the audience question in step 1 has an answer. If nobody outside the project needs these packages, mark them `private`. That removes the registry mismatch, and it removes the version promise.
