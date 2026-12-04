@@ -37,4 +37,4 @@ Each item below was learned the hard way. Do not skip one because it looks obvio
 - Add an architecture test that the registry check's package list equals the manifest's `npm` list (item 3).
 - Add an architecture test that every npm package in the manifest declares `repository` matching the repository (item 2).
 - Add the dry-run publish from item 1 to the release workflow, before the real publish, so a publish-path error fails in CI rather than on the first real release.
-- Automate PyPI publishing with a pinned `pypa/gh-action-pypi-publish` SHA, or decide on a token secret (REL-3 in `docs/assurance/OPEN_ITEMS.md`).
+- PyPI publishing is automated (`publish-pypi`, pinned to v1.14.3). Before the next release, add the trusted publisher on pypi.org for both projects (REL-3 in `docs/assurance/OPEN_ITEMS.md`).
