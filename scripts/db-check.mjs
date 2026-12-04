@@ -201,6 +201,9 @@ async function main() {
         ? "the database is reachable but has no migrations table."
         : `${status.missing.length} of ${expected.length} migrations are not applied (first: ${status.missing[0]}).`,
       `Apply them: ${START}`,
+      "Without Docker, run this against the same database, with DATABASE_URL set to the " +
+        "value of TEST_DATABASE_URL (or DATABASE_URL) in .env.test: " +
+        "npx tsx scripts/migrate-database.ts apply",
     ]);
   }
 
