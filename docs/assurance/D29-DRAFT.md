@@ -53,4 +53,11 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 
 ## Owner decision
 
-_Pending. To be recorded in the owner's words once decided._
+Recorded 2026-12-04. The owner, Pavan Charak, replied "Best long term permanent fix" to the recommendation in this draft. Taken as option 2 with the recommended scope:
+
+1. **Option 2 accepted, with a payload version bump.** Authorizations get the `signatures` array, each entry naming its `algorithm` and `keyId`, and the payload moves to `version: 2`.
+2. **Sunset date for version 1: not decided.** It must be set by the owner once the SDKs and connectors are deployed. Version 1 envelopes stay accepted until that date.
+3. **Scope: approvals and source answers in a second, separate change.** Authorizations and `parmana-connectors` move together, so a release signed under a new algorithm does not fail at the connectors endpoint.
+4. **Connectors move in the same release as authorizations.** This follows from decision 3.
+
+Nothing in this section changes the frozen cryptographic core, trust records, or Ed25519 as the default signer. Implementation has not started.
