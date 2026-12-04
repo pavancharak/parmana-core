@@ -62,12 +62,12 @@ Historical records that still say `dilithium3` are left as written: `docs/audit/
 
 ## 6. Open items
 
-1. **Python `cryptography` pin** (section 3): decide the minimum version for core and check it on 47.
+1. **Python `cryptography` pin** (section 3): **resolved.** Core now requires `cryptography>=48.0.0`. On 47, ML-DSA-65 signing fails with `UnsupportedAlgorithm`; on 48 it works. Core's Python suite passes on 48 (213 tests, with Node 24 on the PATH).
 2. **`sphincs-plus` parameter set:** an owner decision. The name stays unchanged until it is made.
 3. **`ml-dsa-87`:** no implementation. Either implement it or keep the name unconfigurable.
 4. **KMS and ML-DSA:** the KMS path cannot use ML-DSA-65 (gap L2 in `ML-DSA-65.md`).
 5. **Verifier release:** core must not issue `ml-dsa-65` until `parmana-verifier` is released (PR #50 is open).
-6. **Gitleaks pattern:** `.gitleaks.toml` still matches `dilithium3-private\.key`. No file of that name is generated now, so the pattern should match `ml-dsa-65` files too. This needs a decision, because loosening a secret-scanning pattern is a security change.
+6. **Gitleaks pattern: resolved.** The `dilithium3-private\.key` allowlist entry is removed, since the code no longer produces that name. No `ml-dsa-65-private\.key` entry is added: real key files with that name were committed once (INC-8), so the name must stay flaggable.
 
 ## 7. Not inventoried
 

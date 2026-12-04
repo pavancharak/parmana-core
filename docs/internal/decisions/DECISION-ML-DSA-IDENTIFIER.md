@@ -92,7 +92,7 @@ All of these must hold before the owner approves the rename.
 | Verifier release | Not done. Core must not issue `ml-dsa-65` until it is released. | owner |
 | `ml-dsa-87` | Name only, no implementation | none |
 | `sphincs-plus` parameter set | Not chosen | owner |
-| Python `cryptography` pin (core `>=47.0.0`, verifier `>=48.0.0`) | Open, not changed | `docs/internal/crypto/CRYPTO-INVENTORY.md`, section 3 |
-| Gitleaks pattern `dilithium3-private\.key` | Open, not changed | `.gitleaks.toml` |
+| Python `cryptography` pin | Done: core `>=48.0.0`, matching the verifier. 47 cannot sign ML-DSA-65. | `python/pyproject.toml` |
+| Gitleaks `dilithium3-private\.key` allowlist entry | Removed. No `ml-dsa-65-private\.key` entry added (INC-8). | `.gitleaks.toml` |
 
 The full dependency inventory is in `docs/internal/crypto/CRYPTO-INVENTORY.md`.

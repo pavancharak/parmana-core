@@ -54,11 +54,13 @@ regexes = [
   # Fake mock-connector credential in tutorial 57, self-evidently a fixture.
   '''sap-secret-1234''',
 
-  # Literal signing-key filenames in FileKeyProvider / generate-keypair.ts,
-  # flagged by the generic-api-key entropy heuristic purely because of their
-  # shape (word-hyphen-word.extension), not because they contain key material.
+  # Literal signing-key filename in FileKeyProvider / generate-keypair.ts,
+  # flagged by the generic-api-key entropy heuristic purely because of its
+  # shape (word-hyphen-word.extension), not because it contains key material.
+  # No entry is kept for ml-dsa-65-private.key: real key files with that name
+  # were committed once (INC-8, 04-INCIDENTS-LOG.md), so that name must stay
+  # flaggable.
   '''ed25519-private\.pem''',
-  '''dilithium3-private\.key''',
 
   # Literal placeholder text "YOUR_API_KEY" in packages/governance-ui's
   # diff view -- instructional curl examples telling a checker what to
