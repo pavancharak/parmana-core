@@ -58,3 +58,5 @@ docs/assurance/evidence/
 docs/site/vendor/
 # Third-party code, vendored unchanged (docs/site/vendor/redoc/README.md).
 docs/site/vendor/
+
+docs/developer-portal/tools/portal-assets/vendor/
