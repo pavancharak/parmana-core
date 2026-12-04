@@ -30,6 +30,7 @@ NPM_PACKAGES = [
     "@parmana/shared",
     "@parmana/crypto",
     "@parmana/cli",
+    "@parmana/envelope-verifier",
 ]
 PYPI_PACKAGES = ["parmana", "parmana-connector-sdk"]
 
