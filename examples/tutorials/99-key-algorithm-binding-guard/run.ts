@@ -35,9 +35,9 @@ console.log(
   "not on which SignatureProvider happens to be configured. Without a guard,",
 );
 console.log(
-  "a dilithium3-configured process holding Ed25519 PEMs on disk would silently",
+  "a ml-dsa-65-configured process holding Ed25519 PEMs on disk would silently",
 );
-console.log('sign with Ed25519 while labeling the envelope "dilithium3".');
+console.log('sign with Ed25519 while labeling the envelope "ml-dsa-65".');
 console.log();
 
 console.log("Scenario 1: Dilithium3SignatureProvider given an Ed25519 key");

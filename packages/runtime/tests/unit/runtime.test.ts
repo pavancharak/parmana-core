@@ -31,7 +31,7 @@ useSingleSignatureMode();
 
 //
 // Hermetic key material: a fresh temp key dir per test,
-// matching packages/crypto/test/dilithium3-cross-instance.test.ts.
+// matching packages/crypto/test/ml-dsa-65-cross-instance.test.ts.
 // No test may depend on the repo-root keys/ directory, which is
 // gitignored and absent on a fresh clone.
 //

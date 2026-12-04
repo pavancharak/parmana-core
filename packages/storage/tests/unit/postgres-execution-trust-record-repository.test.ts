@@ -381,7 +381,7 @@ describe("PostgresExecutionTrustRecordRepository", () => {
           signedAt: new Date("2026-09-07T00:00:05Z"),
         },
         {
-          algorithm: "dilithium3",
+          algorithm: "ml-dsa-65",
           keyId: "default-secondary",
           value: "secondary-signature",
           signedAt: new Date("2026-09-07T00:00:05Z"),

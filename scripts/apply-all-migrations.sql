@@ -3598,3 +3598,20 @@ ADD COLUMN IF NOT EXISTS approver_key_id TEXT;
 -- The table itself is kept. Dropping it is a separate decision.
 
 DELETE FROM handbook_download_leads;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261203120000_add_hash_algorithm_to_execution_trust_records.sql
+-- =============================================================================
+-- Persist the hash algorithm on execution_trust_records (decision D28)
+--
+-- hash_algorithm: ExecutionTrustRecord.hashAlgorithm, the hash that produced
+-- trust_record_hash. A schema version 3 record is refused by every verifier
+-- unless it names the hash. Without this column the value was dropped on
+-- save, so a record reloaded from Postgres failed verification.
+--
+-- Nullable: absent means a record written before D28, which carries no name.
+-- =============================================================================
+
+ALTER TABLE execution_trust_records
+ADD COLUMN IF NOT EXISTS hash_algorithm TEXT;

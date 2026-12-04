@@ -10,7 +10,7 @@ The configuration values are `CRYPTO_MODE=single` (default) and `CRYPTO_MODE=hyb
 With `CRYPTO_MODE=hybrid`, every signed record carries two signatures, from two providers:
 
 - `PRIMARY_SIGNATURE_PROVIDER` (default `ed25519`).
-- `SECONDARY_SIGNATURE_PROVIDER`, which must be set (for example `dilithium3`, the internal name of ML-DSA-65).
+- `SECONDARY_SIGNATURE_PROVIDER`, which must be set (for example `ml-dsa-65`, the internal name of ML-DSA-65).
 
 Verification requires both to pass. A record is valid only when both signatures verify against their own keys.
 

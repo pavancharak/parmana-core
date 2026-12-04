@@ -29,7 +29,7 @@ import {
  *
  * Usage:
  *   npx tsx scripts/rotate-verification-key.ts --algorithm ed25519
- *   npx tsx scripts/rotate-verification-key.ts --algorithm dilithium3 --secondary
+ *   npx tsx scripts/rotate-verification-key.ts --algorithm ml-dsa-65 --secondary
  */
 
 const args = process.argv.slice(2);
@@ -50,7 +50,7 @@ const secondary = args.includes("--secondary");
 const nodeAlgorithm =
   algorithm === "ed25519"
     ? "ed25519"
-    : algorithm === "dilithium3" || algorithm === "ml-dsa-65"
+    : algorithm === "ml-dsa-65" || algorithm === "ml-dsa-65"
       ? "ml-dsa-65"
       : undefined;
 

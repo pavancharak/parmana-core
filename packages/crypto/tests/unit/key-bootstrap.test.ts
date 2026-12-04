@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * each test that cares about a fresh KEY_PROVIDER value needs its own
  * module instance -- vi.resetModules() plus a dynamic import gets one,
  * mirroring the pattern this file's sibling tests use for other
- * process-wide singletons (e.g. dilithium3-cross-instance.test.ts).
+ * process-wide singletons (e.g. ml-dsa-65-cross-instance.test.ts).
  */
 async function freshKeyBootstrap() {
   vi.resetModules();

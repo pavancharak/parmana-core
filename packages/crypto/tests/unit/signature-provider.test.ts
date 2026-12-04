@@ -14,7 +14,7 @@ const data = Buffer.from("payload bytes to sign");
 
 describe("SignatureProvider key/algorithm binding (R8)", () => {
   it.skipIf(!isMlDsa65Supported())(
-    `Ed25519SignatureProvider.sign() rejects a dilithium3 (ml-dsa-65) key${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
+    `Ed25519SignatureProvider.sign() rejects a ml-dsa-65 (ml-dsa-65) key${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
     async () => {
       const provider = new Ed25519SignatureProvider();
       const { privateKey } = generateKeyPairSync("ml-dsa-65");
@@ -30,7 +30,7 @@ describe("SignatureProvider key/algorithm binding (R8)", () => {
   );
 
   it.skipIf(!isMlDsa65Supported())(
-    `Ed25519SignatureProvider.verify() rejects a dilithium3 (ml-dsa-65) key${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
+    `Ed25519SignatureProvider.verify() rejects a ml-dsa-65 (ml-dsa-65) key${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
     async () => {
       const provider = new Ed25519SignatureProvider();
       const { publicKey } = generateKeyPairSync("ml-dsa-65");

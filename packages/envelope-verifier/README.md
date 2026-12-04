@@ -100,7 +100,7 @@ so a durable store never needs to retain a nonce longer than
 
 ## Operational requirements
 
-- **Node >= 24 if the signer uses `SIGNATURE_PROVIDER=dilithium3`** (ML-DSA-65).
+- **Node >= 24 if the signer uses `SIGNATURE_PROVIDER=ml-dsa-65`** (ML-DSA-65).
   This package's own verification code has no Node version requirement of
   its own — the constraint comes from `@parmana/crypto`'s use of
   `node:crypto`'s native `ml-dsa-65` support, which requires Node >= 24
@@ -115,7 +115,7 @@ so a durable store never needs to retain a nonce longer than
   key.** Verification never branches on `authorization.algorithm`; it
   always attempts verification with the verifying process's own
   configured provider. A mismatch (e.g. an Ed25519-configured verifier
-  receiving a `dilithium3`-signed envelope) fails verification — it does
+  receiving a `ml-dsa-65`-signed envelope) fails verification — it does
   not get routed to the correct algorithm automatically. If you operate
   fleets on different algorithms, each fleet member must be configured for
   the algorithm it actually needs to verify.

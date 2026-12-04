@@ -1047,7 +1047,7 @@ export class PolicyRegister {
   /**
    * Proposes turning automatic approval (tier 1) on for an action. The action's owner or
    * successor proposes it. A gate owner who is not the proposer, the owner or the successor
-   * approves it with approveTier1 (decisions D27, D28). Nothing is enabled until then.
+   * approves it with approveTier1 (decisions D27, D31). Nothing is enabled until then.
    */
   proposeTier1(capability: string, by: Person): ActionRecord {
     const action = this.requireAction(capability);

@@ -12,11 +12,11 @@ description: "Ed25519 default, ML-DSA-65 (post-quantum) configurable. Local PEM 
 
 ## Signature algorithms
 
-| Algorithm                                                               | Status                                 | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ed25519                                                                 | [AVAILABLE], default                   | Deterministic signatures. `Ed25519SignatureProvider`.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ML-DSA-65 (FIPS 204, historically called "dilithium3" in this codebase) | [AVAILABLE], opt-in                    | Selectable via `PRIMARY_SIGNATURE_PROVIDER=dilithium3` **or** the equivalent, accepted alias `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65` (either resolves to the same provider; the internal identifier itself is `dilithium3` and stays that way for backward compatibility). Requires **Node ≥ 24** for native `node:crypto` ml-dsa-65 support. **Signatures are randomized, not deterministic**, signing the same message twice produces two different, both-valid signatures. Only verification is deterministic. |
-| ECDSA P-256                                                             | Declared in `SignatureAlgorithms` enum | No dedicated provider class, treat as unimplemented until a provider ships.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Algorithm                         | Status                                 | Notes                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ed25519                           | [AVAILABLE], default                   | Deterministic signatures. `Ed25519SignatureProvider`.                                                                                                                                                                                                                                      |
+| ML-DSA-65 (FIPS 204, `ml-dsa-65`) | [AVAILABLE], opt-in                    | Selectable via `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65`. Requires **Node ≥ 24** for native `node:crypto` ML-DSA support. **Signatures are randomized, not deterministic**, signing the same message twice produces two different, both-valid signatures. Only verification is deterministic. |
+| ECDSA P-256                       | Declared in `SignatureAlgorithms` enum | No dedicated provider class, treat as unimplemented until a provider ships.                                                                                                                                                                                                                |
 
 Evidence: `packages/crypto/tests/unit/signature-provider.test.ts`,
 `dilithium3-signature-provider.test.ts`, `dilithium3-cross-instance.test.ts`.
@@ -107,13 +107,63 @@ unaffected, since verification always resolves the public key by the record's ow
 key a deployment currently holds, and `GET /keys/:keyId` / `GET /.well-known/jwks.json`
 make them fetchable by a third party.
 
-## No algorithm migration path yet
+## Algorithm migration and key validity windows
 
-`AuthorizationVerifier` does not dispatch verification based on the envelope's `algorithm`
-field, a verifying process supports exactly one configured `PRIMARY_SIGNATURE_PROVIDER` at a
-time. Re-keying from Ed25519 to ML-DSA-65 while retaining the ability to verify
-previously-signed records is an explicit Future Claim, not yet built. The
-key rotation above is same-algorithm only (a new Ed25519 key replacing an old Ed25519 key,
-for example) — it does not close this gap, which is specifically about _changing which
-algorithm_ a verifying process trusts while old records under the previous algorithm
-remain verifiable.
+A trust record can be signed under one algorithm and later under another, and records made under the earlier algorithm stay verifiable for as long as their key is trusted. This holds for trust records, on the server and in the offline verifiers. It does not yet hold for authorization envelopes, see "Not yet covered" below. Decision D30 records the choice.
+
+### How verification works
+
+- Each signature entry names its own `algorithm` and `keyId`. Verification checks each entry under that algorithm, with that key, so a record signed with ML-DSA-65 (`ml-dsa-65`) still verifies after the server has moved to Ed25519.
+- A key may carry a validity window: `validFrom` (inclusive), `validUntil` (exclusive, `null` for open-ended), and a `compromised` flag. A compromised key is refused for every record, whatever its date.
+- Downgrade guard: every listed key whose window covers the record's `createdAt` must have signed the record. Removing an entry that was required at creation refuses the record. The signatures array is not itself covered by the signatures, so without this guard an entry could be removed.
+- A record carries one or two signature entries, at most one per algorithm. A record with no entries, or two entries for the same algorithm, is refused.
+
+### Enabling windows on the server
+
+Without a key validity file, no windows are enforced, and verification behaves as it did before D30. To enable windows, put `key-validity.json` in the key directory (`PARMANA_KEY_DIR`):
+
+```json
+{
+  "default": {
+    "algorithm": "ed25519",
+    "validFrom": "2026-01-01T00:00:00.000Z",
+    "validUntil": null,
+    "compromised": false
+  },
+  "retired-ml": {
+    "algorithm": "ml-dsa-65",
+    "validFrom": "2025-01-01T00:00:00.000Z",
+    "validUntil": "2026-06-01T00:00:00.000Z",
+    "compromised": false
+  }
+}
+```
+
+The server trusts this file only when it is signed. Sign it with a key that is not on the server, and pin the matching public key outside the key directory with `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`:
+
+```bash
+openssl genpkey -algorithm ed25519 -out validity-signing.key
+openssl pkey -in validity-signing.key -pubout -out key-validity.public.pem
+openssl pkeyutl -sign -rawin -inkey validity-signing.key -in key-validity.json -out key-validity.json.sig
+```
+
+Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE` to its path. Re-sign `key-validity.json` after every change. The process refuses to start when the file is present and any of these holds: the pinned key is not set, `key-validity.json.sig` is missing, or the signature does not verify. The server does not check where the pinned key is stored, so keep it outside the key directory yourself.
+
+### Offline verification
+
+`verifyExecutionTrustRecordOffline` accepts a `keyValidity` option with the same rules. The caller supplies the windows, so the caller is responsible for their integrity. The standalone `parmana-verifier` applies the windows in its own trust file. That trust file must be signed with a trust anchor, see the verifier README, "Trust file signing".
+
+### Not yet covered
+
+- **Authorization envelopes** (`AuthorizationVerifier`) still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Migration for them is open (see `docs/assurance/OPEN_ITEMS.md`).
+- **Choosing the signing algorithm** is still a configuration change. `PRIMARY_SIGNATURE_PROVIDER` decides the algorithm new records are signed with. The windows decide which older keys still verify.
+
+## Record hash algorithm is named in the record
+
+Every schema version 3 trust record names the hash it was made with in a `hashAlgorithm`
+field (decision D28). The field is written before the record hash is computed, and it sits
+inside the whole-record signature, so it cannot be changed without breaking the signature.
+The offline verifiers in Node, Python and the browser refuse any record whose `hashAlgorithm`
+is missing or is not `sha256`, the only algorithm implemented today, so a record cannot be
+checked under a hash the verifier does not understand. Adding a second hash algorithm is a
+change to the verifiers, not a new record format.

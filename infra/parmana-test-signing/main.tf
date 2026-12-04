@@ -70,7 +70,7 @@ resource "aws_iam_role_policy" "runtime" {
 }
 
 # ---------------------------------------------------------------------------
-# Secondary (dilithium3) signing key, read from Secrets Manager by the server
+# Secondary (ml-dsa-65) signing key, read from Secrets Manager by the server
 # (PARMANA_SECONDARY_KEY_SECRET_ID). The secret's value is created out of band:
 # it is the PEM private key, and must never be written into this file or into
 # Terraform state. See docs/developer-portal/security/key-management.md.
@@ -151,7 +151,7 @@ resource "aws_kms_key" "secondary_secret" {
 resource "aws_secretsmanager_secret" "secondary" {
   name        = var.secondary_key_secret_name
   kms_key_id  = aws_kms_key.secondary_secret.arn
-  description = "Parmana ${var.environment} dilithium3 private key (PEM). Read only by the server role."
+  description = "Parmana ${var.environment} ml-dsa-65 private key (PEM). Read only by the server role."
 }
 
 # Resource policy: only the server role may read the secret. Everyone else is denied,

@@ -8,7 +8,7 @@ import {
 
 /**
  * Tier 1 (automatic approval) is enabled per action in the register, by the gate owner
- * (check 21). A policy cannot enable it for itself. See decisions D27 and D28.
+ * (check 21). A policy cannot enable it for itself. See decisions D27 and D31.
  */
 
 const sources = {

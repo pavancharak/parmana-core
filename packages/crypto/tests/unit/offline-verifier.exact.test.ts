@@ -42,6 +42,7 @@ const otherEdKeys = generateKeyPairSync("ed25519");
 
 async function v3Record(id = "txn-exact"): Promise<ExecutionTrustRecord> {
   const draft = {
+    hashAlgorithm: "sha256",
     trustRecordId: id,
     businessTransactionId: id,
     transaction: {
@@ -247,7 +248,7 @@ describe("verifyExecutionTrustRecordOffline, exactly (schema version 3)", () => 
               signature: await edSigner.sign(artifact, edKeys.privateKey),
             },
             {
-              algorithm: "dilithium3" as const,
+              algorithm: "ml-dsa-65" as const,
               keyId: "secondary",
               signature: await mlSigner.sign(artifact, mlKeys!.privateKey),
             },
@@ -265,7 +266,7 @@ describe("verifyExecutionTrustRecordOffline, exactly (schema version 3)", () => 
           valid: true,
           hashValid: true,
           hybridSignaturesValid: true,
-          algorithmsChecked: ["ed25519", "dilithium3"],
+          algorithmsChecked: ["ed25519", "ml-dsa-65"],
           errors: [],
         });
       });

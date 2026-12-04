@@ -10,6 +10,7 @@ async function singleRecord(
 ): Promise<ExecutionTrustRecord> {
   const now = new Date("2026-11-21T00:00:00Z");
   const draft = {
+    hashAlgorithm: "sha256",
     trustRecordId: "trust-single-v3",
     businessTransactionId: "txn-single-v3",
     transaction: { businessTransactionId: "txn-single-v3" },

@@ -59,7 +59,7 @@ const IMPLEMENTED_CRYPTO_MODES = [CryptoModes.SINGLE, CryptoModes.HYBRID];
 const IMPLEMENTED_HASH_ALGORITHMS = [HashAlgorithms.SHA256];
 const IMPLEMENTED_SIGNATURE_ALGORITHMS = [
   SignatureAlgorithms.ED25519,
-  SignatureAlgorithms.DILITHIUM3,
+  SignatureAlgorithms.ML_DSA_65,
 ];
 const IMPLEMENTED_KEY_PROVIDERS = [KeyProviders.LOCAL, KeyProviders.AWS_KMS];
 
@@ -92,20 +92,6 @@ export const parseHashAlgorithm = (value?: string): HashAlgorithm =>
     IMPLEMENTED_HASH_ALGORITHMS,
   );
 
-/**
- * Accepted input aliases for a SignatureAlgorithm config value, resolved
- * to the canonical internal identifier before validation. Additive only:
- * the canonical identifiers themselves (SignatureAlgorithms' own values,
- * e.g. "dilithium3") are never renamed, so an existing
- * PRIMARY_SIGNATURE_PROVIDER=dilithium3 deployment is unaffected. Lets a
- * new deployment use "ml-dsa-65" (the NIST/FIPS 204 standard name this
- * codebase's own docs already use when describing "dilithium3" to
- * readers) without a breaking rename of the internal identifier itself.
- */
-const SIGNATURE_ALGORITHM_ALIASES: Record<string, SignatureAlgorithm> = {
-  "ml-dsa-65": SignatureAlgorithms.DILITHIUM3,
-};
-
 export const parseSignatureAlgorithm = (
   value?: string,
   variable = "PRIMARY_SIGNATURE_PROVIDER",
@@ -113,9 +99,7 @@ export const parseSignatureAlgorithm = (
   requireImplemented(
     variable,
     parse(
-      value !== undefined
-        ? (SIGNATURE_ALGORITHM_ALIASES[value] ?? value)
-        : value,
+      value,
       SignatureAlgorithms,
       "SIGNATURE_PROVIDER",
       SignatureAlgorithms.ED25519,

@@ -64,6 +64,8 @@ writeFileSync(
 const crypto = new VerificationCrypto();
 
 const draft = {
+  // Written before the hash is computed, so the whole-record signature covers it (decision D28).
+  hashAlgorithm: crypto.hashAlgorithm,
   trustRecordId: "cross-language-fixture-txn",
   businessTransactionId: "cross-language-fixture-txn",
   transaction: {

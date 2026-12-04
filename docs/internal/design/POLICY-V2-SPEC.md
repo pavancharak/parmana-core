@@ -502,7 +502,7 @@ The decision already records the policy hash and the matched rule id (plan D13).
 | D8  | An intermediary may be the signer for a source that cannot sign. The data owner stays accountable. Both are recorded.                                 | Recommended long-term answer (not yet confirmed)                   |
 | D9  | Thresholds are set by the business, with a second approver, reason and review date. A standing group reviews them.                                    | Recommended long-term answer (not yet confirmed)                   |
 | D11 | Review windows and approval validity are set per action, within caps of three business days and 60 minutes.                                           | Recommended long-term answer (not yet confirmed)                   |
-| D28 | Tier 1 is enabled per action in the register, by maker-checker, and is off by default (check 21). Option 2 selected (v2 only, no tier 1 for refunds). | Built on branch `claude/tier1-guard`; pending the owner's decision |
+| D31 | Tier 1 is enabled per action in the register, by maker-checker, and is off by default (check 21). Option 2 selected (v2 only, no tier 1 for refunds). | Built on branch `claude/tier1-guard`; pending the owner's decision |
 
 ## 13. Open points
 

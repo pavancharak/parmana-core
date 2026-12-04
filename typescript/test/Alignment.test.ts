@@ -371,7 +371,13 @@ describe("offline verification", () => {
 
     // Schema version 3 signs every field except the signatures, and the schema version is part of
     // the message (decision D24). There is no legacy signature.
-    const covered = { ...body, trustRecordHash, schemaVersion: 3 };
+    // hashAlgorithm is covered by the signature but is not part of the hashed fields (decision D28).
+    const covered = {
+      ...body,
+      hashAlgorithm: "sha256",
+      trustRecordHash,
+      schemaVersion: 3,
+    };
     const record = {
       ...covered,
       signatures: [
@@ -400,7 +406,7 @@ describe("offline verification", () => {
 
     // A lone entry with no signature value is a malformed envelope: refused.
     const malformed = verifyExecutionTrustRecordOffline(
-      { ...record, signatures: [{ algorithm: "dilithium3" }] },
+      { ...record, signatures: [{ algorithm: "ml-dsa-65" }] },
       { default: pem },
     );
     expect(malformed.valid).toBe(false);

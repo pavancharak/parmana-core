@@ -16,7 +16,7 @@ from .execution import Execution
 from .execution_authorization import SignedExecutionAuthorization
 from .policy import PolicyGovernanceAnchorStatus
 from .receipt import Receipt
-from .signature import SignatureEntry
+from .signature import HashAlgorithm, SignatureEntry
 from .verification import Verification
 
 
@@ -54,6 +54,8 @@ class ExecutionTrustRecord:
     authorization: SignedExecutionAuthorization | None = None
 
     schema_version: float | None = None
+
+    hash_algorithm: HashAlgorithm | None = None
 
     signatures: list[SignatureEntry] | None = None
 

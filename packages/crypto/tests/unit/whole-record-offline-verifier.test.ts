@@ -45,6 +45,7 @@ function draftRecord(
   const createdAt = new Date("2026-01-01T00:00:00Z");
 
   return {
+    hashAlgorithm: "sha256",
     trustRecordId: businessTransactionId,
     businessTransactionId,
     transaction: {
@@ -124,7 +125,7 @@ async function buildHybridRecord(
     signatures: [
       { algorithm: "ed25519", keyId: PRIMARY_KEY_ID, signature: ed25519Value },
       {
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
         keyId: SECONDARY_KEY_ID,
         signature: dilithiumValue,
       },
@@ -198,7 +199,12 @@ describe.skipIf(!isMlDsa65Supported())(
     });
 
     it("refuses a version 2 record outright, so the gap version 2 had cannot be used (D24)", async () => {
-      const record = await buildHybridRecord(2);
+      // Built as version 3, then relabelled: the version 2 canonical view no longer exists, so the
+      // verifier must refuse on the version alone, before it reads any signature.
+      const record = {
+        ...(await buildHybridRecord(3)),
+        schemaVersion: 2,
+      } as ExecutionTrustRecord;
 
       const result = await verifyExecutionTrustRecordOffline(
         record,

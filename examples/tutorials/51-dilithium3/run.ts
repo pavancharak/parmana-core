@@ -37,7 +37,7 @@ async function main(): Promise<void> {
   // defaults to ed25519, so it must be overridden here to match
   // the key this tutorial actually loads below.
   //
-  process.env.PRIMARY_SIGNATURE_PROVIDER = "dilithium3";
+  process.env.PRIMARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
   if (!isMlDsa65Supported()) {
     console.log(`Skipping Tutorial 51: ${ML_DSA_65_SKIP_REASON}`);

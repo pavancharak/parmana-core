@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PolicyRegister, type Person } from "../../src/v2/register.js";
 
 /**
- * Tier 1 in the register (decisions D27, D28). Enabling is a maker-checker change: the action's
+ * Tier 1 in the register (decisions D27, D31). Enabling is a maker-checker change: the action's
  * owner or successor proposes it, and a gate owner who is neither approves it. Disabling is
  * the kill switch and takes effect at once.
  */

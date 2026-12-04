@@ -10,7 +10,7 @@ Related: `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` (CRYPTO-D1); 
 
 Both verifiers decide which signatures are required from the record itself:
 
-- The TypeScript offline verifier (`packages/crypto/src/OfflineVerifier.ts`, `verifyEnvelope`) accepts one or two entries, each named `ed25519` or `dilithium3`, and checks only the ones present.
+- The TypeScript offline verifier (`packages/crypto/src/OfflineVerifier.ts`, `verifyEnvelope`) accepts one or two entries, each named `ed25519` or `ml-dsa-65`, and checks only the ones present.
 - The Python verifier (`python/parmana/crypto/offline_verifier.py`, `_verify_envelope`) does the same.
 - Both apply the hybrid cutover only when the caller passes `hybridRequiredFrom` (`hybrid_required_from` in Python). Without it, one valid signature is enough.
 - The cutover is compared against `createdAt`, which is a signed field. A forger who holds the classical key can backdate it.
@@ -31,7 +31,7 @@ A **policy file** that the verifier loads, checks, and enforces. It is version-c
     {
       "validFrom": "2026-12-01T00:00:00Z",
       "requiredAlgorithms": ["ed25519"],
-      "allowedAlgorithms": ["ed25519", "dilithium3"]
+      "allowedAlgorithms": ["ed25519", "ml-dsa-65"]
     }
   ],
   "timestamp": {
@@ -88,18 +88,18 @@ This is the only fix for backdating. Until it's in place, `timestamp.required` i
 
 ## 3. Phases in practice
 
-| Phase | Starts           | Required                | Allowed                 | Meaning                                                                      |
-| ----- | ---------------- | ----------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| 1     | Date of adoption | `ed25519`               | `ed25519`, `dilithium3` | Today's `single` behaviour, with the policy and the fail-safe rule in place  |
-| 2     | Owner decision   | `ed25519`, `dilithium3` | same                    | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
-| 3     | Owner decision   | `dilithium3`            | same                    | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
+| Phase | Starts           | Required               | Allowed                | Meaning                                                                      |
+| ----- | ---------------- | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| 1     | Date of adoption | `ed25519`              | `ed25519`, `ml-dsa-65` | Today's `single` behaviour, with the policy and the fail-safe rule in place  |
+| 2     | Owner decision   | `ed25519`, `ml-dsa-65` | same                   | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
+| 3     | Owner decision   | `ml-dsa-65`            | same                   | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
 
 Phase 3 can't start before POST-QUANTUM-MODE section 6 is done, because an ML-DSA-only record can't be verified outside this repository until G-121 is closed.
 
 ## 4. Consequences
 
 - **Default signing mode.** Changing the default becomes a phase change, not a code change. CRYPTO-D1 stays a decision, with the policy file as the place it's recorded.
-- **Existing records.** Under phase 1, records that carry `ed25519` verify as today. Records that carry only `dilithium3` are accepted under phase 1, because `dilithium3` is allowed but not required. That is correct: the policy doesn't require the post-quantum signature yet.
+- **Existing records.** Under phase 1, records that carry `ed25519` verify as today. Records that carry only `ml-dsa-65` are accepted under phase 1, because `ml-dsa-65` is allowed but not required. That is correct: the policy doesn't require the post-quantum signature yet.
 - **Server verifier.** `VerificationCrypto.verifySignature()` reads the same policy file. `HYBRID_SIGNATURE_REQUIRED` and `HYBRID_REQUIRED_FROM` stop being separate switches: the policy decides. Doctor checks that a valid policy is present.
 - **Third-party verifiers.** They must be updated to read the policy. Until they are, they cannot enforce a phase, and the decision record must say so.
 
@@ -112,7 +112,7 @@ These go into both TypeScript and Python test suites, with shared vectors so the
 3. A policy with an unsupported version is refused.
 4. A record missing a required algorithm is refused, in each phase.
 5. A record with an algorithm outside `allowedAlgorithms` is refused.
-6. A record with only `ed25519` is refused in a phase that requires `dilithium3`.
+6. A record with only `ed25519` is refused in a phase that requires `ml-dsa-65`.
 7. A record backdated to an earlier phase is judged by the phase in force at verification time (section 2.4).
 8. With `timestamp.required` true, a record without a token is refused.
 9. The two verifiers give the same answer on every vector.

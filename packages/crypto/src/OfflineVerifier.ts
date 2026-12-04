@@ -47,7 +47,7 @@ import { TrustRecordHasher } from "./TrustRecordHasher.js";
  * Registry of the signature algorithms this module can actually
  * verify. Deliberately the same two this repository's
  * SignatureRegistry (CryptoBootstrap.ts) registers -- "ecdsa-p256",
- * "dilithium5", and "sphincs-plus" are declared as valid
+ * "ml-dsa-87", and "slh-dsa-sha2-128s" are declared as valid
  * PRIMARY_SIGNATURE_PROVIDER config values elsewhere in this codebase
  * but have no real implementation anywhere (see docs/internal/REMAINING-WORK.md, section D);
  * an offline verifier claiming to support them would be worse than
@@ -59,7 +59,7 @@ function signatureProviderFor(
   switch (algorithm) {
     case "ed25519":
       return new Ed25519SignatureProvider();
-    case "dilithium3":
+    case "ml-dsa-65":
       return new Dilithium3SignatureProvider();
     default:
       return undefined;
@@ -129,6 +129,13 @@ export async function verifyExecutionTrustRecordOffline(
   publicKeys: Readonly<Record<string, string>>,
   options: {
     readonly hybridRequiredFrom?: string;
+    /**
+     * Decision D30 (phase 2). When supplied, each signature must name a listed, non-compromised key
+     * whose algorithm matches and whose window covers the record's createdAt. Every listed key valid
+     * at createdAt must have signed the record (the downgrade guard). Without it, key validity is not
+     * checked, as before.
+     */
+    readonly keyValidity?: Readonly<Record<string, KeyValidityWindow>>;
   } = {},
 ): Promise<OfflineVerificationResult> {
   const malformed = malformedArtifact(trustRecord, "trustRecordHash", false);
@@ -149,9 +156,22 @@ export async function verifyExecutionTrustRecordOffline(
     canonicalExecutionTrustRecord(trustRecord),
   );
 
-  const hashValid = expectedHash === trustRecord.trustRecordHash;
+  //
+  // The record must name the hash it was made with (decision D28). This verifier implements only
+  // sha256, so any other name, or none, is a rejection. The name is covered by the signatures.
+  //
+  const hashAlgorithmValid = trustRecord.hashAlgorithm === "sha256";
 
-  if (!hashValid) {
+  if (!hashAlgorithmValid) {
+    errors.push(
+      `unsupported or missing hashAlgorithm ${String(trustRecord.hashAlgorithm)}: this verifier implements sha256 (decision D28).`,
+    );
+  }
+
+  const hashValid =
+    hashAlgorithmValid && expectedHash === trustRecord.trustRecordHash;
+
+  if (hashAlgorithmValid && !hashValid) {
     errors.push(
       `trustRecordHash mismatch: expected ${expectedHash}, got ${trustRecord.trustRecordHash}.`,
     );
@@ -208,6 +228,19 @@ export async function verifyExecutionTrustRecordOffline(
       `record created at or after hybridRequiredFrom (${options.hybridRequiredFrom}) must carry both hybrid signatures.`,
     );
     envelopeValid = false;
+  }
+
+  if (
+    options.keyValidity !== undefined &&
+    envelopeValid &&
+    Array.isArray(trustRecord.signatures)
+  ) {
+    envelopeValid = checkKeyValidity(
+      trustRecord.signatures,
+      trustRecord.createdAt,
+      options.keyValidity,
+      errors,
+    );
   }
 
   const valid = hashValid && envelopeValid;
@@ -337,6 +370,96 @@ function malformedArtifact(
         : `malformed input: expected an object with a string ${hashField}.`,
     ],
   };
+}
+
+/**
+ * One key's validity (decision D30). validFrom is inclusive, validUntil exclusive (null is open-ended).
+ */
+export interface KeyValidityWindow {
+  readonly algorithm: string;
+  readonly validFrom: string;
+  readonly validUntil: string | null;
+  readonly compromised: boolean;
+}
+
+function isInKeyWindow(window: KeyValidityWindow, createdMs: number): boolean {
+  const from = Date.parse(window.validFrom);
+
+  if (Number.isNaN(from) || createdMs < from) {
+    return false;
+  }
+
+  if (window.validUntil === null) {
+    return true;
+  }
+
+  const until = Date.parse(window.validUntil);
+
+  return !Number.isNaN(until) && createdMs < until;
+}
+
+/**
+ * Checks each entry against its key's window, then the downgrade guard: every listed, non-compromised
+ * key valid at createdAt must have signed the record (decision D30).
+ */
+function checkKeyValidity(
+  entries: readonly SignatureEntry[],
+  createdAt: Date | string,
+  windows: Readonly<Record<string, KeyValidityWindow>>,
+  errors: string[],
+): boolean {
+  const createdMs = new Date(createdAt).getTime();
+
+  if (Number.isNaN(createdMs)) {
+    errors.push(
+      "createdAt does not parse; key validity cannot be checked (decision D30).",
+    );
+    return false;
+  }
+
+  let allValid = true;
+  const signedBy = new Set<string>();
+
+  for (const entry of entries) {
+    const window = Object.prototype.hasOwnProperty.call(windows, entry.keyId)
+      ? windows[entry.keyId]
+      : undefined;
+
+    if (window === undefined) {
+      errors.push(`keyId "${entry.keyId}" has no key validity window.`);
+      allValid = false;
+    } else if (window.compromised) {
+      errors.push(`keyId "${entry.keyId}" is marked compromised.`);
+      allValid = false;
+    } else if (window.algorithm !== entry.algorithm) {
+      errors.push(
+        `keyId "${entry.keyId}" is windowed for ${window.algorithm}, not ${entry.algorithm}.`,
+      );
+      allValid = false;
+    } else if (!isInKeyWindow(window, createdMs)) {
+      errors.push(
+        `keyId "${entry.keyId}" was not valid when the record was created.`,
+      );
+      allValid = false;
+    } else {
+      signedBy.add(entry.keyId);
+    }
+  }
+
+  for (const [keyId, window] of Object.entries(windows)) {
+    if (
+      !window.compromised &&
+      isInKeyWindow(window, createdMs) &&
+      !signedBy.has(keyId)
+    ) {
+      errors.push(
+        `keyId "${keyId}" was valid when the record was created but did not sign it.`,
+      );
+      allValid = false;
+    }
+  }
+
+  return allValid;
 }
 
 /**

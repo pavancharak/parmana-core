@@ -113,6 +113,7 @@ describe("Public-key discovery (HTTP boundary)", () => {
     const crypto = new VerificationCrypto();
 
     const draft = {
+      hashAlgorithm: "sha256" as const,
       trustRecordId: "keys-endpoint-integration",
       businessTransactionId: "keys-endpoint-integration",
       transaction: {

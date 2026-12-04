@@ -30,7 +30,7 @@ function algorithmFromKeyType(keyType: string | undefined): SignatureAlgorithm {
   }
 
   if (keyType === "ml-dsa-65") {
-    return SignatureAlgorithms.DILITHIUM3;
+    return SignatureAlgorithms.ML_DSA_65;
   }
 
   throw new CryptoError(
