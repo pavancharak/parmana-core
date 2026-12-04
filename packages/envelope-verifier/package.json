@@ -1,6 +1,6 @@
 {
   "name": "@parmana/envelope-verifier",
-  "version": "6.0.2",
+  "version": "6.0.3",
   "description": "Verifies that an incoming execution request was authorized by Parmana",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,8 +27,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@parmana/crypto": "6.0.2",
-    "@parmana/shared": "6.0.2"
+    "@parmana/crypto": "6.0.3",
+    "@parmana/shared": "6.0.3"
   },
   "peerDependencies": {
     "express": "^5.3.0"
@@ -46,5 +46,10 @@
   "engines": {
     "node": ">=24"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavancharak/parmana-core.git",
+    "directory": "packages/envelope-verifier"
+  }
 }
