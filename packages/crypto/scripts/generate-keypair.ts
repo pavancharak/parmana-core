@@ -13,7 +13,7 @@ import { loadConfig } from "@parmana/shared";
  */
 const NODE_KEY_TYPES = {
   ed25519: "ed25519",
-  ml-dsa-65: "ml-dsa-65",
+  "ml-dsa-65": "ml-dsa-65",
 } as const;
 
 type SupportedAlgorithm = keyof typeof NODE_KEY_TYPES;
