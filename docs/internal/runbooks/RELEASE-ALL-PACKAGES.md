@@ -62,7 +62,7 @@ Use the sections below for detail. This list is the order. Do not skip a check, 
 
 **Publish PyPI, from the release files (section 5)**
 
-14. `python -m twine upload parmana-X.Y.Z-py3-none-any.whl parmana-X.Y.Z.tar.gz`, then `python -m twine upload parmana_connector_sdk-X.Y.Z-py3-none-any.whl parmana_connector_sdk-X.Y.Z.tar.gz`. Paste the API token at the prompt, never in chat.
+14. PyPI is published by the **Release artifacts** workflow (the `publish-pypi` job), using trusted publishing from the `release` environment. Check that the job is green, and that `parmana` and `parmana-connector-sdk` show the new version on PyPI. Use the manual upload below only as a fallback, with the owner's agreement.
 
 **Confirm (section 6)**
 
