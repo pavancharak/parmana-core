@@ -1,0 +1,49 @@
+# Releasing the packages
+
+[Back to the README](https://github.com/pavancharak/parmana-core/blob/main/README.md) · [Developer docs index](README.md)
+
+This page is the procedure for releasing the SDKs, the command-line tool and the connector SDK. It separates the version numbers that must change together in the repository from the references that may change only after a release is published. Following the order below keeps the repository from pointing at a version that no registry has.
+
+## Two kinds of version reference
+
+**Source of truth.** These describe the version in this repository. They are bumped together, in the same pull request, and they must always match `.github/release/release-manifest.json`:
+
+- the `version` in the release manifest;
+- the `version` in every package under `packages/` and in `typescript/package.json`;
+- the internal `@parmana/*` dependency pins between those packages;
+- `version` in `python/pyproject.toml` and `python-connector-sdk/pyproject.toml`;
+- `__version__` in `python-connector-sdk/parmana_connector_sdk/version.py`;
+- the `PARMANA_CLI_VERSION` argument in `Dockerfile.cli`, which the release-manifest test checks.
+
+**Published reference.** These describe what is on npm and PyPI. They may change only after the new version is visible on the registry:
+
+- `@parmana/cli` in `docker/cli/package.json`, and its lockfile. The CLI image installs this package from npm, so the pin cannot name a version that is not published;
+- the version tables in `docs/site/choose-your-path.mdx`, `docs/site/llms.txt` and `docs/site/llms-full.txt`;
+- `scripts/llms/publishedSdkVersions.json`;
+- the conformance vectors. See [Conformance vectors](#conformance-vectors).
+
+## Release order
+
+1. **Write the changelog entry.** Add a `## [X.Y.Z]` heading to `CHANGELOG.md`. Describe user-visible changes, and mark any breaking change as one.
+2. **Bump the source of truth.** Set every reference in the first list to `X.Y.Z` in one commit. Regenerate `package-lock.json` with `npm install --package-lock-only --ignore-scripts`. Do not edit lockfile versions by hand.
+3. **Open a pull request.** The change is complete when CI passes on the pull request, including the release-manifest test and the production readiness gate.
+4. **Merge, then tag.** Create a GitHub release with the tag `sdk-vX.Y.Z` on the merged commit. The release workflow builds the packages, attaches a CycloneDX SBOM to each, and attaches SLSA build provenance.
+5. **Publish.** Publish the packages to npm and PyPI. Publishing is a separate, manual step. Confirm each new version is visible on the registry.
+6. **Bump the published references.** Only after step 5, change the references in the second list in a follow-up pull request. Do not combine this with step 2.
+
+## What is checked, and what is not yet
+
+The release-manifest test in `tests/architecture/` checks the source of truth: that the manifest, the packages and the CLI image argument agree. The release workflow and the readiness gate run on the pull request.
+
+Nothing yet checks the published references against the registries. Until that check exists, step 6 relies on the person releasing. Check each registry by hand before changing a reference.
+
+## Conformance vectors
+
+The conformance vectors file is named for the core version it was built for, for example `tests/conformance/vectors/parmana-core-5.0.0.json`. Its contents are signed. Changing the version text, or the name, would make the file disagree with its own signatures, so it must not be edited to a new version.
+
+For a new core version, generate a new vectors file with the build script and keep the old one, so that earlier evidence stays verifiable. The conformance test then checks the new file against the version it was built for.
+
+## Examples
+
+- Release 6.0.0: steps 1 to 4, then step 5 (publish to npm and PyPI), then step 6 for the CLI pin and the docs.
+- A release that does not change the CLI: step 6 still applies to the docs and the llms files.

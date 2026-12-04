@@ -9,6 +9,7 @@ Start here. The [README](https://github.com/pavancharak/parmana-core/blob/main/R
 | Run it locally, or deploy it                           | [RUNNING.md](RUNNING.md)                         |
 | Connect a system I run                                 | [CONNECTORS.md](CONNECTORS.md)                   |
 | Use the SDKs, CLI or verifier                          | [PACKAGES.md](PACKAGES.md)                       |
+| Release a new version of the packages                  | [RELEASING.md](RELEASING.md)                     |
 | Check the tests, evidence and status                   | [STATUS-AND-EVIDENCE.md](STATUS-AND-EVIDENCE.md) |
 | Contribute, report a vulnerability, or get the license | [COMMUNITY.md](COMMUNITY.md)                     |
 
