@@ -3,6 +3,11 @@
 This file records user-visible changes by version. Entries before this file
 existed are in the git history.
 
+## [6.0.1]
+
+- **The envelope verifier no longer ships its TypeScript build cache.** `@parmana/envelope-verifier` wrote `dist/.tsbuildinfo` into its package, so its tarball depended on the machine that built it. The cache now sits outside `dist/` and is not packed. The release workflow refuses to build a package that contains one. The code is unchanged.
+- **The npm packages are published by the release workflow.** Each package is published from the same files the build checked, with npm provenance. PyPI publishing is unchanged.
+
 ## [6.0.0]
 
 - **Key validity windows (decision D30, phase 1).** An optional `key-validity.json` in the key directory gives each verification key a `validFrom`, an exclusive `validUntil`, its algorithm and a `compromised` flag. When the file is present, every signature entry on a trust record must name a listed key, match its algorithm, and fall in its window, or the record is refused. A malformed file stops the process at startup. Without the file, verification is unchanged.

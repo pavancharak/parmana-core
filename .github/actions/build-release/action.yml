@@ -66,6 +66,14 @@ runs:
         for tgz in release-dist/*.tgz; do
           python .github/release/normalize_sdist.py "$tgz"
         done
+        # A TypeScript build cache in a package makes its bytes depend on the
+        # build machine (file name case, paths). No package may ship one.
+        for tgz in release-dist/*.tgz; do
+          if tar -tzf "$tgz" | grep -q 'tsbuildinfo$'; then
+            echo "$tgz contains a TypeScript build cache; not building."
+            exit 1
+          fi
+        done
 
     - name: Build the Python packages
       shell: bash
