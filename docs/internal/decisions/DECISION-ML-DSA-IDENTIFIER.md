@@ -81,3 +81,18 @@ All of these must hold before the owner approves the rename.
 2. Approve the policy version number and the cutover date.
 3. Confirm the release order: external verifier first, then core.
 4. Choose the `sphincs-plus` parameter set, in a separate decision.
+
+## Implementation status (2026-12-04)
+
+| Item | State | Where |
+| --- | --- | --- |
+| Core rename (code, tests, fixtures, config, scripts, live docs) | Done | `f6f3fff`, `fa0eddb` on `claude/festive-bohr-otoz4a` |
+| Terraform descriptions (prod, test, README) | Done, text only | `fa0eddb` |
+| Verifier rename (TypeScript and Python, vectors, docs, changelog) | Done, PR open | `claude/ml-dsa-fips-names` at `99fb9eb`, PR #50 in `pavancharak/parmana-verifier` |
+| Verifier release | Not done. Core must not issue `ml-dsa-65` until it is released. | owner |
+| `ml-dsa-87` | Name only, no implementation | none |
+| `sphincs-plus` parameter set | Not chosen | owner |
+| Python `cryptography` pin (core `>=47.0.0`, verifier `>=48.0.0`) | Open, not changed | `docs/internal/crypto/CRYPTO-INVENTORY.md`, section 3 |
+| Gitleaks pattern `dilithium3-private\.key` | Open, not changed | `.gitleaks.toml` |
+
+The full dependency inventory is in `docs/internal/crypto/CRYPTO-INVENTORY.md`.
