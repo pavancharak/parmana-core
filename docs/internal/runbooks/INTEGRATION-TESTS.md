@@ -97,13 +97,13 @@ npx vitest run packages/storage/tests/integration/supabase-inbound-check-consump
 
 ## 5. What was run, and the results
 
-| Run                                          | Settings                                                                  | Result                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Integration tests, database tests only       | `TEST_DATABASE_URL` set, `DATABASE_URL` unset                             | 41 files passed, 19 skipped (314 tests passed, 67 skipped)   |
-| Integration tests, all gates open, `single`  | `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1`, `CRYPTO_MODE=single`             | **60 files, 381 tests: all passed. None skipped**            |
+| Run                                          | Settings                                                                 | Result                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| Integration tests, database tests only       | `TEST_DATABASE_URL` set, `DATABASE_URL` unset                            | 41 files passed, 19 skipped (314 tests passed, 67 skipped)   |
+| Integration tests, all gates open, `single`  | `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1`, `CRYPTO_MODE=single`            | **60 files, 381 tests: all passed. None skipped**            |
 | Integration tests, `hybrid`                  | As above, `CRYPTO_MODE=hybrid`, `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65` | 28 files failed, 56 tests failed (325 passed). See section 7 |
-| Integration tests, `pq`                      | As above, `CRYPTO_MODE=pq`                                                | Not run. `pq` is not implemented in this build               |
-| Full unit and integration suite, no database | `TEST_DATABASE_URL` unset                                                 | 362 files, 3,647 tests passed; 22 files and 85 tests skipped |
+| Integration tests, `pq`                      | As above, `CRYPTO_MODE=pq`                                               | Not run. `pq` is not implemented in this build               |
+| Full unit and integration suite, no database | `TEST_DATABASE_URL` unset                                                | 362 files, 3,647 tests passed; 22 files and 85 tests skipped |
 
 The databases used were throwaway local PostgreSQL 16 databases, created for these runs and then dropped. No test
 rows remained afterwards. Nothing was run against Supabase.

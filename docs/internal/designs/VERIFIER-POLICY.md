@@ -88,11 +88,11 @@ This is the only fix for backdating. Until it's in place, `timestamp.required` i
 
 ## 3. Phases in practice
 
-| Phase | Starts           | Required                | Allowed                 | Meaning                                                                      |
-| ----- | ---------------- | ----------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| 1     | Date of adoption | `ed25519`               | `ed25519`, `ml-dsa-65` | Today's `single` behaviour, with the policy and the fail-safe rule in place  |
-| 2     | Owner decision   | `ed25519`, `ml-dsa-65` | same                    | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
-| 3     | Owner decision   | `ml-dsa-65`            | same                    | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
+| Phase | Starts           | Required               | Allowed                | Meaning                                                                      |
+| ----- | ---------------- | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| 1     | Date of adoption | `ed25519`              | `ed25519`, `ml-dsa-65` | Today's `single` behaviour, with the policy and the fail-safe rule in place  |
+| 2     | Owner decision   | `ed25519`, `ml-dsa-65` | same                   | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
+| 3     | Owner decision   | `ml-dsa-65`            | same                   | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
 
 Phase 3 can't start before POST-QUANTUM-MODE section 6 is done, because an ML-DSA-only record can't be verified outside this repository until G-121 is closed.
 

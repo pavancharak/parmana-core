@@ -78,7 +78,7 @@ The output is one line of JSON:
 | Field                            | Meaning                                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keys[].keyId`                   | The key id the record names in its signature.                                                                                               |
-| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                         |
+| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                          |
 | `keys[].publicKeyPem`            | The public key.                                                                                                                             |
 | `keys[].fingerprint`             | The SHA-256 of the key's SPKI DER encoding, `sha256:` plus 64 hex digits. The verifier refuses a key whose PEM does not hash to this value. |
 | `keys[].validFrom`, `validUntil` | The key is used only for records created in this window. `validUntil` may be `null`.                                                        |
@@ -113,7 +113,7 @@ These results come from the verification for this portal:
 | Test suite (`npm test` in the verifier repository)          | 108 of 108 passed                                                            |
 | Governed record, single signature, with the legacy settings | `valid: true`, exit 0                                                        |
 | The same record with one covered field changed              | `valid: false`, `trustRecordHash mismatch`, exit 1                           |
-| Hybrid record (ed25519 + ml-dsa-65), with `allowLegacyV2`  | `valid: true`, `hybridSignatures: true`, exit 0                              |
+| Hybrid record (ed25519 + ml-dsa-65), with `allowLegacyV2`   | `valid: true`, `hybridSignatures: true`, exit 0                              |
 | Hybrid record with a covered field changed                  | `valid: false`, hash and both signatures fail, exit 1                        |
 | Governed record with the default trust rules                | `valid: false`, refused with the reason and the setting that would accept it |
 

@@ -8,14 +8,14 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 
 ## What is signed
 
-| Object                      | Signed by                                                           | Algorithm                                         | Purpose                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Object                      | Signed by                                                           | Algorithm                                        | Purpose                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
-| **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                           | The gateway's statement about a release. Its public half is in the key directory.                         |
-| **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)      | A signed statement that a verified record existed, with its hash.                                         |
-| **Approval artifact**       | the approver's own key                                              | Ed25519                                           | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
-| **Policy step-up envelope** | the checker's own key                                               | Ed25519                                           | A checker's approval of one policy change, valid for 120 seconds.                                         |
-| **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default)  | The stored approval of a policy version, written when the checker's approval succeeds.                    |
+| **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                          | The gateway's statement about a release. Its public half is in the key directory.                         |
+| **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)     | A signed statement that a verified record existed, with its hash.                                         |
+| **Approval artifact**       | the approver's own key                                              | Ed25519                                          | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
+| **Policy step-up envelope** | the checker's own key                                               | Ed25519                                          | A checker's approval of one policy change, valid for 120 seconds.                                         |
+| **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default) | The stored approval of a policy version, written when the checker's approval succeeds.                    |
 
 ## Hashing and canonical JSON
 
