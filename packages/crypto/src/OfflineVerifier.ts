@@ -47,7 +47,7 @@ import { TrustRecordHasher } from "./TrustRecordHasher.js";
  * Registry of the signature algorithms this module can actually
  * verify. Deliberately the same two this repository's
  * SignatureRegistry (CryptoBootstrap.ts) registers -- "ecdsa-p256",
- * "ml-dsa-87", and "sphincs-plus" are declared as valid
+ * "ml-dsa-87", and "slh-dsa-sha2-128s" are declared as valid
  * PRIMARY_SIGNATURE_PROVIDER config values elsewhere in this codebase
  * but have no real implementation anywhere (see docs/internal/REMAINING-WORK.md, section D);
  * an offline verifier claiming to support them would be worse than

@@ -201,7 +201,7 @@ Decisions on 2026-09-21: G-3 and G-4 are skipped. They stay listed so the record
 Taken from `docs/site/deployment/environment-variables.mdx`. Since 2026-11-01 the server refuses each of these at startup, naming the variable and the values that work (`packages/shared/src/config/ConfigValidation.ts`). Verified end to end by starting `packages/api/src/server.ts` with each value set:
 
 1. `KEY_PROVIDER`: `azure-key-vault`, `gcp-kms`, `hsm`. Refused.
-2. `PRIMARY_SIGNATURE_PROVIDER` and `SECONDARY_SIGNATURE_PROVIDER`: `ecdsa-p256`, `ml-dsa-87`, `sphincs-plus`. Refused.
+2. `PRIMARY_SIGNATURE_PROVIDER` and `SECONDARY_SIGNATURE_PROVIDER`: `ecdsa-p256`, `ml-dsa-87`, `slh-dsa-sha2-128s`. Refused.
 3. `HASH_PROVIDER`: `sha3-512`, `blake3`. Refused.
 4. `PARMANA_STORAGE=postgres`. Not refused, and implemented. Verified 2026-11-02 against a local Postgres 16 with the migration bundle applied: the server starts, `/ready` runs its `SELECT 1` check, and the live suites in `packages/storage/tests/integration` and `packages/api/tests/integration` pass (`ALLOW_LIVE_SUPABASE=1`, 401 tests passed, 3 skipped). The 2026-11-01 run recorded 391 tests; the difference is the 10 tests in the two inbound repository suites added with RFC-0025. The 3 skipped tests need external GitHub and HubSpot credentials. Not yet verified: the in-process HTTP suites run under `NODE_ENV=test`, which uses the in-memory nonce store, so a signed execution through a running server that consumes a nonce in Postgres is still open. Only the nonce store unit-level live test writes to `consumed_nonces`. The item stays open until that path is tested, and until a production database is checked.
 

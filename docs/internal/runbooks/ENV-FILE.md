@@ -211,7 +211,7 @@ PARMANA_KEY_MATERIAL_JSON={"gateway":{"privateKeyPem":"<private key PEM, with li
 
 **`PRIMARY_SIGNATURE_PROVIDER`**: the values the code accepts are `ed25519` and `ml-dsa-65`. Production uses `ed25519`.
 
-- `ecdsa-p256`, `ml-dsa-87` and `sphincs-plus` are in the enum, but no provider is registered for them. Choosing one fails on the first request with "Unknown signature provider" (`CryptoBootstrap.ts`, tested with `ecdsa-p256`).
+- `ecdsa-p256`, `ml-dsa-87` and `slh-dsa-sha2-128s` are in the enum, but no provider is registered for them. Choosing one fails on the first request with "Unknown signature provider" (`CryptoBootstrap.ts`, tested with `ecdsa-p256`).
 
 **`SECONDARY_SIGNATURE_PROVIDER`**: the same two values. Set only with `CRYPTO_MODE=hybrid`. Leave empty otherwise.
 

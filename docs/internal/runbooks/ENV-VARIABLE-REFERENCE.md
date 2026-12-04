@@ -219,7 +219,7 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Values:**
   - `ed25519`: the Ed25519 signer. Production.
   - `ml-dsa-65`: a post-quantum signer, registered in the code.
-  - `ecdsa-p256`, `ml-dsa-87`, `sphincs-plus`: in the enum but not registered. Fail with "Unknown signature provider" on the first request. Tested with `ecdsa-p256`.
+  - `ecdsa-p256`, `ml-dsa-87`, `slh-dsa-sha2-128s`: in the enum but not registered. Fail with "Unknown signature provider" on the first request. Tested with `ecdsa-p256`.
 
 ### SECONDARY_SIGNATURE_PROVIDER
 

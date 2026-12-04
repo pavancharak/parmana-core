@@ -18,7 +18,7 @@ class SignatureAlgorithm(str, Enum):
     ECDSA_P256 = "ecdsa-p256"
     ML_DSA_65 = "ml-dsa-65"
     ML_DSA_87 = "ml-dsa-87"
-    SPHINCS_PLUS = "sphincs-plus"
+    SLH_DSA_SHA2_128S = "slh-dsa-sha2-128s"
 
 
 class HashAlgorithm(str, Enum):

@@ -6,7 +6,7 @@ This explains the four lines that control how Parmana signs and hashes trust rec
 
 CRYPTO\_MODE=single
 
-\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ecdsa-p256 | ml-dsa-65 | ml-dsa-87 | sphincs-plus
+\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ecdsa-p256 | ml-dsa-65 | ml-dsa-87 | slh-dsa-sha2-128s
 
 PRIMARY\_SIGNATURE\_PROVIDER=ed25519
 
@@ -86,7 +86,7 @@ ml-dsa-65 Post-quantum (lattice-based) Only for post-quantum evaluation.
 
 ml-dsa-87 Post-quantum (lattice-based), larger parameters Only for post-quantum evaluation, at a higher security level.
 
-sphincs-plus Post-quantum (hash-based) Only for post-quantum evaluation where a hash-based scheme is preferred.
+slh-dsa-sha2-128s Post-quantum (hash-based) Only for post-quantum evaluation where a hash-based scheme is preferred.
 
 What I checked: these names are in the enum, and the code's mode descriptions reference the primary provider.
 

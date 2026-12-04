@@ -13,7 +13,7 @@
 | `ml-dsa-65` | FIPS 204 ML-DSA-65 (security category 3) | Optional primary (`CRYPTO_MODE=single`) or secondary (`CRYPTO_MODE=hybrid`) signature. Renamed from `dilithium3` under CRYPTO-D2. | Implemented. Needs Node 24+ with OpenSSL 3.5+ (`packages/crypto/src/support/MlDsaSupport.ts`). Not supported under `KEY_PROVIDER=aws-kms`. | `packages/crypto/src/providers/signature/Dilithium3SignatureProvider.ts` (class name kept); verifiers in both languages |
 | `ml-dsa-87` | FIPS 204 ML-DSA-87 | Name only | Not implemented. No signer, no verifier. | `CryptoAlgorithms.ts` |
 | `ecdsa-p256` | FIPS 186 ECDSA P-256 | Name only | Not implemented (`PRIMARY_SIGNATURE_PROVIDER` refuses it at startup) | `CryptoAlgorithms.ts`, `ConfigValidation.ts` |
-| `sphincs-plus` | FIPS 205 SLH-DSA (name is pre-standard) | Name only | Not implemented. The parameter set is not chosen, so the name is not final. | `CryptoAlgorithms.ts` |
+| `slh-dsa-sha2-128s` | FIPS 205 SLH-DSA-SHA2-128s (renamed from `sphincs-plus`) | Name only | Not implemented. The name is fixed under CRYPTO-D2, with no alias. | `CryptoAlgorithms.ts` |
 
 Signature algorithm names are fixed by CRYPTO-D2. Only `ed25519` and `ml-dsa-65` can be configured to sign.
 
@@ -63,7 +63,7 @@ Historical records that still say `dilithium3` are left as written: `docs/audit/
 ## 6. Open items
 
 1. **Python `cryptography` pin** (section 3): **resolved.** Core now requires `cryptography>=48.0.0`. On 47, ML-DSA-65 signing fails with `UnsupportedAlgorithm`; on 48 it works. Core's Python suite passes on 48 (213 tests, with Node 24 on the PATH).
-2. **`sphincs-plus` parameter set:** an owner decision. The name stays unchanged until it is made.
+2. **SLH-DSA parameter set: resolved.** The name is `slh-dsa-sha2-128s`, the SLH-DSA-SHA2-128s parameter set. It has no implementation yet.
 3. **`ml-dsa-87`:** no implementation. Either implement it or keep the name unconfigurable.
 4. **KMS and ML-DSA:** the KMS path cannot use ML-DSA-65 (gap L2 in `ML-DSA-65.md`).
 5. **Verifier release:** core must not issue `ml-dsa-65` until `parmana-verifier` is released (PR #50 is open).

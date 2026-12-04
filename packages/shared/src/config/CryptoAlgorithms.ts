@@ -24,7 +24,7 @@ export const SignatureAlgorithms = {
   //
   ML_DSA_65: "ml-dsa-65",
   ML_DSA_87: "ml-dsa-87",
-  SPHINCS_PLUS: "sphincs-plus",
+  SLH_DSA_SHA2_128S: "slh-dsa-sha2-128s",
 } as const;
 
 export type SignatureAlgorithm =

@@ -26,7 +26,7 @@ Checked on `main`:
 - **`hybrid`**: both `PRIMARY_SIGNATURE_PROVIDER` and `SECONDARY_SIGNATURE_PROVIDER` sign. Verification requires both.
 - **`pq`**: reserved. Refused by `parseCryptoMode` (`ConfigValidation.ts`), asserted by
   `packages/shared/tests/unit/config-validation.test.ts`. Discarded by decision 2.
-- **Algorithms**: `CryptoAlgorithms.ts` defines `ed25519`, `ml-dsa-65` (ML-DSA-65), `ml-dsa-87` and `sphincs-plus`.
+- **Algorithms**: `CryptoAlgorithms.ts` defines `ed25519`, `ml-dsa-65` (ML-DSA-65), `ml-dsa-87` and `slh-dsa-sha2-128s`.
 - **KMS**: `KmsSigner` supports one key spec, `ECC_NIST_EDWARDS25519`, with `ED25519_SHA_512`. It supports no ML-DSA key spec.
 
 ## 3. Options

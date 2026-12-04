@@ -71,7 +71,7 @@ a signature mismatch across two runs means something is broken. `MlDsaSupport.ts
 runtime (cached after first call) whether the current Node/OpenSSL build actually supports
 `generateKeyPairSync("ml-dsa-65")`, this requires Node ≥24 with OpenSSL ≥3.5; tests that need
 it skip cleanly with `ML_DSA_65_SKIP_REASON` on older runtimes rather than failing. Two more
-algorithms (`ecdsa-p256`, `sphincs-plus`) are recognized by config validation with no
+algorithms (`ecdsa-p256`, `slh-dsa-sha2-128s`) are recognized by config validation with no
 registered provider at all.
 
 `CryptoBootstrap.create()` is the actual resolution point: it builds a `CryptoProvider`

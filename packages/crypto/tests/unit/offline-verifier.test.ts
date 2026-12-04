@@ -195,7 +195,7 @@ describe("verifyExecutionTrustRecordOffline", () => {
       ...record,
       signatures: record.signatures!.map((entry) => ({
         ...entry,
-        algorithm: "sphincs-plus" as typeof entry.algorithm,
+        algorithm: "slh-dsa-sha2-128s" as typeof entry.algorithm,
       })),
     };
 

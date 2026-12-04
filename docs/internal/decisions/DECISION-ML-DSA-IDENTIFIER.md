@@ -22,7 +22,7 @@ Not changed in this step:
 - `infra/parmana-prod-signing/main.tf` and `infra/parmana-test-signing/main.tf` mention `dilithium3` only in a Secrets Manager description and a comment. They need an owner decision before the description changes, because it is deployed infrastructure.
 - Documentation under `docs/` still describes `dilithium3` in many places. It is to be updated in a follow-up, so that this commit stays reviewable.
 - `parmana-verifier` (outside this repository) must add `ml-dsa-65` before core issues it. Until that release, outside verifiers cannot read new records (gap G-121).
-- `sphincs-plus` is unchanged, since its parameter set has not been chosen.
+- `sphincs-plus` is renamed to `slh-dsa-sha2-128s` in the 2026-12-04 follow-up (see the status table).
 
 Verification on Node 24 (OpenSSL 3.5 or later), run on this branch:
 
@@ -92,7 +92,7 @@ All of these must hold before the owner approves the rename.
 | Verifier release 6.0.0 | Done. GitHub release `verifier-v6.0.0` (release workflow green), npm `@parmana/verifier@6.0.0`, PyPI `parmana-verifier` 6.0.0. The published npm package verifies the regenerated core fixture and refuses a tampered copy. Merge commit `04ec9ae`, release PR #51. | `pavancharak/parmana-verifier` |
 | Core rename PR | Open, PR #883 against `main`. Not yet merged. Core may issue `ml-dsa-65` once it is merged. | `pavancharak/parmana-core` |
 | `ml-dsa-87` | Name only, no implementation | none |
-| `sphincs-plus` parameter set | Not chosen | owner |
+| `sphincs-plus` → `slh-dsa-sha2-128s` (SLH-DSA-SHA2-128s) | Renamed, no alias. Not implemented. | core, this branch |
 | Python `cryptography` pin | Done: core `>=48.0.0`, matching the verifier. 47 cannot sign ML-DSA-65. | `python/pyproject.toml` |
 | Gitleaks `dilithium3-private\.key` allowlist entry | Removed. No `ml-dsa-65-private\.key` entry added (INC-8). | `.gitleaks.toml` |
 

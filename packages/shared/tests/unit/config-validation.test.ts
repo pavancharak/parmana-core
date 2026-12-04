@@ -32,7 +32,7 @@ describe("parseSignatureAlgorithm", () => {
     );
   });
 
-  it.each(["ecdsa-p256", "ml-dsa-87", "sphincs-plus"])(
+  it.each(["ecdsa-p256", "ml-dsa-87", "slh-dsa-sha2-128s"])(
     "refuses the documented but unimplemented %s at startup (#222)",
     (value) => {
       expect(() => parseSignatureAlgorithm(value)).toThrow(

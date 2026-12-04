@@ -8,7 +8,7 @@
  */
 
 export type SignatureAlgorithm =
-  "ed25519" | "ecdsa-p256" | "ml-dsa-65" | "ml-dsa-87" | "sphincs-plus";
+  "ed25519" | "ecdsa-p256" | "ml-dsa-65" | "ml-dsa-87" | "slh-dsa-sha2-128s";
 
 export interface Signature {
   readonly algorithm: SignatureAlgorithm;
