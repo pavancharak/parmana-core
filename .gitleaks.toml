@@ -76,6 +76,15 @@ regexes = [
   # generic-api-key entropy heuristic purely because of its
   # uppercase-with-underscores shape.
   '''ECC_NIST_EDWARDS25519''',
+
+  # SHA-256 digests of three frozen cryptographic source files, recorded in
+  # docs/assurance/frozen-core.manifest.json (CRYPTO-D2 rename). Public digests
+  # of source code, not secrets. Exact values only: any future change to these
+  # files gives a new digest that gitleaks flags, so the entry cannot drift
+  # without review.
+  '''ddf42287da21ad93dbc67f0becd2046ebc630d1c94989e822e9bed93ecbd35ad''',
+  '''54e053d18106e0e1da5491cfea125985d9af247cc79a99f32d0ad460a1745870''',
+  '''4b81116a9455dcb808ad76bebcd818cdbe9d6f29f54155ccd71baf18c9db615c''',
 ]
 
 paths = [
