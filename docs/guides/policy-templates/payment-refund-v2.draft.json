@@ -1,0 +1,83 @@
+{
+  "policyId": "payments-refund",
+  "policyVersion": "2.0.0-draft",
+  "schemaVersion": "2.0.0",
+  "capability": "payments:refund",
+  "description": "Draft, not in effect. Refunds a payment only when the payment source confirms it is refundable and a signed manager approval covers this exact amount. Tier 2 only: no automatic approval. The caller cannot declare any fact.",
+  "owner": "TEST-OWNER",
+  "signals": {
+    "paymentRefundable": {
+      "type": "boolean",
+      "provenance": "sourced",
+      "source": "razorpay",
+      "claim": "payment.refundable",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "parameters": ["amount"]
+    },
+    "refundAmount": {
+      "type": "number",
+      "provenance": "untrusted",
+      "unit": "INR"
+    },
+    "managerApproval": {
+      "type": "approval",
+      "provenance": "approved",
+      "approvalFor": {
+        "resourceId": "target",
+        "value": "refundAmount"
+      },
+      "scope": "exact"
+    }
+  },
+  "thresholds": {},
+  "review": {
+    "reviewWindowBusinessDays": 1,
+    "approvalValidityMinutes": 15
+  },
+  "rules": [
+    {
+      "id": "refuse-not-refundable",
+      "tier": "refuse",
+      "when": {
+        "fact": "paymentRefundable",
+        "operator": "is_false"
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund refused. The payment source does not confirm the payment is refundable for this amount."
+      }
+    },
+    {
+      "id": "tier2-refund-with-exact-approval",
+      "tier": "tier2",
+      "when": {
+        "all": [
+          {
+            "fact": "paymentRefundable",
+            "operator": "is_true"
+          },
+          {
+            "fact": "managerApproval",
+            "operator": "is_true"
+          }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Tier 2: the payment source confirms the payment is refundable, and a signed manager approval covers this exact amount."
+      }
+    },
+    {
+      "id": "reject-by-default",
+      "tier": "reject",
+      "when": {
+        "always": true
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund refused. Neither tier applies. Automatic tier 1 approval is not enabled, so every refund without a signed manager approval is refused."
+      }
+    }
+  ]
+}

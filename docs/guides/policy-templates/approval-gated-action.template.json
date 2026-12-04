@@ -1,0 +1,66 @@
+{
+  "policyId": "<policy-id>",
+  "policyVersion": "<x.y.z>",
+  "schemaVersion": "2.0.0",
+  "capability": "<domain>:<action>",
+  "description": "<what the action does, and what a signed approval covers>. Tier 2 only: no automatic approval. The caller cannot declare any fact.",
+  "owner": "<accountable owner, a named person or role>",
+  "signals": {
+    "sourceConfirms": {
+      "type": "boolean",
+      "provenance": "sourced",
+      "source": "<registered-source-name>",
+      "claim": "<claim-the-source-answers>",
+      "subject": "target",
+      "maxAgeSeconds": "<1-to-86400>",
+      "parameters": ["<amount-parameter>"]
+    },
+    "requestedAmount": {
+      "type": "number",
+      "provenance": "untrusted",
+      "unit": "<unit>"
+    },
+    "approverApproval": {
+      "type": "approval",
+      "provenance": "approved",
+      "approvalFor": { "resourceId": "target", "value": "requestedAmount" },
+      "scope": "exact"
+    }
+  },
+  "thresholds": {},
+  "review": { "reviewWindowBusinessDays": 1, "approvalValidityMinutes": 15 },
+  "rules": [
+    {
+      "id": "refuse-source-denies",
+      "tier": "refuse",
+      "when": { "fact": "sourceConfirms", "operator": "is_false" },
+      "outcome": {
+        "action": "reject",
+        "reason": "<refusal reason for the source's answer>"
+      }
+    },
+    {
+      "id": "tier2-approved-action",
+      "tier": "tier2",
+      "when": {
+        "all": [
+          { "fact": "sourceConfirms", "operator": "is_true" },
+          { "fact": "approverApproval", "operator": "is_true" }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "<approval reason, naming the source and the approval>"
+      }
+    },
+    {
+      "id": "reject-by-default",
+      "tier": "reject",
+      "when": { "always": true },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refused. Neither tier applies. Automatic tier 1 approval is not enabled, so every action without a signed approver approval is refused."
+      }
+    }
+  ]
+}

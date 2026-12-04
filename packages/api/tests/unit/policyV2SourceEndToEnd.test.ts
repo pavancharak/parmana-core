@@ -42,6 +42,11 @@ const sourceOwner: policyV2.register.Person = {
   id: "src-owner",
   roles: ["source-owner"],
 };
+const gate: policyV2.register.Person = {
+  id: "gate-1",
+  roles: ["gate-owner"],
+};
+
 const parmana: policyV2.register.Person = {
   id: "parmana-1",
   roles: ["parmana-owner"],
@@ -85,6 +90,8 @@ function buildRegister(): policyV2.register.PolicyRegister {
     owner,
   );
   register.approveThreshold(CAPABILITY, "automaticLimit", second);
+  register.proposeTier1(CAPABILITY, owner);
+  register.approveTier1(CAPABILITY, gate);
   return register;
 }
 

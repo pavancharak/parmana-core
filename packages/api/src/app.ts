@@ -428,9 +428,16 @@ export function createApp(
    */
   app.use("/callers/me", createCallersMeRouter());
 
+  // The v2 decision and review routes can approve, so the operator kill switch guards them too
+  // (ADR-0017). With no kill switch supplied, no guard runs, as for the other routes.
+  const v2KillSwitchGuards =
+    options.killSwitch === undefined
+      ? []
+      : [killSwitchGuard(options.killSwitch)];
   if (options.policyV2Decisions !== undefined) {
     app.use(
       "/v2/decisions",
+      ...v2KillSwitchGuards,
       createPolicyV2DecisionsRouter(options.policyV2Decisions),
     );
   }
@@ -445,6 +452,7 @@ export function createApp(
   if (options.policyV2Reviews !== undefined) {
     app.use(
       "/v2/reviews",
+      ...v2KillSwitchGuards,
       createPolicyV2ReviewsRouter(options.policyV2Reviews),
     );
   }

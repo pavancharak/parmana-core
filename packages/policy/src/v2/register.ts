@@ -101,6 +101,17 @@ export interface ActionInput {
 export interface ActionRecord extends ActionInput {
   readonly live: boolean;
   readonly testedTiers: readonly string[];
+  /**
+   * Automatic approval (tier 1) for this action. Off unless the gate owner turns it on
+   * (setTier1). Absent on records made before this field existed, which means off.
+   */
+  readonly tier1Enabled?: boolean;
+  /** A proposed change to tier 1 that a gate owner has not yet approved (maker-checker). */
+  readonly pendingTier1?: {
+    readonly enabled: true;
+    readonly proposedBy: string;
+    readonly proposedAt: string;
+  };
 }
 
 export interface AuditEvent {
@@ -1034,6 +1045,74 @@ export class PolicyRegister {
   }
 
   /**
+   * Proposes turning automatic approval (tier 1) on for an action. The action's owner or
+   * successor proposes it. A gate owner who is not the proposer, the owner or the successor
+   * approves it with approveTier1 (decisions D27, D31). Nothing is enabled until then.
+   */
+  proposeTier1(capability: string, by: Person): ActionRecord {
+    const action = this.requireAction(capability);
+    if (by.id !== action.owner && by.id !== action.successor) {
+      throw new RegisterError(
+        `${by.id} is not the owner or successor of ${capability}, and may not propose tier 1 for it.`,
+      );
+    }
+    const updated: ActionRecord = {
+      ...action,
+      pendingTier1: {
+        enabled: true,
+        proposedBy: by.id,
+        proposedAt: this.timestamp(),
+      },
+    };
+    this.actions.set(capability, updated);
+    this.record(by.id, "action.tier1-proposed", capability);
+    return updated;
+  }
+
+  /** A gate owner approves a proposal to turn tier 1 on. The approver must not be the proposer. */
+  approveTier1(capability: string, by: Person): ActionRecord {
+    const action = this.requireAction(capability);
+    const pending = action.pendingTier1;
+    if (pending === undefined)
+      throw new RegisterError(
+        `Tier 1 has not been proposed for ${capability}.`,
+      );
+    requireRole(by, "gate-owner", "approve tier 1");
+    refuseGateByOwnerOrSuccessor(action, by, "approve tier 1");
+    if (by.id === pending.proposedBy)
+      throw new RegisterError(
+        `${by.id} proposed tier 1 for ${capability}, and may not also approve it.`,
+      );
+    const { pendingTier1: _cleared, ...rest } = action;
+    const updated: ActionRecord = { ...rest, tier1Enabled: true };
+    this.actions.set(capability, updated);
+    this.record(by.id, "action.tier1-enabled", capability);
+    return updated;
+  }
+
+  /**
+   * Turns automatic approval (tier 1) off for an action. This is the kill switch for tier 1:
+   * the gate owner, or the action's owner or successor, may do it at once, with no proposal.
+   */
+  disableTier1(capability: string, by: Person): ActionRecord {
+    const action = this.requireAction(capability);
+    if (
+      !hasRole(by, "gate-owner") &&
+      by.id !== action.owner &&
+      by.id !== action.successor
+    ) {
+      throw new RegisterError(
+        `${by.id} may not disable tier 1 for ${capability}. Only the gate owner or the action's owner may.`,
+      );
+    }
+    const { pendingTier1: _dropped, ...rest } = action;
+    const updated: ActionRecord = { ...rest, tier1Enabled: false };
+    this.actions.set(capability, updated);
+    this.record(by.id, "action.tier1-disabled", capability);
+    return updated;
+  }
+
+  /**
    * The go-live checklist, read only (design 5.7). Lists every item that is missing,
    * without running the gate. The console shows this to the gate owner.
    */
@@ -1169,7 +1248,10 @@ export class PolicyRegister {
         claims: source.claims,
       };
     }
-    return { sources };
+    const tier1Enabled = [...this.actions.values()]
+      .filter((action) => action.tier1Enabled === true)
+      .map((action) => action.capability);
+    return { sources, tier1Enabled };
   }
 
   /**

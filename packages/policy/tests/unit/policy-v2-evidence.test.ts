@@ -55,6 +55,7 @@ const sourceOwner: Person = { id: "src-owner", roles: ["source-owner"] };
 const second: Person = { id: "second-1", roles: ["second-approver"] };
 const parmana: Person = { id: "parmana-1", roles: ["parmana-owner"] };
 const actionOwner: Person = { id: "action-owner-1", roles: ["action-owner"] };
+const gate: Person = { id: "gate-1", roles: ["gate-owner"] };
 
 function buildRegister(): PolicyRegister {
   const register = new PolicyRegister(() => NOW);
@@ -106,6 +107,8 @@ function buildRegister(): PolicyRegister {
     actionOwner,
   );
   register.approveThreshold(CAPABILITY, "reviewRiskScoreAbove", second);
+  register.proposeTier1(CAPABILITY, actionOwner);
+  register.approveTier1(CAPABILITY, gate);
   return register;
 }
 

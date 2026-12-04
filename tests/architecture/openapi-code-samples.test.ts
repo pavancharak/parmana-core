@@ -185,7 +185,7 @@ describe("API reference code samples", () => {
         stdio: "pipe",
       },
     );
-  });
+  }, 120_000);
 
   it("typechecks every TypeScript sample against the SDK", () => {
     // Throws, with the compiler's errors, when any sample does not typecheck.

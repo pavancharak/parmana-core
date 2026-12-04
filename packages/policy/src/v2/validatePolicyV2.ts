@@ -25,6 +25,11 @@ export interface RegisterSource {
 
 export interface ValidationRegister {
   readonly sources: Readonly<Record<string, RegisterSource>>;
+  /**
+   * Capabilities whose action has automatic approval (tier 1) turned on by the gate owner.
+   * A policy with a tier1 rule is refused (check 21) unless its capability is listed here.
+   */
+  readonly tier1Enabled?: readonly string[];
 }
 
 export interface ValidationError {
@@ -162,6 +167,11 @@ export function validatePolicyV2(
     err(0, "$", "The policy must be an object.");
     return { ok: false, errors };
   }
+
+  // Check 21 reads the register, never the policy: a policy cannot switch tier 1 on for itself.
+  const tier1IsEnabled =
+    typeof policy["capability"] === "string" &&
+    (register.tier1Enabled ?? []).includes(policy["capability"]);
 
   // Check 20: placeholders anywhere in the policy or the register.
   const reportPlaceholder = (path: string, text: string): void =>
@@ -461,6 +471,14 @@ export function validatePolicyV2(
       return;
     }
     tiersSeen.push(TIER_ORDER[tier] ?? 0);
+    // Check 21: tier 1 (automatic approval) needs the gate owner to have enabled it for this action.
+    if (tier === "tier1" && !tier1IsEnabled) {
+      err(
+        21,
+        `${path}.tier`,
+        "Tier 1 (automatic approval) is not enabled for this action. The gate owner enables it in the register.",
+      );
+    }
     if (tier === "reject") {
       rejectCount += 1;
       if (

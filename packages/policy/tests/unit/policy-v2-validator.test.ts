@@ -364,13 +364,19 @@ function checks(policy: unknown, reg: ValidationRegister = register): number[] {
 
 describe("validatePolicyV2: the two specification examples", () => {
   it("accepts the vendor payment example with its placeholders filled in", () => {
-    const result = validatePolicyV2(copy(vendorPayment), register);
+    const result = validatePolicyV2(copy(vendorPayment), {
+      ...register,
+      tier1Enabled: ["erp:pay-invoice"],
+    });
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
   });
 
   it("accepts the deployment example with its placeholders filled in", () => {
-    const result = validatePolicyV2(copy(deployment), register);
+    const result = validatePolicyV2(copy(deployment), {
+      ...register,
+      tier1Enabled: ["deploy:release-to-production"],
+    });
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
   });

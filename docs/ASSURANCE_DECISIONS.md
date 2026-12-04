@@ -149,21 +149,22 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 ## Record
 
-| Decision | Owner decision                                                 | Date       | Recorded by                              |
-| -------- | -------------------------------------------------------------- | ---------- | ---------------------------------------- |
-| D7       | In scope                                                       | 2026-11-14 | Recorded in session at owner's direction |
-| D8       | Define as proposed                                             | 2026-11-14 | Recorded in session at owner's direction |
-| D9       | Reject non-canonical encodings                                 | 2026-11-14 | Recorded in session at owner's direction |
-| D10      | Pending                                                        |            |                                          |
-| D11      | Pending                                                        |            |                                          |
-| D12      | Pending                                                        |            |                                          |
-| D13      | Adopted: permanent direction                                   | 2026-11-14 | Recorded in session at owner's direction |
-| D14      | Adopted: razorpay:refund policy version                        | 2026-11-14 | Owner confirmed version 1.3.0            |
-| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27            | 2026-11-19 | Recorded in session at owner's direction |
-| D24      | Decided: v3 only, v2 discarded (implementation pending review) | 2026-11-21 | Section D24 below                        |
-| D27      | Adopted: new policy, neutral name now (no window), no tier 1   | 2026-11-19 | Owner approved all three                 |
-| D28      | Decided: `hashAlgorithm` in the v3 record, v2 removed          | 2026-12-03 | Section D28 below                        |
-| D30      | Decided: key validity windows, signed trust file (implemented) | 2026-12-03 | Section D30 below                        |
+| Decision | Owner decision                                                                               | Date       | Recorded by                                  |
+| -------- | -------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------- |
+| D7       | In scope                                                                                     | 2026-11-14 | Recorded in session at owner's direction     |
+| D8       | Define as proposed                                                                           | 2026-11-14 | Recorded in session at owner's direction     |
+| D9       | Reject non-canonical encodings                                                               | 2026-11-14 | Recorded in session at owner's direction     |
+| D10      | Pending                                                                                      |            |                                              |
+| D11      | Pending                                                                                      |            |                                              |
+| D12      | Pending                                                                                      |            |                                              |
+| D13      | Adopted: permanent direction                                                                 | 2026-11-14 | Recorded in session at owner's direction     |
+| D14      | Adopted: razorpay:refund policy version                                                      | 2026-11-14 | Owner confirmed version 1.3.0                |
+| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27                                          | 2026-11-19 | Recorded in session at owner's direction     |
+| D24      | Decided: v3 only, v2 discarded (implementation pending review)                               | 2026-11-21 | Section D24 below                            |
+| D27      | Adopted: new policy, neutral name now (no window), no tier 1                                 | 2026-11-19 | Owner approved all three                     |
+| D28      | Decided: `hashAlgorithm` in the v3 record, v2 removed                                        | 2026-12-03 | Section D28 below                            |
+| D30      | Decided: key validity windows, signed trust file (implemented)                               | 2026-12-03 | Section D30 below                            |
+| D31      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker | 2026-12-02 | Owner approved (Pavan Charak); see the entry |
 
 ---
 
@@ -577,3 +578,37 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 **Dated note (2026-12-03, pull requests).** The owner approved the `parmana-verifier` trust-file signing change the same day. Pull requests, both open against `main` and not merged: parmana-core [#882](https://github.com/pavancharak/parmana-core/pull/882) (this entry, phases 1 to 2 and the signed key validity file) and parmana-verifier [#49](https://github.com/pavancharak/parmana-verifier/pull/49) (signed trust file and downgrade guard, Node and Python). The owner's review of `4cc7fb5` is still open.
 
 **Owner approval (2026-12-03), recorded in the same session:** "approve the verifier trust-file change". This approves `parmana-verifier` `69bb239` (trust file must be signed; `--unsigned-trust` opt-out) and the downgrade guard in `321d657`. It does not approve the server's signed windows file (`4cc7fb5`), which remains for review. It does not merge anything to `main`. Merge and any pull request are not yet requested.
+
+---
+
+## D31. Policy language v2 only, and tier 1 enabled per action in the register
+
+- **Reference:** D31 (this entry was recorded as D28 on claude/tier1-guard; renumbered on merge because D28 was taken by the schema v3 decision)
+- **Source:** docs/internal/design/POLICY-V2-SPEC.md (check 21); docs/guides/policy-writing.md, sections 4 and 6; D23 and D27
+- **Date recorded:** 2026-12-02
+- **Owner:** Pavan Charak
+- **Status:** Adopted by the owner. Recorded on branch `claude/tier1-guard`, not yet merged.
+
+**Question.** Should policy language v2 become the only policy language, and should tier 1 (automatic approval) be available, and if so, how is it enabled?
+
+**Options considered.**
+
+1. Keep v1 and v2 side by side, with no tier 1.
+2. Make v2 the only language, with no tier 1 for refunds. Refund policies use tier 2 only.
+3. Make v2 the only language, and allow tier 1 for refunds.
+
+**Recommendation.** Option 2 now. Tier 1 is built as a mechanism but stays off until the owner enables it for a named action. Option 3 is a separate decision, to be taken once the switch to v2 is proven.
+
+**Owner decision.**
+
+Pavan Charak, in reply to the proposal: "yes approve". This approves option 2, and the design in which tier 1 is enabled per action in the register, by maker-checker (a proposal by the action's owner or successor, approved by a gate owner who is neither the proposer, the owner nor the successor), with disabling immediate for the gate owner or the action's owner or successor.
+
+**Effect on the documents.**
+
+| Document                               | Change                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| docs/internal/design/POLICY-V2-SPEC.md | Check 21 added; tier 1 enablement described in sections 5, 6, 7, 10, 11 and 12.                             |
+| docs/guides/policy-templates/          | Drafts and examples added. None is in effect.                                                               |
+| packages/policy, packages/api          | Tier 1 is refused unless the register enables it. v2 decision and review routes are behind the kill switch. |
+
+**Not changed by this decision.** No policy is in effect. Tier 1 is enabled for no action. The v1 validator stays in place until the switch to v2 is approved and proven. The phase exit criteria and the score policy are unchanged.

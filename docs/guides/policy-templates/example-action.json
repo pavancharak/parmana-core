@@ -1,0 +1,66 @@
+{
+  "policyId": "example-action",
+  "policyVersion": "1.0.0-draft",
+  "schemaVersion": "2.0.0",
+  "capability": "example:act",
+  "description": "Example, not in effect. Performs an action only when a registered source confirms it is permitted and a signed approver approval covers this exact amount. Tier 2 only. The caller cannot declare any fact.",
+  "owner": "TEST-OWNER",
+  "signals": {
+    "sourceConfirms": {
+      "type": "boolean",
+      "provenance": "sourced",
+      "source": "example-ledger",
+      "claim": "action.permitted",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "parameters": ["amount"]
+    },
+    "requestedAmount": {
+      "type": "number",
+      "provenance": "untrusted",
+      "unit": "USD"
+    },
+    "approverApproval": {
+      "type": "approval",
+      "provenance": "approved",
+      "approvalFor": { "resourceId": "target", "value": "requestedAmount" },
+      "scope": "exact"
+    }
+  },
+  "thresholds": {},
+  "review": { "reviewWindowBusinessDays": 1, "approvalValidityMinutes": 15 },
+  "rules": [
+    {
+      "id": "refuse-source-denies",
+      "tier": "refuse",
+      "when": { "fact": "sourceConfirms", "operator": "is_false" },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refused. The source does not confirm the action is permitted."
+      }
+    },
+    {
+      "id": "tier2-approved-action",
+      "tier": "tier2",
+      "when": {
+        "all": [
+          { "fact": "sourceConfirms", "operator": "is_true" },
+          { "fact": "approverApproval", "operator": "is_true" }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Approved. The source confirms the action is permitted, and a signed approver approval covers this exact amount."
+      }
+    },
+    {
+      "id": "reject-by-default",
+      "tier": "reject",
+      "when": { "always": true },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refused. Neither tier applies. Automatic tier 1 approval is not enabled, so every action without a signed approver approval is refused."
+      }
+    }
+  ]
+}
