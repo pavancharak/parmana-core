@@ -22,6 +22,13 @@ export default [
       // Third-party code, vendored unchanged (docs/site/vendor/redoc/README.md).
       // It is minified upstream, and is checked by its SHA-256, not by lint.
       "docs/site/vendor/**",
+
+      // Third-party code, vendored unchanged (docs/developer-portal/tools/portal-assets/vendor/mermaid/README.md).
+      // It is minified upstream, and is checked by its SHA-256, not by lint.
+      "docs/developer-portal/tools/portal-assets/vendor/**",
+
+      // Generated copy of the same file, written by npm run docs:portal.
+      "docs/portal/vendor/**",
     ],
   },
 
