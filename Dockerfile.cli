@@ -10,7 +10,7 @@
 # The command inside the image is parmana-ops. The name parmana is the
 # verifier tool's, so this image does not use it.
 
-FROM node:24-slim
+FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 ARG PARMANA_CLI_VERSION=5.0.0
 
