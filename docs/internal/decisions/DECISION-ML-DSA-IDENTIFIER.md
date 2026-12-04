@@ -4,7 +4,7 @@
 - **Source:** `docs/internal/crypto/ML-DSA-65.md`; `packages/shared/src/config/CryptoAlgorithms.ts`; `packages/shared/src/config/ConfigValidation.ts` (alias table); `docs/internal/designs/VENDOR-CODE-MOVE-PLAN.md` (section 5, identifier policy); `python/tests/fixtures/server-signed-v3/`
 - **Date recorded:** 2026-12-04
 - **Owner:** Pavan Charak
-- **Status:** approved by the owner on 2026-12-04, with the amendment below. Implemented on `claude/festive-bohr-otoz4a`; the external verifier release is still open.
+- **Status:** approved by the owner on 2026-12-04, with the amendment below. Implemented in core (PR #883, open) and in the verifier (released as 6.0.0). The core change is not yet merged.
 
 ## Amendment (2026-12-04, owner): no existing records
 
@@ -82,14 +82,15 @@ All of these must hold before the owner approves the rename.
 3. Confirm the release order: external verifier first, then core.
 4. Choose the `sphincs-plus` parameter set, in a separate decision.
 
-## Implementation status (2026-12-04)
+## Implementation status (updated 2026-12-04)
 
 | Item | State | Where |
 | --- | --- | --- |
-| Core rename (code, tests, fixtures, config, scripts, live docs) | Done | `f6f3fff`, `fa0eddb` on `claude/festive-bohr-otoz4a` |
+| Core rename (code, tests, fixtures, config, scripts, live docs) | Done on branch, PR #883 open | `f6f3fff`, `fa0eddb` on `claude/festive-bohr-otoz4a` |
 | Terraform descriptions (prod, test, README) | Done, text only | `fa0eddb` |
-| Verifier rename (TypeScript and Python, vectors, docs, changelog) | Done, merged to `main` as `4ed07a7` (PR #50, 2026-12-04) | `pavancharak/parmana-verifier` |
-| Verifier release | Not done (merged, not released). Core must not issue `ml-dsa-65` until it is released. | owner |
+| Verifier rename (TypeScript and Python, vectors, docs, changelog) | Done, merged to `main` as `4ed07a7` (PR #50) | `pavancharak/parmana-verifier` |
+| Verifier release 6.0.0 | Done. GitHub release `verifier-v6.0.0` (release workflow green), npm `@parmana/verifier@6.0.0`, PyPI `parmana-verifier` 6.0.0. The published npm package verifies the regenerated core fixture and refuses a tampered copy. Merge commit `04ec9ae`, release PR #51. | `pavancharak/parmana-verifier` |
+| Core rename PR | Open, PR #883 against `main`. Not yet merged. Core may issue `ml-dsa-65` once it is merged. | `pavancharak/parmana-core` |
 | `ml-dsa-87` | Name only, no implementation | none |
 | `sphincs-plus` parameter set | Not chosen | owner |
 | Python `cryptography` pin | Done: core `>=48.0.0`, matching the verifier. 47 cannot sign ML-DSA-65. | `python/pyproject.toml` |
