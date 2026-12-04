@@ -40,14 +40,14 @@ The assurance-results documents were not affected. No assurance test was run and
 ## Not verified
 
 - Registry check for 6.0.4: run after the release finished, and it passed: `All 10 registry files match the sdk-v6.0.4 provenance` (exit 0).
-- `slsa-verifier verify-artifact` on the 6.0.4 files: not run yet.
+- `slsa-verifier verify-artifact` on the 6.0.4 files: not verified. The session downloaded all 19 release files and installed `slsa-verifier` from source, but every check stopped at the Sigstore TUF root (`tuf-repo-cdn.sigstore.dev`), which the session's network policy refuses. This is a policy block, not a failed verification. Run the commands in `RELEASE-ALL-PACKAGES.md` section 6 on a machine that can reach it.
 - The `publish-pypi` job's trusted-publishing run is observed (success), but the files on PyPI have not yet been compared with the release files.
 - Node 22 was not tested; the architecture tests are known to fail there (lesson 18).
 
 ## Open items
 
-1. Run `slsa-verifier verify-artifact` on the 6.0.4 files. Once that passes, close REL-3.
+1. Run `slsa-verifier verify-artifact` on the 6.0.4 files from a machine that can reach Sigstore. Once every file prints `PASSED`, close REL-3.
 2. Decide with the owner whether to delete or mark the failed releases `sdk-v6.0.1` and `sdk-v6.0.2`.
-3. Release title: the 6.0.4 release was titled `SDK packages 6.0.4`. The runbook format is `Parmana X.Y.Z`. Earlier releases used the runbook format; the owner decides whether to rename it.
+3. Release title: the 6.0.4 release is titled `sdk-v6.0.4`. The runbook format is `Parmana X.Y.Z`. The owner renames it in the GitHub UI, because this session cannot edit releases.
 4. Lesson 24's open follow-up: lengthen or re-check the `publish-npm` wait loop.
 5. Lesson 23's open follow-up: an architecture test that the runbook lists every manifest package.

@@ -11,7 +11,7 @@ This page records each mistake made while releasing the SDK packages, with the c
 5. **Confirm that the claims in the release notes are true.** Check the registries before you write "first published" or "is on npm". _(The 6.0.2 changelog entry said it was the first published version, when it was not.)_
 6. **Write the release notes in the repository's format, and check the rendered preview.** Use headings and bullet lists. Line breaks in plain paragraphs collapse in the GitHub preview.
 7. **State a registry as published only after its job is green.** Until the **Release artifacts** job for that registry has finished, the notes say "published by the release workflow" and nothing more. _(Found in review of the 6.0.4 notes; the PyPI job had not yet run when they were drafted.)_
-8. **Keep the release title in the runbook's format.** The runbook says `Parmana X.Y.Z`. The 6.0.4 release was created with the title `SDK packages 6.0.4`, which is not the format of earlier releases. Use the format in the runbook. _(6.0.4)_
+8. **Keep the release title in the runbook's format.** The runbook says `Parmana X.Y.Z`. The 6.0.4 release ended up titled `sdk-v6.0.4`, not `Parmana 6.0.4`. Set the title to the runbook format when you create the release. Check it on the release page before you publish. _(6.0.4)_
 
 ## Before you publish to npm or PyPI
 
