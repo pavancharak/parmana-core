@@ -88,8 +88,8 @@ All of these must hold before the owner approves the rename.
 | --- | --- | --- |
 | Core rename (code, tests, fixtures, config, scripts, live docs) | Done | `f6f3fff`, `fa0eddb` on `claude/festive-bohr-otoz4a` |
 | Terraform descriptions (prod, test, README) | Done, text only | `fa0eddb` |
-| Verifier rename (TypeScript and Python, vectors, docs, changelog) | Done, PR open | `claude/ml-dsa-fips-names` at `99fb9eb`, PR #50 in `pavancharak/parmana-verifier` |
-| Verifier release | Not done. Core must not issue `ml-dsa-65` until it is released. | owner |
+| Verifier rename (TypeScript and Python, vectors, docs, changelog) | Done, merged to `main` as `4ed07a7` (PR #50, 2026-12-04) | `pavancharak/parmana-verifier` |
+| Verifier release | Not done (merged, not released). Core must not issue `ml-dsa-65` until it is released. | owner |
 | `ml-dsa-87` | Name only, no implementation | none |
 | `sphincs-plus` parameter set | Not chosen | owner |
 | Python `cryptography` pin | Done: core `>=48.0.0`, matching the verifier. 47 cannot sign ML-DSA-65. | `python/pyproject.toml` |
