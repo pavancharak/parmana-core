@@ -100,13 +100,13 @@ jobs:
             file="./release-dist/parmana-$name-$version.tgz"
             package="$(tar -xzOf "$file" package/package.json | jq -r .name)"
             npm publish "$file" --access public --provenance
-            # The registry can take a few minutes to show a new version.
-            for attempt in $(seq 1 20); do
+            # The registry can take well over ten minutes to show a new version (sdk-v6.0.4 took more than twelve), so wait up to 30 minutes.
+            for attempt in $(seq 1 60); do
               if [ "$(npm view "$package@$version" version)" = "$version" ]; then
                 echo "$package@$version is on npm"
                 break
               fi
-              if [ "$attempt" -eq 20 ]; then
+              if [ "$attempt" -eq 60 ]; then
                 echo "$package@$version is not visible on npm after publishing; stopping."
                 exit 1
               fi
