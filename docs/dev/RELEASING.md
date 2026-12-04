@@ -1,0 +1,53 @@
+# Releasing the packages
+
+[Back to the README](https://github.com/pavancharak/parmana-core/blob/main/README.md) · [Developer docs index](README.md)
+
+This page is the procedure for releasing the SDKs, the command-line tool and the connector SDK. It separates the version numbers that must change together in the repository from the references that may change only after a release is published. Following the order below keeps the repository from pointing at a version that no registry has.
+
+## Two kinds of version reference
+
+**Source of truth.** These describe the version in this repository. They are bumped together, in the same pull request, and they must always match `.github/release/release-manifest.json`:
+
+- the `version` in the release manifest;
+- the `version` in every package under `packages/` and in `typescript/package.json`;
+- the internal `@parmana/*` dependency pins between those packages. The only exceptions are the external pins listed under `externalPins` in the release manifest, each with a reason;
+- `version` in `python/pyproject.toml` and `python-connector-sdk/pyproject.toml`;
+- `__version__` in `python-connector-sdk/parmana_connector_sdk/version.py`;
+- the `PARMANA_CLI_VERSION` argument in `Dockerfile.cli`, which the release-manifest test checks.
+
+**Published reference.** These describe what is on npm and PyPI. They may change only after the new version is visible on the registry:
+
+- `@parmana/cli` in `docker/cli/package.json`, and its lockfile. The CLI image installs this package from npm, so the pin cannot name a version that is not published;
+- the version tables in `docs/site/choose-your-path.mdx`, `docs/site/llms.txt` and `docs/site/llms-full.txt`;
+- `scripts/llms/publishedSdkVersions.json`;
+- the conformance vectors. See [Conformance vectors](#conformance-vectors).
+
+## Release order
+
+1. **Write the changelog entry.** Add a `## [X.Y.Z]` heading to `CHANGELOG.md`. Describe user-visible changes, and mark any breaking change as one.
+2. **Bump the source of truth.** Run `node scripts/release/bump.mjs prepare X.Y.Z`. It sets every reference in the first list, skips the external pins listed in the release manifest, and regenerates `package-lock.json`. Add `--dry-run` to list the files without changing them. Commit the result as one change. Do not edit these versions by hand.
+3. **Open a pull request.** The change is complete when CI passes on the pull request, including the release-manifest test and the production readiness gate.
+4. **Merge, then tag.** Create a GitHub release with the tag `sdk-vX.Y.Z` on the merged commit. The release workflow builds the packages, attaches a CycloneDX SBOM to each, and attaches SLSA build provenance.
+5. **Publish.** Publish the packages to npm and PyPI. Publishing is a separate, manual step. Confirm each new version is visible on the registry.
+6. **Bump the published references.** Only after step 5, run `node scripts/release/bump.mjs publish-refs X.Y.Z` in a follow-up pull request. Do not combine this with step 2. The command first checks that every package in the manifest is on npm and PyPI at `X.Y.Z`, and it stops if any is missing. It then updates the CLI image's pin and lockfile, the docs' version tables and `publishedSdkVersions.json`.
+
+## What is checked, and what is not yet
+
+The release-manifest test in `tests/architecture/` runs on every pull request. It checks that the manifest, the packages, the internal `@parmana/*` pins, the Python packages and the CLI image argument all agree. A pin that differs from the manifest fails it, unless the manifest lists that pin as an external pin with a reason. The test also fails when a listed external pin no longer exists, so an exception cannot outlive its reason.
+
+`publish-refs` checks the registries before it changes anything. It cannot run until the new version is published.
+
+The **Published references** workflow runs `node scripts/release/bump.mjs check` on every pull request that touches a published reference or the release scripts. It fails if a published reference names a version that npm or PyPI does not have. So a pin cannot merge ahead of its publish. It can also be run by hand.
+
+The **Registry check** workflow is separate. It runs by hand after a release is published, and it confirms that the registry files are byte for byte the files the release's provenance covers.
+
+## Conformance vectors
+
+The conformance vectors file is named for the core version it was built for, for example `tests/conformance/vectors/parmana-core-5.0.0.json`. Its contents are signed. Changing the version text, or the name, would make the file disagree with its own signatures, so it must not be edited to a new version.
+
+For a new core version, generate a new vectors file with the build script and keep the old one, so that earlier evidence stays verifiable. The conformance test then checks the new file against the version it was built for.
+
+## Examples
+
+- Release 6.0.0: steps 1 to 4, then step 5 (publish to npm and PyPI), then step 6 for the CLI pin and the docs.
+- A release that does not change the CLI: step 6 still applies to the docs and the llms files.

@@ -17,6 +17,12 @@ interface Manifest {
   readonly npm: readonly string[];
   readonly pypi: readonly string[];
   readonly verifier: readonly string[];
+  readonly externalPins?: readonly {
+    package: string;
+    name: string;
+    version: string;
+    reason: string;
+  }[];
 }
 
 const manifest = JSON.parse(
@@ -95,6 +101,44 @@ describe("release manifest", () => {
     const dir = PYTHON_DIRECTORIES[name];
     expect(dir, `no Python directory mapped for ${name}`).toBeDefined();
     expect(pythonVersion(dir as string)).toBe(manifest.version);
+  });
+
+  it.each([...directories.entries()])(
+    "%s pins every internal @parmana/* dependency to the manifest version",
+    (_name, dir) => {
+      const json = JSON.parse(
+        readFileSync(join(repoRoot, dir, "package.json"), "utf8"),
+      ) as Record<string, Record<string, string> | undefined>;
+      const offenders: string[] = [];
+      for (const field of [
+        "dependencies",
+        "devDependencies",
+        "peerDependencies",
+      ]) {
+        for (const [dep, range] of Object.entries(json[field] ?? {})) {
+          if (!dep.startsWith("@parmana/")) continue;
+          const excepted = manifest.externalPins?.some(
+            (p) => p.package === dir && p.name === dep,
+          );
+          if (!excepted && range !== manifest.version)
+            offenders.push(`${field}: ${dep} ${range}`);
+        }
+      }
+      expect(offenders).toEqual([]);
+    },
+  );
+
+  it("lists only external pins that still exist, so exceptions do not go stale", () => {
+    for (const pin of manifest.externalPins ?? []) {
+      const json = JSON.parse(
+        readFileSync(join(repoRoot, pin.package, "package.json"), "utf8"),
+      ) as Record<string, Record<string, string> | undefined>;
+      const range =
+        json.devDependencies?.[pin.name] ?? json.dependencies?.[pin.name];
+      expect(range, `${pin.package} no longer pins ${pin.name}`).toBe(
+        pin.version,
+      );
+    }
   });
 
   it("pins the CLI container to the manifest version", () => {

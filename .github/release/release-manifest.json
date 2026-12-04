@@ -1,5 +1,5 @@
 {
-  "version": "5.0.0",
+  "version": "6.0.0",
   "npm": [
     "@parmana/sdk",
     "@parmana/connector-sdk",
@@ -9,5 +9,13 @@
     "@parmana/envelope-verifier"
   ],
   "pypi": ["parmana", "parmana-connector-sdk"],
-  "verifier": ["@parmana/verifier", "parmana-verifier"]
+  "verifier": ["@parmana/verifier", "parmana-verifier"],
+  "externalPins": [
+    {
+      "package": "packages/api",
+      "name": "@parmana/sdk",
+      "version": "1.1.1",
+      "reason": "Development dependency on the published 1.1.1 SDK, kept on purpose. Not part of the 6.0.0 release."
+    }
+  ]
 }
