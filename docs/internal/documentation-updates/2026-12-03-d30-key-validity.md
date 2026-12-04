@@ -58,7 +58,7 @@
 1. `AUTH-MIG`: authorization envelope migration. `AuthorizationVerifier` still uses one configured primary.
 2. `D30-KEY-OPS`: operator procedure and custody of the signing key and the pinned public key.
 3. `D30-VER`: done and approved by the owner. The standalone verifier's trust file is signed (`parmana-verifier` `69bb239`), and the verifier applies the downgrade guard (`321d657`). Not merged.
-4. The owner has not yet reviewed the server trust-file signing change (`4cc7fb5`). Phase 2 was approved.
+4. The owner approved the server trust-file signing change (`4cc7fb5`) on 2026-12-04, merged in #882. Phase 2 was approved earlier.
 5. Pull requests, open against `main`, not merged: parmana-core [#882](https://github.com/pavancharak/parmana-core/pull/882) (branch `claude/crypto-agility-proposal`) and parmana-verifier [#49](https://github.com/pavancharak/parmana-verifier/pull/49) (branch `claude/d30-algorithm-allowlist`). Remote CI for both was not checked in this update.
 
 ## Update after the verifier change
