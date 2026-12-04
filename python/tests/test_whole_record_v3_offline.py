@@ -31,7 +31,7 @@ def test_server_signed_v3_record_verifies():
 
     assert result.valid, result.errors
     assert result.hybrid_signatures_valid is True
-    assert set(result.algorithms_checked) == {"ed25519", "dilithium3"}
+    assert set(result.algorithms_checked) == {"ed25519", "ml-dsa-65"}
 
 
 def test_a_field_added_after_signing_is_rejected():

@@ -213,7 +213,7 @@ describe("assertSigningKeyMaterialConfigured", () => {
     process.env.NODE_ENV = "production";
     process.env.KEY_PROVIDER = "aws-kms";
     process.env.CRYPTO_MODE = "hybrid";
-    process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+    process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
     process.env.PARMANA_KEY_DIR = tempDir;
     delete process.env.PARMANA_KEY_MATERIAL_JSON;
 
@@ -230,7 +230,7 @@ describe("assertSigningKeyMaterialConfigured", () => {
     delete process.env.PARMANA_KEY_MATERIAL_JSON;
 
     expect(() => assertSigningKeyMaterialConfigured()).toThrow(
-      /PRIMARY_SIGNATURE_PROVIDER=dilithium3 is not supported with KEY_PROVIDER=aws-kms/,
+      /PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65 is not supported with KEY_PROVIDER=aws-kms/,
     );
   });
 
@@ -238,7 +238,7 @@ describe("assertSigningKeyMaterialConfigured", () => {
     process.env.NODE_ENV = "production";
     process.env.KEY_PROVIDER = "local";
     process.env.CRYPTO_MODE = "hybrid";
-    process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+    process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
     process.env.PARMANA_KEY_DIR = tempDir;
     delete process.env.PARMANA_KEY_MATERIAL_JSON;
     writeKeyPair("default");
@@ -252,7 +252,7 @@ describe("assertSigningKeyMaterialConfigured", () => {
     process.env.NODE_ENV = "production";
     process.env.KEY_PROVIDER = "local";
     process.env.CRYPTO_MODE = "hybrid";
-    process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+    process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
     process.env.PARMANA_KEY_DIR = tempDir;
     delete process.env.PARMANA_KEY_MATERIAL_JSON;
     writeKeyPair("default");

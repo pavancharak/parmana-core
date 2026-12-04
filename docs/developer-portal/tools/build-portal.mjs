@@ -15,6 +15,7 @@
 // publishes from the docs folder.
 
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -347,9 +348,12 @@ if (anchorProblems.length > 0) {
 // ---------------------------------------------------------------------------
 // Page chrome
 
-// Mermaid renders the diagrams in the browser. Pinned to a release that is well past the two-week
-// minimum age for new versions; the page loads it from cdnjs only where a diagram is present.
-const MERMAID_SCRIPT = `<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+// Mermaid renders the diagrams in the browser. It is vendored from the npm package mermaid@10.9.1
+// (portal-assets/vendor/mermaid/mermaid.min.js) and served from this site, so the portal loads no
+// third-party script. The page loads it only where a diagram is present.
+const mermaidScript = (
+  rootPrefix,
+) => `<script src="${rootPrefix}vendor/mermaid/mermaid.min.js"></script>
 <script>
   if (window.mermaid) {
     window.mermaid.initialize({
@@ -458,7 +462,7 @@ ${page.html}
 </div>
 <script>window.PORTAL_ROOT = ${JSON.stringify(rootPrefix)};</script>
 <script src="${rootPrefix}search-index.js"></script>
-${page.hasMermaid ? MERMAID_SCRIPT : ""}<script src="${rootPrefix}portal.js"></script>
+${page.hasMermaid ? mermaidScript(rootPrefix) : ""}<script src="${rootPrefix}portal.js"></script>
 </body>
 </html>
 `;
@@ -478,6 +482,11 @@ for (const page of rendered.values()) {
 
 writeFileSync(join(outDir, "portal.css"), CSS);
 writeFileSync(join(outDir, "portal.js"), JS);
+mkdirSync(join(outDir, "vendor", "mermaid"), { recursive: true });
+copyFileSync(
+  join(here, "portal-assets", "vendor", "mermaid", "mermaid.min.js"),
+  join(outDir, "vendor", "mermaid", "mermaid.min.js"),
+);
 writeFileSync(
   join(outDir, "logo.svg"),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#4f46e5"/><path d="M9 22V10h7a4 4 0 0 1 0 8h-3v4z" fill="#fff"/></svg>\n`,

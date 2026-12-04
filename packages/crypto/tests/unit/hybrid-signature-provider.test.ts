@@ -76,11 +76,11 @@ function buildHybridCrypto(): HybridCryptoProvider {
 
 function buildKeys(): MapKeyProvider {
   const ed25519 = generateKeyPairSync("ed25519");
-  const dilithium3 = generateKeyPairSync("ml-dsa-65");
+  const mlDsa65 = generateKeyPairSync("ml-dsa-65");
 
   const keys = new MapKeyProvider();
   keys.set(PRIMARY_KEY_ID, ed25519.privateKey, ed25519.publicKey);
-  keys.set(SECONDARY_KEY_ID, dilithium3.privateKey, dilithium3.publicKey);
+  keys.set(SECONDARY_KEY_ID, mlDsa65.privateKey, mlDsa65.publicKey);
 
   return keys;
 }
@@ -103,7 +103,7 @@ describe.skipIf(!isMlDsa65Supported())(
 
       expect(signatures).toHaveLength(2);
       expect(signatures.map((entry) => entry.algorithm).sort()).toEqual(
-        ["dilithium3", "ed25519"].sort(),
+        ["ml-dsa-65", "ed25519"].sort(),
       );
 
       expect(await provider.verify(artifact, signatures)).toBe(true);
@@ -122,7 +122,7 @@ describe.skipIf(!isMlDsa65Supported())(
       );
 
       const tampered = signatures.map((entry) =>
-        entry.algorithm === "dilithium3"
+        entry.algorithm === "ml-dsa-65"
           ? { ...entry, signature: `${entry.signature.slice(0, -4)}AAAA` }
           : entry,
       );
@@ -150,7 +150,7 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(await provider.verify(artifact, onlyPrimary)).toBe(false);
     });
 
-    it("rejects a duplicated single-algorithm array (two ed25519 entries, no dilithium3)", async () => {
+    it("rejects a duplicated single-algorithm array (two ed25519 entries, no ml-dsa-65)", async () => {
       const crypto = buildHybridCrypto();
       const keys = buildKeys();
       const provider = new HybridSignatureProvider(crypto, keys);

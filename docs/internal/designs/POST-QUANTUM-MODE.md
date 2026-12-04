@@ -26,8 +26,7 @@ Checked on `main`:
 - **`hybrid`**: both `PRIMARY_SIGNATURE_PROVIDER` and `SECONDARY_SIGNATURE_PROVIDER` sign. Verification requires both.
 - **`pq`**: reserved. Refused by `parseCryptoMode` (`ConfigValidation.ts`), asserted by
   `packages/shared/tests/unit/config-validation.test.ts`. Discarded by decision 2.
-- **Algorithms**: `CryptoAlgorithms.ts` defines `ed25519`, `dilithium3` (ML-DSA-65), `dilithium5` and `sphincs-plus`. The
-  alias `ml-dsa-65` is accepted for `dilithium3`.
+- **Algorithms**: `CryptoAlgorithms.ts` defines `ed25519`, `ml-dsa-65` (ML-DSA-65), `ml-dsa-87` and `slh-dsa-sha2-128s`.
 - **KMS**: `KmsSigner` supports one key spec, `ECC_NIST_EDWARDS25519`, with `ED25519_SHA_512`. It supports no ML-DSA key spec.
 
 ## 3. Options
@@ -68,7 +67,7 @@ Implications for this repo:
    from exactly this limit under Ed25519. ML-DSA signing through KMS must use `EXTERNAL_MU` for large records, or the same
    failure returns.
 2. **The KMS signer needs a new key-spec branch.** Today it accepts only `ECC_NIST_EDWARDS25519`.
-3. **Interoperability is not checked.** KMS's `ML_DSA_SHAKE_256` and this repo's `dilithium3` provider must produce signatures that
+3. **Interoperability is not checked.** KMS's `ML_DSA_SHAKE_256` and this repo's `ml-dsa-65` provider must produce signatures that
    the same verifier accepts. This needs a test with a KMS-produced signature, not just a local one.
 
 ## 6. Prerequisites and remaining work
@@ -96,7 +95,7 @@ Implications for this repo:
 
 1. **Which is the default, A or B?** Decision 1 requires B to be available. It does not say which one is the default.
 2. **When is G-121 closed?** Option B cannot be verified outside this repository until it is.
-3. **Does a KMS-produced ML-DSA-65 signature verify with the repo's `dilithium3` provider and the verifier?** Not checked yet.
+3. **Does a KMS-produced ML-DSA-65 signature verify with the repo's `ml-dsa-65` provider and the verifier?** Not checked yet.
 
 ## 9. Not decided here
 

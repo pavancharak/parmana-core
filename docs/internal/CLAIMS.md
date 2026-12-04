@@ -306,7 +306,7 @@ Evidence
 
 ## 2.14 Configurable Post-Quantum Signing (ML-DSA-65)
 
-**Claim.** The signing algorithm can be set to ML-DSA-65 (FIPS 204) as an alternative to Ed25519, through `PRIMARY_SIGNATURE_PROVIDER` (and `SECONDARY_SIGNATURE_PROVIDER` for hybrid signing). The `ml-dsa-65` name is accepted as an alias for the internal identifier `dilithium3`, which is kept unchanged for existing deployments.
+**Claim.** The signing algorithm can be set to ML-DSA-65 (FIPS 204) as an alternative to Ed25519, through `PRIMARY_SIGNATURE_PROVIDER` (and `SECONDARY_SIGNATURE_PROVIDER` for hybrid signing). The internal identifier is `ml-dsa-65`, the FIPS 204 name (CRYPTO-D2).
 
 **Scope.** Selecting ML-DSA-65 uses the same PEM key mechanism as the default Ed25519 provider (`FileKeyProvider`, key ID `default`). It requires Node.js 24 or later, for native `ml-dsa-65` support in `node:crypto`. Missing or mismatched key material fails closed: the process does not generate a replacement key or substitute another one.
 
@@ -320,7 +320,7 @@ Evidence
 
 - `Dilithium3SignatureProvider`
 - `FileKeyProvider`
-- `scripts/generate-keypair.ts` (`--algorithm dilithium3` or `ml-dsa-65`)
+- `scripts/generate-keypair.ts` (`--algorithm ml-dsa-65` or `ml-dsa-65`)
 - `packages/crypto/tests/unit/dilithium3-signature-provider.test.ts`
 - `packages/crypto/tests/unit/dilithium3-cross-instance.test.ts`
 - `packages/crypto/examples/crypto-agility-proof.ts`

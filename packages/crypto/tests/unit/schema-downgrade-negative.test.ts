@@ -36,6 +36,7 @@ function draftRecord(
   businessTransactionId: string,
 ): Omit<ExecutionTrustRecord, "trustRecordHash" | "signature"> {
   return {
+    hashAlgorithm: "sha256",
     trustRecordId: businessTransactionId,
     businessTransactionId,
     transaction: {

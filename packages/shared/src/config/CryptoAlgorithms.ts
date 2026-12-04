@@ -22,9 +22,9 @@ export const SignatureAlgorithms = {
   //
   // Post-Quantum Ready
   //
-  DILITHIUM3: "dilithium3",
-  DILITHIUM5: "dilithium5",
-  SPHINCS_PLUS: "sphincs-plus",
+  ML_DSA_65: "ml-dsa-65",
+  ML_DSA_87: "ml-dsa-87",
+  SLH_DSA_SHA2_128S: "slh-dsa-sha2-128s",
 } as const;
 
 export type SignatureAlgorithm =

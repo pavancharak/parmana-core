@@ -52,7 +52,7 @@ Live money stays off for every connector until its own approval.
 
 - [ ] **Gate tests:** rewrite the seven core gate tests removed with Paytm, against a core test connector. Core's gate has no proof of its own until this is done.
 - [ ] **SDK samples:** decide whether the four sample vendor connectors in `packages/connector-sdk` (Oracle, Salesforce, SAP, Workday) stay in core. They are not in the migration order.
-- [ ] **Verifier:** open the parmana-verifier `dilithium3` PR. The work has no PR and needs re-signing. Tracked in parmana-verifier issues #27 and #28.
+- [ ] **Verifier:** open the parmana-verifier `ml-dsa-65` PR. The work has no PR and needs re-signing. Tracked in parmana-verifier issues #27 and #28.
 
 ## Approval binding (PR #815): open items
 

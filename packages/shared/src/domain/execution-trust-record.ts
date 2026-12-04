@@ -5,6 +5,7 @@ import { Receipt } from "./receipt.js";
 import { SignatureEntry } from "./signature-entry.js";
 import { SignedExecutionAuthorization } from "./execution-authorization.js";
 import { EvidenceAnchor } from "./evidence-anchor.js";
+import type { HashAlgorithm } from "../config/CryptoAlgorithms.js";
 
 /**
  * Parmana Trust Core
@@ -106,6 +107,15 @@ export interface ExecutionTrustRecord {
    * verifying unchanged; readers MUST treat an absent value as v1.
    */
   readonly schemaVersion?: number;
+
+  /**
+   * Hash algorithm that produced `trustRecordHash` (decision D28). Set
+   * before the record is signed, so the whole-record signatures cover it.
+   * Required on schema version 3 records: a verifier rejects a v3 record
+   * that omits it, or names a hash it does not implement. Optional in the
+   * type only so that records written before D28 still type-check.
+   */
+  readonly hashAlgorithm?: HashAlgorithm;
 
   /**
    * Additional signatures over this record, one per algorithm,

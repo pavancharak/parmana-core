@@ -6,6 +6,7 @@ description: "Paste a signed Execution Trust Record and a public key, and check 
 import { RecordVerifier } from "/snippets/record-verifier.jsx";
 
 export const exampleRecord = {
+  hashAlgorithm: "sha256",
   trustRecordId: "single-record-v3-fixture",
   businessTransactionId: "single-record-v3-fixture",
   transaction: {
@@ -27,13 +28,13 @@ export const exampleRecord = {
       algorithm: "ed25519",
       keyId: "single-record-ed",
       signature:
-        "eGi6ISiRT/tiln/W7yXaXsGrtH+O++olih+NIjqbwwIxThkq0GUHhYEgjf+Pjv8puGgHz2+r8fJByKoxIFQjDA==",
+        "s8D9Fg9dv1efz6ZrT7gHpwLYigdlDtMblueDOJxiiPiaCzfv2h26AzER3aXyaNDr79XykYIn7v/99z4u6UmADQ==",
     },
   ],
 };
 
 export const examplePublicKey =
-  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEASLCYwV3TL3tRvZ1T9RZZWM+WvZFdUfzA77+6LGzCubM=\n-----END PUBLIC KEY-----\n";
+  "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAGpP35BYHAdRKMcJDvq0utLUz/vmYiG0D2odtGAaEubk=\n-----END PUBLIC KEY-----\n";
 
 A signed Execution Trust Record proves two things to anyone holding the public key: its
 content has not changed since it was signed, and it was signed by the holder of that key. This

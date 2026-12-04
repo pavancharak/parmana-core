@@ -203,7 +203,16 @@ function parseEnum(stmt: ts.EnumDeclaration): EnumSpec {
   return { kind: "enum", name: stmt.name.text, members };
 }
 
-function parseSignatureAlgorithm(sourceFile: ts.SourceFile): EnumSpec {
+/**
+ * Reads an exported `as const` object (for example SignatureAlgorithms or
+ * HashAlgorithms) into an EnumSpec: each property is one member, valued by its
+ * string literal.
+ */
+function parseConstEnum(
+  sourceFile: ts.SourceFile,
+  constName: string,
+  enumName: string,
+): EnumSpec {
   for (const stmt of sourceFile.statements) {
     if (!ts.isVariableStatement(stmt) || !isExported(stmt)) {
       continue;
@@ -218,7 +227,7 @@ function parseSignatureAlgorithm(sourceFile: ts.SourceFile): EnumSpec {
 
       if (
         ts.isIdentifier(decl.name) &&
-        decl.name.text === "SignatureAlgorithms" &&
+        decl.name.text === constName &&
         initializer &&
         ts.isObjectLiteralExpression(initializer)
       ) {
@@ -232,13 +241,13 @@ function parseSignatureAlgorithm(sourceFile: ts.SourceFile): EnumSpec {
             return { name, value };
           });
 
-        return { kind: "enum", name: "SignatureAlgorithm", members };
+        return { kind: "enum", name: enumName, members };
       }
     }
   }
 
   throw new Error(
-    "generate_models: SignatureAlgorithms const not found in CryptoAlgorithms.ts",
+    `generate_models: ${constName} const not found in CryptoAlgorithms.ts`,
   );
 }
 
@@ -331,10 +340,21 @@ for (const file of DOMAIN_FILES) {
   registerDomainFile(file);
 }
 
-const signatureAlgorithmSpec = parseSignatureAlgorithm(
-  loadSourceFile(path.join(SHARED_CONFIG, "CryptoAlgorithms.ts")),
+const cryptoAlgorithmsFile = loadSourceFile(
+  path.join(SHARED_CONFIG, "CryptoAlgorithms.ts"),
 );
-registry.set("SignatureAlgorithm", signatureAlgorithmSpec);
+registry.set(
+  "SignatureAlgorithm",
+  parseConstEnum(
+    cryptoAlgorithmsFile,
+    "SignatureAlgorithms",
+    "SignatureAlgorithm",
+  ),
+);
+registry.set(
+  "HashAlgorithm",
+  parseConstEnum(cryptoAlgorithmsFile, "HashAlgorithms", "HashAlgorithm"),
+);
 
 //
 // ---------------------------------------------------------------------------
@@ -388,7 +408,12 @@ const MODULES: ModuleSpec[] = [
   },
   {
     file: "signature",
-    types: ["SignatureAlgorithm", "Signature", "SignatureEntry"],
+    types: [
+      "SignatureAlgorithm",
+      "HashAlgorithm",
+      "Signature",
+      "SignatureEntry",
+    ],
     docSource:
       "config/CryptoAlgorithms.ts, domain/signature.ts, domain/signature-entry.ts",
   },

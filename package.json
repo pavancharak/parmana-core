@@ -21,7 +21,7 @@
     "rebuild": "npm run clean && npm run build:force",
     "dev": "tsx packages/api/src/server.ts",
     "generate:gateway-keys": "tsx scripts/generate-keypair.ts --algorithm ed25519 --key-id gateway",
-    "generate:hybrid-secondary-key": "tsx scripts/generate-keypair.ts --algorithm dilithium3 --key-id default-secondary",
+    "generate:hybrid-secondary-key": "tsx scripts/generate-keypair.ts --algorithm ml-dsa-65 --key-id default-secondary",
     "generate:api-key": "tsx scripts/generate-api-key.ts",
     "generate:migration-bundle": "tsx scripts/generate-migration-bundle.ts",
     "db:migrate": "tsx scripts/migrate-database.ts",
@@ -116,7 +116,8 @@
       "uuid": "^11.1.1"
     },
     "zod": "4.6.7",
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "tar": "^8.1.2"
   },
   "license": "SEE LICENSE IN LICENSE",
   "allowScripts": {

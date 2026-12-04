@@ -101,10 +101,10 @@ describe.skipIf(!isMlDsa65Supported())(
 
     it("makes the primary signature through the signer and never reads the primary private key", async () => {
       const ed25519 = generateKeyPairSync("ed25519");
-      const dilithium3 = generateKeyPairSync("ml-dsa-65");
+      const mlDsa65 = generateKeyPairSync("ml-dsa-65");
       const keys = new SecondaryOnlyKeyProvider(
-        dilithium3.privateKey,
-        dilithium3.publicKey,
+        mlDsa65.privateKey,
+        mlDsa65.publicKey,
         ed25519.publicKey,
       );
       const signer = new FakeKmsSigner(ed25519);
@@ -124,25 +124,25 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(signer.calls).toEqual([PRIMARY_KEY_ID]);
       expect(keys.primaryReads).toBe(0);
       expect(signatures.map((entry) => entry.algorithm).sort()).toEqual([
-        "dilithium3",
         "ed25519",
+        "ml-dsa-65",
       ]);
     });
 
     it("produces the same primary signature as the file-key path, so verifiers cannot tell them apart", async () => {
       const ed25519 = generateKeyPairSync("ed25519");
-      const dilithium3 = generateKeyPairSync("ml-dsa-65");
+      const mlDsa65 = generateKeyPairSync("ml-dsa-65");
 
       const fileKeys = new SecondaryOnlyKeyProvider(
-        dilithium3.privateKey,
-        dilithium3.publicKey,
+        mlDsa65.privateKey,
+        mlDsa65.publicKey,
         ed25519.publicKey,
       );
       // The file-key path reads the primary private key, so give it one.
       const fileKeyPath: KeyProvider = {
         ...fileKeys,
         getPrivateKey: async (keyId: string) =>
-          keyId === PRIMARY_KEY_ID ? ed25519.privateKey : dilithium3.privateKey,
+          keyId === PRIMARY_KEY_ID ? ed25519.privateKey : mlDsa65.privateKey,
         getMetadata: fileKeys.getMetadata.bind(fileKeys),
         getPublicKey: fileKeys.getPublicKey.bind(fileKeys),
         hasKey: fileKeys.hasKey.bind(fileKeys),

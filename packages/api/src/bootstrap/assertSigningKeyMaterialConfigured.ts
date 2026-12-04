@@ -164,7 +164,7 @@ function assertHybridKeyMaterialConfigured(
   // cannot be signed (observed: a 500 after release). Refuse before binding.
   if (secondary === undefined) {
     throw new Error(
-      "CRYPTO_MODE=hybrid requires SECONDARY_SIGNATURE_PROVIDER (for example dilithium3). " +
+      "CRYPTO_MODE=hybrid requires SECONDARY_SIGNATURE_PROVIDER (for example ml-dsa-65). " +
         "Refusing to start: without it an action is released and its Trust Record cannot be signed.",
     );
   }
@@ -306,12 +306,12 @@ export async function assertSecondaryKeySecretReachable(
   } catch {
     throw new Error(
       `The secret "${secretId}" does not hold a private key in PEM (PKCS#8) form. ` +
-        "Refusing to start. Store the dilithium3 private key as PEM.",
+        "Refusing to start. Store the ml-dsa-65 private key as PEM.",
     );
   }
   if (keyType !== "ml-dsa-65") {
     throw new Error(
-      `The secret "${secretId}" holds a ${keyType} key, but the secondary key must be dilithium3 ` +
+      `The secret "${secretId}" holds a ${keyType} key, but the secondary key must be ml-dsa-65 ` +
         "(ML-DSA-65). Refusing to start rather than fail on the first hybrid record.",
     );
   }

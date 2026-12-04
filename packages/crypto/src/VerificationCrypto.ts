@@ -1,5 +1,10 @@
+import type { KeyObject } from "node:crypto";
 import { KeyProviders, loadConfig } from "@parmana/shared";
-import type { ExecutionTrustRecord, SignatureEntry } from "@parmana/shared";
+import type {
+  ExecutionTrustRecord,
+  HashAlgorithm,
+  SignatureEntry,
+} from "@parmana/shared";
 
 import { CryptoBootstrap } from "./CryptoBootstrap.js";
 import {
@@ -9,6 +14,9 @@ import {
 } from "./ExecutionTrustRecordCanonicalView.js";
 import { HybridSignatureProvider } from "./HybridSignatureProvider.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
+import { CanonicalSerializer } from "./CanonicalSerializer.js";
+import { KeyValidityStore } from "./KeyValidityStore.js";
+import type { SignatureProvider } from "./providers/SignatureProvider.js";
 import { ArtifactSigner } from "./ArtifactSigner.js";
 import { SignatureVerifier } from "./SignatureVerifier.js";
 import type { Signer } from "./Signer.js";
@@ -34,6 +42,12 @@ export class VerificationCrypto {
   private readonly crypto = CryptoBootstrap.create();
 
   private readonly config = loadConfig();
+
+  // Key validity windows (decision D30, phase 1). Loaded when this instance is built, so a
+  // redeploy or a new instance picks up a changed key-validity.json.
+  private readonly keyValidity = KeyValidityStore.load(
+    this.config.keys.keyDirectory ?? "./keys",
+  );
 
   /**
    * Signer (ADR-0009) -- LocalFileSigner or KmsSigner depending on
@@ -131,6 +145,14 @@ export class VerificationCrypto {
       undefined,
       primarySigner,
     );
+  }
+
+  /**
+   * The hash algorithm this process computes trustRecordHash with, and writes
+   * into every new record (decision D28).
+   */
+  get hashAlgorithm(): HashAlgorithm {
+    return this.crypto.hash.algorithm;
   }
 
   /**
@@ -275,6 +297,12 @@ export class VerificationCrypto {
       return false;
     }
 
+    // With a validity file (decision D30), each entry is verified under its own algorithm and key,
+    // and every key that was valid when the record was created must have signed it.
+    if (this.keyValidity.enforced) {
+      return this.verifyEntriesByWindow(trustRecord);
+    }
+
     const entries = trustRecord.signatures;
 
     if (entries === undefined || entries.length === 0) {
@@ -296,16 +324,85 @@ export class VerificationCrypto {
   }
 
   /**
+   * Phase 1b of decision D30: verifies each signature entry under the algorithm it names, against
+   * the key it names, and then checks the record's signers against the validity windows. It does not
+   * require the configured algorithms, so a record signed under a retired algorithm still verifies
+   * while its key's window covers the record's creation time.
+   */
+  private async verifyEntriesByWindow(
+    trustRecord: ExecutionTrustRecord,
+  ): Promise<boolean> {
+    const entries = trustRecord.signatures ?? [];
+    const algorithms = entries.map((entry) => entry.algorithm);
+
+    if (
+      entries.length < 1 ||
+      entries.length > 2 ||
+      new Set(algorithms).size !== entries.length
+    ) {
+      return false;
+    }
+
+    if (this.keyValidity.refusalFor(trustRecord) !== null) {
+      return false;
+    }
+
+    const bytes = new CanonicalSerializer().serialize(
+      this.hybridCanonicalRecord(trustRecord, WHOLE_RECORD_SCHEMA_VERSION),
+    );
+
+    for (const entry of entries) {
+      let provider: SignatureProvider;
+      let publicKey: KeyObject;
+
+      try {
+        provider = CryptoBootstrap.signatureProviderFor(entry.algorithm);
+      } catch {
+        return false;
+      }
+
+      try {
+        publicKey = await this.hybridKeys.getPublicKey(entry.keyId);
+      } catch {
+        // A listed key that cannot be read is refused, not treated as a pass.
+        return false;
+      }
+
+      if (!(await provider.verify(bytes, entry.signature, publicKey))) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
    * Verifies integrity and authenticity of the
    * Trust Record.
    */
   async verify(trustRecord: ExecutionTrustRecord): Promise<boolean> {
+    //
+    // The record must name the hash it was made with, and that must be the hash this process
+    // computes (decision D28). A missing or different name is a rejection, never a guess.
+    //
+    if (trustRecord.hashAlgorithm !== this.hashAlgorithm) {
+      return false;
+    }
+
     //
     // Verify hash integrity.
     //
     const expectedHash = await this.hash(trustRecord);
 
     if (expectedHash !== trustRecord.trustRecordHash) {
+      return false;
+    }
+
+    //
+    // Each signature entry must be within its key's validity window, and the key must not be
+    // compromised (decision D30, phase 1). Checked before the signatures are read.
+    //
+    if (this.keyValidity.refusalFor(trustRecord) !== null) {
       return false;
     }
 

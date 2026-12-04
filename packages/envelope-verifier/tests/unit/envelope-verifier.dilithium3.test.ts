@@ -19,7 +19,7 @@ import { MemoryNonceStore } from "../../src/MemoryNonceStore.js";
 
 /**
  * Duplicate of envelope-verifier.test.ts's provider-relevant cases,
- * run under SIGNATURE_PROVIDER=dilithium3 instead of the default
+ * run under SIGNATURE_PROVIDER=ml-dsa-65 instead of the default
  * ed25519, to prove the envelope layer is provider-agnostic (R7).
  *
  * Mechanism: this env var assignment runs at this file's top level,
@@ -31,9 +31,9 @@ import { MemoryNonceStore } from "../../src/MemoryNonceStore.js";
  * envelope-verifier.test.ts's — no cross-file interference, and no
  * vi.resetModules() needed here (that trick is reserved for
  * proving cross-instance behavior *within* a single file — see
- * packages/crypto/test/dilithium3-cross-instance.test.ts).
+ * packages/crypto/test/ml-dsa-65-cross-instance.test.ts).
  */
-process.env.PRIMARY_SIGNATURE_PROVIDER = "dilithium3";
+process.env.PRIMARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
 const crypto = CryptoBootstrap.create();
 
@@ -69,13 +69,13 @@ async function signAuthorization(
 }
 
 describe.skipIf(!isMlDsa65Supported())(
-  `EnvelopeVerifier (dilithium3)${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
+  `EnvelopeVerifier (ml-dsa-65)${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
   () => {
     it("accepts a valid first-use envelope", async () => {
       const { privateKey, publicKey } = generateKeyPair();
       const signed = await signAuthorization(privateKey);
 
-      expect(signed.algorithm).toBe("dilithium3");
+      expect(signed.algorithm).toBe("ml-dsa-65");
 
       const verifier = new EnvelopeVerifier({
         publicKey,

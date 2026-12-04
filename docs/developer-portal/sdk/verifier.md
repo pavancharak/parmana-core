@@ -78,7 +78,7 @@ The output is one line of JSON:
 | Field                            | Meaning                                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keys[].keyId`                   | The key id the record names in its signature.                                                                                               |
-| `keys[].algorithm`               | `ed25519` or `dilithium3` (ML-DSA-65). Must match the record's signature algorithm.                                                         |
+| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                          |
 | `keys[].publicKeyPem`            | The public key.                                                                                                                             |
 | `keys[].fingerprint`             | The SHA-256 of the key's SPKI DER encoding, `sha256:` plus 64 hex digits. The verifier refuses a key whose PEM does not hash to this value. |
 | `keys[].validFrom`, `validUntil` | The key is used only for records created in this window. `validUntil` may be `null`.                                                        |
@@ -113,7 +113,7 @@ These results come from the verification for this portal:
 | Test suite (`npm test` in the verifier repository)          | 108 of 108 passed                                                            |
 | Governed record, single signature, with the legacy settings | `valid: true`, exit 0                                                        |
 | The same record with one covered field changed              | `valid: false`, `trustRecordHash mismatch`, exit 1                           |
-| Hybrid record (ed25519 + dilithium3), with `allowLegacyV2`  | `valid: true`, `hybridSignatures: true`, exit 0                              |
+| Hybrid record (ed25519 + ml-dsa-65), with `allowLegacyV2`   | `valid: true`, `hybridSignatures: true`, exit 0                              |
 | Hybrid record with a covered field changed                  | `valid: false`, hash and both signatures fail, exit 1                        |
 | Governed record with the default trust rules                | `valid: false`, refused with the reason and the setting that would accept it |
 
@@ -130,4 +130,4 @@ The SDK functions report `valid` and `coverage`, but they do not apply the stand
 
 - The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector's own records for that.
 - The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.
-- Post-quantum (`dilithium3`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.
+- Post-quantum (`ml-dsa-65`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.

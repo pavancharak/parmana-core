@@ -58,13 +58,13 @@ import { demoTrustedSources } from "../shared/helpers/demo-trusted-sources.js";
 // the default (ed25519). Run these from the repository root:
 //
 //   1. Node >= 24 is required (native node:crypto ml-dsa-65 support).
-//   2. Regenerate keys for dilithium3 (do not reuse ed25519 keys —
+//   2. Regenerate keys for ml-dsa-65 (do not reuse ed25519 keys —
 //      --force overwrites default.private.pem/default.public.pem):
 //        node ./node_modules/tsx/dist/cli.mjs \
 //          packages/crypto/scripts/generate-keypair.ts \
-//          --algorithm dilithium3 --force
+//          --algorithm ml-dsa-65 --force
 //   3. Run with the provider overridden:
-//        SIGNATURE_PROVIDER=dilithium3 node ./node_modules/tsx/dist/cli.mjs \
+//        SIGNATURE_PROVIDER=ml-dsa-65 node ./node_modules/tsx/dist/cli.mjs \
 //          examples/04-verified-execution/run.ts
 //
 // No code in this file changes — selection is entirely through

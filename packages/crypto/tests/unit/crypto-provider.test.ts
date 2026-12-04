@@ -29,13 +29,13 @@ describe("CryptoProvider registries select by algorithm", () => {
   it("SignatureRegistry selects the provider registered for each algorithm", () => {
     const registry = new SignatureRegistry();
     const ed25519 = new Ed25519SignatureProvider();
-    const dilithium3 = new Dilithium3SignatureProvider();
+    const mlDsa65 = new Dilithium3SignatureProvider();
 
     registry.register(ed25519);
-    registry.register(dilithium3);
+    registry.register(mlDsa65);
 
     expect(registry.get(SignatureAlgorithms.ED25519)).toBe(ed25519);
-    expect(registry.get(SignatureAlgorithms.DILITHIUM3)).toBe(dilithium3);
+    expect(registry.get(SignatureAlgorithms.ML_DSA_65)).toBe(mlDsa65);
   });
 
   it("SignatureRegistry throws for an unregistered algorithm", () => {
