@@ -78,6 +78,17 @@ jobs:
           EXPECTED: ${{ needs.build.outputs.hashes }}
         run: .github/release/check_hashes.sh "$EXPECTED"
 
+      - name: Dry-run each npm publish
+        # A publish-path error (a path npm reads as a GitHub shorthand, a
+        # missing repository field) fails here, before anything is published.
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#sdk-v}"
+          for name in shared crypto cli connector-sdk sdk envelope-verifier; do
+            npm publish "./release-dist/parmana-$name-$version.tgz" --dry-run --access public
+          done
+
       - name: Publish the npm packages in dependency order
         # Each file is published from the release-dist/ copy checked above.
         # A package that depends on another is published after it.

@@ -151,3 +151,35 @@ describe("release manifest", () => {
     );
   });
 });
+
+describe("release checks cover the manifest", () => {
+  const directories = npmDirectories();
+
+  it("the registry check queries every npm package in the manifest", () => {
+    const script = readFileSync(
+      join(repoRoot, ".github", "release", "check-registry-matches-release.py"),
+      "utf8",
+    );
+    const block = /^NPM_PACKAGES = \[([\s\S]*?)\]/m.exec(script)?.[1];
+    expect(block, "NPM_PACKAGES not found in the registry check").toBeDefined();
+    const queried = [...(block as string).matchAll(/"([^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect([...queried].sort()).toEqual([...manifest.npm].sort());
+  });
+
+  it.each(manifest.npm)(
+    "%s declares the repository and its folder in package.json",
+    (name) => {
+      const dir = directories.get(name) as string;
+      const json = JSON.parse(
+        readFileSync(join(repoRoot, dir, "package.json"), "utf8"),
+      ) as { repository?: { url?: string; directory?: string } };
+      // npm's provenance check refuses a publish whose repository does not match.
+      expect(json.repository?.url).toBe(
+        "git+https://github.com/pavancharak/parmana-core.git",
+      );
+      expect(json.repository?.directory).toBe(dir);
+    },
+  );
+});
