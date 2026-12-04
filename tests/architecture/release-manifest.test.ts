@@ -183,3 +183,23 @@ describe("release checks cover the manifest", () => {
     },
   );
 });
+
+describe("PyPI publishing", () => {
+  const workflowText = readFileSync(
+    join(repoRoot, ".github", "workflows", "release.yml"),
+    "utf8",
+  );
+
+  it("publishes PyPI from the release workflow with the pinned action and trusted publishing", () => {
+    // The action must be pinned to a full commit SHA, like every other action here.
+    expect(workflowText).toMatch(
+      /uses: pypa\/gh-action-pypi-publish@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+    );
+    const job = /^ {2}publish-pypi:\n([\s\S]*?)^ {2}\S/m.exec(
+      workflowText,
+    )?.[1];
+    expect(job, "publish-pypi job not found").toBeDefined();
+    expect(job).toContain("id-token: write");
+    expect(job).toContain("environment: release");
+  });
+});

@@ -114,6 +114,43 @@ jobs:
             done
           done
 
+  publish-pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    # Trusted publishing: PyPI accepts this run's identity for the release
+    # environment, so no PyPI token is stored. The publisher must be configured
+    # for this repository, workflow (release.yml) and environment (release).
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # PyPI trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Build and check the packages
+        uses: ./.github/actions/build-release
+
+      - name: Check the Python files match the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.hashes }}
+        run: .github/release/check_hashes.sh "$EXPECTED"
+
+      - name: Collect the Python files
+        run: |
+          mkdir pypi-dist
+          cp release-dist/parmana-[0-9]*.whl release-dist/parmana-[0-9]*.tar.gz \
+            release-dist/parmana_connector_sdk-*.whl release-dist/parmana_connector_sdk-*.tar.gz pypi-dist/
+          ls -l pypi-dist
+
+      - name: Publish the Python packages to PyPI
+        # Pinned to the commit of v1.14.3, as the other actions are.
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: pypi-dist
+
   sbom:
     needs: [build, publish-npm]
     runs-on: ubuntu-latest
