@@ -56,10 +56,14 @@ async function main(): Promise<void> {
 
   const trustRecordHash = await crypto.hash(draft);
 
+  // hashAlgorithm is required on schema version 3 (decision D28). Take it from
+  // the signing crypto, as BusinessTrustRecordBuilder does, so the sample
+  // cannot drift from what the verifier expects.
   const withHash: ExecutionTrustRecord = {
     ...draft,
     trustRecordHash,
     schemaVersion: 3,
+    hashAlgorithm: crypto.hashAlgorithm,
   };
 
   // Schema version 3: the signatures array covers the whole record (decision D24).
@@ -147,6 +151,9 @@ async function main(): Promise<void> {
     console.log(
       "✗ Expected the genuine record to verify and both negative cases to fail.",
     );
+    // A failed expectation must fail the run. The examples runner reads the
+    // exit code only, so a printed ✗ alone would pass CI.
+    process.exitCode = 1;
   }
 
   console.log();

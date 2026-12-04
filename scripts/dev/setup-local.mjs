@@ -111,6 +111,11 @@ const caller = JSON.parse(readFileSync(callerFile, "utf8"));
 const env = {
   ...process.env,
   NODE_ENV: "test",
+  // The server refuses a test approver key unless local mode is on, and
+  // refuses plain HTTP unless HTTPS is turned off. Both are set here, for
+  // this local server only, so the script works without a prior export.
+  PARMANA_LOCAL_MODE: "true",
+  PARMANA_REQUIRE_HTTPS: "false",
   KILL_SWITCH_ENABLED: "false",
   PARMANA_STORAGE: "memory",
   PARMANA_KEY_DIR: keyDir,
