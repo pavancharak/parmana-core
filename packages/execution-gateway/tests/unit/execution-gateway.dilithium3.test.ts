@@ -27,15 +27,15 @@ import { ExecutionGateway } from "../../src/index.js";
 
 /**
  * Duplicate of execution-gateway.test.ts's cases, run under
- * SIGNATURE_PROVIDER=dilithium3 instead of the default ed25519,
+ * SIGNATURE_PROVIDER=ml-dsa-65 instead of the default ed25519,
  * to prove the Gateway is algorithm-agnostic (R6) — same
- * pattern as packages/envelope-verifier/test/envelope-verifier.dilithium3.test.ts
+ * pattern as packages/envelope-verifier/test/envelope-verifier.ml-dsa-65.test.ts
  * (see that file's comment for why this is a full duplicate
  * rather than a parametrized describe.each: CryptoBootstrap
  * caches its provider per module registry, and Vitest isolates
  * each test file into its own registry by default).
  */
-process.env.PRIMARY_SIGNATURE_PROVIDER = "dilithium3";
+process.env.PRIMARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
 const crypto = CryptoBootstrap.create();
 const contentHasher = new ExecutableContentHasher(crypto);
@@ -106,13 +106,13 @@ function buildRequest(
 }
 
 describe.skipIf(!isMlDsa65Supported())(
-  `ExecutionGateway (dilithium3)${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
+  `ExecutionGateway (ml-dsa-65)${isMlDsa65Supported() ? "" : ` [SKIPPED: ${ML_DSA_65_SKIP_REASON}]`}`,
   () => {
     it("releases a valid request to the connector", async () => {
       const { privateKey, publicKey } = generateKeyPair();
       const authorization = await signAuthorization(privateKey);
 
-      expect(authorization.algorithm).toBe("dilithium3");
+      expect(authorization.algorithm).toBe("ml-dsa-65");
 
       const connector = new RecordingConnector();
       const gateway = new ExecutionGateway({

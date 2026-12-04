@@ -18,12 +18,12 @@ describe("parseSignatureAlgorithm", () => {
     expect(parseSignatureAlgorithm(undefined)).toBe("ed25519");
   });
 
-  it("accepts the canonical 'dilithium3' identifier unchanged", () => {
-    expect(parseSignatureAlgorithm("dilithium3")).toBe("dilithium3");
+  it("accepts the canonical 'ml-dsa-65' identifier unchanged", () => {
+    expect(parseSignatureAlgorithm("ml-dsa-65")).toBe("ml-dsa-65");
   });
 
-  it("accepts 'ml-dsa-65' as an alias resolving to the canonical 'dilithium3' identifier", () => {
-    expect(parseSignatureAlgorithm("ml-dsa-65")).toBe("dilithium3");
+  it("accepts 'ml-dsa-65' as an alias resolving to the canonical 'ml-dsa-65' identifier", () => {
+    expect(parseSignatureAlgorithm("ml-dsa-65")).toBe("ml-dsa-65");
   });
 
   it("throws naming the invalid value for an unrecognized algorithm", () => {
@@ -32,7 +32,7 @@ describe("parseSignatureAlgorithm", () => {
     );
   });
 
-  it.each(["ecdsa-p256", "dilithium5", "sphincs-plus"])(
+  it.each(["ecdsa-p256", "ml-dsa-87", "sphincs-plus"])(
     "refuses the documented but unimplemented %s at startup (#222)",
     (value) => {
       expect(() => parseSignatureAlgorithm(value)).toThrow(
@@ -43,8 +43,8 @@ describe("parseSignatureAlgorithm", () => {
 
   it("names the variable that was set, so a secondary refusal is not reported as primary", () => {
     expect(() =>
-      parseSignatureAlgorithm("dilithium5", "SECONDARY_SIGNATURE_PROVIDER"),
-    ).toThrow("SECONDARY_SIGNATURE_PROVIDER=dilithium5 is not implemented");
+      parseSignatureAlgorithm("ml-dsa-87", "SECONDARY_SIGNATURE_PROVIDER"),
+    ).toThrow("SECONDARY_SIGNATURE_PROVIDER=ml-dsa-87 is not implemented");
   });
 });
 

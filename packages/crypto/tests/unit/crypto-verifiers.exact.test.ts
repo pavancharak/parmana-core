@@ -523,7 +523,7 @@ describe.skipIf(!isMlDsa65Supported())(
     // Set before every test: the shared single-mode helper clears these before each test.
     beforeEach(() => {
       process.env.CRYPTO_MODE = "hybrid";
-      process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+      process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
       // These records declare schemaVersion 2, so they must be signed as
       // version 2. The default is now 3 (ADR-0016, 2026-11-20).
       process.env.HYBRID_SCHEMA_VERSION = "3";
@@ -531,7 +531,7 @@ describe.skipIf(!isMlDsa65Supported())(
 
     beforeAll(() => {
       process.env.CRYPTO_MODE = "hybrid";
-      process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+      process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
       const privatePath = join(keyDirectory, "default-secondary.private.pem");
       if (!existsSync(privatePath)) {
         const keys = generateKeyPairSync("ml-dsa-65");
@@ -650,7 +650,7 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(typeof receipt.signature).toBe("string");
       expect(
         receipt.signatures?.map((entry) => entry.algorithm).sort(),
-      ).toEqual(["dilithium3", "ed25519"]);
+      ).toEqual(["ed25519", "ml-dsa-65"]);
     });
 
     it("lists only public key files, and names the ML-DSA key's algorithm", async () => {
@@ -663,7 +663,7 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(new Set(keys).size).toBe(keys.length);
       expect(await provider.getMetadata("default-secondary")).toEqual({
         keyId: "default-secondary",
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
       });
       expect(await provider.getMetadata("default")).toEqual({
         keyId: "default",

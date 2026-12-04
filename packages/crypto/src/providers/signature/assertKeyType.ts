@@ -9,9 +9,9 @@ import { CryptoError } from "../../errors/CryptoError.js";
  * node:crypto's sign()/verify() dispatch on the key's
  * own asymmetricKeyType, not on which SignatureProvider
  * happens to be configured. Without this check, a
- * dilithium3-configured process holding Ed25519 PEMs on
+ * ml-dsa-65-configured process holding Ed25519 PEMs on
  * disk would silently sign with Ed25519 while labeling
- * the envelope "dilithium3".
+ * the envelope "ml-dsa-65".
  */
 export function assertKeyType(
   key: KeyObject,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Creates a fresh dilithium3 (ML-DSA-65) secondary signing key and stores its private key as the
+// Creates a fresh ml-dsa-65 (ML-DSA-65) secondary signing key and stores its private key as the
 // value of an existing Secrets Manager secret. Used for PARMANA_SECONDARY_KEY_SECRET_ID.
 //
 // Why it works this way:

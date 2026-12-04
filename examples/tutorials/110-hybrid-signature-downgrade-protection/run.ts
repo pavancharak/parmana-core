@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   }
 
   process.env.CRYPTO_MODE = "hybrid";
-  process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+  process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
   delete process.env.HYBRID_SIGNATURE_REQUIRED;
 
   const keyDir = process.env.PARMANA_KEY_DIR ?? "./keys";

@@ -16,7 +16,7 @@ over that limit (see docs/internal/adr/ADR-0010). A commitment signature over a
 record at or below the limit is rejected.
 
 A hybrid-signed record's `signatures` array (one Ed25519 entry and one
-ML-DSA-65 entry, `dilithium3`) is verified over the message for its schema
+ML-DSA-65 entry, `ml-dsa-65`) is verified over the message for its schema
 version. Version 3 (whole-record) covers every top-level field except the
 signatures, the schema version, `verifications` and `receipts`. Verifying
 ML-DSA-65 needs `cryptography` 47.0.0 or later.
@@ -262,7 +262,7 @@ def _verify_envelope(
 ) -> bool:
     """
     Verifies a schema version 3 `signatures` array (decision D24): one or two
-    entries, each for an algorithm this verifier supports (ed25519 or dilithium3),
+    entries, each for an algorithm this verifier supports (ed25519 or ml-dsa-65),
     no algorithm repeated, and every entry verifying over `message` with the key
     its keyId names. Any other shape is a failure.
     """
@@ -276,12 +276,12 @@ def _verify_envelope(
         return False
 
     names = [entry.get("algorithm") for entry in entries]
-    if any(name not in ("ed25519", "dilithium3") for name in names) or len(
+    if any(name not in ("ed25519", "ml-dsa-65") for name in names) or len(
         set(names)
     ) != len(names):
         errors.append(
             "signatures must name each algorithm at most once, from ed25519 and "
-            f"dilithium3, got {names}."
+            f"ml-dsa-65, got {names}."
         )
         return False
 

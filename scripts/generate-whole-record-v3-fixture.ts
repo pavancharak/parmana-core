@@ -118,7 +118,7 @@ const trust = {
     },
     {
       keyId: mlKeyId,
-      algorithm: "dilithium3",
+      algorithm: "ml-dsa-65",
       publicKeyPem: pubPem(ml),
       fingerprint: fingerprint(ml),
       validFrom: "2000-01-01T00:00:00.000Z",

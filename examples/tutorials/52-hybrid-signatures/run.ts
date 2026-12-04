@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   // secondary (SECONDARY_SIGNATURE_PROVIDER) provider together.
   // Overridden here so this tutorial is self-contained.
   //
-  process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+  process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
   if (!isMlDsa65Supported()) {
     console.log(`Skipping Tutorial 52: ${ML_DSA_65_SKIP_REASON}`);

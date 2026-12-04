@@ -34,7 +34,7 @@ import { demoTrustedSources } from "../../shared/helpers/demo-trusted-sources.js
 //
 
 process.env.CRYPTO_MODE = "hybrid";
-process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
 if (!isMlDsa65Supported()) {
   console.log(`Skipping Tutorial 54: ${ML_DSA_65_SKIP_REASON}`);

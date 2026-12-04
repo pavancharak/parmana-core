@@ -169,8 +169,8 @@ describe.skipIf(!isMlDsa65Supported())(
       );
 
       expect(signatures.map((entry) => entry.algorithm).sort()).toEqual([
-        "dilithium3",
         "ed25519",
+        "ml-dsa-65",
       ]);
       expect(await provider.verify(artifact, signatures)).toBe(true);
     });

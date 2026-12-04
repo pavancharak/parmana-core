@@ -247,7 +247,7 @@ describe("verifyExecutionTrustRecordOffline", () => {
               signature: edValue,
             },
             {
-              algorithm: "dilithium3",
+              algorithm: "ml-dsa-65",
               keyId: "hybrid-secondary",
               signature: mlValue,
             },
@@ -267,7 +267,7 @@ describe("verifyExecutionTrustRecordOffline", () => {
         expect(result.valid).toBe(true);
         expect(result.hybridSignaturesValid).toBe(true);
         expect(result.algorithmsChecked).toEqual(
-          expect.arrayContaining(["ed25519", "dilithium3"]),
+          expect.arrayContaining(["ed25519", "ml-dsa-65"]),
         );
       });
 

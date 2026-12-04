@@ -125,7 +125,7 @@ async function buildHybridRecord(
     signatures: [
       { algorithm: "ed25519", keyId: PRIMARY_KEY_ID, signature: ed25519Value },
       {
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
         keyId: SECONDARY_KEY_ID,
         signature: dilithiumValue,
       },

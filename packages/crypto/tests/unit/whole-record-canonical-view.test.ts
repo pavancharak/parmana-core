@@ -51,7 +51,7 @@ describe("wholeRecordCanonicalView (schema version 3)", () => {
         value: "y",
         signedAt: "u",
       },
-      signatures: [{ algorithm: "dilithium3", keyId: "k2", signature: "z" }],
+      signatures: [{ algorithm: "ml-dsa-65", keyId: "k2", signature: "z" }],
       verifications: [{ valid: true }],
       receipts: [{ id: "r1" }],
     });

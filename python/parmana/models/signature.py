@@ -16,8 +16,8 @@ from enum import Enum
 class SignatureAlgorithm(str, Enum):
     ED25519 = "ed25519"
     ECDSA_P256 = "ecdsa-p256"
-    DILITHIUM3 = "dilithium3"
-    DILITHIUM5 = "dilithium5"
+    ML_DSA_65 = "ml-dsa-65"
+    ML_DSA_87 = "ml-dsa-87"
     SPHINCS_PLUS = "sphincs-plus"
 
 

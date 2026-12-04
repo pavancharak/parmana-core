@@ -13,21 +13,21 @@ import { loadConfig } from "@parmana/shared";
  */
 const NODE_KEY_TYPES = {
   ed25519: "ed25519",
-  dilithium3: "ml-dsa-65",
+  ml-dsa-65: "ml-dsa-65",
 } as const;
 
 type SupportedAlgorithm = keyof typeof NODE_KEY_TYPES;
 
 /**
  * "ml-dsa-65" (the NIST/FIPS 204 standard name) is accepted as an
- * input alias for "dilithium3" (this codebase's internal identifier,
+ * input alias for "ml-dsa-65" (this codebase's internal identifier,
  * unchanged for backward compatibility with existing
- * SIGNATURE_PROVIDER=dilithium3 deployments) -- see
+ * SIGNATURE_PROVIDER=ml-dsa-65 deployments) -- see
  * ConfigValidation.ts's parseSignatureAlgorithm for the same alias on
  * the config-parsing side.
  */
 const ALGORITHM_ALIASES: Record<string, SupportedAlgorithm> = {
-  "ml-dsa-65": "dilithium3",
+  "ml-dsa-65": "ml-dsa-65",
 };
 
 function isSupportedAlgorithm(value: string): value is SupportedAlgorithm {

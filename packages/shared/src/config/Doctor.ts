@@ -1036,7 +1036,7 @@ function parseOrFail(
 }
 
 function signatureNames(): readonly string[] {
-  return [...Object.values(SignatureAlgorithms), "ml-dsa-65"];
+  return [...Object.values(SignatureAlgorithms)];
 }
 
 /** The known setting within two edits of the given name, if there is one. */

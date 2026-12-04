@@ -4,7 +4,33 @@
 - **Source:** `docs/internal/crypto/ML-DSA-65.md`; `packages/shared/src/config/CryptoAlgorithms.ts`; `packages/shared/src/config/ConfigValidation.ts` (alias table); `docs/internal/designs/VENDOR-CODE-MOVE-PLAN.md` (section 5, identifier policy); `python/tests/fixtures/server-signed-v3/`
 - **Date recorded:** 2026-12-04
 - **Owner:** Pavan Charak
-- **Status:** proposed. No owner decision yet.
+- **Status:** approved by the owner on 2026-12-04, with the amendment below. Implemented on `claude/festive-bohr-otoz4a`; the external verifier release is still open.
+
+## Amendment (2026-12-04, owner): no existing records
+
+The owner confirmed that no signed records exist in any environment. The verify-only legacy names (`dilithium3`, `dilithium5`) and the frozen legacy fixture in the options and recommendation above are therefore **not kept**. The rename is a straight rename with no permanent aliases, as the identifier policy in `VENDOR-CODE-MOVE-PLAN.md` section 5 requires.
+
+What changed in the repository:
+
+- `SignatureAlgorithms.DILITHIUM3` → `ML_DSA_65` (`"ml-dsa-65"`), and `DILITHIUM5` → `ML_DSA_87` (`"ml-dsa-87"`). The `ml-dsa-65` input alias is removed, since the canonical name is now the input.
+- Offline verifiers (TypeScript and Python) accept `ml-dsa-65` only. The Python enum is regenerated from the TypeScript source and matches the generator output exactly.
+- The committed v3 whole-record fixtures (`python/tests/fixtures/server-signed-v3/` and `typescript/test/fixtures/server-signed-v3/`) are regenerated with the new name. They are test data, not evidence, so there is no frozen legacy vector.
+- Config, scripts, examples, `docker-compose.yml`, `.env.example` and `package.json` use the new name.
+
+Not changed in this step:
+
+- `infra/parmana-prod-signing/main.tf` and `infra/parmana-test-signing/main.tf` mention `dilithium3` only in a Secrets Manager description and a comment. They need an owner decision before the description changes, because it is deployed infrastructure.
+- Documentation under `docs/` still describes `dilithium3` in many places. It is to be updated in a follow-up, so that this commit stays reviewable.
+- `parmana-verifier` (outside this repository) must add `ml-dsa-65` before core issues it. Until that release, outside verifiers cannot read new records (gap G-121).
+- `sphincs-plus` is unchanged, since its parameter set has not been chosen.
+
+Verification on Node 24 (OpenSSL 3.5 or later), run on this branch:
+
+- `npm run build:packages` and the TypeScript SDK build: pass.
+- Unit suites (`packages/crypto`, `packages/shared`, `packages/envelope-verifier`, the dilithium3 execution-gateway test): 684 passed, 1 skipped.
+- Runtime, API, storage, execution-gateway and TypeScript suites: 1739 passed, 2 todo, across 243 files.
+- Python suite: 213 passed.
+- `npm run generate:python-models` regenerates the model file with no difference.
 
 ## Question
 
