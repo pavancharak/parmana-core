@@ -158,7 +158,9 @@ Upload the Python files downloaded from the GitHub release in step 4, after thei
 python -m twine upload <wheel> <sdist>
 ```
 
-Twine asks for a PyPI API token. Paste it at the prompt. Do not put a token in chat or in a file.
+Twine asks for a PyPI API token. Paste it at the prompt. Do not put a token in chat or in a file. Pass the username on the command line as `-u __token__`. Without it, twine can send the token as the username, and PyPI refuses username and password logins with `403 Forbidden`.
+
+For 6.0.3 the upload was made this way, by hand, after `slsa-verifier` passed for each file. A token that appears in a log should be revoked at once.
 
 ### What went wrong on 1.6.2
 

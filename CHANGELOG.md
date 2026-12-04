@@ -5,11 +5,11 @@ existed are in the git history.
 
 ## [6.0.3]
 
-- **The npm packages declare their repository.** The publish step of 6.0.2 failed on its first package: npm's provenance check needs `repository` in each `package.json` to match this repository, and none had it. Each package now declares `repository`, with its folder. 6.0.2 is not on npm or PyPI.
+- **The npm packages declare their repository.** The publish step of 6.0.2 failed on its first package: npm's provenance check needs `repository` in each `package.json` to match this repository, and none had it. Each package now declares `repository`, with its folder. 6.0.2 is not on npm or PyPI. 6.0.3 is the first 6.x version on npm and PyPI, and the first published through the workflow.
 
 ## [6.0.2]
 
-- **The release workflow publishes the npm packages again.** The publish step in 6.0.1 read `release-dist/` as a GitHub shorthand, so the first package failed before anything was published. The path is now `./release-dist/`. 6.0.1 is not on npm or PyPI. This release is the first published version of the workflow's npm publish.
+- **The release workflow publishes the npm packages again.** The publish step in 6.0.1 read `release-dist/` as a GitHub shorthand, so the first package failed before anything was published. The path is now `./release-dist/`. 6.0.1 is not on npm or PyPI. 6.0.2 did not publish either: see 6.0.3.
 
 ## [6.0.1]
 

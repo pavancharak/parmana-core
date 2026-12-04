@@ -81,7 +81,7 @@ The owner decided both packages are public. The owner has agreed to publish in t
 
 ### Update, 4 December 2026
 
-The first publish of `@parmana/envelope-verifier` is planned for release `6.0.1` through the release workflow's `publish-npm` job, not at `4.1.1` from the owner's account as the plan above says. The package is published at the same version as the other SDK packages, so the registry and the repository agree. Its build cache no longer ships in the tarball (6.0.1). This change of plan needs the owner's confirmation before the release. The API page must still match the source at the release commit.
+The first publish of `@parmana/envelope-verifier` was made in release `6.0.3`, through the release workflow's `publish-npm` job, not at `4.1.1` from the owner's account as the plan above says. Releases `6.0.1` and `6.0.2` failed before anything was published. The package is published at the same version as the other SDK packages, so the registry and the repository agree. Its build cache no longer ships in the tarball (6.0.1). The owner's confirmation of this change of plan is still pending (REL-1 in `OPEN_ITEMS.md`). The API page must still match the source at the release commit.
 
 ## Recommendation
 
