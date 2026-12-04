@@ -143,14 +143,14 @@ On Windows, `slsa-verifier` has to be the `windows-amd64.exe` file from its late
 
 ## 5. Publish to npm and PyPI
 
-Publishing is manual. Publish the release's own files, not a local build, so that the registry copy is the file the provenance covers.
+**npm is published by the release workflow.** The `publish-npm` job of **Release artifacts** publishes `shared`, `crypto`, `cli`, `connector-sdk`, `sdk` and `envelope-verifier`, in that order, from the files its build job checked. It uses npm trusted publishing and provenance, in the `release` environment. Do not publish npm by hand for an `sdk-v` release. Use the fallback below only if `publish-npm` stopped partway and the owner has agreed how to finish. Run `npm view` for each package first, and publish nothing that is already live.
 
 ```powershell
 npm login
 npm publish <package>-<version>.tgz --access public
 ```
 
-Add `--otp <code>` if the account asks for a one-time code. Publish `@parmana/sdk` and `@parmana/connector-sdk` this way. The release's `.tgz` file name is the one to publish.
+Fallback only. Add `--otp <code>` if the account asks for a one-time code. The release's `.tgz` file name is the one to publish.
 
 Upload the Python files downloaded from the GitHub release in step 4, after their SHA-256 matches the provenance. Do not upload a local build. The release workflow builds the Python packages reproducibly (fixed timestamp, pinned build tools, normalized sdist), so the release files are the files a rebuild of the tag produces. A local build is not guaranteed to match them.
 
