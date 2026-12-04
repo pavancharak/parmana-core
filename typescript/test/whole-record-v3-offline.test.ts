@@ -42,7 +42,7 @@ describe("schema version 3 hybrid records, verified offline in the TypeScript SD
     expect(result.valid).toBe(true);
     expect(result.hybridSignaturesValid).toBe(true);
     expect(new Set(result.algorithmsChecked)).toEqual(
-      new Set(["dilithium3", "ed25519"]),
+      new Set(["ml-dsa-65", "ed25519"]),
     );
   });
 

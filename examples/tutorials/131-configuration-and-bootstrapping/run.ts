@@ -156,10 +156,10 @@ run(
 
 // 6. A signature algorithm the KMS signer does not support: refused before the action runs.
 run(
-  "6. KEY_PROVIDER=aws-kms with PRIMARY_SIGNATURE_PROVIDER=dilithium3: refused, KMS supports ed25519 only",
+  "6. KEY_PROVIDER=aws-kms with PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65: refused, KMS supports ed25519 only",
   true,
   "ed25519",
-  { KEY_PROVIDER: "aws-kms", PRIMARY_SIGNATURE_PROVIDER: "dilithium3" },
+  { KEY_PROVIDER: "aws-kms", PRIMARY_SIGNATURE_PROVIDER: "ml-dsa-65" },
   () => assertSigningKeyMaterialConfigured(),
 );
 

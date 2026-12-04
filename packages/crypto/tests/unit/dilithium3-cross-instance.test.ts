@@ -34,7 +34,7 @@ describe.skipIf(!isMlDsa65Supported())(
     let previousKeyDir: string | undefined;
 
     beforeEach(() => {
-      keyDir = mkdtempSync(join(tmpdir(), "parmana-dilithium3-keys-"));
+      keyDir = mkdtempSync(join(tmpdir(), "parmana-ml-dsa-65-keys-"));
 
       const { privateKey, publicKey } = generateKeyPairSync("ml-dsa-65");
 
@@ -51,7 +51,7 @@ describe.skipIf(!isMlDsa65Supported())(
       previousPrimarySignatureProvider = process.env.PRIMARY_SIGNATURE_PROVIDER;
       previousKeyDir = process.env.PARMANA_KEY_DIR;
 
-      process.env.PRIMARY_SIGNATURE_PROVIDER = "dilithium3";
+      process.env.PRIMARY_SIGNATURE_PROVIDER = "ml-dsa-65";
       process.env.PARMANA_KEY_DIR = keyDir;
     });
 
@@ -81,7 +81,7 @@ describe.skipIf(!isMlDsa65Supported())(
 
       const signerCrypto = signerModule.CryptoBootstrap.create();
 
-      expect(signerCrypto.signature.algorithm).toBe("dilithium3");
+      expect(signerCrypto.signature.algorithm).toBe("ml-dsa-65");
 
       const signerKeys = new signerModule.FileKeyProvider();
       const signingKey = await signerKeys.getPrivateKey("default");
@@ -100,7 +100,7 @@ describe.skipIf(!isMlDsa65Supported())(
         60,
       );
 
-      expect(signed.algorithm).toBe("dilithium3");
+      expect(signed.algorithm).toBe("ml-dsa-65");
 
       //
       // Force a completely fresh module graph: fresh CryptoBootstrap

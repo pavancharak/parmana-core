@@ -55,7 +55,7 @@
 <tbody><tr>
 <td><strong>Execution Trust Record</strong></td>
 <td>the deployment&#39;s <code>default</code> key</td>
-<td>Ed25519; optionally also ML-DSA-65 (<code>dilithium3</code>)</td>
+<td>Ed25519; optionally also ML-DSA-65 (<code>ml-dsa-65</code>)</td>
 <td>The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome.</td>
 </tr>
 <tr>
@@ -154,13 +154,13 @@
 <p><strong>Schema 3 is the default.</strong> Hybrid signing makes the server issue schema 3 records. Configure hybrid signing:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">CRYPTO_MODE=hybrid
 PRIMARY_SIGNATURE_PROVIDER=ed25519
-SECONDARY_SIGNATURE_PROVIDER=dilithium3
+SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.</code></pre></div>
 <p>Verified: with this configuration, a record reported <code>&quot;coverage&quot;:&quot;full&quot;</code> under the verifier&#39;s default trust rules (no legacy flags), and the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>). A tampered copy was rejected by all three. The server&#39;s source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.</p>
 <p>Configuration notes:</p>
 <ul>
 <li><strong><code>CRYPTO_MODE=hybrid</code> without <code>SECONDARY_SIGNATURE_PROVIDER</code> breaks execution.</strong> The action is released, and the server then fails to produce the record. In a run for this portal the response was <code>500</code> with <code>Secondary signature provider is not configured.</code> See <a href="../troubleshooting/index.html#hybrid-signing-without-a-secondary-provider-now-refused-at-start-up">Troubleshooting</a>.</li>
-<li>The secondary key must be a <code>dilithium3</code> (ML-DSA-65) key, generated with the repository&#39;s key script (<code>scripts/generate-keypair.ts --algorithm dilithium3</code>) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.</li>
+<li>The secondary key must be a <code>ml-dsa-65</code> (ML-DSA-65) key, generated with the repository&#39;s key script (<code>scripts/generate-keypair.ts --algorithm ml-dsa-65</code>) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.</li>
 </ul>
 <h2 id="tamper-detection">Tamper detection<a class="anchor" href="#tamper-detection" aria-label="Link to this section">#</a></h2>
 <p>Verified results, using one record and the same pinned keys:</p>

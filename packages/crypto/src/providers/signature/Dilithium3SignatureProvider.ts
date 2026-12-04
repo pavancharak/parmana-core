@@ -22,8 +22,7 @@ const NODE_KEY_TYPE = "ml-dsa-65";
  * (but valid) signatures.
  */
 export class Dilithium3SignatureProvider implements SignatureProvider {
-  public readonly algorithm: SignatureAlgorithm =
-    SignatureAlgorithms.DILITHIUM3;
+  public readonly algorithm: SignatureAlgorithm = SignatureAlgorithms.ML_DSA_65;
 
   constructor() {
     Object.freeze(this);

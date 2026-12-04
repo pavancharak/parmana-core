@@ -5,7 +5,7 @@ This folder holds the AWS configuration for signing keys in one environment. It 
 ## Files
 
 - `create-signing-key.ps1`: creates the KMS key for the ed25519 signing key. Terraform cannot create this key spec, so the script does.
-- `main.tf`: the alias and the runtime permissions for the signing key, and the secret stack for the dilithium3 secondary key (PARMANA_SECONDARY_KEY_SECRET_ID). The secret stack adds a KMS key for the secret, the secret, and a resource policy that denies `GetSecretValue` to every principal except the server role.
+- `main.tf`: the alias and the runtime permissions for the signing key, and the secret stack for the ml-dsa-65 secondary key (PARMANA_SECONDARY_KEY_SECRET_ID). The secret stack adds a KMS key for the secret, the secret, and a resource policy that denies `GetSecretValue` to every principal except the server role.
 - `prod.tfvars`: the values for the production environment.
 
 ## Order
@@ -14,7 +14,7 @@ This folder holds the AWS configuration for signing keys in one environment. It 
 2. Set the variables in `prod.tfvars`, including `secondary_key_secret_name`, `secret_key_admin_arn`, and optionally `rotation_role_arn`.
 3. `terraform init`, then `terraform validate`, then `terraform plan`. Check the resource policy and the KMS key policy name only the intended roles.
 4. Apply only after the plan is reviewed.
-5. Store the dilithium3 PEM as the secret's value, out of band. See `docs/internal/runbooks/SECRETS-MANAGER-KEYS.md`, "The secondary key secret".
+5. Store the ml-dsa-65 PEM as the secret's value, out of band. See `docs/internal/runbooks/SECRETS-MANAGER-KEYS.md`, "The secondary key secret".
 
 ## Status
 

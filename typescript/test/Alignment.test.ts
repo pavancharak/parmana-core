@@ -406,7 +406,7 @@ describe("offline verification", () => {
 
     // A lone entry with no signature value is a malformed envelope: refused.
     const malformed = verifyExecutionTrustRecordOffline(
-      { ...record, signatures: [{ algorithm: "dilithium3" }] },
+      { ...record, signatures: [{ algorithm: "ml-dsa-65" }] },
       { default: pem },
     );
     expect(malformed.valid).toBe(false);

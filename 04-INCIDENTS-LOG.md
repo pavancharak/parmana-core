@@ -61,7 +61,7 @@ like content binding but bound nothing.
 a fresh throwaway keypair per instantiation — while its doc comment claimed persistent
 keys. Nothing it signed could be verified by any other instance.
 
-**Impact:** with `dilithium3` selected, the entire trust model would silently break —
+**Impact:** with `ml-dsa-65` selected, the entire trust model would silently break —
 different ephemeral key per signer, verification impossible across instances/restarts.
 
 **Resolution:** rewritten on native Node 24 `ml-dsa-65` with caller-supplied persistent
@@ -190,9 +190,9 @@ is resolved.
 
 ## INC-8 — Exposed Dilithium3 signing private keys on a feature branch (SECURITY)
 
-**What:** four real ML-DSA-65 (Dilithium3) private signing keys (`keys/dilithium3-private.key`,
-`packages/api/keys/dilithium3-private.key`, `packages/crypto/keys/dilithium3-private.key`,
-`packages/runtime/keys/dilithium3-private.key`) were committed to `feature/pqc-dilithium3` and
+**What:** four real ML-DSA-65 (Dilithium3) private signing keys (`keys/ml-dsa-65-private.key`,
+`packages/api/keys/ml-dsa-65-private.key`, `packages/crypto/keys/ml-dsa-65-private.key`,
+`packages/runtime/keys/ml-dsa-65-private.key`) were committed to `feature/pqc-ml-dsa-65` and
 pushed to `origin` (`github.com/pavancharak/parmana-exp`) during the ML-DSA-65 signature
 provider work. Confirmed present in the pre-purge history (commit `a68c99d`/`e76debd`, "feat(crypto):
 add ML-DSA-65 (Dilithium3) post-quantum signature provider" / merge of the same branch),
@@ -209,16 +209,16 @@ codebase: treat exposed material as compromised and replace it, independent of w
 anything can be shown to have actually relied on it.
 
 **Resolution:** history purged via `git filter-repo --path-glob '*.key'` (equivalently scoped
-to `.pem`/key material, matching INC-1's own tooling choice), `feature/pqc-dilithium3` deleted,
+to `.pem`/key material, matching INC-1's own tooling choice), `feature/pqc-ml-dsa-65` deleted,
 `main` force-pushed to `origin`.
 
 **Independently re-verified this session, against the actual current state of both remotes —
 not taken on the original report's word:**
 
-- `origin`: `git ls-remote --refs` shows no `feature/pqc-dilithium3` and no ref referencing
+- `origin`: `git ls-remote --refs` shows no `feature/pqc-ml-dsa-65` and no ref referencing
   `a68c99d`/`e76debd`. A plain fresh clone does not resolve either hash.
 - `backup` (`github.com/pavancharak/parmana-exp-backup`, private): **found NOT actually clean**
-  during this re-verification — a stray ref, `refs/remotes/origin/feature/pqc-dilithium3`,
+  during this re-verification — a stray ref, `refs/remotes/origin/feature/pqc-ml-dsa-65`,
   was still live on the remote, pointing directly at `a68c99d`, along with four other
   `refs/remotes/*`-namespaced refs (`origin/HEAD`, `origin/main`, `origin/master`,
   `backup/main`) that should never exist on a remote server at all — apparently pushed

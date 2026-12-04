@@ -60,12 +60,12 @@ Any other server variable, for example a connector's, is added as described in [
 
 Runs `docker/local/setup.mjs` as root inside the image, then hands the files to uid 1000, the user the API runs as. On each start:
 
-| If this file is missing                                                      | It does                                                                                                                |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `keys/default.private.pem` and `keys/default.public.pem`                     | Makes a new Ed25519 key pair `default`.                                                                                |
-| `keys/default-secondary.private.pem` and `keys/default-secondary.public.pem` | Makes a new ML-DSA-65 (dilithium3) key pair `default-secondary`, the post-quantum half of each Trust Record signature. |
-| `keys/gateway.private.pem` and `keys/gateway.public.pem`                     | Makes a new Ed25519 key pair `gateway`.                                                                                |
-| `api-keys.json`                                                              | Makes one API key, writes its hash there and the key to `api-key.txt`.                                                 |
+| If this file is missing                                                      | It does                                                                                                   |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `keys/default.private.pem` and `keys/default.public.pem`                     | Makes a new Ed25519 key pair `default`.                                                                   |
+| `keys/default-secondary.private.pem` and `keys/default-secondary.public.pem` | Makes a new ML-DSA-65 key pair `default-secondary`, the post-quantum half of each Trust Record signature. |
+| `keys/gateway.private.pem` and `keys/gateway.public.pem`                     | Makes a new Ed25519 key pair `gateway`.                                                                   |
+| `api-keys.json`                                                              | Makes one API key, writes its hash there and the key to `api-key.txt`.                                    |
 
 If only one file of a key pair exists, it stops with an error and changes nothing, so a missing file never silently changes your signing key.
 

@@ -120,7 +120,7 @@ for (const [name, value] of Object.entries(LOCAL_TEST_DEFAULTS)) {
 // Hybrid mode (CRYPTO_MODE=hybrid) needs a second signature algorithm, or the API refuses to sign. Set only for hybrid
 // runs, so default runs are unchanged. The secondary key pair is created above.
 if (process.env.CRYPTO_MODE === "hybrid") {
-  process.env.SECONDARY_SIGNATURE_PROVIDER ??= "dilithium3";
+  process.env.SECONDARY_SIGNATURE_PROVIDER ??= "ml-dsa-65";
 }
 
 /**

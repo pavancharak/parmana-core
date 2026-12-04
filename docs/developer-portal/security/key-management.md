@@ -7,17 +7,17 @@ This page describes how the keys that sign Execution Trust Records are held, sta
 ## The two signing modes
 
 - **Single mode** (`CRYPTO_MODE=single`, the default). One signature, from `PRIMARY_SIGNATURE_PROVIDER` (`ed25519` by default). The key is either a file in `PARMANA_KEY_DIR` (`KEY_PROVIDER=local`) or a KMS key (`KEY_PROVIDER=aws-kms`).
-- **Hybrid mode** (`CRYPTO_MODE=hybrid`). Two signatures on every record: the primary (ed25519) and the secondary (`SECONDARY_SIGNATURE_PROVIDER`, `dilithium3` in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.
+- **Hybrid mode** (`CRYPTO_MODE=hybrid`). Two signatures on every record: the primary (ed25519) and the secondary (`SECONDARY_SIGNATURE_PROVIDER`, `ml-dsa-65` in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.
 
 ## Where each key can live
 
-| Key                                 | Option          | Settings                                                                | Status                                                                                                             |
-| ----------------------------------- | --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Primary (ed25519), single mode      | KMS             | `KEY_PROVIDER=aws-kms`, `AWS_REGION`                                    | Supported. The server signs through `KmsSigner`; the private key never leaves KMS.                                 |
-| Primary (ed25519), hybrid mode      | KMS             | `KEY_PROVIDER=aws-kms`, `CRYPTO_MODE=hybrid`, `PARMANA_HYBRID_KMS=true` | Built, not verified against a real KMS key. Off by default. Without the flag, the server refuses this combination. |
-| Primary (ed25519), any mode         | File            | `KEY_PROVIDER=local`, `PARMANA_KEY_DIR`                                 | Supported.                                                                                                         |
-| Secondary (dilithium3), hybrid mode | Secrets Manager | `PARMANA_SECONDARY_KEY_SECRET_ID`, `AWS_REGION`                         | Built, not verified against a real Secrets Manager secret. The key is never written to disk.                       |
-| Secondary (dilithium3), hybrid mode | File            | `PARMANA_KEY_DIR` (`default-secondary.private.pem`, `.public.pem`)      | Supported.                                                                                                         |
+| Key                                | Option          | Settings                                                                | Status                                                                                                             |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Primary (ed25519), single mode     | KMS             | `KEY_PROVIDER=aws-kms`, `AWS_REGION`                                    | Supported. The server signs through `KmsSigner`; the private key never leaves KMS.                                 |
+| Primary (ed25519), hybrid mode     | KMS             | `KEY_PROVIDER=aws-kms`, `CRYPTO_MODE=hybrid`, `PARMANA_HYBRID_KMS=true` | Built, not verified against a real KMS key. Off by default. Without the flag, the server refuses this combination. |
+| Primary (ed25519), any mode        | File            | `KEY_PROVIDER=local`, `PARMANA_KEY_DIR`                                 | Supported.                                                                                                         |
+| Secondary (ML-DSA-65), hybrid mode | Secrets Manager | `PARMANA_SECONDARY_KEY_SECRET_ID`, `AWS_REGION`                         | Built, not verified against a real Secrets Manager secret. The key is never written to disk.                       |
+| Secondary (ML-DSA-65), hybrid mode | File            | `PARMANA_KEY_DIR` (`default-secondary.private.pem`, `.public.pem`)      | Supported.                                                                                                         |
 
 The secrets manager configured by `PARMANA_SECRETS_PROVIDER` resolves connector credentials, not signing keys. It is not the source of the primary key. The secondary key is read from a secret only when `PARMANA_SECONDARY_KEY_SECRET_ID` is set.
 
@@ -25,9 +25,9 @@ The secrets manager configured by `PARMANA_SECRETS_PROVIDER` resolves connector 
 
 **Single mode with KMS.** The KMS key must be an `ECC_NIST_EDWARDS25519` key, with the `SIGN_VERIFY` usage, and the server's role must be allowed `kms:Sign`, `kms:GetPublicKey` and `kms:DescribeKey` on it. The key is referred to by the alias `alias/<keyId>` with dots turned into slashes; the default key is `alias/default`. The signer uses the `ED25519_SHA_512` algorithm with the `RAW` message type. Messages over 4096 bytes are signed as a fixed-size commitment, which the verifier accepts.
 
-**Hybrid mode with KMS for the primary key.** Set `CRYPTO_MODE=hybrid`, `KEY_PROVIDER=aws-kms`, `PARMANA_HYBRID_KMS=true`, `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, and either a secondary key file or `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary signature is then made through KMS, and the primary private key is never read into the process. Without `PARMANA_HYBRID_KMS=true`, the server refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms`, and the Doctor check says so.
+**Hybrid mode with KMS for the primary key.** Set `CRYPTO_MODE=hybrid`, `KEY_PROVIDER=aws-kms`, `PARMANA_HYBRID_KMS=true`, `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, and either a secondary key file or `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary signature is then made through KMS, and the primary private key is never read into the process. Without `PARMANA_HYBRID_KMS=true`, the server refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms`, and the Doctor check says so.
 
-**Hybrid mode with the secondary key in a secret.** Set `PARMANA_SECONDARY_KEY_SECRET_ID` to the name or ARN of the secret. The secret's value must be the dilithium3 private key as PEM (PKCS#8). The server:
+**Hybrid mode with the secondary key in a secret.** Set `PARMANA_SECONDARY_KEY_SECRET_ID` to the name or ARN of the secret. The secret's value must be the ml-dsa-65 private key as PEM (PKCS#8). The server:
 
 - reads and parses the secret at start-up, and stops if it cannot;
 - does not require `default-secondary.*.pem` files in `PARMANA_KEY_DIR`;
@@ -62,7 +62,7 @@ What it creates:
 
 What it does not create, and why:
 
-- **The secret's value.** It is the dilithium3 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.
+- **The secret's value.** It is the ml-dsa-65 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.
 - **The CloudTrail alert.** Reads of the secret are logged only if a trail records Secrets Manager data events. Add an alert on `GetSecretValue` from any principal other than the server role. This is an operator step.
 
 Before applying, run `terraform plan` and check that the resource policy and the KMS key policy name only the intended roles.
@@ -97,7 +97,7 @@ A key may be given a validity window, so that records signed under a retired alg
 
 **The file.** `key-validity.json` in `PARMANA_KEY_DIR` is a JSON object keyed by `keyId`. Each key gives:
 
-- `algorithm`: `ed25519` or `dilithium3` (ML-DSA-65). A signature must use the algorithm its key is listed for.
+- `algorithm`: `ed25519` or `ml-dsa-65` (ML-DSA-65). A signature must use the algorithm its key is listed for.
 - `validFrom`: the first instant the key is trusted. Inclusive.
 - `validUntil`: the instant it stops being trusted. Exclusive. `null` means no end.
 - `compromised`: `true` refuses every record signed by the key, whatever its date. Decide first whether those records need to be signed again.

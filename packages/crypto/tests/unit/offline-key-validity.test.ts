@@ -157,7 +157,7 @@ describe("offline verifier key validity (D30, phase 2)", () => {
       record,
       publicKeys(),
       {
-        keyValidity: { [KEY]: window({ algorithm: "dilithium3" }) },
+        keyValidity: { [KEY]: window({ algorithm: "ml-dsa-65" }) },
       },
     );
 

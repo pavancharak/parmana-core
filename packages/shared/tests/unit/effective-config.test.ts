@@ -31,16 +31,16 @@ describe("describeEffectiveCrypto", () => {
 
   it("reports the secondary key from a file when hybrid has no secret", () => {
     vi.stubEnv("CRYPTO_MODE", "hybrid");
-    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "dilithium3");
+    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "ml-dsa-65");
     const summary = describeEffectiveCrypto(loadConfig());
     expect(summary.cryptoMode).toBe("hybrid");
-    expect(summary.secondarySignatureProvider).toBe("dilithium3");
+    expect(summary.secondarySignatureProvider).toBe("ml-dsa-65");
     expect(summary.secondaryKeySource).toBe("file");
   });
 
   it("reports the secondary key from a secret without showing the secret's name", () => {
     vi.stubEnv("CRYPTO_MODE", "hybrid");
-    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "dilithium3");
+    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "ml-dsa-65");
     vi.stubEnv("PARMANA_SECONDARY_KEY_SECRET_ID", SECRET_ID);
     const summary = describeEffectiveCrypto(loadConfig());
     expect(summary.secondaryKeySource).toBe("secret");
@@ -58,7 +58,7 @@ describe("describeEffectiveCrypto", () => {
 
   it("contains only the documented fields, and no key material or ARNs", () => {
     vi.stubEnv("CRYPTO_MODE", "hybrid");
-    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "dilithium3");
+    vi.stubEnv("SECONDARY_SIGNATURE_PROVIDER", "ml-dsa-65");
     vi.stubEnv("PARMANA_SECONDARY_KEY_SECRET_ID", SECRET_ID);
     const summary = describeEffectiveCrypto(loadConfig());
     expect(Object.keys(summary).sort()).toEqual(

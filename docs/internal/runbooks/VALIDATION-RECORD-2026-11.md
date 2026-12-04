@@ -84,7 +84,7 @@ decisions in the design for G-144 (sections 2 and 5). They are not needed for th
 This section supersedes sections 3, 4 and 6 where they differ.
 
 **1. Hybrid key in the test setup.** The setup now creates the `default-secondary` key (ML-DSA-65), and sets
-`SECONDARY_SIGNATURE_PROVIDER=dilithium3` for hybrid runs only. Six test files that assume single-signature behaviour
+`SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65` for hybrid runs only. Six test files that assume single-signature behaviour
 clear the hybrid settings before each test, through `test-support/single-signature-mode.ts`. The hybrid group in the
 crypto test sets hybrid itself, before each test.
 

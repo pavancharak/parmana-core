@@ -76,9 +76,9 @@ If the server refuses to start with `AWS_ROLE_ARN` or `Secrets Manager` errors, 
 - It does not change how v2 or v3 records are signed.
 - It does not work on AWS KMS. ML-DSA-65 keys are not held in KMS yet (option B in `KEY-DELIVERY.md`).
 
-## The secondary key secret (dilithium3, F26)
+## The secondary key secret (ml-dsa-65, F26)
 
-This is separate from option A. It holds only the secondary (dilithium3) private key, read through `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary and other keys stay where they are.
+This is separate from option A. It holds only the secondary (ML-DSA-65) private key, read through `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary and other keys stay where they are.
 
 Store the key with `scripts/store-secondary-key.mjs`, and only with it. The script generates a fresh key, so the origin of every stored key is known. Don't store a key from `keys/` or any other folder: such a key may be a copy of a production key, and its origin can't be checked afterwards.
 

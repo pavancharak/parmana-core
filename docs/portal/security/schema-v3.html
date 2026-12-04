@@ -45,7 +45,7 @@
 <h2 id="summary">Summary<a class="anchor" href="#summary" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>Schema 2</strong> signs seven top-level fields with the legacy signature. A change to any other field, such as <code>updatedAt</code>, still verifies. The verifier reports <code>coverage: &quot;legacy&quot;</code>. It was the default until 2026-11-20, and is now the rollback setting.</li>
-<li><strong>Schema 3</strong> signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and dilithium3). A change to any covered field fails. The verifier reports <code>coverage: &quot;full&quot;</code>.</li>
+<li><strong>Schema 3</strong> signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports <code>coverage: &quot;full&quot;</code>.</li>
 <li><strong>Schema 3 is the default</strong> (decided 2026-11-20, ADR-0016). An unset <code>HYBRID_SCHEMA_VERSION</code> means 3. The former acknowledgement gate, <code>HYBRID_SCHEMA_V3_ACKNOWLEDGED</code>, is no longer read. The default applies to hybrid signing: a server in <code>CRYPTO_MODE=single</code> issues records with no hybrid envelope, and so no schema 3 record.</li>
 <li><strong>The downgrade gap is decided.</strong> Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is <code>2026-11-20T13:01:38Z</code>.</li>
 <li><strong>The cutover holds only if every issuing server runs hybrid signing.</strong> A server in <code>CRYPTO_MODE=single</code> issues records with no hybrid envelope, and every such record would be rejected after the cutover. This is a precondition, not something the repository can check.</li>
@@ -68,7 +68,7 @@
 </tr>
 <tr>
 <td><strong>3</strong></td>
-<td>Hybrid <code>signatures</code>: ed25519 and dilithium3, both required</td>
+<td>Hybrid <code>signatures</code>: ed25519 and ml-dsa-65, both required</td>
 <td>Every top-level field except <code>signature</code>, <code>signatures</code>, <code>schemaVersion</code>, <code>verifications</code> and <code>receipts</code>. <code>schemaVersion</code> is part of the hybrid message, so changing it breaks the signatures.</td>
 <td><code>full</code></td>
 </tr>
@@ -265,7 +265,7 @@
 <li><strong>The hybrid envelope is the cost.</strong> Adding it multiplies the record size by about 8.7 for this record (an extra 4,648 bytes). Signing is about 10 times slower than the single signature, and verifying about 4 times slower.</li>
 <li><strong>The overhead is per record, not per field.</strong> The signatures have a fixed size, so the extra bytes do not grow with the record&#39;s payload. Records with large payloads gain proportionally less.</li>
 <li><strong>The environment was a 4-vCPU Linux container on Node 24.22.3.</strong> Other hardware will differ. Re-measure on the deployment&#39;s own machines before sizing storage or latency budgets.</li>
-<li><strong>Algorithm names.</strong> <code>dilithium3</code> is an alias for ML-DSA-65 in this codebase, so the configuration above and the benchmark used the same algorithm.</li>
+<li><strong>Algorithm names.</strong> <code>ml-dsa-65</code> is the name this codebase uses for ML-DSA-65, so the configuration above and the benchmark used the same algorithm.</li>
 </ul>
 <h2 id="known-limits-and-open-items">Known limits and open items<a class="anchor" href="#known-limits-and-open-items" aria-label="Link to this section">#</a></h2>
 <ul>

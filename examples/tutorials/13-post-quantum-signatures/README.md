@@ -37,7 +37,7 @@ npx tsx examples/tutorials/13-post-quantum-signatures/run.ts
 ## Run with Dilithium3
 
 ```bash
-SIGNATURE\_PROVIDER=dilithium3
+SIGNATURE\_PROVIDER=ml-dsa-65
 npx tsx examples/tutorials/13-post-quantum-signatures/run.ts
 ```
 

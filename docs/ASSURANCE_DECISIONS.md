@@ -387,7 +387,7 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 1. Keep schema version 2 for single mode, and accept it with `allowLegacyV2`. No code change. The downgrade gap stays, and it closes only when hybrid is on.
 2. Add a single-signature whole-record format: schema version 3, signed with the primary key over the whole record, including the version. The verifier accepts it under a named flag. This closes the gap without post-quantum keys. It changes frozen signing code, needs the frozen-core review, and needs both verifiers and the test vectors to change together.
 3. Turn on hybrid mode with a cutover date (`hybridRequiredFrom`). This closes the gap for new records and adds a second key to manage.
-4. Single ML-DSA-65 (dilithium3) as the only signature. The config accepts it, but KMS signs only Ed25519, and the verifier has not been tested with a single ML-DSA-65 record.
+4. Single ML-DSA-65 as the only signature. The config accepts it, but KMS signs only Ed25519, and the verifier has not been tested with a single ML-DSA-65 record.
 
 **Recommendation:** Option 2, scheduled deliberately, not as part of an incident fix. Option 1 is the interim position, and option 3 is the route when hybrid is funded. Option 4 needs its own test before anyone relies on it.
 

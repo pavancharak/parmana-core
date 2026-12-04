@@ -78,7 +78,7 @@ async function hashed(businessTransactionId: string, createdAt: string) {
 }
 
 type Signer = {
-  algorithm: "ed25519" | "dilithium3";
+  algorithm: "ed25519" | "ml-dsa-65";
   keyId: string;
   privateKey: KeyObject;
 };
@@ -107,7 +107,7 @@ async function signWith(
 }
 
 function window(
-  algorithm: "ed25519" | "dilithium3",
+  algorithm: "ed25519" | "ml-dsa-65",
   validFrom: string,
   validUntil: string | null,
 ) {
@@ -194,12 +194,12 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
     // The default key covers records before the rotation; the ML-DSA key covers the rotation to its retirement.
     writeValidity({
       [DEFAULT_KEY]: window("ed25519", EARLY, ROTATION),
-      [RETIRED_KEY]: window("dilithium3", ROTATION, RETIRED_AT),
+      [RETIRED_KEY]: window("ml-dsa-65", ROTATION, RETIRED_AT),
     });
 
     const record = await signWith(await hashed("txn-retired", RECORD_IN_2026), [
       {
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
         keyId: RETIRED_KEY,
         privateKey: retiredPrivate,
       },
@@ -215,14 +215,14 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
 
     writeValidity({
       [DEFAULT_KEY]: window("ed25519", EARLY, ROTATION),
-      [RETIRED_KEY]: window("dilithium3", ROTATION, RETIRED_AT),
+      [RETIRED_KEY]: window("ml-dsa-65", ROTATION, RETIRED_AT),
     });
 
     const record = await signWith(
       await hashed("txn-late", RECORD_AFTER_RETIREMENT),
       [
         {
-          algorithm: "dilithium3",
+          algorithm: "ml-dsa-65",
           keyId: RETIRED_KEY,
           privateKey: retiredPrivate,
         },
@@ -239,13 +239,13 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
 
     writeValidity({
       [DEFAULT_KEY]: window("ed25519", EARLY, null),
-      [RETIRED_KEY]: window("dilithium3", EARLY, null),
+      [RETIRED_KEY]: window("ml-dsa-65", EARLY, null),
     });
 
     const record = await signWith(await hashed("txn-both", RECORD_IN_2026), [
       { algorithm: "ed25519", keyId: DEFAULT_KEY, privateKey: defaultPrivate },
       {
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
         keyId: RETIRED_KEY,
         privateKey: retiredPrivate,
       },
@@ -261,13 +261,13 @@ describe("key validity: algorithm migration and the downgrade guard (D30, phase 
 
     writeValidity({
       [DEFAULT_KEY]: window("ed25519", EARLY, null),
-      [RETIRED_KEY]: window("dilithium3", EARLY, null),
+      [RETIRED_KEY]: window("ml-dsa-65", EARLY, null),
     });
 
     const both = await signWith(await hashed("txn-strip", RECORD_IN_2026), [
       { algorithm: "ed25519", keyId: DEFAULT_KEY, privateKey: defaultPrivate },
       {
-        algorithm: "dilithium3",
+        algorithm: "ml-dsa-65",
         keyId: RETIRED_KEY,
         privateKey: retiredPrivate,
       },

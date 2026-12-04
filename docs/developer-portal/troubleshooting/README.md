@@ -122,7 +122,7 @@ These were the problems in the quickstart. The quickstart page and the code are 
 
 ### Hybrid signing without a secondary provider (now refused at start-up)
 
-Earlier builds released the action and then returned `500` with `Secondary signature provider is not configured.` The server now refuses to start with `CRYPTO_MODE=hybrid` unless `SECONDARY_SIGNATURE_PROVIDER` is set and differs from the primary, and it checks the secondary key files before it binds the port. If you see a `500` like this on an older build, reconcile the released transaction and do not resubmit it. Set `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, with a `default-secondary` key in the key directory. See [Security](../security/README.md#schema-versions-and-coverage).
+Earlier builds released the action and then returned `500` with `Secondary signature provider is not configured.` The server now refuses to start with `CRYPTO_MODE=hybrid` unless `SECONDARY_SIGNATURE_PROVIDER` is set and differs from the primary, and it checks the secondary key files before it binds the port. If you see a `500` like this on an older build, reconcile the released transaction and do not resubmit it. Set `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, with a `default-secondary` key in the key directory. See [Security](../security/README.md#schema-versions-and-coverage).
 
 ### A policy file does not match its approval record
 

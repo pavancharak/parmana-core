@@ -31,7 +31,7 @@ import type { RuntimeContext } from "../../src/context/RuntimeContext.js";
  * VerificationCrypto.verifySignature() -- rather than unit-testing
  * VerificationCrypto in isolation, mirroring verification-service.test.ts's
  * own "live path" convention. CRYPTO_MODE=hybrid and
- * SECONDARY_SIGNATURE_PROVIDER=dilithium3 are set once here, for this
+ * SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65 are set once here, for this
  * file's isolated module registry only (vitest's default per-file
  * isolation), and a default-secondary ML-DSA-65 keypair is written
  * alongside the "default" Ed25519 keypair vitest.setup.ts already
@@ -150,7 +150,7 @@ describe.skipIf(!isMlDsa65Supported())(
   () => {
     beforeAll(() => {
       process.env.CRYPTO_MODE = "hybrid";
-      process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+      process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
       const keyDir = process.env.PARMANA_KEY_DIR;
 
@@ -188,7 +188,7 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(trustRecord.signatures).toHaveLength(2);
       expect(
         trustRecord.signatures?.map((entry) => entry.algorithm).sort(),
-      ).toEqual(["dilithium3", "ed25519"].sort());
+      ).toEqual(["ml-dsa-65", "ed25519"].sort());
 
       const repository = new InMemoryExecutionTrustRecordRepository();
       await repository.create(trustRecord);
@@ -227,7 +227,7 @@ describe.skipIf(!isMlDsa65Supported())(
       const corrupted: ExecutionTrustRecord = {
         ...trustRecord,
         signatures: trustRecord.signatures?.map((entry) =>
-          entry.algorithm === "dilithium3"
+          entry.algorithm === "ml-dsa-65"
             ? { ...entry, signature: `${entry.signature.slice(0, -4)}AAAA` }
             : entry,
         ),

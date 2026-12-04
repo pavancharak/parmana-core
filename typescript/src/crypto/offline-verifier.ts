@@ -168,7 +168,7 @@ function hybridMessage(record: JsonObject, schemaVersion: number): Uint8Array {
 
 /**
  * Verifies a schema version 3 `signatures` array (decision D24). One or two entries, each for an
- * algorithm this verifier supports (ed25519 or dilithium3), no algorithm repeated, and every entry
+ * algorithm this verifier supports (ed25519 or ml-dsa-65), no algorithm repeated, and every entry
  * verifying over `message` with the key its keyId names. Any other shape is a failure.
  */
 function verifyEnvelope(
@@ -196,11 +196,11 @@ function verifyEnvelope(
   }
 
   if (
-    names.some((name) => name !== "ed25519" && name !== "dilithium3") ||
+    names.some((name) => name !== "ed25519" && name !== "ml-dsa-65") ||
     new Set(names).size !== names.length
   ) {
     errors.push(
-      `signatures must name each algorithm at most once, from ed25519 and dilithium3, got [${names.join(", ")}].`,
+      `signatures must name each algorithm at most once, from ed25519 and ml-dsa-65, got [${names.join(", ")}].`,
     );
     return false;
   }

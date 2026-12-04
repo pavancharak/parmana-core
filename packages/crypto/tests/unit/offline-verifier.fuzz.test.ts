@@ -17,7 +17,7 @@ import {
 const signatureLike = fc.record(
   {
     algorithm: fc.oneof(
-      fc.constantFrom("ed25519", "dilithium3"),
+      fc.constantFrom("ed25519", "ml-dsa-65"),
       fc.jsonValue({ maxDepth: 0 }),
     ),
     keyId: fc.oneof(fc.constant("k"), fc.jsonValue({ maxDepth: 0 })),
@@ -45,7 +45,7 @@ const recordLike = fc.oneof(
       signatures: fc.oneof(
         fc.array(
           fc.record({
-            algorithm: fc.constantFrom("ed25519", "dilithium3", "rsa"),
+            algorithm: fc.constantFrom("ed25519", "ml-dsa-65", "rsa"),
             keyId: fc.constant("k"),
             signature: fc.string({
               unit: fc.constantFrom(..."ABCDabcd0123+/="),

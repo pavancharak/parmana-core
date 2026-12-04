@@ -36,7 +36,7 @@ describe("assertSecondaryKeySecretReachable", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it("accepts a dilithium3 (ML-DSA-65) private key in PEM form", async () => {
+  it("accepts a ml-dsa-65 (ML-DSA-65) private key in PEM form", async () => {
     const read = vi.fn(async () => mlDsaPem());
     await expect(
       assertSecondaryKeySecretReachable(read),
@@ -68,13 +68,13 @@ describe("assertSecondaryKeySecretReachable", () => {
     expect(error.message).not.toContain(notAKey);
   });
 
-  it("refuses an ed25519 key, because the secondary key must be dilithium3", async () => {
+  it("refuses an ed25519 key, because the secondary key must be ml-dsa-65", async () => {
     const read = vi.fn(async () => ed25519Pem());
     const error = (await assertSecondaryKeySecretReachable(read).catch(
       (e: unknown) => e,
     )) as Error;
     expect(error.message).toContain("holds a ed25519 key");
-    expect(error.message).toContain("dilithium3");
+    expect(error.message).toContain("ml-dsa-65");
     expect(error.message).not.toContain("BEGIN PRIVATE KEY");
   });
 });

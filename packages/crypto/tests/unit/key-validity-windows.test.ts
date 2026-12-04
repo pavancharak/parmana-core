@@ -160,7 +160,7 @@ describe("key validity windows (D30, phase 1)", () => {
   });
 
   it("refuses a signature whose algorithm differs from the one the key is listed for", async () => {
-    writeValidity({ [KEY]: entry({ algorithm: "dilithium3" }) });
+    writeValidity({ [KEY]: entry({ algorithm: "ml-dsa-65" }) });
     const crypto = new VerificationCrypto();
     const record = await signRecord(crypto, "txn-wrong-alg");
 

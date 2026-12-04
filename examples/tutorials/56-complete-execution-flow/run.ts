@@ -37,7 +37,7 @@ import { demoTrustedSources } from "../../shared/helpers/demo-trusted-sources.js
 //
 
 process.env.CRYPTO_MODE = "hybrid";
-process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
 if (!isMlDsa65Supported()) {
   console.log(`Skipping Tutorial 56: ${ML_DSA_65_SKIP_REASON}`);
@@ -187,7 +187,7 @@ if (!trustRecord.signatures || trustRecord.signatures.length !== 2) {
 const tampered: ExecutionTrustRecord = {
   ...trustRecord,
   signatures: trustRecord.signatures.map((entry) =>
-    entry.algorithm === "dilithium3"
+    entry.algorithm === "ml-dsa-65"
       ? { ...entry, signature: `${entry.signature.slice(0, -4)}AAAA` }
       : entry,
   ),

@@ -34,7 +34,7 @@ describe.skipIf(!isMlDsa65Supported())(
   () => {
     beforeAll(() => {
       process.env.CRYPTO_MODE = "hybrid";
-      process.env.SECONDARY_SIGNATURE_PROVIDER = "dilithium3";
+      process.env.SECONDARY_SIGNATURE_PROVIDER = "ml-dsa-65";
 
       const keyDir = process.env.PARMANA_KEY_DIR;
 
@@ -109,7 +109,7 @@ describe.skipIf(!isMlDsa65Supported())(
       expect(receipt.signatures).toHaveLength(2);
       expect(
         receipt.signatures?.map((entry) => entry.algorithm).sort(),
-      ).toEqual(["dilithium3", "ed25519"].sort());
+      ).toEqual(["ml-dsa-65", "ed25519"].sort());
 
       // Independently re-verify via the same class ReceiptCrypto used
       // to produce these -- proves they're real signatures, not just

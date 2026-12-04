@@ -44,7 +44,7 @@
 <h2 id="the-two-signing-modes">The two signing modes<a class="anchor" href="#the-two-signing-modes" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>Single mode</strong> (<code>CRYPTO_MODE=single</code>, the default). One signature, from <code>PRIMARY_SIGNATURE_PROVIDER</code> (<code>ed25519</code> by default). The key is either a file in <code>PARMANA_KEY_DIR</code> (<code>KEY_PROVIDER=local</code>) or a KMS key (<code>KEY_PROVIDER=aws-kms</code>).</li>
-<li><strong>Hybrid mode</strong> (<code>CRYPTO_MODE=hybrid</code>). Two signatures on every record: the primary (ed25519) and the secondary (<code>SECONDARY_SIGNATURE_PROVIDER</code>, <code>dilithium3</code> in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.</li>
+<li><strong>Hybrid mode</strong> (<code>CRYPTO_MODE=hybrid</code>). Two signatures on every record: the primary (ed25519) and the secondary (<code>SECONDARY_SIGNATURE_PROVIDER</code>, <code>ml-dsa-65</code> in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.</li>
 </ul>
 <h2 id="where-each-key-can-live">Where each key can live<a class="anchor" href="#where-each-key-can-live" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
@@ -75,13 +75,13 @@
 <td>Supported.</td>
 </tr>
 <tr>
-<td>Secondary (dilithium3), hybrid mode</td>
+<td>Secondary (ML-DSA-65), hybrid mode</td>
 <td>Secrets Manager</td>
 <td><code>PARMANA_SECONDARY_KEY_SECRET_ID</code>, <code>AWS_REGION</code></td>
 <td>Built, not verified against a real Secrets Manager secret. The key is never written to disk.</td>
 </tr>
 <tr>
-<td>Secondary (dilithium3), hybrid mode</td>
+<td>Secondary (ML-DSA-65), hybrid mode</td>
 <td>File</td>
 <td><code>PARMANA_KEY_DIR</code> (<code>default-secondary.private.pem</code>, <code>.public.pem</code>)</td>
 <td>Supported.</td>
@@ -90,8 +90,8 @@
 <p>The secrets manager configured by <code>PARMANA_SECRETS_PROVIDER</code> resolves connector credentials, not signing keys. It is not the source of the primary key. The secondary key is read from a secret only when <code>PARMANA_SECONDARY_KEY_SECRET_ID</code> is set.</p>
 <h2 id="starting-the-server">Starting the server<a class="anchor" href="#starting-the-server" aria-label="Link to this section">#</a></h2>
 <p><strong>Single mode with KMS.</strong> The KMS key must be an <code>ECC_NIST_EDWARDS25519</code> key, with the <code>SIGN_VERIFY</code> usage, and the server&#39;s role must be allowed <code>kms:Sign</code>, <code>kms:GetPublicKey</code> and <code>kms:DescribeKey</code> on it. The key is referred to by the alias <code>alias/&lt;keyId&gt;</code> with dots turned into slashes; the default key is <code>alias/default</code>. The signer uses the <code>ED25519_SHA_512</code> algorithm with the <code>RAW</code> message type. Messages over 4096 bytes are signed as a fixed-size commitment, which the verifier accepts.</p>
-<p><strong>Hybrid mode with KMS for the primary key.</strong> Set <code>CRYPTO_MODE=hybrid</code>, <code>KEY_PROVIDER=aws-kms</code>, <code>PARMANA_HYBRID_KMS=true</code>, <code>SECONDARY_SIGNATURE_PROVIDER=dilithium3</code>, and either a secondary key file or <code>PARMANA_SECONDARY_KEY_SECRET_ID</code>. The primary signature is then made through KMS, and the primary private key is never read into the process. Without <code>PARMANA_HYBRID_KMS=true</code>, the server refuses <code>CRYPTO_MODE=hybrid</code> with <code>KEY_PROVIDER=aws-kms</code>, and the Doctor check says so.</p>
-<p><strong>Hybrid mode with the secondary key in a secret.</strong> Set <code>PARMANA_SECONDARY_KEY_SECRET_ID</code> to the name or ARN of the secret. The secret&#39;s value must be the dilithium3 private key as PEM (PKCS#8). The server:</p>
+<p><strong>Hybrid mode with KMS for the primary key.</strong> Set <code>CRYPTO_MODE=hybrid</code>, <code>KEY_PROVIDER=aws-kms</code>, <code>PARMANA_HYBRID_KMS=true</code>, <code>SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65</code>, and either a secondary key file or <code>PARMANA_SECONDARY_KEY_SECRET_ID</code>. The primary signature is then made through KMS, and the primary private key is never read into the process. Without <code>PARMANA_HYBRID_KMS=true</code>, the server refuses <code>CRYPTO_MODE=hybrid</code> with <code>KEY_PROVIDER=aws-kms</code>, and the Doctor check says so.</p>
+<p><strong>Hybrid mode with the secondary key in a secret.</strong> Set <code>PARMANA_SECONDARY_KEY_SECRET_ID</code> to the name or ARN of the secret. The secret&#39;s value must be the ml-dsa-65 private key as PEM (PKCS#8). The server:</p>
 <ul>
 <li>reads and parses the secret at start-up, and stops if it cannot;</li>
 <li>does not require <code>default-secondary.*.pem</code> files in <code>PARMANA_KEY_DIR</code>;</li>
@@ -119,7 +119,7 @@
 </ul>
 <p>What it does not create, and why:</p>
 <ul>
-<li><strong>The secret&#39;s value.</strong> It is the dilithium3 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.</li>
+<li><strong>The secret&#39;s value.</strong> It is the ml-dsa-65 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.</li>
 <li><strong>The CloudTrail alert.</strong> Reads of the secret are logged only if a trail records Secrets Manager data events. Add an alert on <code>GetSecretValue</code> from any principal other than the server role. This is an operator step.</li>
 </ul>
 <p>Before applying, run <code>terraform plan</code> and check that the resource policy and the KMS key policy name only the intended roles.</p>
@@ -145,7 +145,7 @@
 <p>A key may be given a validity window, so that records signed under a retired algorithm or key stay verifiable while the key was trusted, and records after its end are refused. This is decision D30. The windows are optional. Without a validity file, no windows are enforced.</p>
 <p><strong>The file.</strong> <code>key-validity.json</code> in <code>PARMANA_KEY_DIR</code> is a JSON object keyed by <code>keyId</code>. Each key gives:</p>
 <ul>
-<li><code>algorithm</code>: <code>ed25519</code> or <code>dilithium3</code> (ML-DSA-65). A signature must use the algorithm its key is listed for.</li>
+<li><code>algorithm</code>: <code>ed25519</code> or <code>ml-dsa-65</code> (ML-DSA-65). A signature must use the algorithm its key is listed for.</li>
 <li><code>validFrom</code>: the first instant the key is trusted. Inclusive.</li>
 <li><code>validUntil</code>: the instant it stops being trusted. Exclusive. <code>null</code> means no end.</li>
 <li><code>compromised</code>: <code>true</code> refuses every record signed by the key, whatever its date. Decide first whether those records need to be signed again.</li>
