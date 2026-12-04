@@ -86,7 +86,7 @@ jobs:
         run: |
           version="${TAG#sdk-v}"
           for name in shared crypto cli connector-sdk sdk envelope-verifier; do
-            file="release-dist/parmana-$name-$version.tgz"
+            file="./release-dist/parmana-$name-$version.tgz"
             package="$(tar -xzOf "$file" package/package.json | jq -r .name)"
             npm publish "$file" --access public --provenance
             # The registry can take a few minutes to show a new version.
