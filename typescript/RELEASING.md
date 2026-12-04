@@ -32,30 +32,29 @@ node --input-type=module -e "import * as sdk from '@parmana/sdk'; console.log(Ob
 Merge the version bump to `main` first. Then on GitHub: Releases, Draft a new release, type the
 new tag `sdk-v<version>`, choose **Create new tag**, check the target is `main`, and publish.
 
-`.github/workflows/release.yml` builds the four SDK packages from that tag, attaches them to the
-release with a CycloneDX SBOM for each (`<package file>.cdx.json`), and attaches signed SLSA
-provenance (`multiple.intoto.jsonl`) covering all of them. Wait for the workflow run to be green and
-the release to show eleven files: six packages, four SBOMs and the provenance. A release on an existing tag that predates the
+`.github/workflows/release.yml` builds the packages from that tag and publishes the six npm packages
+(`@parmana/sdk`, `@parmana/shared`, `@parmana/crypto`, `@parmana/cli`, `@parmana/connector-sdk` and
+`@parmana/envelope-verifier`) to npm, from the files it checked. It then attaches the packages to the release, with a
+CycloneDX SBOM for each npm package and each wheel (`<package file>.cdx.json`), and attaches signed SLSA
+provenance (`multiple.intoto.jsonl`) covering all of them. Wait for the workflow run to be green, and
+check that the release lists every package and SBOM and the provenance. A release on an existing tag that predates the
 workflow does not run it.
 
 Publishing the release also runs `.github/workflows/server-image.yml`, which pushes the server image
 `ghcr.io/pavancharak/parmana-api:<tag>` with SLSA provenance. Check that run is green too. After the first run, set
 the `parmana-api` package to Public in its package settings on GitHub; a new package starts private.
 
-## 5. Publish the release's own file to npm
+## 5. npm is published by the release workflow
 
-Publish the file the release built, not a local build, so the package on npm is byte for byte the
-one the provenance covers. Download `parmana-sdk-<version>.tgz` from the release page (or run
-`gh release download sdk-v<version> --pattern 'parmana-sdk-*.tgz'`), then:
+The `publish-npm` job publishes the npm packages, after it checks their SHA-256 values against the
+build. Do not publish `@parmana/sdk` by hand for a release. Confirm each version with `npm view` once the
+run is green. Publishing needs the `release` environment and a trusted publisher set for each package on
+npmjs.com. If the job stops partway, run `npm view` for each package before doing anything else, and
+follow the runbook. Do not publish a package that is already live.
 
-```bash
-npm login
-npm publish parmana-sdk-<version>.tgz --access public
-```
-
-Publishing needs an npm account that can publish `@parmana/sdk`, with two factor authentication;
-add `--otp <code>` if your account uses a one time password. Never commit a token.
-`@parmana/connector-sdk` is published the same way from `parmana-connector-sdk-<version>.tgz`.
+Fallback only, and only with the owner's agreement: download `parmana-sdk-<version>.tgz` from the release
+(or run `gh release download sdk-v<version> --pattern 'parmana-sdk-*.tgz'`), then `npm login` and
+`npm publish parmana-sdk-<version>.tgz --access public`. Never commit a token.
 
 ## 6. After publishing
 

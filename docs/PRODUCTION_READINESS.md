@@ -362,7 +362,7 @@ Known gaps, by design or in the implementation:
   more CI time. This is deliberate: the gate runs its own commands rather than trusting
   another workflow's result.
 - **Release signing and provenance** are not part of this gate. The release workflow
-  (`release.yml`) covers artifacts and SLSA provenance separately.
+  (`release.yml`) covers npm publishing, artifacts and SLSA provenance separately.
 
 ## 11. Owner actions that cannot be set from code
 
