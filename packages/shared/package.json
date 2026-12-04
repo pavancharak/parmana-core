@@ -1,6 +1,6 @@
 {
   "name": "@parmana/shared",
-  "version": "6.0.2",
+  "version": "6.0.3",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,5 +39,10 @@
   "engines": {
     "node": ">=24"
   },
-  "description": "Domain model and configuration shared across every Parmana package"
+  "description": "Domain model and configuration shared across every Parmana package",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavancharak/parmana-core.git",
+    "directory": "packages/shared"
+  }
 }
