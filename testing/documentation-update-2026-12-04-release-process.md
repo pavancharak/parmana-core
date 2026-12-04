@@ -39,14 +39,14 @@ The assurance-results documents were not affected. No assurance test was run and
 
 ## Not verified
 
-- Registry check for 6.0.4 (`python -I .github/release/check-registry-matches-release.py 6.0.4`): not run. It needs the release's provenance file, which was still being generated when this was written.
-- `slsa-verifier verify-artifact` on the 6.0.4 files: not run, for the same reason.
+- Registry check for 6.0.4: run after the release finished, and it passed: `All 10 registry files match the sdk-v6.0.4 provenance` (exit 0).
+- `slsa-verifier verify-artifact` on the 6.0.4 files: not run yet.
 - The `publish-pypi` job's trusted-publishing run is observed (success), but the files on PyPI have not yet been compared with the release files.
 - Node 22 was not tested; the architecture tests are known to fail there (lesson 18).
 
 ## Open items
 
-1. Run the 6.0.4 registry check and `slsa-verifier` once **Release artifacts** finishes, then close REL-3.
+1. Run `slsa-verifier verify-artifact` on the 6.0.4 files. Once that passes, close REL-3.
 2. Decide with the owner whether to delete or mark the failed releases `sdk-v6.0.1` and `sdk-v6.0.2`.
 3. Release title: the 6.0.4 release was titled `SDK packages 6.0.4`. The runbook format is `Parmana X.Y.Z`. Earlier releases used the runbook format; the owner decides whether to rename it.
 4. Lesson 24's open follow-up: lengthen or re-check the `publish-npm` wait loop.
