@@ -17,6 +17,8 @@ This runbook covers a release of the four SDK packages in this repository and th
 
 The per-package release notes are `typescript/RELEASING.md`, `python/RELEASING.md` and `RELEASING.md` in the verifier repository. This runbook ties them together and records what went wrong on the last release.
 
+Before you create a release, read [RELEASE-LESSONS.md](RELEASE-LESSONS.md). It lists the mistakes made in earlier releases and the check that prevents each one.
+
 ## 0. Exact steps (follow in order)
 
 Use the sections below for detail. This list is the order. Do not skip a check, and do not start a step until the one before it has passed. Replace `X.Y.Z` with the new version, for example `4.1.1`.
