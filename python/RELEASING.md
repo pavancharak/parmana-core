@@ -5,7 +5,7 @@ Run these from the repository root. The package version is `version` in `python/
 ## 1. Prepare
 
 1. Bump `version` in `python/pyproject.toml`, and the `SDK v...` line in `python/examples/quickstart/README.md`.
-2. Add a note to `docs/site/changelog.mdx` describing what changed.
+2. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` (the SDK changelog) describing what changed. The order of the whole release is in `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md`.
 3. Make sure CI is green on the `Python SDK` workflow (ruff, black, mypy, pytest on 3.11, 3.12 and 3.13).
 
 ## 2. Build and check
@@ -46,22 +46,23 @@ Merge the version bump to `main` first, then publish a GitHub release on a new t
 targeting `main`, as in `typescript/RELEASING.md` step 4 (one release covers all four SDKs).
 `.github/workflows/release.yml` attaches the wheel and source distribution for `parmana` and
 `parmana-connector-sdk`, an SBOM for each wheel, and signed SLSA provenance. Wait for the run to be
-green and the release to show eleven files.
+green and the release to show the files listed in `RELEASE-ALL-PACKAGES.md` section 4.
 
-## 5. Publish the release's own files to PyPI
+## 5. PyPI is published by the release workflow
 
-Publish the files the release built, not a local build, so the packages on PyPI are byte for byte
-the ones the provenance covers. Download `parmana-<version>-py3-none-any.whl` and
-`parmana-<version>.tar.gz` from the release page (or `gh release download sdk-v<version> --pattern 'parmana-*'`), then:
+The `publish-pypi` job publishes `parmana` and `parmana-connector-sdk` from the same build the
+provenance covers, after it checks their SHA-256 values. It uses trusted publishing in the `release`
+environment, so no PyPI token is stored. Confirm each version on PyPI once the job is green.
 
-```bash
-python -m twine check parmana-<version>*
-python -m twine upload parmana-<version>*
+Fallback only, with the owner's agreement: download the four Python files from the release, check
+them against the provenance, then upload them by name with the API token at the password prompt:
+
+```powershell
+python -m twine upload -u __token__ parmana-<version>-py3-none-any.whl parmana-<version>.tar.gz
 ```
 
-Publishing needs a PyPI API token for the `parmana` project. Never commit the token. Use
-`--repository testpypi` first if you want a dry run. `parmana-connector-sdk` is published the same
-way from its `parmana_connector_sdk-<version>*` files.
+`-u __token__` is required; without it PyPI returns `403 Forbidden`. Never commit the token or paste
+it anywhere except the prompt. The `parmana_connector_sdk-<version>*` files are uploaded the same way.
 
 ## 6. After publishing
 

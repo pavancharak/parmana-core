@@ -5,7 +5,7 @@ The package is `@parmana/sdk`. Run these from the repository root. The version i
 ## 1. Prepare
 
 1. Bump `version` in `typescript/package.json` and the `@parmana/sdk` workspace entry in the root `package-lock.json`.
-2. Add a note to `docs/site/changelog.mdx` describing what changed.
+2. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` (the SDK changelog) describing what changed. The order of the whole release is in `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md`.
 3. Make sure CI is green, and run the SDK tests **from the repository root**: `npx vitest run typescript`. The integration tests start a real local API and `PARMANA_POLICY_DIR=./policies` resolves relative to where vitest runs, so running them from `typescript/` fails with "Policy 'vendor-payment' was not found".
 
 ## 2. Build and inspect the package

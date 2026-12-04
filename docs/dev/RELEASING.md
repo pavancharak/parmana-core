@@ -28,7 +28,7 @@ This page is the procedure for releasing the SDKs, the command-line tool and the
 2. **Bump the source of truth.** Run `node scripts/release/bump.mjs prepare X.Y.Z`. It sets every reference in the first list, skips the external pins listed in the release manifest, and regenerates `package-lock.json`. Add `--dry-run` to list the files without changing them. Commit the result as one change. Do not edit these versions by hand.
 3. **Open a pull request.** The change is complete when CI passes on the pull request, including the release-manifest test and the production readiness gate.
 4. **Merge, then tag.** Create a GitHub release with the tag `sdk-vX.Y.Z` on the merged commit. The release workflow builds the packages, publishes the six npm packages to npm from the files it checked, attaches a CycloneDX SBOM to each package, and attaches SLSA build provenance.
-5. **Publish PyPI.** The Python packages are still published by hand, from the release files, with `twine`. See `python/RELEASING.md`. npm is published by the workflow in step 4. Confirm each new version is visible on the registry.
+5. **Confirm the registries.** Both npm and PyPI are published by the **Release artifacts** workflow in step 4 (`publish-npm` and `publish-pypi`). Confirm each new version is visible on its registry, then run the **Registry check**. The full order, and the manual fallback, are in `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md`.
 6. **Bump the published references.** Only after step 5, run `node scripts/release/bump.mjs publish-refs X.Y.Z` in a follow-up pull request. Do not combine this with step 2. The command first checks that every package in the manifest is on npm and PyPI at `X.Y.Z`, and it stops if any is missing. It then updates the CLI image's pin and lockfile, the docs' version tables and `publishedSdkVersions.json`.
 
 ## What is checked, and what is not yet
@@ -39,7 +39,9 @@ The release-manifest test in `tests/architecture/` runs on every pull request. I
 
 The **Published references** workflow runs `node scripts/release/bump.mjs check` on every pull request that touches a published reference or the release scripts. It fails if a published reference names a version that npm or PyPI does not have. So a pin cannot merge ahead of its publish. It can also be run by hand.
 
-The **Release artifacts** workflow publishes npm through its `publish-npm` job, after it has checked that the files it will publish match the build job's SHA-256 record. The npm packages carry npm provenance from the same run. PyPI publishing is not automated yet.
+The **Release artifacts** workflow publishes npm through its `publish-npm` job, after it has checked that the files it will publish match the build job's SHA-256 record. The npm packages carry npm provenance from the same run. Its `publish-pypi` job publishes the Python packages from the same files, with trusted publishing.
+
+The `publish-pypi` job publishes the Python packages with trusted publishing. Its first run was release 6.0.4.
 
 The **Registry check** workflow is separate. It runs by hand after a release is published, and it confirms that the registry files are byte for byte the files the release's provenance covers.
 
