@@ -4,7 +4,7 @@
 
 ## What it is
 
-ML-DSA-65 is a post-quantum signature scheme (FIPS 204). It is implemented by `Dilithium3SignatureProvider` and selected with `PRIMARY_SIGNATURE_PROVIDER` (claim 2.14). The `ml-dsa-65` name is accepted as an alias for the internal `dilithium3` name.
+ML-DSA-65 is a post-quantum signature scheme (FIPS 204). It is implemented by `Dilithium3SignatureProvider` and selected with `PRIMARY_SIGNATURE_PROVIDER` (claim 2.14). The internal name is `ml-dsa-65`, the FIPS 204 name, with no alias.
 
 ## Status
 

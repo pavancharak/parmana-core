@@ -339,12 +339,12 @@
 <td><code>single</code>, <code>hybrid</code></td>
 <td>No</td>
 <td>Implemented</td>
-<td><code>hybrid</code> also signs with the secondary provider. Verified with <code>dilithium3</code>.</td>
+<td><code>hybrid</code> also signs with the secondary provider. Verified with <code>ml-dsa-65</code>.</td>
 </tr>
 <tr>
 <td><code>PRIMARY_SIGNATURE_PROVIDER</code></td>
 <td><code>ed25519</code></td>
-<td><code>ed25519</code>, <code>ecdsa-p256</code>, <code>dilithium3</code>, <code>dilithium5</code>, <code>sphincs-plus</code></td>
+<td><code>ed25519</code>, <code>ecdsa-p256</code>, <code>ml-dsa-65</code>, <code>ml-dsa-87</code>, <code>sphincs-plus</code></td>
 <td>No</td>
 <td>Implemented (<code>ed25519</code> exercised)</td>
 <td>The primary signing algorithm.</td>
@@ -354,7 +354,7 @@
 <td>none</td>
 <td>Same list, must differ from the primary</td>
 <td>Yes with <code>CRYPTO_MODE=hybrid</code></td>
-<td>Implemented (<code>dilithium3</code> exercised)</td>
+<td>Implemented (<code>ml-dsa-65</code> exercised)</td>
 <td>Without it, hybrid execution releases the action and then fails to record it (observed: <code>500</code>).</td>
 </tr>
 <tr>
@@ -627,7 +627,7 @@ PARMANA_KEY_DIR=/srv/parmana/keys                # or KEY_PROVIDER=aws-kms with 
 PARMANA_API_KEYS='[{"callerId":"…","keyHash":"…","allowedCapabilities":["…"]}]'
 POLICY_CHANGE_CHECKERS='{"vendor-payment":["…"]}'
 CRYPTO_MODE=hybrid
-SECONDARY_SIGNATURE_PROVIDER=dilithium3
+SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is always 3. Schema version 2 is discarded (decision D24); setting 2 is refused at start-up.</code></pre></div>
 <p>This is an illustrative set. The values are placeholders. Check each one against your deployment before you use it.</p>
 

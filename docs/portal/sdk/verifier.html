@@ -121,7 +121,7 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
 </tr>
 <tr>
 <td><code>keys[].algorithm</code></td>
-<td><code>ed25519</code> or <code>dilithium3</code> (ML-DSA-65). Must match the record&#39;s signature algorithm.</td>
+<td><code>ed25519</code> or <code>ml-dsa-65</code> (ML-DSA-65). Must match the record&#39;s signature algorithm.</td>
 </tr>
 <tr>
 <td><code>keys[].publicKeyPem</code></td>
@@ -182,7 +182,7 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
 <td><code>valid: false</code>, <code>trustRecordHash mismatch</code>, exit 1</td>
 </tr>
 <tr>
-<td>Hybrid record (ed25519 + dilithium3), with <code>allowLegacyV2</code></td>
+<td>Hybrid record (ed25519 + ml-dsa-65), with <code>allowLegacyV2</code></td>
 <td><code>valid: true</code>, <code>hybridSignatures: true</code>, exit 0</td>
 </tr>
 <tr>
@@ -205,7 +205,7 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
 <ul>
 <li>The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector&#39;s own records for that.</li>
 <li>The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.</li>
-<li>Post-quantum (<code>dilithium3</code>) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.</li>
+<li>Post-quantum (<code>ml-dsa-65</code>) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.</li>
 </ul>
 
     </article>

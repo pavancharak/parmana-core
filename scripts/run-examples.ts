@@ -73,7 +73,7 @@ const examples = [
   "examples/tutorials/54-execution-receipt/run.ts",
   "examples/tutorials/55-execution-receipt-verification/run.ts",
   "examples/tutorials/56-complete-execution-flow/run.ts",
-  "examples/tutorials/51-ml-dsa-65/run.ts",
+  "examples/tutorials/51-dilithium3/run.ts",
   "examples/tutorials/52-hybrid-signatures/run.ts",
   "examples/tutorials/57-credential-isolation/run.ts",
   "examples/tutorials/58-session-credentials/run.ts",

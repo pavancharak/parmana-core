@@ -15,7 +15,7 @@ description: "Ed25519 default, ML-DSA-65 (post-quantum) configurable. Local PEM 
 | Algorithm                                                               | Status                                 | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ed25519                                                                 | [AVAILABLE], default                   | Deterministic signatures. `Ed25519SignatureProvider`.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ML-DSA-65 (FIPS 204, historically called "dilithium3" in this codebase) | [AVAILABLE], opt-in                    | Selectable via `PRIMARY_SIGNATURE_PROVIDER=dilithium3` **or** the equivalent, accepted alias `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65` (either resolves to the same provider; the internal identifier itself is `dilithium3` and stays that way for backward compatibility). Requires **Node ≥ 24** for native `node:crypto` ml-dsa-65 support. **Signatures are randomized, not deterministic**, signing the same message twice produces two different, both-valid signatures. Only verification is deterministic. |
+| ML-DSA-65 (FIPS 204, `ml-dsa-65`) | [AVAILABLE], opt-in | Selectable via `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65`. Requires **Node ≥ 24** for native `node:crypto` ML-DSA support. **Signatures are randomized, not deterministic**, signing the same message twice produces two different, both-valid signatures. Only verification is deterministic. |
 | ECDSA P-256                                                             | Declared in `SignatureAlgorithms` enum | No dedicated provider class, treat as unimplemented until a provider ships.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Evidence: `packages/crypto/tests/unit/signature-provider.test.ts`,
@@ -113,7 +113,7 @@ A trust record can be signed under one algorithm and later under another, and re
 
 ### How verification works
 
-- Each signature entry names its own `algorithm` and `keyId`. Verification checks each entry under that algorithm, with that key, so a record signed with ML-DSA-65 (`dilithium3`) still verifies after the server has moved to Ed25519.
+- Each signature entry names its own `algorithm` and `keyId`. Verification checks each entry under that algorithm, with that key, so a record signed with ML-DSA-65 (`ml-dsa-65`) still verifies after the server has moved to Ed25519.
 - A key may carry a validity window: `validFrom` (inclusive), `validUntil` (exclusive, `null` for open-ended), and a `compromised` flag. A compromised key is refused for every record, whatever its date.
 - Downgrade guard: every listed key whose window covers the record's `createdAt` must have signed the record. Removing an entry that was required at creation refuses the record. The signatures array is not itself covered by the signatures, so without this guard an entry could be removed.
 - A record carries one or two signature entries, at most one per algorithm. A record with no entries, or two entries for the same algorithm, is refused.
@@ -131,7 +131,7 @@ Without a key validity file, no windows are enforced, and verification behaves a
     "compromised": false
   },
   "retired-ml": {
-    "algorithm": "dilithium3",
+    "algorithm": "ml-dsa-65",
     "validFrom": "2025-01-01T00:00:00.000Z",
     "validUntil": "2026-06-01T00:00:00.000Z",
     "compromised": false

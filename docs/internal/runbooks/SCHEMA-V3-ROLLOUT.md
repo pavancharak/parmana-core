@@ -8,7 +8,7 @@ Status as of 2026-11-07. Owner: the maintainer. Tracked by parmana-core#291 and 
 
 A schema version 3 record signs every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. A schema version 2 record signs only the fixed canonical fields. A field added to a v2 record after signing is not detected. With v3 it is.
 
-v3 records are hybrid-signed: one Ed25519 entry and one ML-DSA-65 entry (`dilithium3`).
+v3 records are hybrid-signed: one Ed25519 entry and one ML-DSA-65 entry (`ml-dsa-65`).
 
 ## Current state
 
@@ -55,7 +55,7 @@ Set the Preview Node.js Version to `24.x` and redeploy the Preview branch.
 Each check must pass before moving on.
 
 1. `/health` responds, and `/ready` reports the hybrid configuration.
-2. Create one trust record through a Preview execution. Its JSON has `schemaVersion: 3` and a `signatures` array with two entries, `ed25519` and `dilithium3`.
+2. Create one trust record through a Preview execution. Its JSON has `schemaVersion: 3` and a `signatures` array with two entries, `ed25519` and `ml-dsa-65`.
 3. Verify that record offline with the TypeScript and Python SDKs. Both report `valid: true` and `coverage: "full"`.
 4. Add one field to a copy of the record. Both SDKs report `valid: false`.
 5. Change one covered value in a copy. Both SDKs report `valid: false`.

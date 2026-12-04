@@ -3,8 +3,7 @@
 Status as of 2026-11-09. This document covers ML-DSA-65 used alone, with no Ed25519 signature. It is one of three documents:
 `ED25519.md`, `HYBRID.md` and `ML-DSA-65.md`.
 
-ML-DSA-65 is the NIST standard FIPS 204 algorithm at security category 3. In this codebase it is called `dilithium3`, and the
-configuration alias `ml-dsa-65` is accepted for it.
+ML-DSA-65 is the NIST standard FIPS 204 algorithm at security category 3. In this codebase it is called `ml-dsa-65`.
 
 ## 1. What ML-DSA-65 alone is in this product
 
@@ -18,7 +17,7 @@ The code that exists today:
 
 - The crypto package has a provider for ML-DSA-65 (`Dilithium3SignatureProvider`). It refuses a key whose type is not ML-DSA-65.
 - Startup and the signing path accept `ml-dsa-65` as the primary algorithm.
-- The local key provider can hold an ML-DSA-65 key pair, created with `scripts/generate-keypair.ts --algorithm dilithium3`.
+- The local key provider can hold an ML-DSA-65 key pair, created with `scripts/generate-keypair.ts --algorithm ml-dsa-65`.
 - The verifier repository (`parmana-verifier`) has ML-DSA-65 checks, which need Node 24 and OpenSSL 3.5 or later.
 
 ## 2. Current limits

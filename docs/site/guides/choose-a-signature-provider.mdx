@@ -44,8 +44,8 @@ Verified : true
 
 ### 2. ML-DSA-65, opt-in
 
-Set `PRIMARY_SIGNATURE_PROVIDER=dilithium3` before `CryptoBootstrap.create()` runs (the
-codebase calls this algorithm `dilithium3` throughout, its formal name is ML-DSA-65, FIPS
+Set `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65` before `CryptoBootstrap.create()` runs (the
+codebase calls this algorithm `ml-dsa-65` throughout, its formal name is ML-DSA-65, FIPS
 204), and sign with the `pq` key instead of `default`:
 
 ```bash
@@ -53,7 +53,7 @@ node_modules/.bin/tsx examples/tutorials/51-dilithium3/run.ts
 ```
 
 ```
-Algorithm : dilithium3
+Algorithm : ml-dsa-65
 Key ID    : pq
 
 Dilithium3 Verification
@@ -84,7 +84,7 @@ Algorithm : ed25519
 Key ID    : default
 Length    : 88 characters
 
-Algorithm : dilithium3
+Algorithm : ml-dsa-65
 Key ID    : default-secondary
 Length    : 4412 characters
 

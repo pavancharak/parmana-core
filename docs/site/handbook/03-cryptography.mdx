@@ -63,9 +63,8 @@ Signature providers implement `SignatureProvider` (`sign`/`verify`, plus a reado
 `algorithm` field): `Ed25519SignatureProvider.ts` (65 lines, wraps `node:crypto`'s `sign`/`verify`
 with no options object, i.e. pure Ed25519, not Ed25519ph) and `Dilithium3SignatureProvider.ts`
 (53 lines, near-identical shape, using Node's native `"ml-dsa-65"` key type, this is the
-ML-DSA-65/FIPS 204 standard, and `ConfigValidation.ts` accepts the string `"ml-dsa-65"` as a
-config-time alias that resolves to the same internal `"dilithium3"` identifier, so an operator
-can write either name in `PRIMARY_SIGNATURE_PROVIDER`). ML-DSA-65 signatures are randomized,
+ML-DSA-65/FIPS 204 standard, and `ConfigValidation.ts` accepts the string `"ml-dsa-65"` as the
+config value for `PRIMARY_SIGNATURE_PROVIDER`). ML-DSA-65 signatures are randomized,
 signing the same message twice with the same key produces two different, both valid,
 signatures, noted directly in that provider's own doc comment, worth knowing before assuming
 a signature mismatch across two runs means something is broken. `MlDsaSupport.ts` detects at

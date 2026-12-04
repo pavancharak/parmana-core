@@ -10,7 +10,7 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 
 | Object                      | Signed by                                                           | Algorithm                                         | Purpose                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`dilithium3`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
+| **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
 | **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                           | The gateway's statement about a release. Its public half is in the key directory.                         |
 | **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)      | A signed statement that a verified record existed, with its hash.                                         |
 | **Approval artifact**       | the approver's own key                                              | Ed25519                                           | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
@@ -60,7 +60,7 @@ So a schema 2 record's `valid: true` tells you only that its covered fields are 
 ```bash
 CRYPTO_MODE=hybrid
 PRIMARY_SIGNATURE_PROVIDER=ed25519
-SECONDARY_SIGNATURE_PROVIDER=dilithium3
+SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.
 ```
 
@@ -69,7 +69,7 @@ Verified: with this configuration, a record reported `"coverage":"full"` under t
 Configuration notes:
 
 - **`CRYPTO_MODE=hybrid` without `SECONDARY_SIGNATURE_PROVIDER` breaks execution.** The action is released, and the server then fails to produce the record. In a run for this portal the response was `500` with `Secondary signature provider is not configured.` See [Troubleshooting](../troubleshooting/README.md#hybrid-signing-without-a-secondary-provider-now-refused-at-start-up).
-- The secondary key must be a `dilithium3` (ML-DSA-65) key, generated with the repository's key script (`scripts/generate-keypair.ts --algorithm dilithium3`) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.
+- The secondary key must be a `ml-dsa-65` (ML-DSA-65) key, generated with the repository's key script (`scripts/generate-keypair.ts --algorithm ml-dsa-65`) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.
 
 ## Tamper detection
 

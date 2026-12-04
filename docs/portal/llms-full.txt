@@ -998,7 +998,7 @@ This page describes how the keys that sign Execution Trust Records are held, sta
 ## The two signing modes
 
 - **Single mode** (`CRYPTO_MODE=single`, the default). One signature, from `PRIMARY_SIGNATURE_PROVIDER` (`ed25519` by default). The key is either a file in `PARMANA_KEY_DIR` (`KEY_PROVIDER=local`) or a KMS key (`KEY_PROVIDER=aws-kms`).
-- **Hybrid mode** (`CRYPTO_MODE=hybrid`). Two signatures on every record: the primary (ed25519) and the secondary (`SECONDARY_SIGNATURE_PROVIDER`, `dilithium3` in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.
+- **Hybrid mode** (`CRYPTO_MODE=hybrid`). Two signatures on every record: the primary (ed25519) and the secondary (`SECONDARY_SIGNATURE_PROVIDER`, `ml-dsa-65` in production). The record is schema version 3 by default. A verifier that accepts it must have both keys pinned.
 
 ## Where each key can live
 
@@ -1007,8 +1007,8 @@ This page describes how the keys that sign Execution Trust Records are held, sta
 | Primary (ed25519), single mode      | KMS             | `KEY_PROVIDER=aws-kms`, `AWS_REGION`                                    | Supported. The server signs through `KmsSigner`; the private key never leaves KMS.                                 |
 | Primary (ed25519), hybrid mode      | KMS             | `KEY_PROVIDER=aws-kms`, `CRYPTO_MODE=hybrid`, `PARMANA_HYBRID_KMS=true` | Built, not verified against a real KMS key. Off by default. Without the flag, the server refuses this combination. |
 | Primary (ed25519), any mode         | File            | `KEY_PROVIDER=local`, `PARMANA_KEY_DIR`                                 | Supported.                                                                                                         |
-| Secondary (dilithium3), hybrid mode | Secrets Manager | `PARMANA_SECONDARY_KEY_SECRET_ID`, `AWS_REGION`                         | Built, not verified against a real Secrets Manager secret. The key is never written to disk.                       |
-| Secondary (dilithium3), hybrid mode | File            | `PARMANA_KEY_DIR` (`default-secondary.private.pem`, `.public.pem`)      | Supported.                                                                                                         |
+| Secondary (ML-DSA-65), hybrid mode | Secrets Manager | `PARMANA_SECONDARY_KEY_SECRET_ID`, `AWS_REGION`                         | Built, not verified against a real Secrets Manager secret. The key is never written to disk.                       |
+| Secondary (ML-DSA-65), hybrid mode | File            | `PARMANA_KEY_DIR` (`default-secondary.private.pem`, `.public.pem`)      | Supported.                                                                                                         |
 
 The secrets manager configured by `PARMANA_SECRETS_PROVIDER` resolves connector credentials, not signing keys. It is not the source of the primary key. The secondary key is read from a secret only when `PARMANA_SECONDARY_KEY_SECRET_ID` is set.
 
@@ -1016,9 +1016,9 @@ The secrets manager configured by `PARMANA_SECRETS_PROVIDER` resolves connector 
 
 **Single mode with KMS.** The KMS key must be an `ECC_NIST_EDWARDS25519` key, with the `SIGN_VERIFY` usage, and the server's role must be allowed `kms:Sign`, `kms:GetPublicKey` and `kms:DescribeKey` on it. The key is referred to by the alias `alias/<keyId>` with dots turned into slashes; the default key is `alias/default`. The signer uses the `ED25519_SHA_512` algorithm with the `RAW` message type. Messages over 4096 bytes are signed as a fixed-size commitment, which the verifier accepts.
 
-**Hybrid mode with KMS for the primary key.** Set `CRYPTO_MODE=hybrid`, `KEY_PROVIDER=aws-kms`, `PARMANA_HYBRID_KMS=true`, `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, and either a secondary key file or `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary signature is then made through KMS, and the primary private key is never read into the process. Without `PARMANA_HYBRID_KMS=true`, the server refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms`, and the Doctor check says so.
+**Hybrid mode with KMS for the primary key.** Set `CRYPTO_MODE=hybrid`, `KEY_PROVIDER=aws-kms`, `PARMANA_HYBRID_KMS=true`, `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, and either a secondary key file or `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary signature is then made through KMS, and the primary private key is never read into the process. Without `PARMANA_HYBRID_KMS=true`, the server refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms`, and the Doctor check says so.
 
-**Hybrid mode with the secondary key in a secret.** Set `PARMANA_SECONDARY_KEY_SECRET_ID` to the name or ARN of the secret. The secret's value must be the dilithium3 private key as PEM (PKCS#8). The server:
+**Hybrid mode with the secondary key in a secret.** Set `PARMANA_SECONDARY_KEY_SECRET_ID` to the name or ARN of the secret. The secret's value must be the ml-dsa-65 private key as PEM (PKCS#8). The server:
 
 - reads and parses the secret at start-up, and stops if it cannot;
 - does not require `default-secondary.*.pem` files in `PARMANA_KEY_DIR`;
@@ -1053,7 +1053,7 @@ What it creates:
 
 What it does not create, and why:
 
-- **The secret's value.** It is the dilithium3 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.
+- **The secret's value.** It is the ml-dsa-65 private key as PEM. Create it outside Terraform, with a command that reads the PEM from a file that is then deleted, so the key never appears in Terraform state or in this repository. The file must not be in a shared folder.
 - **The CloudTrail alert.** Reads of the secret are logged only if a trail records Secrets Manager data events. Add an alert on `GetSecretValue` from any principal other than the server role. This is an operator step.
 
 Before applying, run `terraform plan` and check that the resource policy and the KMS key policy name only the intended roles.
@@ -1088,7 +1088,7 @@ A key may be given a validity window, so that records signed under a retired alg
 
 **The file.** `key-validity.json` in `PARMANA_KEY_DIR` is a JSON object keyed by `keyId`. Each key gives:
 
-- `algorithm`: `ed25519` or `dilithium3` (ML-DSA-65). A signature must use the algorithm its key is listed for.
+- `algorithm`: `ed25519` or `ml-dsa-65` (ML-DSA-65). A signature must use the algorithm its key is listed for.
 - `validFrom`: the first instant the key is trusted. Inclusive.
 - `validUntil`: the instant it stops being trusted. Exclusive. `null` means no end.
 - `compromised`: `true` refuses every record signed by the key, whatever its date. Decide first whether those records need to be signed again.
@@ -1380,7 +1380,7 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 
 | Object                      | Signed by                                                           | Algorithm                                         | Purpose                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`dilithium3`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
+| **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
 | **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                           | The gateway's statement about a release. Its public half is in the key directory.                         |
 | **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)      | A signed statement that a verified record existed, with its hash.                                         |
 | **Approval artifact**       | the approver's own key                                              | Ed25519                                           | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
@@ -1430,7 +1430,7 @@ So a schema 2 record's `valid: true` tells you only that its covered fields are 
 ```bash
 CRYPTO_MODE=hybrid
 PRIMARY_SIGNATURE_PROVIDER=ed25519
-SECONDARY_SIGNATURE_PROVIDER=dilithium3
+SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.
 ```
 
@@ -1439,7 +1439,7 @@ Verified: with this configuration, a record reported `"coverage":"full"` under t
 Configuration notes:
 
 - **`CRYPTO_MODE=hybrid` without `SECONDARY_SIGNATURE_PROVIDER` breaks execution.** The action is released, and the server then fails to produce the record. In a run for this portal the response was `500` with `Secondary signature provider is not configured.` See [Troubleshooting](../troubleshooting/README.md#hybrid-signing-without-a-secondary-provider-now-refused-at-start-up).
-- The secondary key must be a `dilithium3` (ML-DSA-65) key, generated with the repository's key script (`scripts/generate-keypair.ts --algorithm dilithium3`) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.
+- The secondary key must be a `ml-dsa-65` (ML-DSA-65) key, generated with the repository's key script (`scripts/generate-keypair.ts --algorithm ml-dsa-65`) or equivalent. This needs Node.js 24 with OpenSSL 3.5 or later.
 
 ## Tamper detection
 
@@ -1737,7 +1737,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 ## Summary
 
 - **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20, and is now the rollback setting.
-- **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and dilithium3). A change to any covered field fails. The verifier reports `coverage: "full"`.
+- **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports `coverage: "full"`.
 - **Schema 3 is the default** (decided 2026-11-20, ADR-0016). An unset `HYBRID_SCHEMA_VERSION` means 3. The former acknowledgement gate, `HYBRID_SCHEMA_V3_ACKNOWLEDGED`, is no longer read. The default applies to hybrid signing: a server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and so no schema 3 record.
 - **The downgrade gap is decided.** Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is `2026-11-20T13:01:38Z`.
 - **The cutover holds only if every issuing server runs hybrid signing.** A server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and every such record would be rejected after the cutover. This is a precondition, not something the repository can check.
@@ -1747,7 +1747,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 | Schema version         | Signatures                                                             | Fields covered                                                                                                                                                                                | Coverage reported |
 | ---------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | **2** (or unversioned) | Legacy `signature` (ed25519), plus `signatures` only when hybrid is on | `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`                                                                                           | `legacy`          |
-| **3**                  | Hybrid `signatures`: ed25519 and dilithium3, both required             | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
+| **3**                  | Hybrid `signatures`: ed25519 and ml-dsa-65, both required             | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
 
 The exclusion list is the same in the verifier's `docs/FORMAT.md` and in the signing code (`WHOLE_RECORD_EXCLUDED_FIELDS` in `packages/crypto/src/ExecutionTrustRecordCanonicalView.ts`). It was checked against both on 2026-11-20.
 
@@ -1860,7 +1860,7 @@ What this means:
 - **The hybrid envelope is the cost.** Adding it multiplies the record size by about 8.7 for this record (an extra 4,648 bytes). Signing is about 10 times slower than the single signature, and verifying about 4 times slower.
 - **The overhead is per record, not per field.** The signatures have a fixed size, so the extra bytes do not grow with the record's payload. Records with large payloads gain proportionally less.
 - **The environment was a 4-vCPU Linux container on Node 24.22.3.** Other hardware will differ. Re-measure on the deployment's own machines before sizing storage or latency budgets.
-- **Algorithm names.** `dilithium3` is an alias for ML-DSA-65 in this codebase, so the configuration above and the benchmark used the same algorithm.
+- **Algorithm names.** `ml-dsa-65` is the name this codebase uses for ML-DSA-65, so the configuration above and the benchmark used the same algorithm.
 
 ## Known limits and open items
 
@@ -4795,7 +4795,7 @@ The output is one line of JSON:
 | Field                            | Meaning                                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keys[].keyId`                   | The key id the record names in its signature.                                                                                               |
-| `keys[].algorithm`               | `ed25519` or `dilithium3` (ML-DSA-65). Must match the record's signature algorithm.                                                         |
+| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                         |
 | `keys[].publicKeyPem`            | The public key.                                                                                                                             |
 | `keys[].fingerprint`             | The SHA-256 of the key's SPKI DER encoding, `sha256:` plus 64 hex digits. The verifier refuses a key whose PEM does not hash to this value. |
 | `keys[].validFrom`, `validUntil` | The key is used only for records created in this window. `validUntil` may be `null`.                                                        |
@@ -4830,7 +4830,7 @@ These results come from the verification for this portal:
 | Test suite (`npm test` in the verifier repository)          | 108 of 108 passed                                                            |
 | Governed record, single signature, with the legacy settings | `valid: true`, exit 0                                                        |
 | The same record with one covered field changed              | `valid: false`, `trustRecordHash mismatch`, exit 1                           |
-| Hybrid record (ed25519 + dilithium3), with `allowLegacyV2`  | `valid: true`, `hybridSignatures: true`, exit 0                              |
+| Hybrid record (ed25519 + ml-dsa-65), with `allowLegacyV2`  | `valid: true`, `hybridSignatures: true`, exit 0                              |
 | Hybrid record with a covered field changed                  | `valid: false`, hash and both signatures fail, exit 1                        |
 | Governed record with the default trust rules                | `valid: false`, refused with the reason and the setting that would accept it |
 
@@ -4847,7 +4847,7 @@ The SDK functions report `valid` and `coverage`, but they do not apply the stand
 
 - The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector's own records for that.
 - The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.
-- Post-quantum (`dilithium3`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.
+- Post-quantum (`ml-dsa-65`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.
 
 ---
 
@@ -5631,9 +5631,9 @@ Parmana is configured through environment variables. The server reads them at st
 | `PARMANA_KEY_MATERIAL_SECRET`           | none                | A secret name or ARN                                                                                    | No                                     | Implemented                                            | The same JSON, held in a secrets manager. Needs `PARMANA_SECRETS_PROVIDER=aws-secrets-manager`.                                          |
 | `PARMANA_SECRETS_PROVIDER`              | none                | `aws-secrets-manager`                                                                                   | No                                     | Implemented                                            | Where to read `PARMANA_KEY_MATERIAL_SECRET`.                                                                                             |
 | `AWS_REGION`, `AWS_ROLE_ARN`            | none                | AWS values                                                                                              | With `aws-kms` or the secrets provider | Implemented, not exercised here                        | The server assumes the role with the platform's OIDC token, per the example file.                                                        |
-| `CRYPTO_MODE`                           | `single`            | `single`, `hybrid`                                                                                      | No                                     | Implemented                                            | `hybrid` also signs with the secondary provider. Verified with `dilithium3`.                                                             |
-| `PRIMARY_SIGNATURE_PROVIDER`            | `ed25519`           | `ed25519`, `ecdsa-p256`, `dilithium3`, `dilithium5`, `sphincs-plus`                                     | No                                     | Implemented (`ed25519` exercised)                      | The primary signing algorithm.                                                                                                           |
-| `SECONDARY_SIGNATURE_PROVIDER`          | none                | Same list, must differ from the primary                                                                 | Yes with `CRYPTO_MODE=hybrid`          | Implemented (`dilithium3` exercised)                   | Without it, hybrid execution releases the action and then fails to record it (observed: `500`).                                          |
+| `CRYPTO_MODE`                           | `single`            | `single`, `hybrid`                                                                                      | No                                     | Implemented                                            | `hybrid` also signs with the secondary provider. Verified with `ml-dsa-65`.                                                             |
+| `PRIMARY_SIGNATURE_PROVIDER`            | `ed25519`           | `ed25519`, `ecdsa-p256`, `ml-dsa-65`, `ml-dsa-87`, `sphincs-plus`                                     | No                                     | Implemented (`ed25519` exercised)                      | The primary signing algorithm.                                                                                                           |
+| `SECONDARY_SIGNATURE_PROVIDER`          | none                | Same list, must differ from the primary                                                                 | Yes with `CRYPTO_MODE=hybrid`          | Implemented (`ml-dsa-65` exercised)                   | Without it, hybrid execution releases the action and then fails to record it (observed: `500`).                                          |
 | `PARMANA_HYBRID_KMS`                    | `false`             | `true` lets hybrid signing use a KMS primary key                                                        | No                                     | Implemented, not verified against a real KMS key       | Refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms` unless set. See F25.                                                            |
 | `PARMANA_SECONDARY_KEY_SECRET_ID`       | none                | AWS Secrets Manager secret (name or ARN) holding the secondary private key as PEM; read in `AWS_REGION` | No                                     | Implemented, not verified against real Secrets Manager | The key is read at startup and cached 5 minutes; it is not written to disk. Its key files are not required. See F26.                     |
 | `HASH_PROVIDER`                         | `sha256`            | `sha256`, `sha3-512`, `blake3`                                                                          | No                                     | Implemented                                            | Hash algorithm, per the example file.                                                                                                    |
@@ -5710,7 +5710,7 @@ PARMANA_KEY_DIR=/srv/parmana/keys                # or KEY_PROVIDER=aws-kms with 
 PARMANA_API_KEYS='[{"callerId":"…","keyHash":"…","allowedCapabilities":["…"]}]'
 POLICY_CHANGE_CHECKERS='{"vendor-payment":["…"]}'
 CRYPTO_MODE=hybrid
-SECONDARY_SIGNATURE_PROVIDER=dilithium3
+SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is always 3. Schema version 2 is discarded (decision D24); setting 2 is refused at start-up.
 ```
 
@@ -6073,7 +6073,7 @@ These were the problems in the quickstart. The quickstart page and the code are 
 
 ### Hybrid signing without a secondary provider (now refused at start-up)
 
-Earlier builds released the action and then returned `500` with `Secondary signature provider is not configured.` The server now refuses to start with `CRYPTO_MODE=hybrid` unless `SECONDARY_SIGNATURE_PROVIDER` is set and differs from the primary, and it checks the secondary key files before it binds the port. If you see a `500` like this on an older build, reconcile the released transaction and do not resubmit it. Set `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, with a `default-secondary` key in the key directory. See [Security](../security/README.md#schema-versions-and-coverage).
+Earlier builds released the action and then returned `500` with `Secondary signature provider is not configured.` The server now refuses to start with `CRYPTO_MODE=hybrid` unless `SECONDARY_SIGNATURE_PROVIDER` is set and differs from the primary, and it checks the secondary key files before it binds the port. If you see a `500` like this on an older build, reconcile the released transaction and do not resubmit it. Set `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, with a `default-secondary` key in the key directory. See [Security](../security/README.md#schema-versions-and-coverage).
 
 ### A policy file does not match its approval record
 
@@ -6279,7 +6279,7 @@ Each row is a command that was run, its observed result, and the time it took wh
 | Schema 2 record, legacy trust settings, as written                                          | `valid: true`, `coverage: legacy`.                                                                                  |
 | Schema 2 record, a covered field changed (`executions[0].decision.outcome`)                 | `valid: false`, `trustRecordHash mismatch`.                                                                         |
 | Schema 2 record, an **uncovered** field changed (`updatedAt`)                               | **`valid: true`**. Not detected. Reproduced.                                                                        |
-| Schema 3 hybrid record (ed25519 + dilithium3), default trust rules                          | `valid: true`, `coverage: full`, `hybridSignatures: true`.                                                          |
+| Schema 3 hybrid record (ed25519 + ml-dsa-65), default trust rules                          | `valid: true`, `coverage: full`, `hybridSignatures: true`.                                                          |
 | Schema 3 record, uncovered field changed (`updatedAt`)                                      | `valid: false`, both signatures fail.                                                                               |
 | The same schema 3 record through the TypeScript SDK offline function                        | `valid: true`, `coverage: full`. Tampered: `valid: false`.                                                          |
 | The same schema 3 record through the Python SDK offline function                            | `valid: true`, `coverage: full`. Tampered: `valid: false`.                                                          |
@@ -6606,7 +6606,7 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 
 ### F24. Hybrid signing run live; the verifier accepts the production-format record (verified)
 
-- **Evidence.** A quickstart server with `CRYPTO_MODE=hybrid`, `PRIMARY_SIGNATURE_PROVIDER=ed25519` and `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, with its `default-secondary` key generated by `scripts/generate-keypair.ts`. The governed flow produced a record in schema 3 with two signatures, `ed25519` and `dilithium3`. The record was fetched from `GET /trust-records`, because the example stops before saving its file when its own offline check fails (it supplies only the primary key).
+- **Evidence.** A quickstart server with `CRYPTO_MODE=hybrid`, `PRIMARY_SIGNATURE_PROVIDER=ed25519` and `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, with its `default-secondary` key generated by `scripts/generate-keypair.ts`. The governed flow produced a record in schema 3 with two signatures, `ed25519` and `ml-dsa-65`. The record was fetched from `GET /trust-records`, because the example stops before saving its file when its own offline check fails (it supplies only the primary key).
 - **Verifier results.** With both keys pinned, `parmana-verify` (npm) and `python -m parmana_verifier` both report `valid: true`, `coverage: full`, and `hybridSignatures: true`. A copy with its outcome changed is rejected on the hash and the signature. With the dilithium key not pinned, the record is rejected with "no trusted key".
 - **What this does not show.** This was a single server on one machine. It does not show key rotation, the production key store (`PARMANA_KEY_DIR` or KMS), or a multi-server deployment. The governed example's offline step needs the secondary key to be supplied to pass; that is a gap in the example, not in the verifier.
 - **Decision for the owner.** Production keys must be generated, stored and pinned under a key policy before this is used for real records.
@@ -6617,10 +6617,10 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 - **Not verified.** Against a real AWS KMS key. The signer was tested with a fake. The Doctor check still refuses `hybrid` with `aws-kms` unless `PARMANA_HYBRID_KMS=true`, and the flag is off by default.
 - **Decision for the owner.** Whether to lift the refusal after a real KMS run. That needs an AWS sandbox account and a KMS ed25519 key; I have neither here.
 
-### F26. The dilithium3 secondary key can come from AWS Secrets Manager, so it never has to be a file (built, not verified against real Secrets Manager)
+### F26. The ml-dsa-65 secondary key can come from AWS Secrets Manager, so it never has to be a file (built, not verified against real Secrets Manager)
 
 - **Evidence.** `PARMANA_SECONDARY_KEY_SECRET_ID` names a Secrets Manager secret that holds the secondary private key as PEM. `SecretSecondaryKeyProvider` serves only the secondary key from the secret, caches it for five minutes, and passes every other key to the file provider. The secondary key's files are not required when the secret is set. At startup, `assertSecondaryKeySecretReachable` reads and parses the secret, so a bad secret stops the server before the first record. Tests (with an injected reader, no AWS): the key comes from the secret and its public key is derived from it; the secondary key is never asked of the fallback; the secret is read once within the cache window and again after it; a failed read is not cached; a hybrid record signed with it verifies.
-- **Not verified.** Against a real AWS Secrets Manager secret. The startup check now has unit tests (five, with an injected reader): no secret configured, a readable dilithium3 key, an unreadable secret, a value that is not PEM, and an ed25519 key. The check refuses any key that is not ML-DSA-65, and it never puts key material in an error. It has not run against a real secret. The Terraform that sets the read policy is in `infra/parmana-prod-signing/main.tf` (PR #760). It was applied to a test account and read-checked from EC2 on 2026-11-21 (`docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md`). Not applied to production.
+- **Not verified.** Against a real AWS Secrets Manager secret. The startup check now has unit tests (five, with an injected reader): no secret configured, a readable ml-dsa-65 key, an unreadable secret, a value that is not PEM, and an ed25519 key. The check refuses any key that is not ML-DSA-65, and it never puts key material in an error. It has not run against a real secret. The Terraform that sets the read policy is in `infra/parmana-prod-signing/main.tf` (PR #760). It was applied to a test account and read-checked from EC2 on 2026-11-21 (`docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md`). Not applied to production.
 - **Decision for the owner.** Who may read the secret (IAM policy), and whether the same secret store should hold the classical key. This change does not read the classical key from a secret.
 
 ### F27. The first test secret held a key of unknown origin; removed from the test account and replaced (contained; production origin not established)
@@ -6646,7 +6646,7 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 - **Confirmed (2026-11-21).** The public JWKS at `https://parmana-api-real.vercel.app/.well-known/jwks.json` publishes one Ed25519 verification key, with `keyId` `alias/parmana-prod`. Its public key (`MCowBQYDK2VwAyEAMEVLc85qBUiOWQelvmkrHnH243O1j5SE+pkBWE9LL1U=`) is identical to the public key of KMS key `7b0c7156…` shown in the console's Public key tab. Key `2787acce…` is not published. So production publishes the key created on 13 November, through the alias, and the server's key ID is the alias `alias/parmana-prod`, not a raw key ID.
 - **Correction.** An earlier note said the environment variable holds a key ID rather than an alias. The published `keyId` shows the server uses the alias. The variable's exact value is still hidden by Vercel, but the published key confirms what production signs with.
 - **Secondary key source (2026-11-21, Vercel, Production scope).** `PARMANA_KEY_MATERIAL_JSON` is set (added 21 October). `PARMANA_SECONDARY_KEY_SECRET_ID` is not set. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry. The earlier note that it did came from the runbook, not from the variable, and is withdrawn. Where, if anywhere, production's secondary key is stored is open. The runbook's 10 November deadline to move keys out of that variable still applies to any keys that are in it.
-- **Crypto mode (2026-11-21, operator report).** `CRYPTO_MODE` is set for Production (added 11 September) and is `single`. Hybrid signing was never turned on in production. `PARMANA_HYBRID_KMS` is not set. So the secondary (dilithium3) key is not used to sign anything in production. The code paths that use it (the hybrid signer and hybrid receipt signing) run only in hybrid mode. The secondary key is not used to sign in production. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry, so no secondary key is held in Vercel.
+- **Crypto mode (2026-11-21, operator report).** `CRYPTO_MODE` is set for Production (added 11 September) and is `single`. Hybrid signing was never turned on in production. `PARMANA_HYBRID_KMS` is not set. So the secondary (ML-DSA-65) key is not used to sign anything in production. The code paths that use it (the hybrid signer and hybrid receipt signing) run only in hybrid mode. The secondary key is not used to sign in production. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry, so no secondary key is held in Vercel.
 - **Previously recorded.** Production has a live Ed25519 signing key that predates the Terraform work, and a second key with the alias the Terraform created. Which key the production server signs with has not been confirmed from this record. The state's alias points to the second key.
 - **Not done.** No key was disabled, deleted or re-aliased. Nothing in this record changes production's signing.
 - **Decision for the owner.** Confirm which key the production server uses, and whether `7b0c7156…` is needed. Until then, neither key is to be disabled, deleted or re-aliased.

@@ -76,7 +76,7 @@ The tests in section 8 show which is which. A `500` alone does not tell you whic
 | `KILL_SWITCH_ENABLED=true`, `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR` not `true` or `false` | "KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR must be ..."                                               |
 | `POLICY_CHANGE_CHECKERS` not a JSON object                                                  | "POLICY_CHANGE_CHECKERS is not valid JSON ..."                                                      |
 | `KEY_PROVIDER` not `local` or `aws-kms`                                                     | "KEY_PROVIDER=... is not implemented" (from `SignerBootstrap.ts`)                                   |
-| `PRIMARY_SIGNATURE_PROVIDER` not `ed25519` or `dilithium3`                                  | "Unknown signature provider: ..."                                                                   |
+| `PRIMARY_SIGNATURE_PROVIDER` not `ed25519` or `ml-dsa-65`                                  | "Unknown signature provider: ..."                                                                   |
 | `HASH_PROVIDER` not `sha256`                                                                | "Unknown hash provider: ..."                                                                        |
 | Gateway key files missing (no `PARMANA_KEY_MATERIAL_JSON`, no files)                        | The gateway is created during the first request. The missing files throw (code reading; not tested) |
 
@@ -209,9 +209,9 @@ PARMANA_KEY_MATERIAL_JSON={"gateway":{"privateKeyPem":"<private key PEM, with li
 - `pq` is reserved, and no production code reads it today.
 - Production uses `single`. Use `hybrid` only with a specific requirement; see the crypto notes in section 3 of this file.
 
-**`PRIMARY_SIGNATURE_PROVIDER`**: the values the code accepts are `ed25519` and `dilithium3`. Production uses `ed25519`.
+**`PRIMARY_SIGNATURE_PROVIDER`**: the values the code accepts are `ed25519` and `ml-dsa-65`. Production uses `ed25519`.
 
-- `ecdsa-p256`, `dilithium5` and `sphincs-plus` are in the enum, but no provider is registered for them. Choosing one fails on the first request with "Unknown signature provider" (`CryptoBootstrap.ts`, tested with `ecdsa-p256`).
+- `ecdsa-p256`, `ml-dsa-87` and `sphincs-plus` are in the enum, but no provider is registered for them. Choosing one fails on the first request with "Unknown signature provider" (`CryptoBootstrap.ts`, tested with `ecdsa-p256`).
 
 **`SECONDARY_SIGNATURE_PROVIDER`**: the same two values. Set only with `CRYPTO_MODE=hybrid`. Leave empty otherwise.
 

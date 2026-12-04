@@ -9,7 +9,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 ## Summary
 
 - **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20, and is now the rollback setting.
-- **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and dilithium3). A change to any covered field fails. The verifier reports `coverage: "full"`.
+- **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports `coverage: "full"`.
 - **Schema 3 is the default** (decided 2026-11-20, ADR-0016). An unset `HYBRID_SCHEMA_VERSION` means 3. The former acknowledgement gate, `HYBRID_SCHEMA_V3_ACKNOWLEDGED`, is no longer read. The default applies to hybrid signing: a server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and so no schema 3 record.
 - **The downgrade gap is decided.** Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is `2026-11-20T13:01:38Z`.
 - **The cutover holds only if every issuing server runs hybrid signing.** A server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and every such record would be rejected after the cutover. This is a precondition, not something the repository can check.
@@ -19,7 +19,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 | Schema version         | Signatures                                                             | Fields covered                                                                                                                                                                                | Coverage reported |
 | ---------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | **2** (or unversioned) | Legacy `signature` (ed25519), plus `signatures` only when hybrid is on | `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`                                                                                           | `legacy`          |
-| **3**                  | Hybrid `signatures`: ed25519 and dilithium3, both required             | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
+| **3**                  | Hybrid `signatures`: ed25519 and ml-dsa-65, both required             | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
 
 The exclusion list is the same in the verifier's `docs/FORMAT.md` and in the signing code (`WHOLE_RECORD_EXCLUDED_FIELDS` in `packages/crypto/src/ExecutionTrustRecordCanonicalView.ts`). It was checked against both on 2026-11-20.
 
@@ -132,7 +132,7 @@ What this means:
 - **The hybrid envelope is the cost.** Adding it multiplies the record size by about 8.7 for this record (an extra 4,648 bytes). Signing is about 10 times slower than the single signature, and verifying about 4 times slower.
 - **The overhead is per record, not per field.** The signatures have a fixed size, so the extra bytes do not grow with the record's payload. Records with large payloads gain proportionally less.
 - **The environment was a 4-vCPU Linux container on Node 24.22.3.** Other hardware will differ. Re-measure on the deployment's own machines before sizing storage or latency budgets.
-- **Algorithm names.** `dilithium3` is an alias for ML-DSA-65 in this codebase, so the configuration above and the benchmark used the same algorithm.
+- **Algorithm names.** `ml-dsa-65` is the name this codebase uses for ML-DSA-65, so the configuration above and the benchmark used the same algorithm.
 
 ## Known limits and open items
 

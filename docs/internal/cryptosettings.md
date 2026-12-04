@@ -6,7 +6,7 @@ This explains the four lines that control how Parmana signs and hashes trust rec
 
 CRYPTO\_MODE=single
 
-\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ecdsa-p256 | dilithium3 | dilithium5 | sphincs-plus
+\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ecdsa-p256 | ml-dsa-65 | ml-dsa-87 | sphincs-plus
 
 PRIMARY\_SIGNATURE\_PROVIDER=ed25519
 
@@ -82,9 +82,9 @@ ed25519 Classical, fast, small signatures Always, for production. This is what w
 
 ecdsa-p256 Classical, widely supported Only when an external system requires ECDSA P-256.
 
-dilithium3 Post-quantum (lattice-based) Only for post-quantum evaluation.
+ml-dsa-65 Post-quantum (lattice-based) Only for post-quantum evaluation.
 
-dilithium5 Post-quantum (lattice-based), larger parameters Only for post-quantum evaluation, at a higher security level.
+ml-dsa-87 Post-quantum (lattice-based), larger parameters Only for post-quantum evaluation, at a higher security level.
 
 sphincs-plus Post-quantum (hash-based) Only for post-quantum evaluation where a hash-based scheme is preferred.
 
@@ -100,7 +100,7 @@ When you do use it:
 
 Pick an algorithm different from the primary. If both are from the same family, a weakness in that family breaks both.
 
-Pair a classical algorithm with a post-quantum one. For example, ed25519 as primary and dilithium3 as secondary.
+Pair a classical algorithm with a post-quantum one. For example, ed25519 as primary and ml-dsa-65 as secondary.
 
 The same implementation check applies: confirm the algorithm works before you rely on it.
 
@@ -136,7 +136,7 @@ Deploy, then check. Confirm /ready returns 200, then sign and verify one new rec
 
 7\. Common questions
 
-Can I use ed25519 and dilithium3 together without hybrid? No. Only hybrid uses a secondary provider. In single mode, the primary is the only signer.
+Can I use ed25519 and ml-dsa-65 together without hybrid? No. Only hybrid uses a secondary provider. In single mode, the primary is the only signer.
 
 Does a post-quantum primary make the system quantum-safe? Not by itself. The signatures and hashes are one part. Other parts (key storage, transport, the KMS path) have their own requirements. Read the security documents before claiming post-quantum safety.
 
