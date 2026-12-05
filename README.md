@@ -17,6 +17,8 @@ Identity establishes who is acting. Access controls establish what an agent can 
 
 Access is not authority. An agent can be allowed into a system and still not be allowed to make a particular decision in it.
 
+Human approval is an access grant, not a judgment on the decision. A person who approves an action is granting the agent access to perform that action under stated conditions. The approval does not certify that the decision was right, and it is only meaningful when the gateway enforces the conditions at execution.
+
 ## The problem
 
 Institutions are letting AI agents take actions that used to need a person: issuing refunds, paying vendors, changing records and infrastructure, and calling partners' systems. Two questions stand between that and production:
@@ -29,7 +31,7 @@ Institutions are letting AI agents take actions that used to need a person: issu
 Parmana sits between any caller and the systems it calls, in four stages:
 
 1. **Declared.** The institution writes its authority as explicit, versioned rules: what each action may do, up to what amount, and when a named person must approve it.
-2. **Authorized.** Each proposed action is checked against those rules. If no rule matches, the action is refused. A rule that needs a person waits for a signed approval for that exact action, from a trusted approver, usable once.
+2. **Authorized.** Each proposed action is checked against those rules. If no rule matches, the action is refused. A rule that needs a person waits for a signed access grant for that exact action, from a trusted approver, usable once. The grant covers that action only and does not certify the decision behind it.
 3. **Executed.** Only permitted actions pass the enforcement boundary. On the supported paths, the gateway holds the connector credentials, so an agent calling the HTTP API never receives them, and it releases each approved action once.
 4. **Proven.** A signed record of the decision and the release. Anyone can verify it offline, using only the public key they choose to trust.
 
@@ -40,7 +42,7 @@ Parmana is not an AI model or an agent. It does not replace identity and access 
 ## Key features
 
 - **Explicit authority:** versioned policies, evaluated on every action. If no rule matches, the action is refused.
-- **Signed human approvals:** an action that needs sign-off waits for a signature from a trusted approver, for that action and resource, usable once.
+- **Signed human access grants:** an action that needs sign-off waits for a signed grant from a trusted approver, bound to that action and resource and usable once. The grant does not certify the decision, and the gateway enforces its scope at execution.
 - **Per-agent authority grants:** a grant names one agent, one capability, optional limits and an expiry. Grants are opt-in per policy, and no shipped policy requires one yet.
 - **Credential isolation:** connector credentials stay inside the gateway on supported paths.
 - **Two-person rule changes:** a change to a policy, an approver or a connector is proposed by one person and approved by a different person, with a step-up signature.
