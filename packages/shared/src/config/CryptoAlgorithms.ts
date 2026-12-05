@@ -5,8 +5,6 @@
  */
 export const HashAlgorithms = {
   SHA256: "sha256",
-  SHA3512: "sha3-512",
-  BLAKE3: "blake3",
 } as const;
 
 export type HashAlgorithm =
@@ -17,14 +15,11 @@ export type HashAlgorithm =
  */
 export const SignatureAlgorithms = {
   ED25519: "ed25519",
-  ECDSA_P256: "ecdsa-p256",
 
   //
   // Post-Quantum Ready
   //
   ML_DSA_65: "ml-dsa-65",
-  ML_DSA_87: "ml-dsa-87",
-  SLH_DSA_SHA2_128S: "slh-dsa-sha2-128s",
 } as const;
 
 export type SignatureAlgorithm =

@@ -11,6 +11,10 @@ import {
   parseSignatureAlgorithm,
   parseStorageProvider,
 } from "../../src/config/ConfigValidation.js";
+import {
+  HashAlgorithms,
+  SignatureAlgorithms,
+} from "../../src/config/CryptoAlgorithms.js";
 import { isPostgresStorage } from "../../src/config/StorageProviders.js";
 
 describe("parseSignatureAlgorithm", () => {
@@ -33,18 +37,24 @@ describe("parseSignatureAlgorithm", () => {
   });
 
   it.each(["ecdsa-p256", "ml-dsa-87", "slh-dsa-sha2-128s"])(
-    "refuses the documented but unimplemented %s at startup (#222)",
+    "refuses the removed or unimplemented %s at startup",
     (value) => {
       expect(() => parseSignatureAlgorithm(value)).toThrow(
-        `PRIMARY_SIGNATURE_PROVIDER=${value} is not implemented in this build`,
+        `Invalid SIGNATURE_PROVIDER: ${value}`,
       );
     },
   );
 
-  it("names the variable that was set, so a secondary refusal is not reported as primary", () => {
+  it("refuses an unimplemented secondary signature algorithm too", () => {
     expect(() =>
       parseSignatureAlgorithm("ml-dsa-87", "SECONDARY_SIGNATURE_PROVIDER"),
-    ).toThrow("SECONDARY_SIGNATURE_PROVIDER=ml-dsa-87 is not implemented");
+    ).toThrow("Invalid SIGNATURE_PROVIDER: ml-dsa-87");
+  });
+
+  it("accepts every declared signature algorithm, so the enum cannot list a name the build refuses", () => {
+    for (const value of Object.values(SignatureAlgorithms)) {
+      expect(parseSignatureAlgorithm(value)).toBe(value);
+    }
   });
 });
 
@@ -54,13 +64,19 @@ describe("parseHashAlgorithm", () => {
   });
 
   it.each(["sha3-512", "blake3"])(
-    "refuses the documented but unimplemented %s at startup (#222)",
+    "refuses the removed or unimplemented %s at startup",
     (value) => {
       expect(() => parseHashAlgorithm(value)).toThrow(
-        `HASH_PROVIDER=${value} is not implemented in this build`,
+        `Invalid HASH_PROVIDER: ${value}`,
       );
     },
   );
+
+  it("accepts every declared hash algorithm, so the enum cannot list a name the build refuses", () => {
+    for (const value of Object.values(HashAlgorithms)) {
+      expect(parseHashAlgorithm(value)).toBe(value);
+    }
+  });
 });
 
 describe("parseKeyProvider", () => {
