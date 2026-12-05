@@ -49,7 +49,7 @@ Adopt option 2, with these standing rules:
 
 ## Owner decision
 
-Rules 4 and 5 are adopted, recorded as D32 in `docs/ASSURANCE_DECISIONS.md` (read as acceptance of the recommendation, pending the owner's confirmation). Rule 5's timestamp anchoring needs a trusted timestamp source the project does not yet have, so it is not built. Rules 1 to 3 and 6 to 10 are not decided.
+Rules 4 and 5 are adopted, recorded as D32 in `docs/ASSURANCE_DECISIONS.md` (accepted as the recommendation, confirmed by the owner on 2026-12-05). Rule 5's timestamp anchoring needs a trusted timestamp source the project does not yet have, so it is not built. Rules 1 to 3 and 6 to 10 are not decided.
 
 ## Effect on the documents
 
