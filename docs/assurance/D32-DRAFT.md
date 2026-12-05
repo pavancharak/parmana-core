@@ -52,13 +52,13 @@ Not decided. The owner should decide each of the ten rules, and in particular th
 
 If adopted, these documents would change. None of them is changed by this draft.
 
-| Document                                  | Change                                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `docs/ASSURANCE_DECISIONS.md`             | New decision entry D32, with the owner's answers to each rule.                              |
-| `docs/site/cryptography/overview.mdx`     | Replace "No algorithm migration path yet" with the adopted rules and the customer limit.    |
-| `packages/shared/src/config/CryptoAlgorithms.ts` | Trim the enums to implemented algorithms, or add the missing implementations (rule 6).  |
-| `packages/shared/src/config/ConfigValidation.ts` | Keep `IMPLEMENTED_*` lists in step with the enums (rule 6).                             |
-| `docs/assurance/D28-DRAFT.md`             | Note that D28's `hashAlgorithm` field is a prerequisite (rule 2).                           |
+| Document                                                 | Change                                                                                                                                    |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`                            | New decision entry D32, with the owner's answers to each rule.                                                                            |
+| `docs/site/cryptography/overview.mdx`                    | Replace "No algorithm migration path yet" with the adopted rules and the customer limit.                                                  |
+| `packages/shared/src/config/CryptoAlgorithms.ts`         | Trim the enums to implemented algorithms, or add the missing implementations (rule 6).                                                    |
+| `packages/shared/src/config/ConfigValidation.ts`         | Keep `IMPLEMENTED_*` lists in step with the enums (rule 6).                                                                               |
+| `docs/assurance/D28-DRAFT.md`                            | Note that D28's `hashAlgorithm` field is a prerequisite (rule 2).                                                                         |
 | Signing path in `packages/crypto` and `packages/runtime` | Sign every new record with both a classical and a post-quantum key (rule 4). Verification already requires every signature entry to pass. |
 
 ## Not changed by this decision
