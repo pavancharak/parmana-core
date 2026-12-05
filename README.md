@@ -17,6 +17,8 @@ Identity establishes who is acting. Access controls establish what an agent can 
 
 Access is not authority. An agent can be allowed into a system and still not be allowed to make a particular decision in it.
 
+Parmana is not an AI model or an agent. It does not replace identity and access management, AI security or AI governance. It sits after them, in front of the actions an agent takes. [How Parmana compares](docs/site/how-parmana-compares.mdx) sets out the difference.
+
 ## The problem
 
 Institutions are letting AI agents take actions that used to need a person: issuing refunds, paying vendors, changing records and infrastructure, and calling partners' systems. Two questions stand between that and production:
@@ -33,9 +35,25 @@ Parmana sits between any caller and the systems it calls, in four stages:
 3. **Executed.** Only permitted actions pass the enforcement boundary. On the supported paths, the gateway holds the connector credentials, so an agent calling the HTTP API never receives them, and it releases each approved action once.
 4. **Proven.** A signed record of the decision and the release. Anyone can verify it offline, using only the public key they choose to trust.
 
+```mermaid
+flowchart LR
+    A[Declared<br/>authority as versioned rules] --> B[Authorized<br/>rules and signed approval]
+    B -->|permitted| C[Executed<br/>gateway holds credentials]
+    B -->|refused| X[No release]
+    C --> D[Proven<br/>signed, offline-verifiable record]
+```
+
 Parmana does not decide what the agent should do. It decides whether the agent was allowed to do it, and it records that decision.
 
-Parmana is not an AI model or an agent. It does not replace identity and access management, AI security or AI governance. It sits after them, in front of the actions an agent takes. [How Parmana compares](docs/site/how-parmana-compares.mdx) sets out the difference.
+## Worked example: a refund
+
+The shipped `payment-refund` policy ([policies/payment-refund/1.0.0/policy.json](policies/payment-refund/1.0.0/policy.json)) covers refunds. Its rules, in order:
+
+1. **Refused.** The payment source says the payment is not refundable. The action is rejected.
+2. **Approved with a signed manager approval.** The source confirms the payment is refundable, and a signed manager approval covers the exact amount. The approval is for that amount only and can be used once.
+3. **Rejected.** Anything else. For example, a refund request with no matching approval is not released.
+
+The caller cannot declare these facts. The end-to-end tutorial runs the whole chain, from the policy decision to the signed record: `npx tsx examples/tutorials/60-end-to-end-enterprise-execution/run.ts`. See [RUNNING.md](docs/dev/RUNNING.md) for the setup it needs.
 
 ## Key features
 
@@ -102,6 +120,12 @@ Its limits are stated up front:
 - Code on the same host that can read the server's environment can still read connector credentials.
 
 Every claim about what Parmana does, with its evidence and known gaps, is listed in [docs/internal/CLAIMS.md](docs/internal/CLAIMS.md). Current status is in [docs/dev/STATUS-AND-EVIDENCE.md](docs/dev/STATUS-AND-EVIDENCE.md).
+
+## Community
+
+- **Questions:** start a [GitHub Discussion](https://github.com/pavancharak/parmana-core/discussions).
+- **Bugs and feature requests:** open a [GitHub issue](https://github.com/pavancharak/parmana-core/issues). Check existing issues first.
+- **Security:** do not open a public issue. Follow [SECURITY.md](SECURITY.md).
 
 ## Contributing, security and license
 
