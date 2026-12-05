@@ -7,8 +7,7 @@
  * `signature` property.
  */
 
-export type SignatureAlgorithm =
-  "ed25519" | "ecdsa-p256" | "ml-dsa-65" | "ml-dsa-87" | "slh-dsa-sha2-128s";
+export type SignatureAlgorithm = "ed25519" | "ml-dsa-65";
 
 export interface Signature {
   readonly algorithm: SignatureAlgorithm;

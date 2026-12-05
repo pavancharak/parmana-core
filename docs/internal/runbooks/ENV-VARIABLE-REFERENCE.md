@@ -219,14 +219,14 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Values:**
   - `ed25519`: the Ed25519 signer. Production.
   - `ml-dsa-65`: a post-quantum signer, registered in the code.
-  - `ecdsa-p256`, `ml-dsa-87`, `slh-dsa-sha2-128s`: in the enum but not registered. Fail with "Unknown signature provider" on the first request. Tested with `ecdsa-p256`.
+  - `ecdsa-p256`, `ml-dsa-87`, `slh-dsa-sha2-128s`: removed. The server refuses them at startup as invalid (`Invalid SIGNATURE_PROVIDER`).
 
 ### SECONDARY_SIGNATURE_PROVIDER
 
 - **What it is:** the second signer, used only in `hybrid` mode.
 - **Required:** only with `CRYPTO_MODE=hybrid`.
 - **Used:** in `hybrid` mode only.
-- **Values:** the same two registered values as the primary. Use a different algorithm from the primary.
+- **Values:** the same two values as the primary. Use a different algorithm from the primary.
 
 ### HASH_PROVIDER
 
@@ -235,7 +235,7 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Used:** when the crypto builder starts, at the first request.
 - **Values:**
   - `sha256`: the only registered hash. Production.
-  - `sha3-512` and `blake3`: in the enum but not registered. Fail with "Unknown hash provider" on the first request. Tested with `blake3`.
+  - `sha3-512` and `blake3`: removed. The server refuses them at startup as invalid (`Invalid HASH_PROVIDER`).
 - **Warning:** changing the hash changes every new record's hash.
 
 ### TRUST_PROFILE

@@ -6,7 +6,7 @@ This explains the four lines that control how Parmana signs and hashes trust rec
 
 CRYPTO\_MODE=single
 
-\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ecdsa-p256 | ml-dsa-65 | ml-dsa-87 | slh-dsa-sha2-128s
+\# PRIMARY\_SIGNATURE\_PROVIDER: ed25519 | ml-dsa-65
 
 PRIMARY\_SIGNATURE\_PROVIDER=ed25519
 
@@ -14,7 +14,7 @@ PRIMARY\_SIGNATURE\_PROVIDER=ed25519
 
 SECONDARY\_SIGNATURE\_PROVIDER=
 
-\# HASH\_PROVIDER: sha256 | sha3-512 | blake3
+\# HASH\_PROVIDER: sha256
 
 HASH\_PROVIDER=sha256
 
@@ -80,17 +80,11 @@ Value Type Use it when
 
 ed25519 Classical, fast, small signatures Always, for production. This is what we run.
 
-ecdsa-p256 Classical, widely supported Only when an external system requires ECDSA P-256.
-
 ml-dsa-65 Post-quantum (lattice-based) Only for post-quantum evaluation.
 
-ml-dsa-87 Post-quantum (lattice-based), larger parameters Only for post-quantum evaluation, at a higher security level.
+What I checked: the enum lists only ed25519 and ml-dsa-65, and the build refuses any other value at startup.
 
-slh-dsa-sha2-128s Post-quantum (hash-based) Only for post-quantum evaluation where a hash-based scheme is preferred.
-
-What I checked: these names are in the enum, and the code's mode descriptions reference the primary provider.
-
-What I did not check: whether each name is implemented and tested end to end in this codebase. Before you choose any value other than ed25519, confirm the signer implementation and run a test record through it.
+ml-dsa-65 is the only post-quantum value. Before you choose it, confirm the signer works end to end with a test record.
 
 4\. SECONDARY\_SIGNATURE\_PROVIDER: when to set it
 
@@ -110,15 +104,11 @@ Value Use it when
 
 sha256 Always, unless you have a specific reason. This is the default and what we run.
 
-sha3-512 A requirement calls for SHA-3, or a longer digest. Confirm the builder wiring first.
-
-blake3 You want a fast hash, and the requirement allows it. Confirm the builder wiring first.
-
 What changing it does: every new record gets a different hash. Records already written keep theirs. Verifiers must be able to recompute the hash of each record with the algorithm that was used for that record, so changing this on a live deployment needs a plan. Do not change it casually.
 
-What I checked: the three names are in the enum, and the hash provider is passed into the crypto builder.
+What I checked: the enum lists only sha256, and the build refuses any other value at startup.
 
-What I did not check: that sha3-512 and blake3 are fully wired and tested end to end.
+sha3-512 and blake3 were removed. A longer digest or a different hash needs a new implementation and a decision first.
 
 6\. How to change a setting safely
 
