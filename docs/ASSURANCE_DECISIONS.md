@@ -633,7 +633,7 @@ Pavan Charak, in reply to the proposal: "yes approve". This approves option 2, a
 
 **Owner decision.**
 
-Pavan Charak, in reply to the request for rules 4 and 5: "best long term permanent fix". This is read as acceptance of the recommendation for rule 4 (hybrid signing from the first record) and rule 5 (never re-sign history, with timestamp anchoring). The owner should confirm this reading. Rules 1 to 3 and 6 to 10 are not decided by this entry.
+Pavan Charak, in reply to the request for rules 4 and 5: "best long term permanent fix". Confirmed by the owner on 2026-12-05 in the same words, in reply to a request to confirm that this is acceptance of the recommendation for rule 4 (hybrid signing from the first record) and rule 5 (never re-sign history, with timestamp anchoring). Rules 1 to 3 and 6 to 10 are not decided by this entry.
 
 **Effect on the documents.**
 
