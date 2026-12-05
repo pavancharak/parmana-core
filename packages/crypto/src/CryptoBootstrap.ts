@@ -1,7 +1,8 @@
 import { loadConfig } from "@parmana/shared";
-import type { SignatureAlgorithm } from "@parmana/shared";
+import type { HashAlgorithm, SignatureAlgorithm } from "@parmana/shared";
 import type { HybridCryptoProvider } from "./models/HybridCryptoProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
+import type { HashProvider } from "./providers/HashProvider.js";
 
 import { CryptoBuilder } from "./CryptoBuilder.js";
 
@@ -74,6 +75,18 @@ export class CryptoBootstrap {
     signatureRegistry.register(new Dilithium3SignatureProvider());
 
     return signatureRegistry.get(algorithm);
+  }
+
+  /**
+   * The hash provider for a named algorithm. Throws for an algorithm with no built-in provider.
+   * Used by the registry parity test, so the declared hash enum cannot drift from what runs.
+   */
+  static hashProviderFor(algorithm: HashAlgorithm): HashProvider {
+    const hashRegistry = new HashRegistry();
+
+    hashRegistry.register(new SHA256HashProvider());
+
+    return hashRegistry.get(algorithm);
   }
 
   /**
