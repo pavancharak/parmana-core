@@ -56,8 +56,8 @@ function requireImplemented<T extends string>(
 }
 
 const IMPLEMENTED_CRYPTO_MODES = [CryptoModes.SINGLE, CryptoModes.HYBRID];
-const IMPLEMENTED_HASH_ALGORITHMS = [HashAlgorithms.SHA256];
-const IMPLEMENTED_SIGNATURE_ALGORITHMS = [
+export const IMPLEMENTED_HASH_ALGORITHMS = [HashAlgorithms.SHA256];
+export const IMPLEMENTED_SIGNATURE_ALGORITHMS = [
   SignatureAlgorithms.ED25519,
   SignatureAlgorithms.ML_DSA_65,
 ];

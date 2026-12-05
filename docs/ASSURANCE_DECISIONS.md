@@ -612,3 +612,35 @@ Pavan Charak, in reply to the proposal: "yes approve". This approves option 2, a
 | packages/policy, packages/api          | Tier 1 is refused unless the register enables it. v2 decision and review routes are behind the kill switch. |
 
 **Not changed by this decision.** No policy is in effect. Tier 1 is enabled for no action. The v1 validator stays in place until the switch to v2 is approved and proven. The phase exit criteria and the score policy are unchanged.
+
+## D32. Long-term cryptographic agility: rules 4 and 5 adopted (5 December 2026)
+
+- **Reference:** D32 (rules 4 and 5 adopted; rules 1 to 3 and 6 to 10 open)
+- **Source:** docs/assurance/D32-DRAFT.md; builds on D24, D28 and D30
+- **Date recorded:** 2026-12-05
+- **Owner:** Pavan Charak
+- **Status:** Rules 4 and 5 adopted by the owner. Recorded on branch `claude/d32-owner-decision-rules-4-5`, not yet merged.
+
+**Question.** What rules should govern signature algorithms, hash algorithms and historical evidence over the long term, so that changing cryptography does not change what a record means or invalidate it?
+
+**Options considered.**
+
+1. Keep the current state and document it, with no standing rules.
+2. Adopt a set of standing rules, with each algorithm's introduction, hybrid period and retirement date as a dated decision.
+3. Re-sign historical records at each migration. Rejected, as D30 already decided.
+
+**Recommendation.** Option 2. Rule 4: sign every record hybrid (classical and post-quantum) from the first record, with no classical-only record. A classical key is retired later through its validity window in the signed trust file. A KMS-backed deployment must not be enabled until rule 7 is closed. Rule 5: never re-sign history; keep retired public keys in the trust archive; anchor each record hash with a trusted timestamp at creation so a later algorithm break cannot backdate a record.
+
+**Owner decision.**
+
+Pavan Charak, in reply to the request for rules 4 and 5: "best long term permanent fix". This is read as acceptance of the recommendation for rule 4 (hybrid signing from the first record) and rule 5 (never re-sign history, with timestamp anchoring). The owner should confirm this reading. Rules 1 to 3 and 6 to 10 are not decided by this entry.
+
+**Effect on the documents.**
+
+| Document                        | Change                                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| docs/assurance/D32-DRAFT.md     | Status changed to show rules 4 and 5 adopted, and the other rules open.                             |
+| Signing path in packages/crypto | Not changed by this decision. Enforcing hybrid signing on every new record is a separate work item. |
+| Timestamp anchoring (rule 5)    | Not built. It needs a trusted timestamp source, which the project does not yet have.                |
+
+**Not changed by this decision.** The score policy, the phase exit criteria and the acceptance principles in docs/ASSURANCE_TESTING_PLAN.md. D24, D28, D30 and D31 as decided. The frozen core and its manifest. Any existing trust record, signature or archived key.

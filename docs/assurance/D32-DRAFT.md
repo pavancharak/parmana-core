@@ -4,7 +4,7 @@
 - **Source:** cryptographic agility review of parmana-core (this draft), building on D24, D28 and D30; Google public policy page on post-quantum cryptography and the CISA and NSA joint statement of 2 December 2026, both read for context only
 - **Date recorded:** 2026-12-05 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed, awaiting owner decision. This draft records no decision and changes no existing decision.
+- **Status:** Rules 4 and 5 adopted by the owner (see the owner decision below). Rules 1 to 3 and 6 to 10 are open. This draft changes no existing decision.
 
 ## Question
 
@@ -49,7 +49,7 @@ Adopt option 2, with these standing rules:
 
 ## Owner decision
 
-Not decided. The owner should decide each of the ten rules, and in particular the hybrid retirement policy in rule 4 and the timestamp anchoring in rule 5, which need a trusted timestamp source that the project does not yet have.
+Rules 4 and 5 are adopted, recorded as D32 in `docs/ASSURANCE_DECISIONS.md` (read as acceptance of the recommendation, pending the owner's confirmation). Rule 5's timestamp anchoring needs a trusted timestamp source the project does not yet have, so it is not built. Rules 1 to 3 and 6 to 10 are not decided.
 
 ## Effect on the documents
 
