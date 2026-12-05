@@ -34,7 +34,7 @@ Adopt option 2, with these standing rules:
 1. **Record the algorithm in every signed record.** Each signature names its algorithm and key ID. Verification uses the recorded value, never the current configuration. Unknown or unlisted algorithms are refused, not skipped.
 2. **Make the record hash algorithm explicit and signed.** Land D28's `hashAlgorithm` field in the v3 record, covered by the signatures, and have the verifier read it rather than assume SHA-256.
 3. **Keep the content hash independent of signatures.** The canonical record hash does not depend on any signature algorithm. Signatures sit on top as a list, so changing signature algorithms never changes what a record says.
-4. **Use hybrid signatures during transition.** Require a classical and a post-quantum signature until a dated retirement. Retire a classical key through its validity window in the signed trust file, not by a code change.
+4. **Sign every record hybrid from the first record.** Require a classical and a post-quantum signature on every record, starting with the first one. No record is ever created with a classical signature alone. A classical key is retired only later, through its validity window in the signed trust file, not by a code change. The owner has stated that no trust records exist yet, so this rule can take effect before any classical-only evidence exists. A KMS-backed deployment cannot meet this rule until rule 7 is closed, so such a deployment must not be enabled until then.
 5. **Never re-sign history.** Keep retired public keys, with their validity windows, in the trust archive so old records stay verifiable without the old configuration. Anchor each record hash with a trusted timestamp when it is created, so a later algorithm break cannot be used to backdate a record.
 6. **Make the enums match what runs.** Implement each declared algorithm with test vectors, or remove it from the enum. A CI check fails if a declared algorithm has no implementation or no test vector.
 7. **Close the KMS gap before any KMS deployment depends on ML-DSA.** Either add ML-DSA support to the KMS path, or document that post-quantum signing is local-key only.
@@ -42,7 +42,7 @@ Adopt option 2, with these standing rules:
 9. **Use versioned crypto profiles.** Bundle algorithms, key sizes and hash choices into a named profile with its own retirement date. Customers move between known profiles, not individual toggles.
 10. **Govern retirement by decision.** Each algorithm's introduction, hybrid period and retirement date is a dated entry in `docs/ASSURANCE_DECISIONS.md`.
 
-**Limit to state in customer material:** records already signed only with classical keys are not made quantum-safe by any of these rules. Protection for existing evidence needs a post-quantum or hybrid signature added while the classical key is still trusted, or a timestamped anchor made before any break.
+**Limit to state in customer material:** a record is only as strong as its weakest signature. Records signed hybrid from creation stay protected by the post-quantum signature after the classical key is retired. Any record signed classically alone, if one is ever created, would need a post-quantum signature or a timestamped anchor added before the classical key is retired. Under rule 4, none is created.
 
 ## Owner decision
 
@@ -59,6 +59,7 @@ If adopted, these documents would change. None of them is changed by this draft.
 | `packages/shared/src/config/CryptoAlgorithms.ts` | Trim the enums to implemented algorithms, or add the missing implementations (rule 6).  |
 | `packages/shared/src/config/ConfigValidation.ts` | Keep `IMPLEMENTED_*` lists in step with the enums (rule 6).                             |
 | `docs/assurance/D28-DRAFT.md`             | Note that D28's `hashAlgorithm` field is a prerequisite (rule 2).                           |
+| Signing path in `packages/crypto` and `packages/runtime` | Sign every new record with both a classical and a post-quantum key (rule 4). Verification already requires every signature entry to pass. |
 
 ## Not changed by this decision
 
