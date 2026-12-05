@@ -15,8 +15,8 @@ D30 gave trust records a key validity window and a signed trust file, so a retir
 Checked against the code at the time of this draft:
 
 - Signature algorithms are configurable through `PRIMARY_SIGNATURE_PROVIDER` and `SECONDARY_SIGNATURE_PROVIDER`. Only `ed25519` and `ml-dsa-65` are enabled at runtime (`IMPLEMENTED_SIGNATURE_ALGORITHMS` in `packages/shared/src/config/ConfigValidation.ts`).
-- `SignatureAlgorithms` also declares `ecdsa-p256`, `ml-dsa-87` and `slh-dsa-sha2-128s`. These are rejected at config time, so the enum lists more than the code can run.
-- `HashAlgorithms` declares `sha3-512` and `blake3`. Only `sha256` is implemented, and D28's `hashAlgorithm` field is not confirmed in the code.
+- Rule 6 status: PR #901 removed `ecdsa-p256`, `ml-dsa-87` and `slh-dsa-sha2-128s` from `SignatureAlgorithms`, and `sha3-512` and `blake3` from `HashAlgorithms`. Both enums now list only what the build can run. A test checks that every remaining enum value is accepted. The test does not yet check for test vectors.
+- `HashAlgorithms` now lists only `sha256`, the only implemented hash. D28's `hashAlgorithm` field is present in the record, and the verifier rejects a record whose stored hash differs from the configured one.
 - Hybrid verification requires every signature entry to pass, and D30 phase 1b verifies each entry under its own algorithm.
 - `KEY_PROVIDER=aws-kms` refuses ML-DSA (`assertSigningKeyMaterialConfigured.ts`), so post-quantum signing is local-key only.
 - The crypto overview page still has a section headed "No algorithm migration path yet" (`docs/site/cryptography/overview.mdx`). This draft does not confirm whether that section is current.
@@ -37,6 +37,9 @@ Adopt option 2, with these standing rules:
 4. **Sign every record hybrid from the first record.** Require a classical and a post-quantum signature on every record, starting with the first one. No record is ever created with a classical signature alone. A classical key is retired only later, through its validity window in the signed trust file, not by a code change. The owner has stated that no trust records exist yet, so this rule can take effect before any classical-only evidence exists. A KMS-backed deployment cannot meet this rule until rule 7 is closed, so such a deployment must not be enabled until then.
 5. **Never re-sign history.** Keep retired public keys, with their validity windows, in the trust archive so old records stay verifiable without the old configuration. Anchor each record hash with a trusted timestamp when it is created, so a later algorithm break cannot be used to backdate a record.
 6. **Make the enums match what runs.** Implement each declared algorithm with test vectors, or remove it from the enum. A CI check fails if a declared algorithm has no implementation or no test vector.
+
+   _Status:_ the removal option is done (PR #901), and CI fails if an enum value is not accepted by the config parser. Remaining gap: no test-vector check. Re-adding a removed algorithm requires an implementation and test vectors first.
+
 7. **Close the KMS gap before any KMS deployment depends on ML-DSA.** Either add ML-DSA support to the KMS path, or document that post-quantum signing is local-key only.
 8. **Test migration end to end.** Keep fixture records signed under each algorithm, and verify them after every configuration change and key rotation. Cover tampered algorithm, unknown key and expired key cases. A record that stops verifying fails the build.
 9. **Use versioned crypto profiles.** Bundle algorithms, key sizes and hash choices into a named profile with its own retirement date. Customers move between known profiles, not individual toggles.
