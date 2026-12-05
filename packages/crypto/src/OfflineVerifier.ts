@@ -46,10 +46,12 @@ import { TrustRecordHasher } from "./TrustRecordHasher.js";
 /**
  * Registry of the signature algorithms this module can actually
  * verify. Deliberately the same two this repository's
- * SignatureRegistry (CryptoBootstrap.ts) registers. "ecdsa-p256",
- * "ml-dsa-87" and "slh-dsa-sha2-128s" are not in SignatureAlgorithms
- * and have no implementation; an offline verifier claiming to support
- * them would be worse than refusing outright.
+ * SignatureRegistry (CryptoBootstrap.ts) registers -- "ecdsa-p256",
+ * "ml-dsa-87", and "slh-dsa-sha2-128s" are declared as valid
+ * PRIMARY_SIGNATURE_PROVIDER config values elsewhere in this codebase
+ * but have no real implementation anywhere (see docs/internal/REMAINING-WORK.md, section D);
+ * an offline verifier claiming to support them would be worse than
+ * refusing outright.
  */
 function signatureProviderFor(
   algorithm: string,
@@ -77,8 +79,8 @@ export interface OfflineVerificationResult {
   /**
    * Whether the record's own `trustRecordHash` matches a fresh hash
    * of its canonical content. Recomputed using SHA-256 -- the only
-   * hash algorithm this codebase actually implements today (sha3-512 and
-   * blake3 were removed from HashAlgorithms); a
+   * hash algorithm this codebase actually implements today (sha3-512/
+   * blake3 are declared config values with no real provider); a
    * record hashed under a different algorithm cannot be distinguished
    * from a tampered one by this check alone, since the algorithm used
    * is not itself recorded on the artifact.
