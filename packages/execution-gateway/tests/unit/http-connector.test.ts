@@ -228,4 +228,27 @@ describe("GatewayHttpAdapter: response bodies", () => {
 
     expect(result.metadata).toEqual({ status: 200, body: { id: "ch_1" } });
   });
+
+  it("sends the authorization id as Idempotency-Key, the same on every retry of that authorization", async () => {
+    const release = {
+      authorizationId: "auth-123",
+      policy: { name: "refunds", version: "1.0.0" },
+      approvals: [],
+      facts: [],
+    } as unknown as ConnectorExecutionContext["release"];
+
+    await connector().execute(request(), context({ release }));
+    const first = lastRequest?.headers["idempotency-key"];
+    await connector().execute(request(), context({ release }));
+    const second = lastRequest?.headers["idempotency-key"];
+
+    expect(first).toBe("auth-123");
+    expect(second).toBe("auth-123");
+  });
+
+  it("sends no Idempotency-Key when there is no governed release", async () => {
+    await connector().execute(request(), context());
+
+    expect(lastRequest?.headers["idempotency-key"]).toBeUndefined();
+  });
 });
