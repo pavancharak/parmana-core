@@ -9,8 +9,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@aws-sdk/client-secrets-manager": "^3.1178.0",
-    "@aws-sdk/client-ses": "3.1178.0",
+    "@aws-sdk/client-secrets-manager": "^3.1184.0",
+    "@aws-sdk/client-ses": "3.1184.0",
     "@parmana/approval": "6.0.4",
     "@parmana/connector-sdk": "6.0.4",
     "@parmana/crypto": "6.0.4",
@@ -20,13 +20,13 @@
     "@parmana/policy": "6.0.4",
     "@parmana/runtime": "6.0.4",
     "@parmana/storage": "6.0.4",
-    "@vercel/connect": "^2.9.6",
-    "@vercel/oidc-aws-credentials-provider": "^3.3.22",
+    "@vercel/connect": "^2.9.8",
+    "@vercel/oidc-aws-credentials-provider": "^3.3.23",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
-    "nodemailer": "10.6.1",
+    "nodemailer": "10.6.3",
     "pg": "^8.23.1",
-    "resend": "^6.40.1"
+    "resend": "^6.41.0"
   },
   "devDependencies": {
     "@apidevtools/json-schema-ref-parser": "^16.1.1",
@@ -37,8 +37,8 @@
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "dotenv": "^18.0.10",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "js-yaml": "^5.5.0",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
