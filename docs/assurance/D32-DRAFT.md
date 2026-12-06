@@ -76,5 +76,6 @@ If adopted, these documents would change. None of them is changed by this draft.
 This note is added to the draft. The owner decision above is unchanged.
 
 - **Rule 4 is not yet met in production.** `docs/assurance/OPEN_ITEMS.md` (PROD-1) records that production signs through KMS in `CRYPTO_MODE=single`. `assertSigningKeyMaterialConfigured.ts` refuses ML-DSA and hybrid under `KEY_PROVIDER=aws-kms`. Until rule 7 is closed, production records are classical-only, recorded as the CRYPTO-D1 exception.
+- **Production path decided (D34, 2026-12-06).** Hybrid through KMS, with the Ed25519 primary in KMS and the ML-DSA-65 secondary in Secrets Manager. The refusal stays until a real-KMS run is recorded.
 - **Roadmap.** `docs/CRYPTO_AGILITY_PLAN.md` now carries the phased plan. Where it differs from this draft, this draft governs.
 - **Rules 1 to 3 and 6 to 10** remain open, with no change to their status.
