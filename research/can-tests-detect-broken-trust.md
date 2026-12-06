@@ -7,8 +7,10 @@
 **Research Area:** Cryptographic Integrity, Software Verification, Autonomous Systems, Deterministic Governance
 
 **Research Status:** Crypto mutation campaign complete; survivor classification in progress  
-**Version:** Research Draft 0.2  
+**Version:** Research Draft 0.3  
 **Date:** 14 November 2026
+
+> **Revision note (remove before submission):** v0.3 frames the abstract, introduction and conclusion around the two requirements that the tested mechanisms serve: pre-execution control (authorization and fail-closed checks that stop an action before it runs) and post-execution evidence (signature, hash-chain and anchored-head checks that let an independent verifier confirm what was recorded). It adds the current campaign status to the abstract, which previously stated none, and converts escaped math to standard delimiters. No result, count, percentage or hypothesis status has changed.
 
 ---
 
@@ -27,6 +29,8 @@ The study focuses on deterministic serialization, cryptographic hashing, digital
 The research proposes a measurable framework for evaluating test effectiveness through mutation scores, surviving mutant classification, invariant coverage and regression testing.
 
 The central hypothesis is that conventional test success is insufficient evidence of integrity assurance unless the test suite can detect deliberate violations of the guarantees it is designed to protect.
+
+**Status.** One full campaign on the crypto package (1,316 generated mutants) is complete: 1,215 were caught and 101 survived, a Stryker score of 92.3%. Survivor classification and equivalent-mutant removal are pending, so no hypothesis is closed. Section 11 gives the details.
 
 **Keywords:** Mutation Testing, Cryptographic Integrity, Autonomous Systems, Deterministic Authorization, Software Verification, Hash Chains, Digital Signatures, Test Adequacy.
 
@@ -60,7 +64,7 @@ Mutation testing offers a way to investigate this problem.
 
 Instead of asking whether the implementation passes its tests, mutation testing deliberately modifies the implementation and asks whether the tests detect the resulting behavioural differences.
 
-This research applies that approach to Parmana's cryptographic integrity infrastructure.
+This research applies that approach to Parmana's cryptographic integrity infrastructure. The mechanisms under study serve two requirements. Pre-execution control depends on authorization and fail-closed checks that stop an operation before it runs. Post-execution evidence depends on signature, hash-chain and anchored-head checks that let an independent verifier confirm what was recorded. A test suite that cannot detect a broken check in either requirement gives no assurance about that requirement.
 
 ## 2. Research Problem
 
@@ -300,15 +304,15 @@ These are semantic test scenarios. The actual generated mutants and their source
 
 The principal measurement is the mutation score.
 
-\[
-MS = \frac{K}{G-E}\times100
-\]
+$$
+MS = \frac{K}{G-E} \times 100
+$$
 
 Where:
 
-- \(K\) = killed mutants.
-- \(G\) = generated mutants included in the final campaign.
-- \(E\) = equivalent mutants.
+- $K$ = killed mutants.
+- $G$ = generated mutants included in the final campaign.
+- $E$ = equivalent mutants.
 
 A mutant is killed when the test suite detects the behavioural difference introduced by that mutation.
 
@@ -506,6 +510,8 @@ Conventional software testing establishes whether an implementation behaves as e
 Mutation testing adds another dimension: whether the tests can detect deliberate changes that violate the expected behaviour.
 
 This study investigates that distinction through Parmana's cryptographic integrity infrastructure.
+
+The two requirements in the introduction are distinct. Pre-execution control is only as trustworthy as the tests that exercise its authorization and fail-closed checks. Post-execution evidence is only as trustworthy as the tests that exercise its signature, chain and anchored-head checks. In both cases, the question is whether the tests would notice if the check were removed.
 
 The central proposition is that trust cannot be established merely by demonstrating that tests pass. It requires evidence that the tests are capable of detecting meaningful violations of the guarantees they are designed to protect.
 
