@@ -4,7 +4,7 @@
 - **Source:** review of the Sentinel Integration Toolkit (`sentinelSCA/sentinel-integration-toolkit`, commit `bc21b40`, read-only) and of parmana-core at branch `claude/fervent-dirac-sd6kni`, base `6d3ca14`
 - **Date recorded:** 2026-12-06 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed, awaiting owner decision. This draft records no decision and changes no code.
+- **Status:** Decided by the owner: Option 2, all seven principles adopted as standing principles (see Owner decision). Implementation is not part of this decision; each principle is a separate work item.
 
 ## Question
 
@@ -49,14 +49,11 @@ Option 3 now, with option 2 as the target. Principles 1 and 4 address the failur
 
 ## Owner decision
 
-_[ ] Option 1 (keep current state)_
-_[ ] Option 2 (adopt all seven now)_
-_[ ] Option 3 (adopt 1 and 4 now, defer the rest)_
-_[ ] Other: _______________________
+Chosen: **Option 2, adopt all seven principles now.** Principles accepted: 1, 2, 3, 4, 5, 6 and 7.
 
-Principles accepted, by number: _____________
+Owner's words: "best term permanent long term fix".
 
-Owner's words, if any: _______________________
+Principle 3 is adopted as a standing principle. Its detailed rules remain under D30 and D32 rules 1 to 3, which stay open.
 
 ## Effect on the documents
 
