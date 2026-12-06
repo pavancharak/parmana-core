@@ -23,30 +23,19 @@ export type StuckOutcomeResolution =
 /**
  * Asks the external system what happened to one stuck execution (G-125
  * Part 3). A connector whose provider can be queried by authorization id
- * implements this. A resolver must not guess: it returns `unresolved` unless
- * the provider confirms the outcome. It must not repeat the action.
+ * implements this and is registered under its connector id. A resolver must
+ * not guess: it returns `unresolved` unless the provider confirms the outcome.
+ * It must not repeat the action.
  */
 export interface StuckOutcomeResolver {
   resolve(stuck: StuckExecutionOutcome): Promise<StuckOutcomeResolution>;
 }
 
-/**
- * The resolver used when no provider lookup is configured. It proves nothing,
- * so every stuck row is reported for a person to check.
- */
-export const unresolvedOutcomeResolver: StuckOutcomeResolver = {
-  async resolve(): Promise<StuckOutcomeResolution> {
-    return {
-      status: "unresolved",
-      detail: "No provider lookup is configured for this connector.",
-    };
-  },
-};
-
 /** One stuck execution the reconciler could not settle. */
 export interface UnresolvedOutcome {
   readonly nonce: string;
   readonly expiresAt: string;
+  readonly connectorId?: string;
   readonly detail: string;
 }
 
@@ -62,16 +51,18 @@ export interface ReconciliationReport {
 }
 
 /**
- * Settles the stuck executions the resolver can prove, and reports the rest.
+ * Settles the stuck executions the resolvers can prove, and reports the rest.
  *
  * Only rows whose authorization has expired are considered, because a retry
- * can no longer arrive for them. A row that changed between the list and the
- * write is skipped and reported as an error, never overwritten. One failing
- * row does not stop the others.
+ * can no longer arrive for them. A row is routed to the resolver registered
+ * for its connector id. A row with no connector id, or with no registered
+ * resolver, is reported as unresolved. A row that changed between the list and
+ * the write is reported as an error, never overwritten, and one failing row
+ * does not stop the others.
  */
 export async function reconcileStuckOutcomes(options: {
   readonly store: ExecutionOutcomeStore;
-  readonly resolver: StuckOutcomeResolver;
+  readonly resolvers: ReadonlyMap<string, StuckOutcomeResolver>;
   readonly now: Date;
 }): Promise<ReconciliationReport> {
   const stuck = await options.store.listStuck(options.now);
@@ -82,8 +73,28 @@ export async function reconcileStuckOutcomes(options: {
   const errors: { nonce: string; message: string }[] = [];
 
   for (const row of stuck) {
+    const resolver =
+      row.connectorId !== undefined
+        ? options.resolvers.get(row.connectorId)
+        : undefined;
+
+    if (resolver === undefined) {
+      unresolved.push({
+        nonce: row.nonce,
+        expiresAt: row.expiresAt,
+        ...(row.connectorId !== undefined
+          ? { connectorId: row.connectorId }
+          : {}),
+        detail:
+          row.connectorId === undefined
+            ? "The row does not record the connector it ran on."
+            : `No outcome resolver is registered for connector "${row.connectorId}".`,
+      });
+      continue;
+    }
+
     try {
-      const resolution = await options.resolver.resolve(row);
+      const resolution = await resolver.resolve(row);
 
       if (resolution.status === "completed") {
         await options.store.complete(row.nonce, resolution.result);
@@ -95,6 +106,9 @@ export async function reconcileStuckOutcomes(options: {
         unresolved.push({
           nonce: row.nonce,
           expiresAt: row.expiresAt,
+          ...(row.connectorId !== undefined
+            ? { connectorId: row.connectorId }
+            : {}),
           detail: resolution.detail,
         });
       }

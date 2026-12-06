@@ -30,11 +30,16 @@ import { isUniqueViolation } from "../errors/PostgresErrorCodes.js";
 export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
   constructor(private readonly pool: Pool) {}
 
-  async begin(nonce: string, expiresAt: string): Promise<boolean> {
+  async begin(
+    nonce: string,
+    expiresAt: string,
+    connectorId?: string,
+  ): Promise<boolean> {
     try {
       const { rowCount } = await this.pool.query(BEGIN_OUTCOME_SQL, [
         nonce,
         expiresAt,
+        connectorId ?? null,
       ]);
 
       return rowCount === 1;
@@ -79,14 +84,16 @@ export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
   }
 
   async listStuck(now: Date): Promise<readonly StuckExecutionOutcome[]> {
-    const { rows } = await this.pool.query<{ nonce: string; expires_at: Date }>(
-      LIST_STUCK_SQL,
-      [now.toISOString()],
-    );
+    const { rows } = await this.pool.query<{
+      nonce: string;
+      expires_at: Date;
+      connector_id: string | null;
+    }>(LIST_STUCK_SQL, [now.toISOString()]);
 
     return rows.map((row) => ({
       nonce: row.nonce,
       expiresAt: new Date(row.expires_at).toISOString(),
+      ...(row.connector_id !== null ? { connectorId: row.connector_id } : {}),
     }));
   }
 
@@ -116,8 +123,8 @@ export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
 }
 
 const BEGIN_OUTCOME_SQL = `
-  INSERT INTO execution_outcomes (nonce, status, expires_at)
-  VALUES ($1, 'in_flight', $2)
+  INSERT INTO execution_outcomes (nonce, status, expires_at, connector_id)
+  VALUES ($1, 'in_flight', $2, $3)
   ON CONFLICT (nonce) DO NOTHING
 `;
 
@@ -128,7 +135,7 @@ const COMPLETE_OUTCOME_SQL = `
 `;
 
 const LIST_STUCK_SQL = `
-  SELECT nonce, expires_at
+  SELECT nonce, expires_at, connector_id
   FROM execution_outcomes
   WHERE status = 'in_flight' AND expires_at <= $1
   ORDER BY expires_at
