@@ -1,35 +1,78 @@
 # Cryptographic agility plan for Parmana evidence
 
-Status: proposal for engineering review. Not yet checked against the code. Scope: signed delegations, policy decisions and execution records.
+- **Status:** roadmap. The decision is in [`docs/assurance/D32-DRAFT.md`](assurance/D32-DRAFT.md) (rules 4 and 5 adopted; the others open). Where this plan and D32 differ, D32 governs.
+- **Last checked against the code:** 2026-12-06 (branch `claude/happy-mccarthy-lk2qbv`).
+- **Scope:** signed trust records, receipts, execution authorizations, approvals and step-up authorizations.
 
 ## Context
 
-The joint statement from ONCD, NSA and CISA (December 2, 2026) says that recent frontier-model advances have implications for some cryptography in use, and that the government's current assessment is that they do not present an immediate, widespread threat. It does not name algorithms. The case for agility rests on the general call to upgrade infrastructure, and on the fact that Parmana's evidence must stay verifiable for years.
+The joint statement from ONCD, NSA and CISA (2 December 2026) says that recent advances have implications for some cryptography in use, and that the government's current assessment is that they do not present an immediate, widespread threat. It does not name algorithms. Parmana's evidence must stay verifiable for years, so the migration path has to exist before it is needed.
+
+This plan is a migration path, not a response to a named vulnerability. Nothing here should be presented as doing otherwise.
 
 ## Principles
 
-- Every signed record names its algorithm and format version.
-- Verification never depends on a single hard-coded algorithm.
-- Retiring an algorithm for new signatures does not invalidate records it already signed.
-- Changing algorithms is a configuration and policy change, not a change to the evidence format.
+These are the standing rules in D32. Rules 1 to 3 and 6 to 10 are open, so the principles below are proposals until the owner decides them.
 
-## Plan
+1. Every signature names its algorithm and key ID. Verification uses the recorded values, never the current configuration. Unlisted algorithms are refused, not skipped.
+2. The record's hash algorithm is explicit and covered by the signatures.
+3. The content hash does not depend on any signature algorithm.
+4. Every record is signed hybrid (classical and post-quantum) from the first record. No classical-only record is created. A classical key is retired through its validity window (D30), not by a code change.
+5. Never re-sign history. Retired public keys stay in the trust archive.
+6. Declared algorithms have implementations and test vectors, or they are not declared.
+7. KMS must not be enabled for hybrid signing until ML-DSA is supported there.
+8. Changing algorithms is a configuration and decision change, not an evidence-format change.
 
-| Step                       | What it involves                                                                                                            | Exit check                                                                   |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1. Inventory               | List every use of cryptography: signing, hashing, key exchange, key storage, and the libraries that provide them.           | A reviewed list in the repository, with an owner for each entry.             |
-| 2. Version artifacts       | Add algorithm identifier and format version to each signed record.                                                          | Old and new records both carry the identifiers; a verifier can read them.    |
-| 3. Abstract primitives     | Put signing and hashing behind interfaces that callers use, so an algorithm can be added or retired in one place.           | No caller imports an algorithm library directly.                             |
-| 4. Hybrid signing          | Where standards and the verifier ecosystem allow, sign with a classical and a post-quantum algorithm during the transition. | A record verifies under either algorithm; policy controls which is required. |
-| 5. Historical verification | Keep verifying existing records after an algorithm is deprecated for new signatures.                                        | A test suite of archived records passes after each algorithm change.         |
-| 6. Standards tracking      | Confirm current NIST post-quantum guidance (FIPS 203, 204, 205, published 2024) and any updates before choosing algorithms. | A dated decision record names the algorithms chosen and why.                 |
+## Where things stand
 
-## Open questions
+| Area                                 | Status                                                                                                                                                  | Evidence                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Enabled signature algorithms         | `ed25519` and `ml-dsa-65` only. Unimplemented values removed.                                                                                           | PR #901, `packages/shared/src/config/CryptoAlgorithms.ts`                                        |
+| Test vectors for declared algorithms | Not checked by CI.                                                                                                                                      | D32 rule 6 status                                                                                |
+| Hash algorithm                       | `sha256` only. `hashAlgorithm` in the v3 record is covered by D28.                                                                                      | D28, `docs/site/cryptography/overview.mdx`                                                       |
+| Hybrid signing                       | Supported with local keys (`CRYPTO_MODE=hybrid`). Verification requires every entry to pass.                                                            | `packages/shared/src/config/Doctor.ts`                                                           |
+| Key validity windows (D30)           | Phases 1, 1b and 2 done: signed `key-validity.json`, per-algorithm verification, offline verifier.                                                      | `packages/crypto/src/KeyValidityStore.ts`, `OfflineVerifier.ts`                                  |
+| KMS                                  | `KEY_PROVIDER=aws-kms` refuses ML-DSA and refuses `CRYPTO_MODE=hybrid`.                                                                                 | `packages/api/src/bootstrap/assertSigningKeyMaterialConfigured.ts`                               |
+| Production                           | Signs through KMS (`alias/parmana-prod`) in `CRYPTO_MODE=single`, so production records are classical-only today. Recorded as an exception (CRYPTO-D1). | `docs/assurance/OPEN_ITEMS.md` PROD-1, `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` |
+| Authorizations, approvals, step-up   | One signature under one configured algorithm. Migration open.                                                                                           | `docs/site/cryptography/overview.mdx`, D29 draft                                                 |
+| Trusted timestamp (D32 rule 5)       | Not built. No timestamp source.                                                                                                                         | D32 owner decision                                                                               |
+| Postgres TLS                         | `sslmode` and `PARMANA_DATABASE_CA_FILE` are checked by the Doctor.                                                                                     | `Doctor.ts`                                                                                      |
 
-- Which signing algorithms do downstream verifiers and partner banks support today?
-- How long must execution records remain verifiable under the customers' retention rules?
-- Who owns the decision to deprecate an algorithm, and on what timeline?
+## Gaps this plan must close
 
-## Scope note
+1. **Production is classical-only.** D32 rule 4 is adopted, but production signs with Ed25519 through KMS in single mode. KMS cannot sign ML-DSA or hybrid. Closing this requires phase 3, and the owner must decide the production path (see open decisions).
+2. **Authorization envelopes use one algorithm.** A switch to ML-DSA-65 would leave existing authorizations verifiable only under the old configuration. D29 option 2 addresses this.
+3. **No test vectors in CI.** Rule 6 is only partly met.
+4. **No trusted timestamp source.** Rule 5's anchoring is not built.
 
-This plan is a migration path, not a response to a named vulnerability. The statement does not identify affected algorithms, and nothing here should be presented as doing so.
+## Phases
+
+| Phase                                 | What it involves                                                                                                                                                                                                                     | Exit check                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| 0. Reconcile documents                | This plan is the roadmap; D32 is the decision. The FIPS names are: FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).                                                                                                         | One set of rules, cross-referenced from the overview page.                            |
+| 1. Inventory                          | List every use of cryptography: signing, hashing, key storage (local files and KMS), TLS to Postgres, and any JWT verification with an algorithm allowlist.                                                                          | A reviewed list with an owner for each entry.                                         |
+| 2. Self-describing records (D28, D29) | Land `hashAlgorithm` in the v3 record (D28). Move authorizations, approvals and source answers to the same `signatures` array (D29 option 2), with a payload version bump and a dated transition.                                    | Every signed artifact names its algorithm and hash and verifies from recorded values. |
+| 3. KMS path                           | Either add ML-DSA support to the KMS path, or record that production signing stays local-key only, and keep KMS-with-hybrid refused until then.                                                                                      | A decision entry, and the Doctor reflects it.                                         |
+| 4. Migration tests                    | Fixture records signed under each algorithm, verified after every configuration change and key rotation. Cover tampered algorithm, unknown key and expired key cases. Add a CI check that every declared algorithm has test vectors. | Fixtures pass in CI.                                                                  |
+| 5. Retirement and history             | Dated decision entries for each algorithm's introduction, hybrid period and retirement. Retired keys kept in the trust archive. Trusted timestamp source chosen, or recorded as an open risk.                                        | Each algorithm has a decision entry.                                                  |
+| 6. Transport                          | Postgres connections use `sslmode=verify-full` with the CA in `PARMANA_DATABASE_CA_FILE`. Runbook for CA rotation. Post-quantum TLS key exchange depends on the Node and OpenSSL versions shipped, so it is tracked, not built.      | Runbook exists. Node 24 with OpenSSL 3.5 is the tested runtime.                       |
+
+## Testing note
+
+On Node 22, ML-DSA and hybrid tests skip themselves. A skipped test is not a passed test. CI on the crypto packages must run on Node 24 with OpenSSL 3.5 and fail, not skip, when those tests cannot run.
+
+## Open decisions for the owner
+
+1. **Production path.** Is a KMS-backed production allowed to stay classical-only until phase 3 is done? Or does production move to local keys for hybrid sooner?
+2. **Timestamp source** for D32 rule 5.
+3. **Retention periods** for execution records under customer rules. (Open question in the earlier plan.)
+4. **Downstream verifiers.** Do partner banks and verifiers support ML-DSA-65 today? This sets the rollout date for hybrid.
+5. **Retirement authority.** Who decides to retire an algorithm, and on what timeline?
+
+## Exit criteria
+
+- Every signed artifact, including authorizations and approvals, names its algorithm and hash and verifies from recorded values.
+- Production signing is hybrid, or a recorded exception with an approver and a review date exists.
+- Fixture records for each algorithm pass in CI on Node 24, with no skips.
+- Each algorithm has a dated decision entry.
+- The overview page and D32 agree with the code.
