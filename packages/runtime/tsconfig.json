@@ -21,6 +21,7 @@
     { "path": "../crypto" },
     { "path": "../storage" },
     { "path": "../policy" },
-    { "path": "../execution-system" }
+    { "path": "../execution-system" },
+    { "path": "../execution-control" }
   ]
 }

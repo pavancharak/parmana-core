@@ -6,15 +6,15 @@
 
 ## Status
 
-| #   | Principle                           | Status                                                         | Frozen core touched?                                    |
-| --- | ----------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
-| 1   | Single use of each approved action  | Audit started                                                  | No, runtime and gateway                                 |
-| 2   | Binding to authorized bytes         | Not started                                                    | Check: `ExecutionTrustRecordCanonicalView.ts` is frozen |
-| 3   | Pinned keys and algorithms          | Not started; detailed rules are under D30 and D32 rules 1 to 3 | Yes, `OfflineVerifier.ts` and `providers/` are frozen   |
-| 4   | Uncertain is not failure            | Gap found, see item 4 below                                    | No                                                      |
-| 5   | Published exclusions per release    | Not started                                                    | No                                                      |
-| 6   | Evidence tied to commits            | Not started                                                    | No                                                      |
-| 7   | Named trust domains for local state | Not started                                                    | No                                                      |
+| #   | Principle                           | Status                                                               | Frozen core touched?                                    |
+| --- | ----------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | Single use of each approved action  | Audit started                                                        | No, runtime and gateway                                 |
+| 2   | Binding to authorized bytes         | Not started                                                          | Check: `ExecutionTrustRecordCanonicalView.ts` is frozen |
+| 3   | Pinned keys and algorithms          | Not started; detailed rules are under D30 and D32 rules 1 to 3       | Yes, `OfflineVerifier.ts` and `providers/` are frozen   |
+| 4   | Uncertain is not failure            | Implemented: runtime leaves unrecorded errors EXECUTING (see item 4) | No                                                      |
+| 5   | Published exclusions per release    | Not started                                                          | No                                                      |
+| 6   | Evidence tied to commits            | Not started                                                          | No                                                      |
+| 7   | Named trust domains for local state | Not started                                                          | No                                                      |
 
 ## Item 4: uncertain is not failure (first, money-movement)
 

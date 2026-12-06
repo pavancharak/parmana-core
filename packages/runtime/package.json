@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@parmana/crypto": "6.0.4",
+    "@parmana/execution-control": "6.0.4",
     "@parmana/execution-system": "6.0.4",
     "@parmana/policy": "6.0.4",
     "@parmana/shared": "6.0.4",
