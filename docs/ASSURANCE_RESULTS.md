@@ -713,3 +713,10 @@ The correspondence result on the tampered record is the finding this entry recor
 5. Run one real Razorpay refund, with its side effect checked, before any claim about the Razorpay path.
 
 **Phase status change:** none.
+
+### 2026-12-06: correction to the refund-verifier entry above
+
+- **Correction:** the entry above says the refund record came from `razorpay-refund` 1.1.0. That policy is retired (it lives under `fixtures/` and `tests/architecture/live-policies-only-in-use.test.ts` lists it as retired). The record was produced by the earlier version of `end-to-end.ts`, which read the fixture. The verifier results for that record stand: they show the checks work on that record. They do not show the live policy was exercised.
+- **Live-policy run:** `PARMANA_KEY_DIR=<examples/04-verified-execution/.keys> PARMANA_POLICY_DIR=./policies npx tsx examples/tutorials/129-payment-refund-stand-in-source/end-to-end.ts` on core commit `7c360cb`, Node v24.23.0. Policy `payment-refund` 1.0.0. Result: exit 0. One refund released. Refusals 2a to 2e refused, and no refusal released to the connector. Receiving side: replay 403, tamper 403, direct call 401. Gateway: modified amount `valid: false`, `businessTransactionHashMatches: false`. Verify `VERIFIED`. Replay `verified: true`.
+- **Not regenerated:** the record and trust file under `docs/assurance/evidence/2026-12-06-refund-verifier/` are still from the retired-policy run. A new record from the live policy has not been exported and checked.
+- **Phase status change:** none.
