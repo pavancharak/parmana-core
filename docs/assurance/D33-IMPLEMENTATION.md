@@ -45,3 +45,8 @@ The gateway already consumes the nonce before release (`envelopeVerifier.consume
 ## Not yet audited
 
 Items 2, 3, 5, 6 and 7 are not yet mapped to code. Item 3 touches frozen files and needs an owner review before any change.
+
+## Progress: item 4 follow-ups (6 December 2026)
+
+- **Post-dispatch test: added.** `packages/runtime/tests/unit/execution-component-failure.test.ts` covers an evidence build that throws after the connector succeeded. The execution stays `EXECUTING`, `fail` and `complete` are not called, and the error is rethrown. The file passes (5 tests).
+- **Reconciliation: audited.** `ExecutionTrustApplication.runReconcile` already treats a transaction in `EXECUTING` as outcome pending. It decides the outcome from the stored intent (`RELEASED`, `FINALIZED`, `RESOLVED`/`EXECUTED` → executed; `RESOLVED`/`NOT_EXECUTED` → not executed). The execution artifact, created by `ExecutionComponent`, is not settled by that path. Whether it should be is an open design question for the owner.

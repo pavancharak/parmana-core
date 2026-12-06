@@ -123,3 +123,41 @@ describe("ExecutionComponent when the release is refused", () => {
     ]);
   });
 });
+
+describe("ExecutionComponent when the connector ran and a later step throws", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the execution EXECUTING and rethrows, because the connector already acted", async () => {
+    const evidenceError = new Error("evidence build failed");
+    const executionService = {
+      create: vi.fn(async () => EXECUTION),
+      fail: vi.fn(async () => EXECUTION),
+      attachEvidence: vi.fn(async () => EXECUTION),
+      complete: vi.fn(async () => EXECUTION),
+    };
+    const executionSystem = {
+      execute: vi.fn(async (): Promise<ExecutionResult> => {
+        return {} as ExecutionResult;
+      }),
+    };
+    const evidenceBuilder = {
+      build: vi.fn(() => {
+        throw evidenceError;
+      }),
+    };
+
+    const component = new ExecutionComponent(
+      executionService as never,
+      { build: () => ({}) } as never,
+      executionSystem as never,
+      evidenceBuilder as never,
+    );
+
+    await expect(component.execute(CONTEXT)).rejects.toBe(evidenceError);
+    expect(executionSystem.execute).toHaveBeenCalledTimes(1);
+    expect(executionService.fail).not.toHaveBeenCalled();
+    expect(executionService.complete).not.toHaveBeenCalled();
+  });
+});
