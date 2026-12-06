@@ -4708,3 +4708,8 @@ The external security review is summarized in `governance/security-reviews/READM
 - **Tests.** Reconciler routing and outcomes: `packages/execution-gateway/tests/unit/outcome-reconciler.test.ts`. Connector round trip in Postgres semantics: `packages/storage/tests/unit/postgres-execution-outcome-store.pglite.test.ts`. Schedule configuration: `packages/api/tests/unit/bootstrap/start-outcome-reconciler.test.ts`. The migration was applied to a local PostgreSQL 16 with the repo's migrate script.
 - **Limits.** Each API instance runs its own reconciler. Two instances can try to settle the same row. The store refuses the second write, which is then reported as an error, so this is safe but noisy. No resolver exists yet, so no stuck row is settled automatically. Rows written before this migration have no connector and are reported for a person to check.
 - **Open.** Provider lookups per connector. An owner decision on who receives the unresolved-row log and how long a stuck row may wait before it is escalated.
+
+## G-102 and G-107 checked against main, 2026-12-06
+
+- **G-102, `/ready` database error text.** On `main`, `packages/api/src/routes/ready.ts` logs the database error to the server log only and returns `storage unavailable`. This item is confirmed. The other G-102 items (the Python `CredentialHandle` repr, the governance UI timeout, the RLS on `rate_limit_counters`) were not checked individually.
+- **G-107, HubSpot verification fetch bound to a policy hash.** Not verifiable on `main`. The `hubspot-deal-update` policy is not in this repository, so the policy-hash binding cannot be checked here. The `hubspot:deal-fetch` capability appears only in `verifierKeyId.ts` and in audit notes. Open until the policy and fetch code are located and checked.
