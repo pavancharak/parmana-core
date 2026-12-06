@@ -1,0 +1,16 @@
+{
+  "receipt": {
+    "receiptId": "ed58c393-8cf7-4124-9201-cbc6cf08c7a5",
+    "businessTransactionId": "refund-001",
+    "trustRecordHash": "064a3a4883085885b4b1726ff6f99c5f9ee2ef4c630e29dba70cc793f857e936",
+    "receiptHash": "e655aabbe535aee35e03d4ef8d2cef1ab9b06c87328b4378e12c6145bc591578",
+    "issuedAt": "2026-12-06T13:03:07.202Z",
+    "algorithm": "ed25519",
+    "signature": "TtTvQNHBWJWornBeGrDsMb6g4OCsLRjw8js+2CRF41iEJZVjvm/AGHKGGnnChXl40UVp6B0+5qlUUV9r2kiLAg=="
+  },
+  "replayed": {
+    "businessTransactionId": "refund-001",
+    "trustRecordHash": "064a3a4883085885b4b1726ff6f99c5f9ee2ef4c630e29dba70cc793f857e936",
+    "verified": true
+  }
+}
