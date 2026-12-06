@@ -28,6 +28,11 @@ Institutions are letting AI agents take actions that used to need a person: issu
 
 ## How Parmana works
 
+Parmana rests on two requirements:
+
+- **Pre-execution control.** Each action is checked against an approved, versioned policy, and bound to its approved parameters, before it runs. Anything that doesn’t match is refused.
+- **Post-execution evidence.** Each decision and its outcome are recorded in a signed form that anyone can verify offline, without trusting the agent or its operator.
+
 Parmana sits between any caller and the systems it calls, in four stages:
 
 1. **Declared.** The institution writes its authority as explicit, versioned rules: what each action may do, up to what amount, and when a named person must approve it.
@@ -44,6 +49,8 @@ flowchart LR
 ```
 
 Parmana does not decide what the agent should do. It decides whether the agent was allowed to do it, and it records that decision.
+
+The first three stages provide pre-execution control. The fourth provides post-execution evidence. The reasoning behind this split is set out in [The Authority Gap](authority-gap.md).
 
 ## Worked example: a refund
 
