@@ -256,7 +256,9 @@ async function main(): Promise<void> {
   console.log(`receiving side (local Express, not Razorpay): ${receiving.url}`);
 
   // The live policies/ folder holds only payment-refund. Retired policies live under fixtures/ and are not read here.
-  const governed = await governedPolicyDirectory(path.join(repoRoot, "policies"));
+  const governed = await governedPolicyDirectory(
+    path.join(repoRoot, "policies"),
+  );
   console.log(
     `policy ${POLICY_NAME} ${POLICY_VERSION}: governance approval record seeded, scratch dir ${governed.directory}`,
   );
@@ -312,9 +314,14 @@ async function main(): Promise<void> {
   // ---- Authorization and execution -------------------------------------
   heading("1. Refund on a refundable payment, with manager approval");
   const approval = await managerSigns("payments/pay_ABC123", 5_000);
-  const happyTx = refundTransaction("refund-001", "payments/pay_ABC123", 5_000, {
-    signals: { managerApproved: true, approvalArtifact: approval },
-  });
+  const happyTx = refundTransaction(
+    "refund-001",
+    "payments/pay_ABC123",
+    5_000,
+    {
+      signals: { managerApproved: true, approvalArtifact: approval },
+    },
+  );
   const happy = await run("refund-001 (5000, approved)", happyTx);
 
   heading("2. Negative cases through the same runtime path");
@@ -363,7 +370,9 @@ async function main(): Promise<void> {
   );
 
   // ---- Release boundary: receiving side ---------------------------------
-  heading("3. Receiving side: the released envelope, replayed, tampered, direct");
+  heading(
+    "3. Receiving side: the released envelope, replayed, tampered, direct",
+  );
   const releasedRequest = connector.calls.at(-1);
   if (releasedRequest === undefined) {
     throw new Error("no request was released; the happy path failed");
@@ -429,7 +438,9 @@ async function main(): Promise<void> {
   const problems: string[] = [];
   if (!happy.released) problems.push("refund-001 was not released");
   if (connector.calls.length !== expectedReleases)
-    problems.push(`connector called ${connector.calls.length} times, expected 1`);
+    problems.push(
+      `connector called ${connector.calls.length} times, expected 1`,
+    );
   if (replay.status !== 403) problems.push("replay not refused");
   if (tampered.status !== 403) problems.push("tampered payload not refused");
   if (direct.status !== 401) problems.push("direct call not refused");

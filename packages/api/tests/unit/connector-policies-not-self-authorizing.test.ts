@@ -51,12 +51,21 @@ const SERVER_VERIFIED_FACTS: Readonly<Record<string, readonly string[]>> = {};
  */
 function loadPolicy(name: string, version: string): Policy {
   const roots = ["policies", "fixtures/policies"].map((root) =>
-    path.resolve(import.meta.dirname, "../../../..", root, name, version, "policy.json"),
+    path.resolve(
+      import.meta.dirname,
+      "../../../..",
+      root,
+      name,
+      version,
+      "policy.json",
+    ),
   );
   const found = roots.find((file) => existsSync(file));
 
   if (found === undefined) {
-    throw new Error(`no policy file for ${name} ${version} in policies/ or fixtures/policies/`);
+    throw new Error(
+      `no policy file for ${name} ${version} in policies/ or fixtures/policies/`,
+    );
   }
 
   return JSON.parse(readFileSync(found, "utf8")) as Policy;
