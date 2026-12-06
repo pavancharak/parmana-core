@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -38,26 +38,28 @@ const READ_CAPABILITIES = new Set(["github:pr-fetch"]);
  * every approve rule of its policy needs a fact the caller cannot fake
  * (checked below, for every bound capability, read or write).
  */
-const WRITE_CAPABILITIES = new Set(["payments:refund"]);
+const WRITE_CAPABILITIES = new Set(["payments:refund", "razorpay:refund"]);
 
 /**
  * Facts a server side verifier checks itself, per write capability.
  */
 const SERVER_VERIFIED_FACTS: Readonly<Record<string, readonly string[]>> = {};
 
+/**
+ * The live policies/ folder holds the policies in use; fixtures/ holds the
+ * retired ones. A bound policy is read from whichever holds it.
+ */
 function loadPolicy(name: string, version: string): Policy {
-  return JSON.parse(
-    readFileSync(
-      path.resolve(
-        import.meta.dirname,
-        "../../../../fixtures/policies",
-        name,
-        version,
-        "policy.json",
-      ),
-      "utf8",
-    ),
-  ) as Policy;
+  const roots = ["policies", "fixtures/policies"].map((root) =>
+    path.resolve(import.meta.dirname, "../../../..", root, name, version, "policy.json"),
+  );
+  const found = roots.find((file) => existsSync(file));
+
+  if (found === undefined) {
+    throw new Error(`no policy file for ${name} ${version} in policies/ or fixtures/policies/`);
+  }
+
+  return JSON.parse(readFileSync(found, "utf8")) as Policy;
 }
 
 /**

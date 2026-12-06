@@ -88,6 +88,14 @@ export const CANONICAL_CAPABILITY_POLICY_BINDINGS: ReadonlyMap<
   // (PolicyValidator.validateEveryApprovalNeedsSignedApproval). A read
   // keeps its own policy so its approval is scoped to what it reads.
   //
+  // razorpay:refund is a write. Its policy is payment-refund, the only policy in policies/, which declares the
+  // razorpay source for payment.refundable and requires a signed manager approval for the exact amount. The
+  // razorpay-refund policy is retired (fixtures only) and must not be bound here.
+  //
+  [
+    "razorpay:refund",
+    { name: "payment-refund", version: "1.0.0", schemaVersion: "1.0.0" },
+  ],
 ]);
 
 /**
