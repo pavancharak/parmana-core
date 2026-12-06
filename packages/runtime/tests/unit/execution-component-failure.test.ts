@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { markReleaseRefusal } from "@parmana/execution-control";
+import { markReleaseRefusal } from "@parmana/shared";
 import { type Execution, type ExecutionResult } from "@parmana/shared";
 
 import { ExecutionComponent } from "../../src/components/ExecutionComponent.js";

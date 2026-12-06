@@ -1,6 +1,6 @@
 import { ExecutionMode, type Execution } from "@parmana/shared";
 
-import { releaseRefusalOf } from "@parmana/execution-control";
+import { releaseRefusalOf } from "@parmana/shared";
 
 import type { ExecutionSystem } from "@parmana/execution-system";
 
