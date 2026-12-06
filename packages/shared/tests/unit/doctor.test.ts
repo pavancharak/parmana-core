@@ -345,6 +345,22 @@ describe("configuration doctor, local deployment", () => {
     expect(JSON.stringify(checks)).not.toContain(secret);
   });
 
+  it("does not flag PARMANA_LOCAL_MODE or PARMANA_REQUIRE_DATABASE, which the code reads", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        PARMANA_LOCAL_MODE: "true",
+        PARMANA_REQUIRE_DATABASE: "1",
+      }),
+      readers(),
+    );
+    expect(checks.some((item) => item.name === "PARMANA_LOCAL_MODE")).toBe(
+      false,
+    );
+    expect(
+      checks.some((item) => item.name === "PARMANA_REQUIRE_DATABASE"),
+    ).toBe(false);
+  });
+
   it("reports every problem at once, not just the first", () => {
     const checks = diagnoseConfiguration(
       env({ PORT: "x", PARMANA_STORAGE: "bogus", PARMANA_API_KEYS: undefined }),
