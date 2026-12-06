@@ -7,7 +7,11 @@ import {
 } from "@parmana/shared";
 
 type Row =
-  | { readonly status: "in_flight"; readonly expiresAt: string }
+  | {
+      readonly status: "in_flight";
+      readonly expiresAt: string;
+      readonly connectorId?: string;
+    }
   | { readonly status: "completed"; readonly resultJson: string }
   | { readonly status: "failed"; readonly reason: string };
 
@@ -22,12 +26,20 @@ type Row =
 export class MemoryExecutionOutcomeStore implements ExecutionOutcomeStore {
   private readonly rows = new Map<string, Row>();
 
-  async begin(nonce: string, expiresAt: string): Promise<boolean> {
+  async begin(
+    nonce: string,
+    expiresAt: string,
+    connectorId?: string,
+  ): Promise<boolean> {
     if (this.rows.has(nonce)) {
       return false;
     }
 
-    this.rows.set(nonce, { status: "in_flight", expiresAt });
+    this.rows.set(nonce, {
+      status: "in_flight",
+      expiresAt,
+      ...(connectorId !== undefined ? { connectorId } : {}),
+    });
 
     return true;
   }
@@ -73,7 +85,13 @@ export class MemoryExecutionOutcomeStore implements ExecutionOutcomeStore {
         row.status === "in_flight" &&
         Date.parse(row.expiresAt) <= now.getTime()
       ) {
-        stuck.push({ nonce, expiresAt: row.expiresAt });
+        stuck.push({
+          nonce,
+          expiresAt: row.expiresAt,
+          ...(row.connectorId !== undefined
+            ? { connectorId: row.connectorId }
+            : {}),
+        });
       }
     }
 

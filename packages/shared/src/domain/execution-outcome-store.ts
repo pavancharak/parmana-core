@@ -34,7 +34,11 @@ export interface ExecutionOutcomeStore {
    * Creates an `in_flight` row for the nonce unless one already exists.
    * Returns true if this call created it.
    */
-  begin(nonce: string, expiresAt: string): Promise<boolean>;
+  begin(
+    nonce: string,
+    expiresAt: string,
+    connectorId?: string,
+  ): Promise<boolean>;
 
   /**
    * Records the connector's result for a nonce whose row is `in_flight`.
@@ -70,6 +74,8 @@ export interface ExecutionOutcomeStore {
 export interface StuckExecutionOutcome {
   readonly nonce: string;
   readonly expiresAt: string;
+  /** The connector the execution was routed to. Absent for rows written before it was recorded. */
+  readonly connectorId?: string;
 }
 
 /**
