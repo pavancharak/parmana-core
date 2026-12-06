@@ -100,7 +100,7 @@ RUN npm ci --omit=dev
 # Runs as the non-root `node` user node:24-slim already provides (uid
 # 1000) -- never root.
 ################################################################################
-FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS runtime
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 # Fixed paths within this image (policies/ is baked in; keys/ starts
