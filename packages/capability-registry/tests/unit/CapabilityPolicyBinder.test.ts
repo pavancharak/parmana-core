@@ -140,8 +140,34 @@ describe("CapabilityPolicyBinder", () => {
     expect(CANONICAL_CAPABILITY_POLICY_BINDINGS.size).toBe(seenActions.size);
   });
 
-  it("binds no capability in this version, because every built in connector has moved out of core", () => {
-    expect(CANONICAL_CAPABILITY_POLICY_BINDINGS.size).toBe(0);
+  it("binds razorpay:refund to the live payment-refund 1.0.0, and refuses any other policy for it", async () => {
+    expect(CANONICAL_CAPABILITY_POLICY_BINDINGS.get("razorpay:refund")).toEqual(
+      {
+        name: "payment-refund",
+        version: "1.0.0",
+        schemaVersion: "1.0.0",
+      },
+    );
+
+    const binder = new CapabilityPolicyBinder();
+    const live = {
+      name: "payment-refund",
+      version: "1.0.0",
+      schemaVersion: "1.0.0",
+    };
+    const retired = {
+      name: "razorpay-refund",
+      version: "1.1.0",
+      schemaVersion: "1.0.0",
+    };
+
+    expect(await binder.findViolation("razorpay:refund", live)).toBeUndefined();
+    expect(
+      await binder.findViolation("razorpay:refund", retired),
+    ).toMatchObject({
+      action: "razorpay:refund",
+      declared: retired,
+    });
   });
 
   describe("with the version taken from policy governance (G-66)", () => {
