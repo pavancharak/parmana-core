@@ -704,6 +704,12 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 - Retirement of key `2787acce…` (PROD-1).
 - Options 2 and 3 are not rejected for later use.
 
+**Status after adoption (6 December 2026).**
+
+- **No code change.** The server still refuses hybrid with `aws-kms`. Production stays in single mode under the CRYPTO-D1 exception.
+- **Verification is still open.** The path has never run against a real AWS KMS key. That needs an AWS sandbox account and a key, which were not available when this decision was recorded. Until a real-KMS run is recorded, enabling `PARMANA_HYBRID_KMS` by default stays blocked (KM-1).
+- **Production switch date: not set.** Enabling `PARMANA_HYBRID_KMS` by default is a separate decision, taken after the real-key run.
+
 **Effect on the documents.**
 
 | Document                             | Change                                                                 |
