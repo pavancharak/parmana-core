@@ -69,3 +69,11 @@ Items 2, 3, 5, 6 and 7 are not yet mapped to code. Item 3 touches frozen files a
 - Durability: the outcome store and nonce store must persist across restarts for single use to hold. Covered by the outcome-store durability row in `OPEN_ITEMS.md` (Postgres path tested in CI only).
 
 **Status.** Single use is enforced at the gateway and covered by its tests. The runtime-level test and the durability check remain open.
+
+## Owner decision: where the release-refusal marker lives (6 December 2026)
+
+- **Decision:** the marker (`markReleaseRefusal`, `releaseRefusalOf`) stays in `@parmana/shared`, and `@parmana/execution-control` re-exports it. The runtime does not depend on `@parmana/execution-control`.
+- **Owner's words:** "best long term permanent fix".
+- **Why this and not an exception:** an exception to the closed-set rule in `tests/architecture/execution-boundary.test.ts` would weaken the rule for every future change. Moving the marker keeps one refusal list, and keeps the rule intact.
+- **Not decided here:** whether the runtime should settle the execution artifact on reconciliation. That remains open for the owner.
+- **Effect:** commit `7be1b52` on `claude/d33-implementation`, PR #932.
