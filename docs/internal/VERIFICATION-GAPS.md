@@ -4713,3 +4713,9 @@ The external security review is summarized in `governance/security-reviews/READM
 
 - **G-102, `/ready` database error text.** On `main`, `packages/api/src/routes/ready.ts` logs the database error to the server log only and returns `storage unavailable`. This item is confirmed. The other G-102 items (the Python `CredentialHandle` repr, the governance UI timeout, the RLS on `rate_limit_counters`) were not checked individually.
 - **G-107, HubSpot verification fetch bound to a policy hash.** Not verifiable on `main`. The `hubspot-deal-update` policy is not in this repository, so the policy-hash binding cannot be checked here. The `hubspot:deal-fetch` capability appears only in `verifierKeyId.ts` and in audit notes. Open until the policy and fetch code are located and checked.
+
+## G-111 status, 2026-12-06 (second pass)
+
+Searched every checkout in the workspace (`parmana-core` on `main` and its branch, `parmana-connectors`, `parmana-docs`, `parmana-site`, `pavancharak`) and the remote branch list (89 heads). None holds `executeHubSpotCapability`, `HubSpotSignalStateVerifier`, or a `fix/hubspot-self-approval` branch. The containment on `main` (`verificationOnlyKeys` for `hubspot:deal-fetch`, `packages/api/src/bootstrap/verifierKeyId.ts`) is the only G-111 code present.
+
+So the self-approving helper cannot be checked here, and the unmerged fix cannot be merged. The status stays Open. To close it, the branch or commit that holds the helper has to be located, or the helper rebuilt from the register's description and its tests, and then its read-approval change merged. This needs the owner to say where that work lives.
