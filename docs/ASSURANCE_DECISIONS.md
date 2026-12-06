@@ -647,12 +647,13 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 
 ---
 
-## D33. Standing principles for execution integrity (proposed, awaiting owner decision)
+## D33. Standing principles for execution integrity (owner decision, 6 December 2026)
 
 - **Reference:** D33
 - **Source:** docs/assurance/D33-DRAFT.md; review of the Sentinel Integration Toolkit (read-only, commit bc21b40)
 - **Date recorded:** 2026-12-06
 - **Owner:** Pavan Charak
+- **Status:** Decided. Option 2 chosen. Implementation not yet started.
 
 **Question:** Should Parmana adopt seven standing principles for execution integrity: single use of each approved action, binding to authorized bytes, pinned keys and algorithms, uncertain outcomes never reported as not executed, published exclusions, evidence tied to commits, and named trust domains?
 
@@ -664,9 +665,9 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 
 **Recommendation:** Option 3 now, with option 2 as the target. Principle 3 is decided under D30 and D32 rules 1 to 3.
 
-**Owner decision:** Awaiting Pavan Charak. No option has been chosen.
+**Owner decision (6 December 2026):** Option 2, adopt all seven principles now. Owner's words: "best term permanent long term fix". Principles accepted: 1 to 7. Principle 3's detailed rules stay under D30 and D32 rules 1 to 3.
 
-**Effect on the documents:** D33-DRAFT.md added. No code, manifest or frozen-core file changed.
+**Effect on the documents:** docs/assurance/D33-DRAFT.md records the decision. No code, manifest or frozen-core file is changed. Implementation of each principle is a separate work item.
 
 **Not changed by this decision:** the score policy, the exit criteria and the acceptance principles. D24, D28, D30, D31 and D32 as decided.
 
