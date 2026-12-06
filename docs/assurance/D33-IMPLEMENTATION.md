@@ -1,0 +1,47 @@
+# D33 implementation: work items
+
+- **Decision:** D33, Option 2, adopted 6 December 2026 (`docs/assurance/D33-DRAFT.md`, `docs/ASSURANCE_DECISIONS.md`).
+- **Base:** `origin/main` at `c260f03`.
+- **Rule:** each principle is a separate work item with its own review. Changes to the frozen cryptographic core (`docs/assurance/FROZEN_CORE.md`) need owner review and a regenerated manifest.
+
+## Status
+
+| #   | Principle                           | Status                                                         | Frozen core touched?                                    |
+| --- | ----------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | Single use of each approved action  | Audit started                                                  | No, runtime and gateway                                 |
+| 2   | Binding to authorized bytes         | Not started                                                    | Check: `ExecutionTrustRecordCanonicalView.ts` is frozen |
+| 3   | Pinned keys and algorithms          | Not started; detailed rules are under D30 and D32 rules 1 to 3 | Yes, `OfflineVerifier.ts` and `providers/` are frozen   |
+| 4   | Uncertain is not failure            | Gap found, see item 4 below                                    | No                                                      |
+| 5   | Published exclusions per release    | Not started                                                    | No                                                      |
+| 6   | Evidence tied to commits            | Not started                                                    | No                                                      |
+| 7   | Named trust domains for local state | Not started                                                    | No                                                      |
+
+## Item 4: uncertain is not failure (first, money-movement)
+
+**Finding (verified in code).** `packages/runtime/src/components/ExecutionComponent.ts` wraps the connector call in a `try`. Any error from `executionSystem.execute(request)` leads to `executionService.fail(execution)`, which marks the execution `FAILED` (lines 52 to 110). A timeout after the connector acted therefore reads as "failed", and the status gives no hint that a refund may have happened.
+
+**The gateway does this correctly.** `packages/execution-gateway/src/ExecutionGateway.ts` (around lines 826 to 848) records a refusal only when `releaseRefusalOf(error)` identifies a refusal before the connector ran. Any other error leaves the row in flight, so it is reported as unknown (`OutcomeUnknownError`, line 923).
+
+**Status model.** `packages/shared/src/domain/transaction-status.ts` allows `EXECUTING → EXECUTED` and `EXECUTING → FAILED`. No new status is needed. A dispatch error after the call began should leave the execution in `EXECUTING` and surface as unknown.
+
+**Proposed change.**
+
+1. In `ExecutionComponent.execute`, call `fail` only for errors that prove the connector did not run (the same refusal test the gateway uses). Any other error leaves the execution `EXECUTING` and is rethrown.
+2. Make the runtime surface `EXECUTING` as "outcome unknown", with the reconcile path, the same as the gateway's `OutcomeUnknownError`.
+3. Do not retry the dispatch automatically.
+
+**Tests to add.**
+
+- Connector throws after dispatch: execution stays `EXECUTING`, not `FAILED`, and no retry happens.
+- Connector refuses before dispatch: execution becomes `FAILED`, as today.
+- Reconciliation of a left-`EXECUTING` execution: uses the existing reconcile path.
+
+**Open question for the owner.** Which errors count as "refused before the connector ran"? The gateway already has a list (`releaseRefusalOf`). The runtime should reuse it, not add a second list.
+
+## Item 1: single use (next)
+
+The gateway already consumes the nonce before release (`envelopeVerifier.consumeNonce` and `executionOutcomeStore`). Next step: confirm that a failed or in-flight execution cannot be released again under the same nonce, and that the runtime path (`ExecutionComponent`) cannot bypass the gateway's nonce check. Add a test for each.
+
+## Not yet audited
+
+Items 2, 3, 5, 6 and 7 are not yet mapped to code. Item 3 touches frozen files and needs an owner review before any change.
