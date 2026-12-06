@@ -672,3 +672,53 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision:** the score policy, the exit criteria and the acceptance principles. D24, D28, D30, D31 and D32 as decided.
 
 ---
+
+## D34. Production signing path: hybrid through KMS, with ML-DSA-65 held in Secrets Manager (owner decision, 6 December 2026)
+
+- **Reference:** D34 (decided; implementation and verification open)
+- **Source:** OPEN_ITEMS PROD-1, KM-1, KMS-1 and SM-1; D32 rules 4 and 7; the crypto agility plan (`docs/CRYPTO_AGILITY_PLAN.md`)
+- **Date recorded:** 2026-12-06
+- **Owner:** Pavan Charak
+
+**Question.** Production signs through KMS in `CRYPTO_MODE=single`, so production records are classical-only. D32 rule 4 requires hybrid signing on every record. KMS cannot sign ML-DSA-65, and the server refuses hybrid with `KEY_PROVIDER=aws-kms` at startup. Which path makes production hybrid permanently?
+
+**Options considered.**
+
+1. Hybrid KMS via Secrets Manager: the Ed25519 primary stays in KMS, and the ML-DSA-65 secondary is held in Secrets Manager. The path is built behind `PARMANA_HYBRID_KMS` and needs a real-key verification (KMS-1).
+2. ML-DSA-65 inside KMS, so both signatures are produced under KMS. Not checked here: whether KMS supports ML-DSA in the region and account.
+3. Local hybrid keys: both keys are local files, and KMS is no longer the signing key store. This moves key custody away from the production design the Doctor documents.
+4. Stay classical until later, under the CRYPTO-D1 exception. Not a permanent fix.
+
+**Owner decision.** Option 1, in reply to the question "Which should be the permanent fix?". Owner's words: "best long term permanent fixx".
+
+**What this decides.**
+
+- The target production signing path is hybrid, with the Ed25519 primary held in KMS and the ML-DSA-65 secondary held in Secrets Manager.
+- The hybrid-with-KMS refusal stays in place until a real KMS run is recorded (KM-1). Enabling `PARMANA_HYBRID_KMS` by default for `aws-kms` is a later step, taken only after that run.
+- Until then, production remains `CRYPTO_MODE=single`, and the CRYPTO-D1 exception stands.
+
+**What this does not decide.**
+
+- The date of the production switch.
+- Where production's secondary key is held, beyond the Secrets Manager route in this entry (PROD-1).
+- Retirement of key `2787acce…` (PROD-1).
+- Options 2 and 3 are not rejected for later use.
+
+**Status after adoption (6 December 2026).**
+
+- **No code change.** The server still refuses hybrid with `aws-kms`. Production stays in single mode under the CRYPTO-D1 exception.
+- **Verification is still open.** The path has never run against a real AWS KMS key. That needs an AWS sandbox account and a key, which were not available when this decision was recorded. Until a real-KMS run is recorded, enabling `PARMANA_HYBRID_KMS` by default stays blocked (KM-1).
+- **Production switch date: not set.** Enabling `PARMANA_HYBRID_KMS` by default is a separate decision, taken after the real-key run.
+
+**Effect on the documents.**
+
+| Document                             | Change                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| docs/assurance/OPEN_ITEMS.md         | KM-1 and KMS-1 point to this decision. The verification is still open. |
+| docs/CRYPTO_AGILITY_PLAN.md          | Production gap and open decision 1 marked resolved by D34.             |
+| docs/assurance/D32-DRAFT.md          | Status note records the production path.                               |
+| docs/internal/documentation-updates/ | A record for this update.                                              |
+
+**Not changed by this decision.** The refusal of hybrid with `aws-kms` in the code, `PARMANA_HYBRID_KMS` (default off), the score policy, the exit criteria and the acceptance principles in docs/ASSURANCE_TESTING_PLAN.md. D24, D28, D30, D31, D32 and D33 as decided. The frozen core and its manifest. Any existing trust record, signature or archived key.
+
+---
