@@ -50,3 +50,22 @@ Items 2, 3, 5, 6 and 7 are not yet mapped to code. Item 3 touches frozen files a
 
 - **Post-dispatch test: added.** `packages/runtime/tests/unit/execution-component-failure.test.ts` covers an evidence build that throws after the connector succeeded. The execution stays `EXECUTING`, `fail` and `complete` are not called, and the error is rethrown. The file passes (5 tests).
 - **Reconciliation: audited.** `ExecutionTrustApplication.runReconcile` already treats a transaction in `EXECUTING` as outcome pending. It decides the outcome from the stored intent (`RELEASED`, `FINALIZED`, `RESOLVED`/`EXECUTED` → executed; `RESOLVED`/`NOT_EXECUTED` → not executed). The execution artifact, created by `ExecutionComponent`, is not settled by that path. Whether it should be is an open design question for the owner.
+
+## Item 1 audit: single use (6 December 2026)
+
+**Path.** The runtime's `ExecutionSystem` is bound to `createExecutionGateway()` (`packages/api/src/bootstrap/createExecutionSystem.ts`). So every runtime execution goes through the gateway's nonce check.
+
+**Covered by existing tests (`packages/execution-gateway/tests/unit/`):**
+
+- `execution-gateway.test.ts:263` and `execution-gateway.dilithium3.test.ts:237`: a replayed request is refused as `NonceAlreadyConsumedError` (409), without a second release.
+- `execution-gateway.test.ts:326`: a replay returns the recorded result, and the connector is not called again.
+- `execution-gateway.test.ts:392`: a replay of an in-flight execution is refused with `OutcomeUnknownError`, so a retry cannot run the connector a second time.
+- `outcome-record.test.ts:121`: a refusal after the nonce was consumed is recorded as failed, and a retry is refused with the reason.
+- `outcome-record.test.ts:142`: a refusal before the nonce was consumed leaves no row, so a corrected retry can be released. This is intended, because nothing ran.
+
+**Gaps.**
+
+- No test drives the runtime path end to end (`RuntimeEngine` to the gateway) to show that a second execute of the same transaction does not call the connector. The gateway tests cover the gateway alone.
+- Durability: the outcome store and nonce store must persist across restarts for single use to hold. Covered by the outcome-store durability row in `OPEN_ITEMS.md` (Postgres path tested in CI only).
+
+**Status.** Single use is enforced at the gateway and covered by its tests. The runtime-level test and the durability check remain open.
