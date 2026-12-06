@@ -90,16 +90,18 @@ A hash function returning a value does not show that the system is trustworthy. 
 
 ## Where the run stands
 
-We have started a mutation run against the crypto package. At the checkpoint we observed:
+The mutation campaign against the crypto package is complete. It was run on 14 November 2026, on Node 24.18, after the signing-key configuration change and a build fix. The results are:
 
-- 51 source files identified for mutation
 - 1,316 mutants generated
-- Four parallel test-runner processes
-- 315 mutants tested, with 62 surviving and zero timeouts
+- 1,215 caught (1,185 killed and 30 timed out)
+- 101 survived
+- Stryker score of 92.3%
 
-This is an ongoing run, not a final result, and the numbers should be read that way. A mutation score is not the goal. We do not intend to raise a score by making tests fail more often. We want to know whether our tests protect the guarantees that matter.
+This is a single campaign, not a controlled comparison. The 92.3% figure counts caught mutants over all generated mutants. Equivalent mutants have not yet been removed, so it is not yet the adjusted score defined in the research paper. The full methodology and limitations are in [Can Tests Detect Broken Trust?](../../research/can-tests-detect-broken-trust.md).
 
-When the run finishes, we will examine each surviving mutant individually. Some will be equivalent and harmless. Others may reveal missing assertions, untested branches, or places where a test confirms that something happened without confirming what happened. Each of those findings tells us where the suite's confidence is not earned.
+Survivor classification is in progress. Some survivors will be equivalent and harmless. Others may reveal missing assertions, untested branches, or places where a test confirms that something happened without confirming what happened. One of them already matters: a change to the check that an audit chain ends at its anchored head was not caught. Tests for that check come first.
+
+The score is not the goal. We do not intend to raise it by making tests fail more often. We want to know whether our tests protect the guarantees that matter.
 
 ## Accountability requires evidence
 
@@ -129,7 +131,7 @@ That principle applies to the product, and it applies to how we build the produc
 
 > We are not just testing whether Parmana works. We are testing whether our tests can detect when the mechanisms protecting business authority stop working.
 
-Authority must be enforced. Evidence must be verifiable. And the tests that protect those guarantees must themselves be tested.
+Authority must be enforced before an action runs. Evidence must be verifiable after it. And the tests that protect both must themselves be tested.
 
 ---
 
