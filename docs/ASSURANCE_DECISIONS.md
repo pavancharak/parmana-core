@@ -644,3 +644,30 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 | Timestamp anchoring (rule 5)    | Not built. It needs a trusted timestamp source, which the project does not yet have.                |
 
 **Not changed by this decision.** The score policy, the phase exit criteria and the acceptance principles in docs/ASSURANCE_TESTING_PLAN.md. D24, D28, D30 and D31 as decided. The frozen core and its manifest. Any existing trust record, signature or archived key.
+
+---
+
+## D33. Standing principles for execution integrity (proposed, awaiting owner decision)
+
+- **Reference:** D33
+- **Source:** docs/assurance/D33-DRAFT.md; review of the Sentinel Integration Toolkit (read-only, commit bc21b40)
+- **Date recorded:** 2026-12-06
+- **Owner:** Pavan Charak
+
+**Question:** Should Parmana adopt seven standing principles for execution integrity: single use of each approved action, binding to authorized bytes, pinned keys and algorithms, uncertain outcomes never reported as not executed, published exclusions, evidence tied to commits, and named trust domains?
+
+**Options considered:**
+
+1. Keep the current state, with no standing principles.
+2. Adopt all seven as standing principles now.
+3. Adopt principles 1 and 4 now, and defer the rest.
+
+**Recommendation:** Option 3 now, with option 2 as the target. Principle 3 is decided under D30 and D32 rules 1 to 3.
+
+**Owner decision:** Awaiting Pavan Charak. No option has been chosen.
+
+**Effect on the documents:** D33-DRAFT.md added. No code, manifest or frozen-core file changed.
+
+**Not changed by this decision:** the score policy, the exit criteria and the acceptance principles. D24, D28, D30, D31 and D32 as decided.
+
+---
