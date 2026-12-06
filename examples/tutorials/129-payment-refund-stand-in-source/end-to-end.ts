@@ -48,7 +48,7 @@ import { governedPolicyDirectory } from "../../shared/helpers/demo-policy-govern
 import { withRequiredFields } from "../../shared/helpers/business-transaction.js";
 
 //
-// Tutorial 129, end to end: the razorpay-refund 1.1.0 policy, decided by the
+// Tutorial 129, end to end: the live payment-refund 1.0.0 policy, decided by the
 // runtime, released through the ExecutionGateway to a receiving side, then
 // receipted and verified. Every refund below goes through RuntimeFactory's
 // execute(), the same path a production request takes.
@@ -62,8 +62,8 @@ import { withRequiredFields } from "../../shared/helpers/business-transaction.js
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
-const POLICY_NAME = "razorpay-refund";
-const POLICY_VERSION = "1.1.0";
+const POLICY_NAME = "payment-refund";
+const POLICY_VERSION = "1.0.0";
 const ACTION = "payments:refund";
 const MANAGER = { approverId: "manager-priya", keyId: "manager-priya-key-1" };
 
@@ -235,7 +235,8 @@ function refundTransaction(
       target,
       parameters: { amount },
     },
-    signals: extra.signals ?? {},
+    // payment-refund binds refundAmount to the intent amount, so the caller declares the same amount.
+    signals: { refundAmount: amount, ...(extra.signals ?? {}) },
   } as never);
 }
 
@@ -254,9 +255,8 @@ async function main(): Promise<void> {
   const receiving = await startReceivingSide();
   console.log(`receiving side (local Express, not Razorpay): ${receiving.url}`);
 
-  const governed = await governedPolicyDirectory(
-    path.join(repoRoot, "fixtures", "policies"),
-  );
+  // The live policies/ folder holds only payment-refund. Retired policies live under fixtures/ and are not read here.
+  const governed = await governedPolicyDirectory(path.join(repoRoot, "policies"));
   console.log(
     `policy ${POLICY_NAME} ${POLICY_VERSION}: governance approval record seeded, scratch dir ${governed.directory}`,
   );
