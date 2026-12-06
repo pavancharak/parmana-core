@@ -29,6 +29,8 @@ This paper argues that institutional authority cannot depend on the interpretati
 
 We propose an architectural model that separates intelligence from authority and establishes a verifiable relationship between declared authority, authorization decisions, executed actions and the resulting evidence.
 
+The paper rests on two requirements. **Pre-execution control** means that a proposed action is checked against an approved mandate, and bound to its authorized parameters, before it reaches a protected resource. **Post-execution evidence** means that the authorization decision and the execution outcome can be verified afterwards by someone who does not rely on the agent or its operator.
+
 The objective is not to prevent autonomous systems from becoming more capable. It is to ensure that increasing autonomy does not require institutions to surrender control over what those systems are permitted to do.
 
 **Keywords:** Agentic AI, Autonomous Systems, Delegated Authority, Deterministic Authorization, Runtime Enforcement, Execution Integrity, Institutional Accountability, Cryptographic Evidence.
@@ -66,6 +68,8 @@ The model can interpret the situation.
 It cannot become the source of institutional authority merely because it can interpret the situation.
 
 This distinction is the starting point of this research.
+
+It leads to two requirements, which the rest of the paper develops. The first is pre-execution control: authority must be checked before an action runs, not reviewed after it. The second is post-execution evidence: the institution must be able to show, independently, what was authorized and what happened. Section 5 maps the four stages of the model to these two requirements.
 
 # 2. The Authority Gap
 
@@ -276,6 +280,8 @@ The distinction can be stated simply. An agent should be free to reason about po
 We propose a four-stage model:
 
 **Declared → Authorized → Executed → Proven**
+
+The first three stages provide pre-execution control: authority is declared, the proposed action is authorized, and execution is enforced at the point of action. The last stage, Proven, provides post-execution evidence.
 
 Each stage establishes a distinct relationship between institutional intent and system action.
 
@@ -737,6 +743,8 @@ The answer requires a distinction between intelligence and authority.
 An AI agent can interpret instructions, understand context and propose actions. But the authority to execute those actions must originate from the institution, not from the agent's interpretation of its instructions.
 
 That authority must be represented explicitly, evaluated independently, enforced at execution and preserved through verifiable evidence.
+
+In the terms used throughout this paper, that means two requirements. Pre-execution control ensures that authority is checked, and the action bound to it, before the action runs. Post-execution evidence ensures that the authorization decision and the outcome can be verified afterwards without trusting the agent or its operator. For many organisations, keeping such evidence is a regulatory requirement, which makes the second requirement as necessary as the first.
 
 The objective is not to make autonomous systems less autonomous.
 
