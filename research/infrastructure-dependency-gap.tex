@@ -42,7 +42,7 @@
   Author: Pavan Dev Singh Charak\\[0.3em]
   Organization: Parmana Systems\\[0.3em]
   Research Area: Autonomous Systems, Distributed Systems, Deterministic Authorization and Execution Accountability\\[0.3em]
-  Version 1.0 --- November 2026\\[0.3em]
+  Version 1.1 --- November 2026\\[0.3em]
   Status: Research Draft\\[0.3em]
   Research identifier: PS-RP-002}
   \vfill
@@ -64,6 +64,8 @@ This paper introduces the \emph{Infrastructure Dependency Gap}: the difference b
 Existing distributed systems engineering provides established techniques for handling transient faults, retries, circuit breaking, idempotency and service recovery. However, reliable infrastructure recovery alone does not establish whether a business operation was authorized, whether it executed successfully, whether it was executed more than once, or whether its outcome can subsequently be verified.
 
 We propose a deterministic execution accountability architecture that separates AI reasoning, business authorization, infrastructure dependency management, execution control and evidence verification. The architecture introduces explicit authority boundaries, dependency-aware execution states, fail-closed authorization, controlled retries, idempotent execution, reconciliation of uncertain outcomes and independently verifiable execution evidence.
+
+The architecture addresses two requirements. \textbf{Pre-execution control} requires that an operation is authorized, deterministically and against the exact request, before it reaches the protected system, even when dependencies are degraded. \textbf{Post-execution evidence} requires that the outcome of each operation can be recorded and checked independently, including when the outcome is uncertain.
 
 We develop a conceptual model, define system properties, propose an experimental evaluation framework and identify research questions for future work. The central proposition is that autonomous systems must preserve business authority and execution accountability across infrastructure failures, rather than treating infrastructure availability as a sufficient condition for trustworthy operation.
 \end{abstract}
@@ -431,7 +433,7 @@ Autonomous AI systems are becoming increasingly capable of interacting with busi
 
 More importantly, an infrastructure failure during execution may leave a business unable to establish whether an operation was authorized, whether it occurred, whether it was repeated or whether its outcome was recorded correctly. Traditional distributed systems engineering provides essential mechanisms for resilience and recovery; autonomous business execution additionally requires explicit mechanisms for preserving authority and establishing accountability.
 
-This paper proposes the \RAEA{}, separating AI reasoning, deterministic authorization, dependency control, execution and evidence verification. Its central principle is that infrastructure recovery must never be confused with business authorization, and a successful retry must never be confused with proof of successful execution.
+This paper proposes the \RAEA{}, separating AI reasoning, deterministic authorization, dependency control, execution and evidence verification. Its two requirements are pre-execution control, which keeps authority in force while infrastructure is degraded, and post-execution evidence, which lets an independent verifier establish what happened even when the outcome is uncertain. Its central principle is that infrastructure recovery must never be confused with business authorization, and a successful retry must never be confused with proof of successful execution.
 
 The objective is not to make autonomous systems immune to infrastructure failures. It is to make their behaviour accountable when those failures occur.
 
