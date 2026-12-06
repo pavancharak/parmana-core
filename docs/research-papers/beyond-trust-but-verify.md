@@ -20,6 +20,8 @@ An AI agent may be permitted to process refunds, initiate payments, update custo
 
 This paper examines the gap between AI assurance and business execution accountability. It proposes a complementary control architecture in which business authority is explicitly declared, authorization is evaluated independently of the AI agent, execution is restricted to the approved action, and evidence is generated for independent verification.
 
+The architecture serves two requirements. **Pre-execution control** means that an action is authorized and bound to its approved parameters before it reaches the business system. **Post-execution evidence** means that the decision and its outcome can be checked afterwards by someone who does not rely on the agent or the operator.
+
 The central proposition is straightforward:
 
 **AI can propose. Business authority must be established elsewhere. Execution must be controlled. Evidence must make accountability verifiable.**
@@ -177,7 +179,7 @@ This paper proposes a four-stage model:
 
 **Declared → Authorized → Executed → Proven**
 
-Each stage has a distinct responsibility.
+Each stage has a distinct responsibility. The first three stages provide pre-execution control: authority is declared, the action is authorized, and execution is restricted to the approved action. The last stage provides post-execution evidence.
 
 ### 6.1 Declared: Establish business authority
 
@@ -384,6 +386,8 @@ AI systems can interpret context, generate recommendations and initiate workflow
 That control cannot depend solely on the agent's interpretation of instructions or its willingness to follow them.
 
 Authority must be explicit. Authorization must be independently evaluated. Execution must remain within the approved parameters. Evidence must be available for independent verification.
+
+These reduce to two requirements. Control must hold before an action runs, so that no action outside the declared authority reaches the business system. Evidence must hold afterwards, so that an outside reviewer can establish what was authorized and what happened.
 
 The progression is:
 
