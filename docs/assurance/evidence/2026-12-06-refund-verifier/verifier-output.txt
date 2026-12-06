@@ -1,0 +1,7 @@
+$ node bin/parmana-verify.mjs record.json trust.json --trust-anchor anchor.pem
+{"valid":true,"errors":[],"checks":{"trustRecordHash":true,"signatures":true},"trustSigned":true,"correspondence":{"status":"passed","executions":[{"executionId":"a8bf804e-db1a-471d-a0bb-8ec63a9f1d3e","result":{"status":"passed"}}]}}
+exit 0
+
+$ node bin/parmana-verify.mjs record-tampered.json trust.json --trust-anchor anchor.pem
+{"valid":false,"errors":["trustRecordHash mismatch: expected f89d79a18c2d3d0998e25959e8c167c3af98f7ce92ce3b550b3c5fd3852d51b7.","signature verification failed for keyId \"default\" (ed25519)."],"checks":{"trustRecordHash":false,"signatures":false},"trustSigned":true,"correspondence":{"status":"passed","executions":[{"executionId":"a8bf804e-db1a-471d-a0bb-8ec63a9f1d3e","result":{"status":"passed"}}]}}
+exit 1
