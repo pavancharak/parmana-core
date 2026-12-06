@@ -297,8 +297,7 @@ async function main(): Promise<void> {
     let outcome: string;
     let trustRecord: unknown;
     try {
-      const result = await application.execute(tx);
-      trustRecord = result.trustRecord;
+      trustRecord = await application.execute(tx);
       outcome = "runtime returned a trust record";
     } catch (error) {
       outcome = `runtime refused: ${(error as Error).message}`;
@@ -389,11 +388,14 @@ async function main(): Promise<void> {
   console.log(`no authorization         -> HTTP ${direct.status}`);
 
   heading("4. Gateway: modified amount on an authorized envelope");
+  const released = releasedRequest.transaction;
   const { result: modified } = await gateway.verify({
-    ...releasedRequest.transaction,
-    parameters: { ...releasedRequest.transaction.parameters, amount: 50_000 },
+    businessTransactionId: released.businessTransactionId,
+    action: released.action,
+    target: released.target,
+    parameters: { ...released.parameters, amount: 50_000 },
     authorization,
-  } as ConnectorRequest);
+  });
   console.log(`gateway valid: ${modified.valid}`);
   console.log(
     `businessTransactionHashMatches: ${modified.checks.businessTransactionHashMatches}`,
@@ -408,6 +410,9 @@ async function main(): Promise<void> {
   const replayed = await application.replay("refund-001");
   console.log(`replay:  ${JSON.stringify(replayed).slice(0, 200)}...`);
   const stored = await application.getTrustRecord("refund-001");
+  if (!stored) {
+    throw new Error("no stored trust record for refund-001");
+  }
   console.log(
     `stored trust record: ${stored.executions.length} execution(s), ` +
       `${stored.verifications.length} verification(s), ${stored.receipts.length} receipt(s)`,
