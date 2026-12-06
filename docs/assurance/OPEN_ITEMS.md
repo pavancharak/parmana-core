@@ -1,6 +1,6 @@
 # Open items register
 
-**Status:** Current as of 4 December 2026. Release rows added: the release workflow publishes npm, and PyPI is still manual (PR #888). Earlier: 3 December 2026 (D28 closed the D24 item; D29 and receipts schema opened). Earlier: test account run recorded 21 November; outcome-store and gateway wiring review 27 November, see ASSURANCE_RESULTS.md. Update it when an item closes or a new one is found.
+**Status:** Current as of 6 December 2026. D33 (standing principles for execution integrity) is decided and implementation has started: item 4 is implemented on `claude/d33-implementation`, see the table in section 3 and `docs/assurance/D33-IMPLEMENTATION.md`. Earlier: 4 December 2026. Release rows added: the release workflow publishes npm, and PyPI is still manual (PR #888). Earlier: 3 December 2026 (D28 closed the D24 item; D29 and receipts schema opened). Earlier: test account run recorded 21 November; outcome-store and gateway wiring review 27 November, see ASSURANCE_RESULTS.md. Update it when an item closes or a new one is found.
 **Owner:** Pavan Charak, unless a row says otherwise.
 
 Each row names the item, what is needed, who decides, and the document with the detail. Items marked "decision" need the owner's answer before work can start.
@@ -52,15 +52,21 @@ Each row names the item, what is needed, who decides, and the document with the 
 
 ## 3. Testing
 
-| ID                       | Item                                                                                 | Status                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| AM-04                    | Authority version test                                                               | Gap (see D12)                                                                                |
-| Vectors                  | RFC 8785 reference vectors                                                           | Test file exists. Coverage of the vectors not reviewed.                                      |
-| Chain head               | `CallerAuditChainVerifier` chain-head check                                          | Tests exist; whether they cover the chain-head check is not confirmed. Plan Phase 1, item 2. |
-| Mutation survivors       | 101 crypto survivors                                                                 | 0 of 101 classified. Plan Phase 1, item 1.                                                   |
-| Probes                   | Bypass and kill-switch probe workflows                                               | Exist; their coverage not reviewed.                                                          |
-| Frozen-core vectors      | Test vectors for the frozen files                                                    | Enforcement by hash is done. Vectors for the frozen code are not reviewed.                   |
-| Outcome-store durability | Postgres path is tested by CI integration tests only. Not run locally on 2026-11-27. | ASSURANCE_RESULTS.md, 2026-11-27                                                             |
+| ID                         | Item                                                                                                                                                          | Status                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| AM-04                      | Authority version test                                                                                                                                        | Gap (see D12)                                                                                |
+| Vectors                    | RFC 8785 reference vectors                                                                                                                                    | Test file exists. Coverage of the vectors not reviewed.                                      |
+| Chain head                 | `CallerAuditChainVerifier` chain-head check                                                                                                                   | Tests exist; whether they cover the chain-head check is not confirmed. Plan Phase 1, item 2. |
+| Mutation survivors         | 101 crypto survivors                                                                                                                                          | 0 of 101 classified. Plan Phase 1, item 1.                                                   |
+| Probes                     | Bypass and kill-switch probe workflows                                                                                                                        | Exist; their coverage not reviewed.                                                          |
+| Frozen-core vectors        | Test vectors for the frozen files                                                                                                                             | Enforcement by hash is done. Vectors for the frozen code are not reviewed.                   |
+| Outcome-store durability   | Postgres path is tested by CI integration tests only. Not run locally on 2026-11-27.                                                                          | ASSURANCE_RESULTS.md, 2026-11-27                                                             |
+| D33-1 Single use           | Each approved action consumed at most once. The gateway nonce path exists. The runtime path and retry after failure are not yet audited.                      | docs/assurance/D33-IMPLEMENTATION.md                                                         |
+| D33-2 Bound bytes          | Executor compares the action it runs against the authorized bytes. Not started.                                                                               | docs/assurance/D33-IMPLEMENTATION.md                                                         |
+| D33-3 Pinned keys          | Keys come from caller config, and each algorithm is bound to its key type. Touches frozen files, so owner review is needed. Tied to D30 and D32 rules 1 to 3. | docs/assurance/D33-IMPLEMENTATION.md                                                         |
+| D33-4 Uncertain not failed | Implemented on `claude/d33-implementation` (commit f10f1ad). Post-dispatch failure test and reconciliation check still open.                                  | ASSURANCE_RESULTS.md, 2026-12-06                                                             |
+| D33-5 to D33-7             | Published exclusions per release, evidence tied to commits, named trust domains. Not started.                                                                 | docs/assurance/D33-IMPLEMENTATION.md                                                         |
+| D33 decision on main       | The owner decision is recorded in PR #931 and not yet merged. Until it merges, ASSURANCE_DECISIONS.md on main still shows D33 as awaiting decision.           | PR #931                                                                                      |
 
 ## 4. Standard and plan
 

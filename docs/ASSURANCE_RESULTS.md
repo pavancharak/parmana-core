@@ -667,3 +667,39 @@ Evidence: `docs/assurance/evidence/2026-11-27-e2e-runtime/`. It holds the transa
 Evidence: `docs/assurance/evidence/2026-11-27-e2e-runtime/example-04-gateway-to-connector.log` and `verifier-own-tests.log`. Neither contains a private key.
 
 **Phase status change:** none.
+
+### 2026-12-06: D33 item 4 (uncertain dispatch stays EXECUTING), runtime unit suite
+
+- **Command:** `npm run build:packages` then `node_modules/.bin/vitest run --root packages/runtime`
+- **Runtime:** Node v24.22.3, Vitest v5.1.2, Linux container. Wall time: 2.46 s for the four affected files; the full runtime run was not timed.
+- **Commit tested:** `f10f1ad` (branch `claude/d33-implementation`, based on `origin/main` at `c260f03`)
+- **Branch:** `claude/d33-implementation`
+- **Run by:** session
+
+**Results**
+
+| Measurement                                                                                                               |                    Value |
+| ------------------------------------------------------------------------------------------------------------------------- | -----------------------: |
+| `npm run build:packages` (exit code)                                                                                      |                        0 |
+| Packages stamped                                                                                                          |                       16 |
+| Affected runtime files (execution-component-failure, execute-status-failure, reconcile-released-intent, execution-intent) | 4 files, 55 tests passed |
+| Full runtime unit suite: test files                                                                                       |                45 passed |
+| Full runtime unit suite: tests                                                                                            |       300 passed, 2 todo |
+
+Pre-commit hooks ran gitleaks, eslint and the TypeScript typecheck on the commit; all reported clean.
+
+**Checks not run**
+
+- Full repository `npm test`: not run. The runtime package only.
+- Pre-push preflight (`npm run preflight`): not run here. It needs the test database on 127.0.0.1:54329, and Docker is not available in this container.
+- Database-backed tests: not run, for the same reason.
+- Gateway and execution-control suites: not run. Only the runtime package changed its behaviour, and the runtime depends on execution-control only for `releaseRefusalOf`.
+- Post-dispatch failure (evidence build or attach failing after the connector succeeded): no test added yet. The behaviour is by code reading only.
+
+**Open items**
+
+1. Add a test for an error after the connector succeeded (evidence build or attach throws), asserting the execution stays `EXECUTING`.
+2. Confirm reconciliation can resolve an execution left in `EXECUTING` by this change. The existing reconcile tests were not extended.
+3. Push `f10f1ad` through the pre-push preflight, then open the PR. The commit is unsigned: the signing key file on this machine is empty.
+
+**Phase status change:** none. Phase 1 status unchanged.
