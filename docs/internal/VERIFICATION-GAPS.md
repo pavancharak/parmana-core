@@ -4682,3 +4682,13 @@ The external security review is summarized in `governance/security-reviews/READM
 - **Cross-service end-to-end test.** No test yet sends a Core-signed release through the connectors service and checks the resulting Trust Record. Open.
 - **Review coverage.** The connector adapters, `parmana-verifier` and `parmana-connect` need a further security review. Open.
 - **eMudhra roots.** Chrome and Mozilla were still evaluating the remaining roots. This matters only if one is added to the distrusted list.
+
+## Verification of G-100 to G-114 against main, 2026-12-06
+
+**Why this entry exists.** The entries for G-100 to G-114 say their fixes were on branches that are no longer in the repository, so whether they reached `main` was recorded as not verified. On 2026-12-06 each fix was checked on `origin/main` at `c260f03`, by reading the code, not by commit. The original commit `ddb6009` is not in this clone.
+
+**Result.** Yes on `main`: G-103, G-104, G-110, G-113, G-114, and G-100 for the base-URL check, plus G-108 (the anchor is optional; tail truncation still needs an external anchor). Partly on `main`, with the rest not read: G-101, G-105, G-106, G-109, G-112. Not checked: G-102, G-107. **Not on `main`: the unmerged part of G-111.** The HubSpot helper that signed its own `APPROVED` was not found on `main`. The containment (`verificationOnlyKeys`) is present. The self-approval fix on `fix/hubspot-self-approval` is still open.
+
+**Evidence, by file on `origin/main`.** G-100: `packages/api/src/bootstrap/readConnectorBaseUrl.ts`. G-101: `typescript/src/config/assertSafeEndpoint.ts`. G-103: `packages/execution-gateway/src/ExecutionGateway.ts` (`decisionApproved`), `packages/runtime/src/RuntimeEngine.ts` (signs `APPROVED`). G-104: `packages/api/src/bootstrap/createExecutionControl.ts`, `createReleaseVerifier.ts`. G-105: `PARMANA_ALLOW_UNGOVERNED_POLICY`. G-106: `packages/api/src/governance/PolicyChangeApprovalService.ts`. G-108: `packages/crypto/src/CallerAuditChainVerifier.ts` (`anchor`). G-109: `packages/api/src/bootstrap/createCallerAuthenticator.ts`. G-110: `packages/api/src/bootstrap/createAuthorizationRevocationList.ts`. G-111: `packages/api/src/bootstrap/verifierKeyId.ts`. G-112: `packages/shared/src/config/Config.ts`. G-113: `packages/api/src/bootstrap/executionGatewaySignalStateVerifier.ts`. G-114: `packages/execution-gateway/src/connector-execution/GatewayConnectorRegistry.ts`.
+
+**Open after this entry:** G-111 (unmerged self-approval fix), and the items marked "not checked" or "partly" above, which need their own verification. The per-gap status lines in the table at the top of this file are not changed by this entry.
