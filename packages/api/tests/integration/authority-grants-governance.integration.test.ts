@@ -238,6 +238,10 @@ describe("Authority grant changes (HTTP boundary)", () => {
         { ...valid, limits: { "parameters.amount": { below: 1 } } },
         { ...valid, limits: { "parameters.currency": { oneOf: [] } } },
         { ...valid, limits: { "parameters.currency": { oneOf: [true] } } },
+        { ...valid, limits: { "parameters.amount": { cumulativeMax: 0 } } },
+        { ...valid, limits: { "parameters.amount": { cumulativeMax: -5 } } },
+        { ...valid, limits: { "parameters.amount": { cumulativeMax: "100" } } },
+        { ...valid, limits: { "parameters.amount": { cumulativeMax: {} } } },
         { ...valid, reason: " " },
         {
           action: "revoke",

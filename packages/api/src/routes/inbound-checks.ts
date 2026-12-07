@@ -244,6 +244,12 @@ export function createInboundCheckRouter(
         // Grant limits. Fail closed: a limit with no maximum cannot be checked.
         const limits: Array<[string, { min?: number; max: number }]> = [];
         for (const [path, limit] of Object.entries(grant.limits ?? {})) {
+          // A cumulative cap needs a running total, which this check does not keep.
+          // Refuse rather than ignore it (gap 3).
+          if (limit.cumulativeMax !== undefined) {
+            res.status(403).json({ error: "grant_limit_unsupported" });
+            return;
+          }
           if (typeof limit.max !== "number") {
             res.status(403).json({ error: "grant_limit_incomplete" });
             return;

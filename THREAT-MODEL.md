@@ -181,8 +181,15 @@ agent can achieve:
 - Under a policy with `requireAuthorityGrant`, an agent's key gets only the authority a grant gives
   it: one capability, within limits on each request, until an expiry (2.55). Grants are made only
   through maker checker, and never by or for the person approving, so an agent cannot widen its own
-  authority. An expired grant refuses as `AUTHORITY_EXPIRED`. Limits are per request, not per day
-  (G-93).
+  authority. An expired grant refuses as `AUTHORITY_EXPIRED`. A limit may also set `cumulativeMax`:
+  the running total of that value across every request the grant accepts, from `validFrom` to
+  `validUntil`. A request that would take the total over the cap is refused, and adds nothing. The
+  total is reserved in one atomic step at decision time, so concurrent requests cannot both pass a cap
+  that only one fits. A request with a negative or non-numeric value is refused. Without a configured
+  ledger, a grant with a cumulative cap refuses as `AUTHORITY_UNCLEAR`. The `inbound-checks` and
+  `inbound-decisions` routes refuse such grants rather than ignore the cap. Known limits: the total
+  counts a request that is later refused by a different check, so the cap errs strict; the in-memory
+  ledger is per process, and a multi-process deployment needs a shared ledger (G-93, gap 3).
 - What a decision rests on is signed into its authorization and re-checked by the gateway at release:
   a fact past its `validUntil`, or a grant expired or revoked since the decision, stops the release
   (2.56). An external endpoint receives the facts as signed conditions and can act only if they

@@ -133,7 +133,7 @@ Each item below is an action. Where the gap is stated, it is in the sentence bef
 - Facts an agent declares, such as `refundEligible` or `contentApproved`, are not checked against another system. They
   can only make a rule refuse. Rely on the signed approval, which is what authorizes.
 - Register sources with a key, keep amount limits in policy rules and rely on the signed approval.
-- Require grants in the policies that matter, and keep cumulative caps in the business system.
+- Require grants in the policies that matter. A grant can carry a `cumulativeMax` cap on its running total; keep a cap in the business system too, where it is the record of truth.
 - Check `conditions` in your endpoint, in the same transaction as the action.
 - Set `APPROVAL_WEBHOOK_URL` so approvers hear of requests that wait on them.
 - No action is needed for new policy versions, approvers or external connectors.

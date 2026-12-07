@@ -7,6 +7,11 @@ import {
   type AuthorityGrantReference,
 } from "@parmana/shared";
 
+import type {
+  CumulativeEntry,
+  CumulativeLedger,
+} from "./CumulativeLedger.js";
+
 /**
  * Where the runtime finds a caller's grant (RFC-0023 phase 3). The
  * repository of grants approved through maker checker satisfies it.
@@ -54,7 +59,14 @@ export interface AuthorityGrantRequest {
 export class AuthorityGrantEvaluator {
   constructor(
     private readonly source: AuthorityGrantSource | undefined,
-    private readonly options: { readonly now?: () => Date } = {},
+    private readonly options: {
+      readonly now?: () => Date;
+      /**
+       * Running totals for cumulativeMax limits (gap 3). Without it, a grant
+       * with a cumulative limit is refused as AUTHORITY_UNCLEAR.
+       */
+      readonly ledger?: CumulativeLedger | undefined;
+    } = {},
   ) {}
 
   async evaluate(
@@ -134,6 +146,51 @@ export class AuthorityGrantEvaluator {
       };
     }
 
+    const cumulative = cumulativeEntries(grant, request.intent);
+
+    if (cumulative.kind === "invalid") {
+      return {
+        status: AuthorityStatus.NOT_AUTHORIZED,
+        reason: `The request is outside the authority grant of "${callerId}" for "${capability}": ${cumulative.problems.join("; ")}.`,
+        grant: reference,
+      };
+    }
+
+    if (cumulative.entries.length > 0) {
+      if (this.options.ledger === undefined) {
+        return {
+          status: AuthorityStatus.AUTHORITY_UNCLEAR,
+          reason: `The authority grant of "${callerId}" for "${capability}" sets a cumulative cap, but no cumulative ledger is configured.`,
+          grant: reference,
+        };
+      }
+
+      let reserved;
+
+      try {
+        reserved = await this.options.ledger.reserveAll(
+          grant.grantId,
+          cumulative.entries,
+        );
+      } catch (error) {
+        return {
+          status: AuthorityStatus.AUTHORITY_UNCLEAR,
+          reason: `The cumulative totals of grant ${grant.grantId} could not be updated (${
+            error instanceof Error ? error.message : String(error)
+          }).`,
+          grant: reference,
+        };
+      }
+
+      if (!reserved.ok) {
+        return {
+          status: AuthorityStatus.NOT_AUTHORIZED,
+          reason: `The request is outside the authority grant of "${callerId}" for "${capability}": ${reserved.path} would bring the total to ${reserved.wouldBeTotal}, above the cumulative cap ${reserved.cap}.`,
+          grant: reference,
+        };
+      }
+    }
+
     return {
       status: AuthorityStatus.AUTHORIZED,
       reason:
@@ -142,6 +199,41 @@ export class AuthorityGrantEvaluator {
       grant: reference,
     };
   }
+}
+
+/**
+ * The values this request adds to each cumulative cap. A value that is not a
+ * number, or is negative, is refused: a negative amount would lower a total.
+ */
+function cumulativeEntries(
+  grant: AuthorityGrant,
+  intent: AuthorityGrantRequest["intent"],
+):
+  | { readonly kind: "ok"; readonly entries: CumulativeEntry[] }
+  | { readonly kind: "invalid"; readonly problems: string[] } {
+  const entries: CumulativeEntry[] = [];
+  const problems: string[] = [];
+
+  for (const [path, limit] of Object.entries(grant.limits ?? {})) {
+    if (limit.cumulativeMax === undefined) {
+      continue;
+    }
+
+    const value = readIntentPath(intent, path);
+
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+      problems.push(
+        `${path} must be a number of 0 or more for a cumulative cap, but the request has ${describe(value)}`,
+      );
+      continue;
+    }
+
+    entries.push({ path, amount: value, cap: limit.cumulativeMax });
+  }
+
+  return problems.length > 0
+    ? { kind: "invalid", problems }
+    : { kind: "ok", entries };
 }
 
 function toReference(grant: AuthorityGrant): AuthorityGrantReference {
