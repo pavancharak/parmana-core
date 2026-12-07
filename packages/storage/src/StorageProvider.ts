@@ -20,6 +20,7 @@ import type {
   InboundDecisionRepository,
   InboundOutcomeRepository,
   ExecutionAuditSink,
+  CumulativeLedger,
 } from "@parmana/shared";
 
 /**
@@ -112,6 +113,12 @@ export interface StorageProvider {
 
   /** Authority grants (RFC-0023 phase 3). */
   readonly authorityGrants: AuthorityGrantRepository;
+
+  /**
+   * Running totals for grant cumulativeMax caps (gap 3). Shared across
+   * processes in the PostgreSQL provider; process-local in the memory provider.
+   */
+  readonly cumulativeGrantTotals: CumulativeLedger;
 
   /**
    * Execution audit trail (GAP-1). Durable in the PostgreSQL provider;

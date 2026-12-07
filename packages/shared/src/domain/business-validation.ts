@@ -146,6 +146,21 @@ export interface AuthorityGrantLimit {
   readonly min?: number;
   readonly max?: number;
   readonly oneOf?: readonly (string | number)[];
+  /**
+   * A cap on the running total of this number across every request the
+   * grant has accepted, from validFrom until validUntil (gap 3). Each
+   * accepted request adds its value; a request that would take the total
+   * above the cap is refused, and it adds nothing. Needs a number at the
+   * path, and a cumulative ledger configured in the runtime; without one
+   * the request is refused as AUTHORITY_UNCLEAR.
+   */
+  readonly cumulativeMax?: number;
+  /**
+   * The window the cumulative total is kept over. "grant" (the default): the
+   * whole validity period. "day": each UTC calendar day has its own total, so
+   * the cap resets at UTC midnight. Only with cumulativeMax.
+   */
+  readonly cumulativeWindow?: "grant" | "day";
 }
 
 /**

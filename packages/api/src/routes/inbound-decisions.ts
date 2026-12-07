@@ -66,7 +66,11 @@ export function grantedLimit(
 ): number | undefined {
   if (grant.status !== "active") return undefined;
   if (at < grant.validFrom || at > grant.validUntil) return undefined;
-  return grant.limits?.[AMOUNT_LIMIT_PATH]?.max;
+  const limit = grant.limits?.[AMOUNT_LIMIT_PATH];
+  // A cumulative cap needs a running total this route does not keep. Treat the
+  // grant as giving no usable limit, so the request is refused (gap 3).
+  if (limit?.cumulativeMax !== undefined) return undefined;
+  return limit?.max;
 }
 
 export function createInboundDecisionRouter(

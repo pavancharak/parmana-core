@@ -19,6 +19,7 @@ import type {
   InboundDecisionRepository,
   InboundOutcomeRepository,
   ExecutionAuditSink,
+  CumulativeLedger,
 } from "@parmana/shared";
 
 import type { StorageProvider } from "../StorageProvider.js";
@@ -53,6 +54,7 @@ import { PostgresCallerKeyRevocationRepository } from "./PostgresCallerKeyRevoca
 import { PostgresExternalConnectorRepository } from "./PostgresExternalConnectorRepository.js";
 import { PostgresBusinessSignalSourceRepository } from "./PostgresBusinessSignalSourceRepository.js";
 import { PostgresAuthorityGrantRepository } from "./PostgresAuthorityGrantRepository.js";
+import { PostgresCumulativeLedger } from "./PostgresCumulativeLedger.js";
 
 /**
  * Supabase Storage Provider.
@@ -86,6 +88,7 @@ export class PostgresStorageProvider implements StorageProvider {
   readonly externalConnectors: ExternalConnectorRepository;
   readonly businessSignalSources: BusinessSignalSourceRepository;
   readonly authorityGrants: AuthorityGrantRepository;
+  readonly cumulativeGrantTotals: CumulativeLedger;
   readonly executionAuditSink: ExecutionAuditSink;
 
   constructor() {
@@ -131,6 +134,7 @@ export class PostgresStorageProvider implements StorageProvider {
       pool,
     );
     this.authorityGrants = new PostgresAuthorityGrantRepository(pool);
+    this.cumulativeGrantTotals = new PostgresCumulativeLedger(pool);
 
     Object.freeze(this);
   }

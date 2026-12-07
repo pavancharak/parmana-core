@@ -63,6 +63,16 @@ export interface Intent {
   readonly parameters: Readonly<Record<string, unknown>>;
 
   /**
+   * Optional commitment to the context the caller acted on: a SHA-256 hex digest
+   * (64 lowercase hex characters) of the chunks and tool outputs behind the
+   * proposal. The caller computes it. Parmana never sees or stores the context,
+   * so this proves which context was committed to, not that it was right. It is
+   * copied into the signed authorization, so an auditor can compare it with the
+   * context the caller kept.
+   */
+  readonly contextDigest?: string;
+
+  /**
    * UTC timestamp when the Intent
    * was created.
    */

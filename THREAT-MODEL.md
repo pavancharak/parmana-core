@@ -181,12 +181,31 @@ agent can achieve:
 - Under a policy with `requireAuthorityGrant`, an agent's key gets only the authority a grant gives
   it: one capability, within limits on each request, until an expiry (2.55). Grants are made only
   through maker checker, and never by or for the person approving, so an agent cannot widen its own
-  authority. An expired grant refuses as `AUTHORITY_EXPIRED`. Limits are per request, not per day
-  (G-93).
+  authority. An expired grant refuses as `AUTHORITY_EXPIRED`. A limit may also set `cumulativeMax`:
+  the running total of that value across every request the grant accepts, from `validFrom` to
+  `validUntil`. A request that would take the total over the cap is refused, and adds nothing. The
+  total is reserved in one atomic step at decision time, so concurrent requests cannot both pass a cap
+  that only one fits. A request with a negative or non-numeric value is refused. Without a configured
+  ledger, a grant with a cumulative cap refuses as `AUTHORITY_UNCLEAR`. The `inbound-checks` and
+  `inbound-decisions` routes refuse such grants rather than ignore the cap. A cap may be kept
+  per UTC day with `cumulativeWindow: "day"`; the default `"grant"` keeps one total for the whole validity
+  period. Only a released request
+  counts. A decision reads the totals but adds nothing, so a probe or a decision that is never released
+  consumes no budget. The amounts are reserved when the request is released, and a request whose amounts
+  no longer fit is refused, not released. A reservation taken back when a release does not go through
+  (an approval used by another transaction, or a failed enforce) is released again. A failed release
+  leaves budget in use, the strict side. The PostgreSQL
+  provider keeps the totals in `authority_grant_cumulative_totals`, shared by every process, and reserves
+  them in one transaction with row locks. The memory provider keeps them per process and is for tests and
+  local runs only (G-93, gap 3).
 - What a decision rests on is signed into its authorization and re-checked by the gateway at release:
   a fact past its `validUntil`, or a grant expired or revoked since the decision, stops the release
   (2.56). An external endpoint receives the facts as signed conditions and can act only if they
   still hold (G-94).
+- The caller may commit to the context its proposal rests on: `intent.contextDigest`, a SHA-256 hex digest of
+  the chunks and tool outputs behind the proposal. It is validated at intake and signed into the
+  authorization as `contextDigest`. Parmana never sees the context. The digest proves what the caller
+  committed to before the decision, not that the context was accurate or complete (gap 2).
 - What remains: within an approved action and resource, any parameter the approval does not
   fix is the agent's choice, and a person can be persuaded to approve a request they did not
   read closely.

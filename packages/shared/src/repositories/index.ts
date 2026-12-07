@@ -19,3 +19,4 @@ export * from "./transaction-status-event-repository.js";
 export * from "./approval-nonce-ledger.js";
 export * from "./transaction-declaration-store.js";
 export * from "./transaction-execution-lock.js";
+export * from "./cumulative-ledger.js";

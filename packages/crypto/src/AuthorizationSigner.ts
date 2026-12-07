@@ -25,6 +25,7 @@ type AuthorizationInput = {
   readonly grantedCapability?: string;
   readonly businessConditions?: ExecutionAuthorizationPayload["businessConditions"];
   readonly authorityGrant?: ExecutionAuthorizationPayload["authorityGrant"];
+  readonly contextDigest?: ExecutionAuthorizationPayload["contextDigest"];
   readonly executableContent: ExecutableContent;
 };
 
@@ -158,6 +159,10 @@ export class AuthorizationSigner {
 
       ...(input.authorityGrant !== undefined && {
         authorityGrant: input.authorityGrant,
+      }),
+
+      ...(input.contextDigest !== undefined && {
+        contextDigest: input.contextDigest,
       }),
 
       authorizedAt: issuedAt.toISOString(),

@@ -64,7 +64,10 @@ import {
 
 import { RuntimeHookRunner } from "./hooks/RuntimeHookRunner.js";
 import { TrustedSignalResolver } from "./business-validation/TrustedSignalResolver.js";
-import { AuthorityGrantEvaluator } from "./authority/AuthorityGrantEvaluator.js";
+import {
+  AuthorityGrantEvaluator,
+  type CumulativeReservation,
+} from "./authority/AuthorityGrantEvaluator.js";
 
 import type { RuntimeHook } from "./hooks/RuntimeHook.js";
 
@@ -495,18 +498,24 @@ export class RuntimeEngine {
     // request before any business system is asked.
     //
 
+    // Decides only: the cumulative amounts it would reserve are returned, and
+    // reserved in execute() if the request is released.
+    const grantPlan: { reservation?: CumulativeReservation } = {};
     const grantAuthority =
       policyExecutionViolation === undefined &&
       capabilityBindingViolation === undefined
-        ? await this.authorityGrantEvaluator.evaluate({
-            policy,
-            callerId: transaction.metadata?.submittedBy,
-            capability: transaction.intent.action,
-            intent: {
-              target: transaction.intent.target,
-              parameters: transaction.intent.parameters,
+        ? await this.authorityGrantEvaluator.evaluate(
+            {
+              policy,
+              callerId: transaction.metadata?.submittedBy,
+              capability: transaction.intent.action,
+              intent: {
+                target: transaction.intent.target,
+                parameters: transaction.intent.parameters,
+              },
             },
-          })
+            grantPlan,
+          )
         : undefined;
 
     const authorityGrantRefused =
@@ -873,7 +882,17 @@ export class RuntimeEngine {
       businessValidation,
       usedApprovals,
       bindingViolations,
+      grantReservation: grantPlan.reservation,
     };
+  }
+
+  /** Takes back a cumulative reservation for a request that was not released. */
+  private async releaseHeld(
+    reservation: CumulativeReservation | undefined,
+  ): Promise<void> {
+    if (reservation !== undefined) {
+      await this.authorityGrantEvaluator.release(reservation);
+    }
   }
 
   public async execute(transaction: BusinessTransaction): Promise<{
@@ -907,6 +926,7 @@ export class RuntimeEngine {
       businessValidation,
       usedApprovals,
       bindingViolations,
+      grantReservation,
     } = await this.decide(transaction, {
       // With status events on, the APPROVED write consumes the approvals (decision D24).
       consumeApprovalsWithStatus: this.transactionStatus !== undefined,
@@ -935,6 +955,38 @@ export class RuntimeEngine {
         bindingViolations,
         policyContentHash,
       );
+    }
+
+    //
+    // Gap 3: a released request reserves its grant's cumulative amounts. decide()
+    // only read them, so a decision that is never released consumes nothing. A
+    // request whose amounts no longer fit is refused, not released.
+    //
+    let grantHeld: CumulativeReservation | undefined;
+
+    if (
+      grantReservation !== undefined &&
+      refusal === undefined &&
+      decision.outcome === DecisionOutcome.APPROVED
+    ) {
+      const reserved =
+        await this.authorityGrantEvaluator.reserve(grantReservation);
+
+      if (reserved.ok) {
+        grantHeld = grantReservation;
+      } else {
+        refusal = {
+          ...decision,
+          outcome: DecisionOutcome.REJECTED,
+          reason: `Rejected: ${reserved.reason}`,
+        };
+        await this.writeRefusalRecord(
+          transaction,
+          refusal,
+          bindingViolations,
+          policyContentHash,
+        );
+      }
     }
 
     //
@@ -971,6 +1023,8 @@ export class RuntimeEngine {
 
           // Another transaction consumed one of these approvals first. This one is still POLICY_EVALUATED, so it is
           // refused as a decision that did not verify is: REJECTED, with a refusal record.
+          await this.releaseHeld(grantHeld);
+          grantHeld = undefined;
           const reason = `approval already used: ${error.message}`;
           refusal = {
             ...decision,
@@ -991,6 +1045,8 @@ export class RuntimeEngine {
           );
         }
       } else {
+        await this.releaseHeld(grantHeld);
+        grantHeld = undefined;
         await this.transactionStatus.advance(
           businessTransactionId,
           "REJECTED",
@@ -1007,7 +1063,12 @@ export class RuntimeEngine {
     // Enforce
     //
 
-    this.executionGate.enforce(refusal ?? decision);
+    try {
+      this.executionGate.enforce(refusal ?? decision);
+    } catch (error) {
+      await this.releaseHeld(grantHeld);
+      throw error;
+    }
 
     const executableContent: ExecutableContent = toExecutableContent({
       businessTransactionId: transaction.businessTransactionId,
@@ -1064,6 +1125,10 @@ export class RuntimeEngine {
             grantId: authority.grant.grantId,
             validUntil: authority.grant.validUntil.toISOString(),
           },
+        }),
+        // Gap 2: the caller's commitment to its context, signed as given.
+        ...(transaction.intent.contextDigest !== undefined && {
+          contextDigest: transaction.intent.contextDigest,
         }),
         executableContent,
       },

@@ -21,18 +21,18 @@ Each item is a gate. Do not move a real business action through Parmana until th
 
 ### B1. Gaps the repositories list as open P1
 
-| Gap                                           | Issue | Why it blocks live use                                                                  | State                                                                             |
-| --------------------------------------------- | ----- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| G-51: most signals are caller-declared        | #368  | A caller can declare a fact that a policy trusts                                        | Partly closed. `managerApproved` is verified. Other signals are not               |
-| G-93: grants are opt-in, limits per request   | #366  | An agent's total spend is not capped across requests                                    | Open. Cumulative limits are not built                                             |
-| G-118: attestation key in the calling process | #385  | Code in the API process can sign a release without going through the gateway            | Open. Needs a separate process or hardware-backed signer                          |
-| G-121: external verifiers read only schema v2 | #387  | Outside verifiers cannot check schema v3 records                                        | Open. Needs releases in the external verifier                                     |
-| G-92: no real business system connected       | #365  | Only a demo source has been verified                                                    | Open                                                                              |
-| G-81: external connector not checked live     | #364  | The connector path is verified in code, not against a live endpoint                     | Open. Needs a live check                                                          |
-| G-108: audit chain tail truncation            | #381  | Deleting the newest audit rows is not detectable from the database alone                | Code exists. The chain head must be published outside the database. Operator step |
-| G-122: kill switch gap                        | #388  | A trip that lands between the guard and the connector call can still release one action | Partly closed. Two-person reset not yet tested with two real keys                 |
-| G-65: refused requests cannot be escalated    | #363  | No path from refusal to a person's approval                                             | Built for refunds. Needs deployment with a real approver                          |
-| G-141: injected instructions                  | #433  | Limit documented and tested                                                             | Closed on `main` via PR #513                                                      |
+| Gap                                           | Issue | Why it blocks live use                                                                  | State                                                                                                                      |
+| --------------------------------------------- | ----- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| G-51: most signals are caller-declared        | #368  | A caller can declare a fact that a policy trusts                                        | Partly closed. `managerApproved` is verified. Other signals are not                                                        |
+| G-93: grants are opt-in, limits per request   | #366  | An agent's total spend is not capped across requests                                    | Partly closed. A `cumulativeMax` cap is built; it is live once the cumulative-cap migrations are applied (see the runbook) |
+| G-118: attestation key in the calling process | #385  | Code in the API process can sign a release without going through the gateway            | Open. Needs a separate process or hardware-backed signer                                                                   |
+| G-121: external verifiers read only schema v2 | #387  | Outside verifiers cannot check schema v3 records                                        | Open. Needs releases in the external verifier                                                                              |
+| G-92: no real business system connected       | #365  | Only a demo source has been verified                                                    | Open                                                                                                                       |
+| G-81: external connector not checked live     | #364  | The connector path is verified in code, not against a live endpoint                     | Open. Needs a live check                                                                                                   |
+| G-108: audit chain tail truncation            | #381  | Deleting the newest audit rows is not detectable from the database alone                | Code exists. The chain head must be published outside the database. Operator step                                          |
+| G-122: kill switch gap                        | #388  | A trip that lands between the guard and the connector call can still release one action | Partly closed. Two-person reset not yet tested with two real keys                                                          |
+| G-65: refused requests cannot be escalated    | #363  | No path from refusal to a person's approval                                             | Built for refunds. Needs deployment with a real approver                                                                   |
+| G-141: injected instructions                  | #433  | Limit documented and tested                                                             | Closed on `main` via PR #513                                                                                               |
 
 ### B2. Key and approver setup (the key-list ceremony)
 
@@ -80,7 +80,7 @@ Follow [`docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md`](https://gith
 
 - **Start in test mode.** Every payment-connector path in the repositories refuses live keys unless explicitly allowed (`PARMANA_ALLOW_LIVE_KEYS=true`).
 - **A live run needs approval.** The connectors README says live keys are used only after a live test is approved. No live run is recorded.
-- **Limits.** Grant limits apply per request. Cumulative limits are not built (G-93). Until they are, set a conservative per-request limit and monitor totals outside Parmana.
+- **Limits.** Grant limits apply per request. A grant may also carry `cumulativeMax`, a running total per grant or per UTC day (`cumulativeWindow: "day"`). It is enforced only where the cumulative-cap migrations are applied and the deployed version includes them; check both before relying on it (G-93). Until then, set a conservative per-request limit and monitor totals outside Parmana.
 
 ### B6. Governance, legal and operations
 

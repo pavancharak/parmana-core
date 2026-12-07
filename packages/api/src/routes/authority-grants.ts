@@ -90,21 +90,51 @@ function parseDate(value: unknown, field: string): Date {
 function parseLimit(path: string, value: unknown): AuthorityGrantLimit {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new InvalidGrantError(
-      `limits['${path}'] must be an object with min, max or oneOf.`,
+      `limits['${path}'] must be an object with min, max, oneOf or cumulativeMax.`,
     );
   }
 
-  const { min, max, oneOf, ...rest } = value as Record<string, unknown>;
+  const { min, max, oneOf, cumulativeMax, cumulativeWindow, ...rest } =
+    value as Record<string, unknown>;
 
   if (Object.keys(rest).length > 0) {
     throw new InvalidGrantError(
-      `limits['${path}'] takes only min, max and oneOf.`,
+      `limits['${path}'] takes only min, max, oneOf, cumulativeMax and cumulativeWindow.`,
     );
   }
 
-  if (min === undefined && max === undefined && oneOf === undefined) {
+  if (cumulativeWindow !== undefined) {
+    if (cumulativeMax === undefined) {
+      throw new InvalidGrantError(
+        `limits['${path}'].cumulativeWindow needs cumulativeMax.`,
+      );
+    }
+    if (cumulativeWindow !== "grant" && cumulativeWindow !== "day") {
+      throw new InvalidGrantError(
+        `limits['${path}'].cumulativeWindow must be "grant" or "day".`,
+      );
+    }
+  }
+
+  if (
+    min === undefined &&
+    max === undefined &&
+    oneOf === undefined &&
+    cumulativeMax === undefined
+  ) {
     throw new InvalidGrantError(
-      `limits['${path}'] must set min, max or oneOf.`,
+      `limits['${path}'] must set min, max, oneOf or cumulativeMax.`,
+    );
+  }
+
+  if (
+    cumulativeMax !== undefined &&
+    (typeof cumulativeMax !== "number" ||
+      !Number.isFinite(cumulativeMax) ||
+      cumulativeMax <= 0)
+  ) {
+    throw new InvalidGrantError(
+      `limits['${path}'].cumulativeMax must be a positive number.`,
     );
   }
 
@@ -149,6 +179,12 @@ function parseLimit(path: string, value: unknown): AuthorityGrantLimit {
     ...(min !== undefined && { min: min as number }),
     ...(max !== undefined && { max: max as number }),
     ...(oneOf !== undefined && { oneOf: oneOf as (string | number)[] }),
+    ...(cumulativeMax !== undefined && {
+      cumulativeMax: cumulativeMax as number,
+    }),
+    ...(cumulativeWindow !== undefined && {
+      cumulativeWindow: cumulativeWindow as "grant" | "day",
+    }),
   };
 }
 

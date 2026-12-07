@@ -123,5 +123,15 @@ export class BusinessTransactionValidator {
         "intent.action is required.",
       );
     }
+
+    if (
+      transaction.intent.contextDigest !== undefined &&
+      (typeof transaction.intent.contextDigest !== "string" ||
+        !/^[0-9a-f]{64}$/.test(transaction.intent.contextDigest))
+    ) {
+      throw new BusinessTransactionValidationError(
+        "intent.contextDigest must be a SHA-256 hex digest: 64 lowercase hex characters.",
+      );
+    }
   }
 }

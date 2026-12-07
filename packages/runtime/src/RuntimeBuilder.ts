@@ -4,6 +4,7 @@ import {
   AuthorityGrantEvaluator,
   type AuthorityGrantSource,
 } from "./authority/AuthorityGrantEvaluator.js";
+import type { CumulativeLedger } from "./authority/CumulativeLedger.js";
 import type { SigningReadiness } from "./SigningReadiness.js";
 import type { ExecutionIntentService } from "./ExecutionIntentService.js";
 import {
@@ -79,6 +80,7 @@ export class RuntimeBuilder {
 
   private businessSignalSources?: BusinessSignalSourceRegistry;
   private authorityGrants?: AuthorityGrantSource;
+  private cumulativeLedger?: CumulativeLedger;
 
   /**
    * Configure policy directory.
@@ -193,6 +195,16 @@ export class RuntimeBuilder {
    */
   public withAuthorityGrants(source: AuthorityGrantSource): this {
     this.authorityGrants = source;
+    return this;
+  }
+
+  /**
+   * Running totals for grants with a cumulativeMax limit (gap 3). Without it,
+   * such a grant refuses requests as AUTHORITY_UNCLEAR. Use a ledger shared by
+   * every process that decides requests for the same grants.
+   */
+  public withCumulativeLedger(ledger: CumulativeLedger): this {
+    this.cumulativeLedger = ledger;
     return this;
   }
 
@@ -348,7 +360,9 @@ export class RuntimeBuilder {
       this.executionIntents,
       this.approvalNeededNotifier,
       new TrustedSignalResolver(this.businessSignalSources),
-      new AuthorityGrantEvaluator(this.authorityGrants),
+      new AuthorityGrantEvaluator(this.authorityGrants, {
+        ledger: this.cumulativeLedger,
+      }),
       this.transactionStatus,
       this.refusalRecordOutbox,
     );
