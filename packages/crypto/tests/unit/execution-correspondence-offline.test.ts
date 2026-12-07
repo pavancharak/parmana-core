@@ -119,3 +119,82 @@ describe("checkTrustRecordCorrespondenceOffline", () => {
     expect(report.status).toBe("failed");
   });
 });
+
+describe("checkTrustRecordCorrespondenceOffline: context digest", () => {
+  const CONTEXT = "a".repeat(64);
+  const OTHER_CONTEXT = "b".repeat(64);
+
+  function withContext(digest: string | undefined) {
+    return {
+      payload: {
+        ...authorization().payload,
+        ...(digest !== undefined && { contextDigest: digest }),
+      },
+    };
+  }
+
+  function recordWithContext(
+    executions: readonly unknown[],
+    digest: string | undefined,
+  ): ExecutionTrustRecord {
+    return {
+      trustRecordId: "tr-1",
+      executions,
+      authorization: withContext(digest),
+    } as unknown as ExecutionTrustRecord;
+  }
+
+  it("passes and shows the signed digest when the record carries it unchanged", () => {
+    const report = checkTrustRecordCorrespondenceOffline(
+      recordWithContext(
+        [execution("e1", correspondence({ contextDigest: CONTEXT }))],
+        CONTEXT,
+      ),
+    );
+
+    expect(report.status).toBe("passed");
+    expect(report.executions[0]?.contextDigest).toBe(CONTEXT);
+  });
+
+  it("fails when the authorization commits to a context the record omits", () => {
+    const report = checkTrustRecordCorrespondenceOffline(
+      recordWithContext([execution("e1", correspondence())], CONTEXT),
+    );
+
+    expect(report.status).toBe("failed");
+    expect(JSON.stringify(report)).toContain("contextDigest is missing");
+  });
+
+  it("fails when the record names a different context than the one signed", () => {
+    const report = checkTrustRecordCorrespondenceOffline(
+      recordWithContext(
+        [execution("e1", correspondence({ contextDigest: OTHER_CONTEXT }))],
+        CONTEXT,
+      ),
+    );
+
+    expect(report.status).toBe("failed");
+    expect(JSON.stringify(report)).toContain("contextDigest differs");
+  });
+
+  it("fails when the record names a context the authorization never signed", () => {
+    const report = checkTrustRecordCorrespondenceOffline(
+      recordWithContext(
+        [execution("e1", correspondence({ contextDigest: CONTEXT }))],
+        undefined,
+      ),
+    );
+
+    expect(report.status).toBe("failed");
+    expect(JSON.stringify(report)).toContain("authorization has none");
+  });
+
+  it("keeps passing records that carry no context on either side", () => {
+    const report = checkTrustRecordCorrespondenceOffline(
+      recordWithContext([execution("e1", correspondence())], undefined),
+    );
+
+    expect(report.status).toBe("passed");
+    expect(report.executions[0]?.contextDigest).toBeUndefined();
+  });
+});

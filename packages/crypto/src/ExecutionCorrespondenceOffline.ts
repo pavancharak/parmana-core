@@ -11,6 +11,8 @@ import {
 export interface ExecutionCorrespondenceEntry {
   readonly executionId: string;
   readonly result: CorrespondenceResult;
+  /** The context digest the authorization signed, shown for review. */
+  readonly contextDigest?: string;
 }
 
 /**
@@ -51,6 +53,9 @@ export function checkTrustRecordCorrespondenceOffline(
           ...(payload.authorityGrant !== undefined && {
             authorityGrantId: payload.authorityGrant.grantId,
           }),
+          ...(payload.contextDigest !== undefined && {
+            contextDigest: payload.contextDigest,
+          }),
         };
 
   const executions: ExecutionCorrespondenceEntry[] = trustRecord.executions.map(
@@ -81,6 +86,9 @@ export function checkTrustRecordCorrespondenceOffline(
           execution.evidence.correspondence,
           authorization,
         ),
+        ...(authorization.contextDigest !== undefined && {
+          contextDigest: authorization.contextDigest,
+        }),
       };
     },
   );

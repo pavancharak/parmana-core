@@ -906,6 +906,9 @@ export class ExecutionGateway implements ExecutionSystem {
       ...(payload.authorityGrant !== undefined && {
         authorityGrantId: payload.authorityGrant.grantId,
       }),
+      ...(payload.contextDigest !== undefined && {
+        contextDigest: payload.contextDigest,
+      }),
     };
   }
 

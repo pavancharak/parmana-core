@@ -8,6 +8,7 @@ export interface CorrespondenceAuthorization {
   readonly businessTransactionHash: string;
   readonly policyContentHash?: string;
   readonly authorityGrantId?: string;
+  readonly contextDigest?: string;
 }
 
 /**
@@ -102,6 +103,18 @@ export function checkExecutionCorrespondence(
     if (correspondence.authorityGrantId !== authorization.authorityGrantId) {
       failures.push("authorityGrantId differs from the authorization");
     }
+  }
+
+  // A signed context digest must be carried by the record, unchanged. A record
+  // that names a context the authorization did not sign also fails.
+  if (authorization.contextDigest !== undefined) {
+    if (correspondence.contextDigest === undefined) {
+      failures.push("contextDigest is missing");
+    } else if (correspondence.contextDigest !== authorization.contextDigest) {
+      failures.push("contextDigest differs from the authorization");
+    }
+  } else if (correspondence.contextDigest !== undefined) {
+    failures.push("contextDigest is recorded but the authorization has none");
   }
 
   return failures.length === 0
