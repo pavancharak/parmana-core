@@ -3,6 +3,12 @@
 This file records user-visible changes by version. Entries before this file
 existed are in the git history.
 
+## [Unreleased]
+
+- **Cumulative grant caps (gap 3).** An authority grant may set `cumulativeMax`, a running total per grant or per UTC day (`cumulativeWindow: "day"`). A request's share is reserved only when it is released. In PostgreSQL the totals are shared across processes, and a missing or failing ledger fails closed (`AUTHORITY_UNCLEAR`). The inbound routes refuse grants that set a cumulative cap. Caps are enforced only after the migrations `20261207120000` and `20261208120000` are applied.
+- **Approval screen separation (gap 1).** The approval view shows the values Parmana established apart from missing or untrusted fields. The requester's reason sits in its own block marked untrusted, and the digest covers it.
+- **Context digest (gap 2).** `intent.contextDigest` (SHA-256 hex) is validated, signed into the authorization, and copied into each execution's correspondence record. The offline correspondence check fails a record that omits, changes, or invents the digest, and its report shows the digest. The check confirms agreement with what was signed. It does not confirm the context was accurate or complete.
+
 ## [6.0.4]
 
 - **The Python packages are published by the release workflow.** The `publish-pypi` job uploads `parmana` and `parmana-connector-sdk` from the same build as npm, using PyPI trusted publishing. No PyPI token is stored. 6.0.3 was uploaded by hand; 6.0.4 is the first release published to PyPI this way.

@@ -13,25 +13,22 @@ Parmana authorizes and evidences automated actions on business systems. No indep
 1. Test the claims in `THREAT-MODEL.md` (T1 to T18) against the code at a fixed commit, and report whether each control holds, is partial, or is absent.
 2. Test the authority grant controls, which have changed recently: per-request limits, cumulative caps, the decision and release split, and the cap windows.
 3. Test the approval screen against the injection case: the requester writes text that a person might read and sign.
-4. Test the signing and verification of the authorization payload, including the new optional `contextDigest` field.
+4. Test the signing and verification of the authorization payload, including the new optional `contextDigest` field, and the offline correspondence check that compares it with each execution's record.
 5. Give a written report with findings ranked by severity, and a retest of the fixes.
 
 ## 3. Commit range and the change under review
 
-Base: `31cf580`. Head: the commit the audit is run on, to be fixed at the start of the audit (currently `2541724`).
+Base: `31cf580`. Head: the commit the audit is run on, to be fixed at the start of the audit (currently `aa6346f`).
 
-Commits under review (oldest first):
+Commits under review. The six pre-merge commits from the first draft were squashed into `50c735c` on `main` when PR #938 merged, so the audit uses that SHA. Two commits follow it:
 
-| Commit    | Change                                                                         |
-| --------- | ------------------------------------------------------------------------------ |
-| `39b38c2` | Approval view shows the requester's reason apart from verified values.         |
-| `445099f` | Cumulative caps on authority grants (per-request checks plus a running total). |
-| `92fc88a` | Cumulative totals shared across processes in PostgreSQL.                       |
-| `5cc255e` | Caps reserved only on release, and the approval screen wired in.               |
-| `a0684d0` | Engine tests for the status-events path and the approval-race release.         |
-| `2541724` | Optional context digest on the Intent; per-day cap windows.                    |
+| Commit     | Change                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `50c735c`  | Cumulative caps, approval-screen separation and the context digest (PR #938, squashed). |
+| `fa1b7282` | Offline correspondence check for the signed context digest, and the gateway records it. |
+| `aa6346f`  | Regenerated Python evidence model for the new correspondence field.                     |
 
-Size: 38 files, about 2,000 lines added. Most of the new code is in `packages/runtime/src/authority/`, `packages/storage/src/postgres/PostgresCumulativeLedger.ts`, `packages/policy/src/v2/` (approval view and screens) and the migrations in `supabase/migrations/`.
+Size: 58 files, 2,525 lines added and 67 removed, from `31cf580` to `aa6346f` (`git diff --shortstat 31cf580..aa6346f`). Most of the new code is in `packages/runtime/src/authority/`, `packages/storage/src/postgres/PostgresCumulativeLedger.ts`, `packages/policy/src/v2/` (approval view and screens) and the migrations in `supabase/migrations/`.
 
 ## 4. In scope
 
@@ -44,6 +41,7 @@ Size: 38 files, about 2,000 lines added. Most of the new code is in `packages/ru
 | Approval view and screens           | `packages/policy/src/v2/approvals.ts`, `render.ts`, `console.ts`                                                                                                       | Requester text is escaped and kept in its labelled block; the digest covers every displayed field; the approvals screen lists only items the viewer may decide and has no controls that change state. |
 | Authorization signing               | `packages/crypto/src/AuthorizationSigner.ts`, `packages/shared/src/domain/execution-authorization.ts`, `packages/runtime/src/RuntimeAuthorizationSigner.ts`            | Canonicalization covers the new `contextDigest` field; a payload without the field is unchanged; verifiers handle unknown fields as intended.                                                         |
 | Intent validation                   | `packages/runtime/src/validators/BusinessTransactionValidator.ts`                                                                                                      | `contextDigest` must be 64 lowercase hex characters; the check cannot be bypassed by a non-string value.                                                                                              |
+| Offline correspondence check        | `packages/crypto/src/ExecutionCorrespondenceOffline.ts`, `packages/shared/src/domain/execution-correspondence.ts`, `ExecutionGateway.ts` (`correspondenceFor`)         | Context digest and the other correspondence fields are compared fail-closed; the report shows the digest.                                                                                             |
 | Database                            | Migrations `20261207120000`, `20261208120000`; `scripts/apply-all-migrations.sql` (generated)                                                                          | Row level security; the primary key; the CHECK on `total`; that the generated bundle matches the migration files.                                                                                     |
 | Threat model claims                 | `THREAT-MODEL.md` T1 to T18, section 7 (prompt injection) and section 9 (stated limits)                                                                                | Each claim, its evidence, and each stated limit.                                                                                                                                                      |
 
@@ -116,7 +114,7 @@ Stating these in advance so that no one reads the report as more than it is.
 
 ## 11. Owner decisions needed before the audit starts
 
-1. Confirm the commit to audit. The change in this draft ends at `2541724`.
+1. Confirm the commit to audit. The change in this draft ends at `aa6346f`.
 2. Confirm the auditor's independence from the project and the budget.
 3. Confirm whether the audit should wait for the migration to run in production (section 4 of the migration runbook), or test the code only.
 4. Confirm whether the audit should cover the whole repository, or only the areas in section 4.
