@@ -47,3 +47,5 @@ class ExecutionCorrespondence:
     authority_grant_id: str | None = None
 
     dispatched_hash_source: Any | None = None
+
+    context_digest: str | None = None
