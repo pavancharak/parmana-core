@@ -1,5 +1,6 @@
 import type { BusinessSignalSourceRegistry } from "./business-validation/BusinessSignalSource.js";
 import type { AuthorityGrantSource } from "./authority/AuthorityGrantEvaluator.js";
+import type { CumulativeLedger } from "@parmana/shared";
 import type { SigningReadiness } from "./SigningReadiness.js";
 import type { RuntimeHook } from "./hooks/RuntimeHook.js";
 import type {
@@ -73,6 +74,7 @@ export class RuntimeFactory {
     transactionDeclarations?: TransactionDeclarationStore,
     transactionExecutionLocks?: TransactionExecutionLock,
     refusalRecordOutbox?: RefusalRecordOutboxRepository,
+    cumulativeLedger?: CumulativeLedger,
   ): ExecutionTrustApplication {
     //
     // Application Services
@@ -140,6 +142,10 @@ export class RuntimeFactory {
 
     if (authorityGrants) {
       builder.withAuthorityGrants(authorityGrants);
+    }
+
+    if (cumulativeLedger) {
+      builder.withCumulativeLedger(cumulativeLedger);
     }
 
     for (const hook of hooks ?? []) {

@@ -46,6 +46,7 @@ export * from "./errors/StorageError.js";
 export * from "./errors/PostgresErrorCodes.js";
 
 export * from "./postgres/PostgresStorageProvider.js";
+export * from "./postgres/PostgresCumulativeLedger.js";
 export * from "./postgres/PostgresBusinessTransactionRepository.js";
 export * from "./postgres/PostgresExecutionTrustRecordRepository.js";
 export * from "./postgres/PostgresExecutionIntentRepository.js";

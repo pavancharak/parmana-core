@@ -35,6 +35,7 @@ import {
   refusalRecordRepository,
   businessSignalSourceRepository,
   authorityGrantRepository,
+  cumulativeGrantLedger,
 } from "./repositories.js";
 import { RepositoryBusinessSignalSourceRegistry } from "./business-sources/HttpBusinessSignalSource.js";
 import type { BusinessSignalSourceRegistry } from "@parmana/runtime";
@@ -164,5 +165,7 @@ export function createApplication(
     transactionDeclarationStore,
     transactionExecutionLockStore,
     refusalRecordOutboxRepository,
+    // gap 3: running totals for grant cumulativeMax caps, shared across processes.
+    cumulativeGrantLedger,
   );
 }

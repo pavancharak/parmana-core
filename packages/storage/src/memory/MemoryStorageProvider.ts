@@ -19,7 +19,9 @@ import type {
   InboundDecisionRepository,
   InboundOutcomeRepository,
   ExecutionAuditSink,
+  CumulativeLedger,
 } from "@parmana/shared";
+import { InMemoryCumulativeLedger } from "@parmana/shared";
 
 import type { StorageProvider } from "../StorageProvider.js";
 
@@ -87,6 +89,7 @@ export class MemoryStorageProvider implements StorageProvider {
   readonly externalConnectors: ExternalConnectorRepository;
   readonly businessSignalSources: BusinessSignalSourceRepository;
   readonly authorityGrants: AuthorityGrantRepository;
+  readonly cumulativeGrantTotals: CumulativeLedger;
   readonly executionAuditSink: ExecutionAuditSink;
 
   constructor() {
@@ -131,6 +134,7 @@ export class MemoryStorageProvider implements StorageProvider {
     this.externalConnectors = new MemoryExternalConnectorRepository();
     this.businessSignalSources = new MemoryBusinessSignalSourceRepository();
     this.authorityGrants = new MemoryAuthorityGrantRepository();
+    this.cumulativeGrantTotals = new InMemoryCumulativeLedger();
 
     Object.freeze(this);
   }

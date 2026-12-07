@@ -120,3 +120,7 @@ export const businessSignalSourceRepository = lazyRepository(
 export const authorityGrantRepository = lazyRepository(
   (provider) => provider.authorityGrants,
 );
+
+export const cumulativeGrantLedger = lazyRepository(
+  (provider) => provider.cumulativeGrantTotals,
+);

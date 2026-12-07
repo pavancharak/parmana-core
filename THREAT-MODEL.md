@@ -188,8 +188,10 @@ agent can achieve:
   that only one fits. A request with a negative or non-numeric value is refused. Without a configured
   ledger, a grant with a cumulative cap refuses as `AUTHORITY_UNCLEAR`. The `inbound-checks` and
   `inbound-decisions` routes refuse such grants rather than ignore the cap. Known limits: the total
-  counts a request that is later refused by a different check, so the cap errs strict; the in-memory
-  ledger is per process, and a multi-process deployment needs a shared ledger (G-93, gap 3).
+  counts a request that is later refused by a different check, so the cap errs strict. The PostgreSQL
+  provider keeps the totals in `authority_grant_cumulative_totals`, shared by every process, and reserves
+  them in one transaction with row locks. The memory provider keeps them per process and is for tests and
+  local runs only (G-93, gap 3).
 - What a decision rests on is signed into its authorization and re-checked by the gateway at release:
   a fact past its `validUntil`, or a grant expired or revoked since the decision, stops the release
   (2.56). An external endpoint receives the facts as signed conditions and can act only if they
