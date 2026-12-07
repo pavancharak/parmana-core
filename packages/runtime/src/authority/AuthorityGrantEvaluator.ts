@@ -13,6 +13,15 @@ import type {
 } from "./CumulativeLedger.js";
 
 /**
+ * The cumulative amounts a grant decision would add if it is released. Decided
+ * reads them; only a released request reserves them (see reserve()).
+ */
+export interface CumulativeReservation {
+  readonly grantId: string;
+  readonly entries: readonly CumulativeEntry[];
+}
+
+/**
  * Where the runtime finds a caller's grant (RFC-0023 phase 3). The
  * repository of grants approved through maker checker satisfies it.
  */
@@ -69,8 +78,15 @@ export class AuthorityGrantEvaluator {
     } = {},
   ) {}
 
+  /**
+   * Decides only. It reads the cumulative totals and never adds to them. When the
+   * request would be authorized and the grant has cumulative caps, the amounts it
+   * would reserve are written to `plan.reservation`. The caller reserves them only
+   * if it releases the request (see reserve).
+   */
   async evaluate(
     request: AuthorityGrantRequest,
+    plan?: { reservation?: CumulativeReservation },
   ): Promise<AuthorityAssessment | undefined> {
     if (request.policy.requireAuthorityGrant !== true) {
       return undefined;
@@ -165,29 +181,33 @@ export class AuthorityGrantEvaluator {
         };
       }
 
-      let reserved;
+      let fit;
 
       try {
-        reserved = await this.options.ledger.reserveAll(
+        fit = await this.options.ledger.wouldFit(
           grant.grantId,
           cumulative.entries,
         );
       } catch (error) {
         return {
           status: AuthorityStatus.AUTHORITY_UNCLEAR,
-          reason: `The cumulative totals of grant ${grant.grantId} could not be updated (${
+          reason: `The cumulative totals of grant ${grant.grantId} could not be read (${
             error instanceof Error ? error.message : String(error)
           }).`,
           grant: reference,
         };
       }
 
-      if (!reserved.ok) {
+      if (!fit.ok) {
         return {
           status: AuthorityStatus.NOT_AUTHORIZED,
-          reason: `The request is outside the authority grant of "${callerId}" for "${capability}": ${reserved.path} would bring the total to ${reserved.wouldBeTotal}, above the cumulative cap ${reserved.cap}.`,
+          reason: `The request is outside the authority grant of "${callerId}" for "${capability}": ${fit.path} would bring the total to ${fit.wouldBeTotal}, above the cumulative cap ${fit.cap}.`,
           grant: reference,
         };
+      }
+
+      if (plan !== undefined) {
+        plan.reservation = { grantId: grant.grantId, entries: cumulative.entries };
       }
     }
 
@@ -198,6 +218,17 @@ export class AuthorityGrantEvaluator {
         `in force until ${grant.validUntil.toISOString()}, and the request is within its limits.`,
       grant: reference,
     };
+  }
+  /** Reserves a released request's cumulative amounts. See reserveCumulative. */
+  reserve(
+    reservation: CumulativeReservation,
+  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }> {
+    return reserveCumulative(this.options.ledger, reservation);
+  }
+
+  /** Takes back a reservation for a request that was not released. */
+  release(reservation: CumulativeReservation): Promise<void> {
+    return releaseCumulative(this.options.ledger, reservation);
   }
 }
 
@@ -234,6 +265,60 @@ function cumulativeEntries(
   return problems.length > 0
     ? { kind: "invalid", problems }
     : { kind: "ok", entries };
+}
+
+/**
+ * Adds a released request's cumulative amounts to the grant's totals. All or
+ * nothing. A missing ledger or a failed write refuses: `ok` is false, and the
+ * caller must not release the request.
+ */
+export async function reserveCumulative(
+  ledger: CumulativeLedger | undefined,
+  reservation: CumulativeReservation,
+): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }> {
+  if (ledger === undefined) {
+    return {
+      ok: false,
+      reason: `The cumulative cap of grant ${reservation.grantId} cannot be reserved: no cumulative ledger is configured.`,
+    };
+  }
+
+  try {
+    const result = await ledger.reserveAll(
+      reservation.grantId,
+      reservation.entries,
+    );
+    if (result.ok) {
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      reason: `${result.path} would bring the total of grant ${reservation.grantId} to ${result.wouldBeTotal}, above the cumulative cap ${result.cap}, by the time this request is released.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `The cumulative totals of grant ${reservation.grantId} could not be updated (${
+        error instanceof Error ? error.message : String(error)
+      }).`,
+    };
+  }
+}
+
+/**
+ * Takes back a reservation for a request that was not released. A failure here
+ * leaves budget in use, which is the strict side, so it is not rethrown.
+ */
+export async function releaseCumulative(
+  ledger: CumulativeLedger | undefined,
+  reservation: CumulativeReservation,
+): Promise<void> {
+  if (ledger === undefined) return;
+  try {
+    await ledger.release(reservation.grantId, reservation.entries);
+  } catch {
+    // Budget stays in use. Never let a release failure change the decision.
+  }
 }
 
 function toReference(grant: AuthorityGrant): AuthorityGrantReference {

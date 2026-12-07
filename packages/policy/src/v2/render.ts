@@ -22,6 +22,7 @@ import {
   homeScreen,
   registerScreen,
   reviewsScreen,
+  approvalsScreen,
   type ConsoleSources,
   type Screen,
   type Viewer,
@@ -227,13 +228,26 @@ export function renderScreen(
       );
       return page("Reviews", viewer, alerts, body);
     }
-    case "approvals":
+    case "approvals": {
+      const rows = approvalsScreen(viewer, src);
+      const body =
+        rows.length === 0
+          ? "<p>No requests are waiting for your decision.</p>"
+          : rows
+              .map(
+                (r) => `<article class="approval-item" data-item="${escapeHtml(r.id)}">
+<p>Due ${escapeHtml(r.dueAt)}${r.highValue ? " (high value)" : ""}. Reason for review: ${escapeHtml(r.reason)}</p>
+${renderApprovalView(r.view)}
+</article>`,
+              )
+              .join("\n");
       return page(
         "Approvals",
         viewer,
         alerts,
-        "<p>Approvals are signed in the approval tool. This screen lists the requests waiting for your confirmation once that list is wired in.</p>",
+        `<p>Read each request in full, then sign it in the approval tool. Signing covers the digest shown.</p>\n${body}`,
       );
+    }
     case "gate": {
       if (options.capability === undefined)
         throw new Error("The gate screen needs the action's capability.");

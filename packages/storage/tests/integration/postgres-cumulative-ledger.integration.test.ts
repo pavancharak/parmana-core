@@ -121,6 +121,30 @@ describe.skipIf(!databaseConfigured)(
       expect(await total(id, "parameters.fee")).toBe(40);
     });
 
+    it("wouldFit reads without consuming, and release takes back and never goes below zero", async () => {
+      const ledger = new PostgresCumulativeLedger(poolA);
+      const id = grantId();
+      const entry = { path: "parameters.amount", amount: 60000, cap: 100000 };
+
+      for (let i = 0; i < 5; i++) {
+        expect(await ledger.wouldFit(id, [entry])).toEqual({ ok: true });
+      }
+      expect(await total(id, "parameters.amount")).toBe(0);
+
+      await ledger.reserveAll(id, [entry]);
+      expect(await ledger.wouldFit(id, [entry])).toEqual({
+        ok: false,
+        path: "parameters.amount",
+        wouldBeTotal: 120000,
+        cap: 100000,
+      });
+
+      await ledger.release(id, [entry]);
+      expect(await total(id, "parameters.amount")).toBe(0);
+      await ledger.release(id, [entry]);
+      expect(await total(id, "parameters.amount")).toBe(0);
+    });
+
     it("keeps totals separate per grant", async () => {
       const ledger = new PostgresCumulativeLedger(poolA);
       const first = grantId();

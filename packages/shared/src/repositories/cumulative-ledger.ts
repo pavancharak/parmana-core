@@ -33,30 +33,74 @@ export type CumulativeReserveResult =
 
 export interface CumulativeLedger {
   /**
+   * Reads only: whether every entry would stay within its cap if added now.
+   * Used when deciding, so a decision that is never released consumes nothing.
+   * It is advisory: reserveAll decides at release time.
+   */
+  wouldFit(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): Promise<CumulativeReserveResult>;
+
+  /**
    * Adds every entry to the grant's totals, but only if each one stays within
-   * its cap. All or nothing. Throws when the totals cannot be read or written;
-   * the caller must then refuse the request.
+   * its cap. All or nothing. Called once, when a request is released. Throws
+   * when the totals cannot be read or written; the caller must then refuse.
    */
   reserveAll(
     grantId: string,
     entries: readonly CumulativeEntry[],
   ): Promise<CumulativeReserveResult>;
+
+  /**
+   * Takes back entries reserved for a request that was not released. Never
+   * takes a total below zero.
+   */
+  release(grantId: string, entries: readonly CumulativeEntry[]): Promise<void>;
 }
 
 export class InMemoryCumulativeLedger implements CumulativeLedger {
   private readonly totals = new Map<string, number>();
 
-  async reserveAll(
+  async wouldFit(
     grantId: string,
     entries: readonly CumulativeEntry[],
   ): Promise<CumulativeReserveResult> {
-    // No await between the check and the add: nothing else runs in between.
+    return this.fits(grantId, entries);
+  }
+
+  async release(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): Promise<void> {
+    for (const entry of entries) {
+      const k = key(grantId, entry.path);
+      this.totals.set(k, Math.max(0, (this.totals.get(k) ?? 0) - entry.amount));
+    }
+  }
+
+  private fits(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): CumulativeReserveResult {
     for (const entry of entries) {
       const current = this.totals.get(key(grantId, entry.path)) ?? 0;
       const wouldBeTotal = current + entry.amount;
       if (wouldBeTotal > entry.cap) {
         return { ok: false, path: entry.path, wouldBeTotal, cap: entry.cap };
       }
+    }
+    return { ok: true };
+  }
+
+  async reserveAll(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): Promise<CumulativeReserveResult> {
+    // No await between the check and the add: nothing else runs in between.
+    const check = this.fits(grantId, entries);
+    if (!check.ok) {
+      return check;
     }
 
     for (const entry of entries) {

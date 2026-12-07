@@ -187,8 +187,12 @@ agent can achieve:
   total is reserved in one atomic step at decision time, so concurrent requests cannot both pass a cap
   that only one fits. A request with a negative or non-numeric value is refused. Without a configured
   ledger, a grant with a cumulative cap refuses as `AUTHORITY_UNCLEAR`. The `inbound-checks` and
-  `inbound-decisions` routes refuse such grants rather than ignore the cap. Known limits: the total
-  counts a request that is later refused by a different check, so the cap errs strict. The PostgreSQL
+  `inbound-decisions` routes refuse such grants rather than ignore the cap. Only a released request
+  counts. A decision reads the totals but adds nothing, so a probe or a decision that is never released
+  consumes no budget. The amounts are reserved when the request is released, and a request whose amounts
+  no longer fit is refused, not released. A reservation taken back when a release does not go through
+  (an approval used by another transaction, or a failed enforce) is released again. A failed release
+  leaves budget in use, the strict side. The PostgreSQL
   provider keeps the totals in `authority_grant_cumulative_totals`, shared by every process, and reserves
   them in one transaction with row locks. The memory provider keeps them per process and is for tests and
   local runs only (G-93, gap 3).

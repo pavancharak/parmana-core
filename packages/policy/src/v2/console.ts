@@ -235,6 +235,37 @@ export function reviewsScreen(
   }));
 }
 
+/**
+ * The approval screen (governance design 3.4 and 3.5). Lists the open review items this
+ * approver may decide, each with its exact view, to read before signing in the approval tool.
+ * Read only: signing happens in the approval tool, against the digest shown.
+ */
+export function approvalsScreen(
+  viewer: Viewer,
+  src: ConsoleSources,
+): ReviewRow[] {
+  requireScreen(viewer, "approvals");
+  return src.reviews
+    .listItems()
+    .filter(
+      (item) =>
+        (item.status === "open" || item.status === "assigned") &&
+        src.reviews.canReview(item.id, viewer.id),
+    )
+    .map((item) => ({
+      id: item.id,
+      capability: item.capability,
+      target: item.target,
+      status: item.status,
+      dueAt: item.dueAt,
+      highValue: item.highValue,
+      canDecide: true,
+      decidedBy: item.decisions.map((d) => d.reviewerId),
+      view: item.view,
+      reason: item.reason,
+    }));
+}
+
 /** The go-live checklist for one action. The gate owner signs off on it; this only shows it. */
 export function gateScreen(
   viewer: Viewer,

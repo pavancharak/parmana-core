@@ -25,6 +25,64 @@ import type {
 export class PostgresCumulativeLedger implements CumulativeLedger {
   constructor(private readonly pool: Pool) {}
 
+  /**
+   * Reads only. Advisory: a concurrent request may take the room first, so
+   * reserveAll at release time is the decision that counts.
+   */
+  async wouldFit(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): Promise<CumulativeReserveResult> {
+    for (const entry of entries) {
+      const result = await this.pool.query(READ_TOTAL_SQL, [
+        grantId,
+        entry.path,
+      ]);
+      const current = Number(result.rows[0]?.total ?? 0);
+      const wouldBeTotal = current + entry.amount;
+      if (wouldBeTotal > entry.cap) {
+        return {
+          ok: false,
+          path: entry.path,
+          wouldBeTotal,
+          cap: entry.cap,
+        };
+      }
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Takes back reserved entries in one transaction, in path order, never below
+   * zero. Rethrows a database error: a failed release leaves budget in use,
+   * which is the strict side.
+   */
+  async release(
+    grantId: string,
+    entries: readonly CumulativeEntry[],
+  ): Promise<void> {
+    const ordered = [...entries].sort((a, b) =>
+      a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+    );
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const entry of ordered) {
+        await client.query(RELEASE_TOTAL_SQL, [
+          grantId,
+          entry.path,
+          entry.amount,
+        ]);
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await rollbackQuietly(client);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async reserveAll(
     grantId: string,
     entries: readonly CumulativeEntry[],
@@ -85,6 +143,12 @@ const RAISE_TOTAL_SQL = `
   UPDATE authority_grant_cumulative_totals
   SET total = total + $3
   WHERE grant_id = $1 AND path = $2 AND total + $3 <= $4
+`;
+
+const RELEASE_TOTAL_SQL = `
+  UPDATE authority_grant_cumulative_totals
+  SET total = GREATEST(total - $3, 0)
+  WHERE grant_id = $1 AND path = $2
 `;
 
 const READ_TOTAL_SQL = `
