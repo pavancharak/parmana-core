@@ -2,9 +2,11 @@
 
 ## A Deterministic Authorization Model for AI Agents
 
+> **Revision note (remove before submission):** v0.2 frames the abstract and conclusion around the two requirements of the model: pre-execution control (a consequential action is authorized deterministically, against an explicit grant, before it reaches the protected system) and post-execution evidence (the authorization and the resulting effect are recorded so that an independent verifier can check the correspondence). It repairs math markup throughout, which had been corrupted by markdown escaping, and replaces a tautological determinism expression in §5.2 with a statement that canonically equal inputs give equal decisions. No claim, threshold, scenario or reference is changed. No results are reported.
+
 **Authors:** Parmana Systems Research. [Individual author names and affiliations to be added.]
 **Research Area:** AI Agent Security, Access Control, Distributed Systems, Cryptographic Verification
-**Manuscript Status:** Research Draft v0.1. Not peer-reviewed. The proposed experiments have not been run. Claims about related work are subject to verification against the full texts of the cited papers.
+**Manuscript Status:** Research Draft v0.2. Not peer-reviewed. The proposed experiments have not been run. Claims about related work are subject to verification against the full texts of the cited papers.
 **Keywords:** AI agents, delegated authority, deterministic authorization, capability-based security, runtime enforcement, execution integrity, cryptographic evidence, authorization verification
 
 **Disclosure.** This paper is written by Parmana Systems Research and describes the authorization model underlying Parmana, a commercial product. The authors have a commercial interest in the approach. The paper proposes an evaluation framework and reports no experimental results.
@@ -23,7 +25,9 @@ The proposed model further introduces an authorization-to-effect evidence relati
 
 The paper defines the system model, threat model, authorization properties, protocol stages and verification conditions. It proposes an experimental evaluation covering out-of-scope operations, expired and revoked authority, parameter manipulation, replay attacks, multi-agent delegation, evidence tampering and divergence between authorized actions and actual business-system effects.
 
-The central proposition is that consequential agent actions should be authorized independently of the agent's reasoning, enforced at a protected execution boundary and verifiable against evidence of the resulting effect. The paper provides a formal and empirical research agenda for evaluating this proposition.
+The paper treats the problem as two linked requirements. The first is **pre-execution control**: a consequential action is evaluated deterministically against an explicit grant before it reaches the protected system. The second is **post-execution evidence**: the authorization and the resulting effect are recorded so that a verifier who does not operate the enforcement point can check the correspondence.
+
+The central proposition is that consequential agent actions should be authorized independently of the agent's reasoning, enforced at a protected execution boundary and verifiable against evidence of the resulting effect. The paper sets out a formal and empirical research agenda for evaluating this proposition. It does not yet show that the proposition holds.
 
 ---
 
@@ -239,19 +243,19 @@ The components may be implemented as separate services or combined within a trus
 
 Let the system contain the following entities.
 
-| Symbol  | Entity          | Definition                                                         |
-| ------- | --------------- | ------------------------------------------------------------------ |
-| \(P\)   | Principal       | Human or organizational authority granting permission              |
-| \(A_g\) | Agent           | Autonomous software acting under delegated authority               |
-| \(G\)   | Grant           | Explicit representation of delegated authority                     |
-| \(D\)   | Delegation      | Transfer or restriction of authority between principals and agents |
-| \(S\)   | Scope           | Permitted operations, resources and constraints                    |
-| \(\Pi\) | Policy          | Deterministic rules governing authorization                        |
-| \(X\)   | Action          | Specific operation requested by an agent                           |
-| \(C\)   | Context         | Relevant execution conditions                                      |
-| \(E\)   | Effect          | Actual change produced in the protected system                     |
-| \(R\)   | Evidence record | Structured record connecting authority, decision and execution     |
-| \(V\)   | Verifier        | Independent component evaluating evidence and correspondence       |
+| Symbol | Entity          | Definition                                                         |
+| ------ | --------------- | ------------------------------------------------------------------ |
+| $P$    | Principal       | Human or organizational authority granting permission              |
+| $A_g$  | Agent           | Autonomous software acting under delegated authority               |
+| $G$    | Grant           | Explicit representation of delegated authority                     |
+| $D$    | Delegation      | Transfer or restriction of authority between principals and agents |
+| $S$    | Scope           | Permitted operations, resources and constraints                    |
+| $\Pi$  | Policy          | Deterministic rules governing authorization                        |
+| $X$    | Action          | Specific operation requested by an agent                           |
+| $C$    | Context         | Relevant execution conditions                                      |
+| $E$    | Effect          | Actual change produced in the protected system                     |
+| $R$    | Evidence record | Structured record connecting authority, decision and execution     |
+| $V$    | Verifier        | Independent component evaluating evidence and correspondence       |
 
 ### 3.2.1 Principal
 
@@ -271,30 +275,30 @@ A grant represents a bounded authorization from a principal to an agent.
 
 A grant is defined as:
 
-\[
+$$
 G =
 (
 id,
 P,
-A*g,
+A_g,
 S,
-t*{start},
-t*{expiry},
-v*{\Pi},
+t_{start},
+t_{expiry},
+v_{\Pi},
 status
 )
-\]
+$$
 
 Where:
 
-- \(id\) is a unique grant identifier.
-- \(P\) is the granting principal.
-- \(A_g\) is the authorized agent.
-- \(S\) is the permitted scope.
-- \(t\_{start}\) is the start of validity.
-- \(t\_{expiry}\) is the expiration time.
-- \(v\_{\Pi}\) identifies the applicable policy version.
-- \(status\) represents the grant's lifecycle state.
+- $id$ is a unique grant identifier.
+- $P$ is the granting principal.
+- $A_g$ is the authorized agent.
+- $S$ is the permitted scope.
+- $t_{start}$ is the start of validity.
+- $t_{expiry}$ is the expiration time.
+- $v_{\Pi}$ identifies the applicable policy version.
+- $status$ represents the grant's lifecycle state.
 
 The grant may also contain restrictions on delegation, transaction value, frequency, resource ownership and approval requirements.
 
@@ -304,7 +308,7 @@ Scope represents the operations and resources an agent is permitted to access.
 
 We define:
 
-\[
+$$
 S =
 (
 O,
@@ -313,15 +317,15 @@ L,
 T,
 D_s
 )
-\]
+$$
 
 Where:
 
-- \(O\) is the set of permitted operations.
-- \(R_s\) is the set of permitted resources.
-- \(L\) is the set of quantitative or qualitative limits.
-- \(T\) represents temporal constraints.
-- \(D_s\) represents delegation restrictions.
+- $O$ is the set of permitted operations.
+- $R_s$ is the set of permitted resources.
+- $L$ is the set of quantitative or qualitative limits.
+- $T$ represents temporal constraints.
+- $D_s$ represents delegation restrictions.
 
 For a financial workflow, an example scope could permit payment initiation for approved vendors, with a maximum transaction value of ₹50,000 per transaction and a total daily limit of ₹200,000. These figures are hypothetical and are used for illustration only.
 
@@ -331,7 +335,7 @@ An action represents a concrete operation proposed by an agent.
 
 An action is defined as:
 
-\[
+$$
 X =
 (
 id,
@@ -341,11 +345,11 @@ resource,
 parameters,
 context
 )
-\]
+$$
 
 For example:
 
-\[
+$$
 X =
 (
 agent_17,
@@ -354,7 +358,7 @@ vendor_42,
 amount=40000,
 currency=INR
 )
-\]
+$$
 
 The action must be represented in a canonical form before authorization and cryptographic binding.
 
@@ -470,24 +474,24 @@ Accordingly, the strength of the execution claim depends on the trustworthiness 
 
 We define authorization as a deterministic function:
 
-\[
+$$
 Authorize(G,X,C,t)
 \rightarrow
 \{ALLOW,DENY\}
-\]
+$$
 
 Where:
 
-- \(G\) is the applicable grant.
-- \(X\) is the requested action.
-- \(C\) is the execution context.
-- \(t\) is the authorization evaluation time.
+- $G$ is the applicable grant.
+- $X$ is the requested action.
+- $C$ is the execution context.
+- $t$ is the authorization evaluation time.
 
 The function returns ALLOW only when all mandatory authorization conditions are satisfied.
 
 Formally:
 
-\[
+$$
 ALLOW \iff
 I(G)
 \land
@@ -498,15 +502,15 @@ S(G,X)
 P(G,X,C)
 \land
 D(G)
-\]
+$$
 
 Where:
 
-- \(I(G)\) verifies grant identity, integrity and applicability.
-- \(T(G,t)\) verifies temporal validity.
-- \(S(G,X)\) verifies that the action falls within scope.
-- \(P(G,X,C)\) evaluates applicable policy conditions.
-- \(D(G)\) verifies that the grant and its delegation chain remain valid.
+- $I(G)$ verifies grant identity, integrity and applicability.
+- $T(G,t)$ verifies temporal validity.
+- $S(G,X)$ verifies that the action falls within scope.
+- $P(G,X,C)$ evaluates applicable policy conditions.
+- $D(G)$ verifies that the grant and its delegation chain remain valid.
 
 If any mandatory condition fails, the result is DENY.
 
@@ -516,7 +520,9 @@ The authorization function must not rely on an LLM-generated judgment that the a
 
 For a fixed set of canonical inputs, policy version and authorization state, the authorization function must produce the same decision.
 
-\[ Authorize(G,X,C,t,\Pi) = Authorize(G,X,C,t,\Pi) \]
+$$
+\mathit{In} \equiv_{\mathrm{canon}} \mathit{In}' \;\Rightarrow\; \mathrm{Authorize}(\mathit{In}) = \mathrm{Authorize}(\mathit{In}')
+$$
 
 This property is meaningful only when the inputs are stable and their semantics are defined.
 
@@ -537,28 +543,28 @@ An authorization decision must fail closed if a mandatory condition cannot be ev
 
 An action is within scope when all relevant operation, resource and constraint conditions are satisfied.
 
-\[
+$$
 S(G,X)=
 O(X)\in O_G
 \land
 R(X)\in R_G
 \land
 L(X)\leq L_G
-\]
+$$
 
 This is an illustrative simplified expression. Actual scope evaluation may include multiple constraints, resource relationships, transaction limits, approval requirements and business-state conditions.
 
 For a payment action:
 
-\[
+$$
 amount(X)\leq maxAmount(G)
-\]
+$$
 
 and:
 
-\[
+$$
 vendor(X)\in approvedVendors(G)
-\]
+$$
 
 Both conditions must be satisfied if both restrictions are mandatory.
 
@@ -566,27 +572,27 @@ Both conditions must be satisfied if both restrictions are mandatory.
 
 A grant is temporally valid when:
 
-\[
-t*{start}\leq t < t*{expiry}
-\]
+$$
+t_{start}\leq t < t_{expiry}
+$$
 
 The system must define the clock source, time precision, permitted skew and treatment of requests that remain in progress when a grant expires.
 
-A valid authorization decision at time \(t_1\) does not necessarily establish that execution at time \(t_2\) remains authorized.
+A valid authorization decision at time $t_1$ does not necessarily establish that execution at time $t_2$ remains authorized.
 
 For high-risk operations, the system may require revalidation immediately before execution.
 
 ## 5.5 Revocation
 
-Let \(Revoked(G,t)\) indicate whether a grant has been revoked at the authorization boundary by time \(t\).
+Let $Revoked(G,t)$ indicate whether a grant has been revoked at the authorization boundary by time $t$.
 
 Then:
 
-\[
+$$
 Revoked(G,t)=TRUE
 \Rightarrow
 Authorize(G,X,C,t)=DENY
-\]
+$$
 
 The implementation must define how revocation is propagated to enforcement points and how stale or cached grants are handled.
 
@@ -602,17 +608,17 @@ These are separate events and should be measured separately.
 
 ## 5.6 Delegation containment
 
-Suppose agent \(A_1\) delegates authority to agent \(A_2\).
+Suppose agent $A_1$ delegates authority to agent $A_2$.
 
 The delegated grant must not expand the authority of the original grant.
 
-Let \(G_1\) represent the parent grant and \(G_2\) the delegated grant.
+Let $G_1$ represent the parent grant and $G_2$ the delegated grant.
 
 Then:
 
-\[
+$$
 Authority(G_2)\subseteq Authority(G_1)
-\]
+$$
 
 The delegated grant must also preserve relevant restrictions on:
 
@@ -709,10 +715,10 @@ The enforcement component ensures that an action cannot reach the protected exec
 
 A critical invariant is:
 
-\[
+$$
 Executed(X)\Rightarrow
 ValidAuthorization(X)
-\]
+$$
 
 This guarantee depends on complete mediation: all relevant execution paths must pass through the enforcement boundary or be independently protected by the resource.
 
@@ -748,35 +754,35 @@ Unknown is a first-class outcome. An implementation that maps timeouts or missin
 
 The authorization decision must be bound to the exact action it evaluated. We propose the following binding.
 
-Let \(h_X = H(canon(X))\) be a cryptographic digest of the canonical form of action \(X\), where \(H\) is a collision-resistant hash function and \(canon\) is the canonicalization function defined in section 6.3.
+Let $h_X = H(canon(X))$ be a cryptographic digest of the canonical form of action $X$, where $H$ is a collision-resistant hash function and $canon$ is the canonicalization function defined in section 6.3.
 
 On a decision of ALLOW, the authorization component issues an authorization token:
 
-\[
+$$
 A =
-Sign*{k}(
+\mathrm{Sign}_k(
 id_G,
 h_X,
-v*{\Pi},
+v_{\Pi},
 decision,
-t\_{auth},
+t_{auth},
 n
 )
-\]
+$$
 
 Where:
 
-- \(k\) is the signing key of the authorization component.
-- \(id_G\) identifies the grant evaluated.
-- \(v\_{\Pi}\) identifies the policy version evaluated.
-- \(t\_{auth}\) is the time of the decision.
-- \(n\) is a single-use nonce.
+- $k$ is the signing key of the authorization component.
+- $id_G$ identifies the grant evaluated.
+- $v_{\Pi}$ identifies the policy version evaluated.
+- $t_{auth}$ is the time of the decision.
+- $n$ is a single-use nonce.
 
 The execution enforcement point releases an action only if:
 
-1. The signature on \(A\) verifies under a trusted key.
-2. The digest of the action about to be executed equals \(h_X\) in \(A\).
-3. The nonce \(n\) has not been used before.
+1. The signature on $A$ verifies under a trusted key.
+2. The digest of the action about to be executed equals $h_X$ in $A$.
+3. The nonce $n$ has not been used before.
 4. The execution time is within the validity window defined by policy.
 
 Requirement 2 addresses parameter manipulation after authorization (threat T2). Requirement 3 addresses replay (threat T5). Requirement 4 limits the window in which an authorization can be used.
@@ -787,27 +793,27 @@ The binding is only as strong as the enforcement point's guarantee that the acti
 
 For each release, the system produces an evidence record:
 
-\[
-R*i =
+$$
+R_i =
 (
 A,
 h_X,
 result,
-t*{exec},
+t_{exec},
 receipt,
-h\_{i-1},
+h_{i-1},
 \sigma_i
 )
-\]
+$$
 
 Where:
 
-- \(A\) is the authorization token from section 6.7.
-- \(result\) is the execution result from section 6.6.
-- \(t\_{exec}\) is the time of execution.
-- \(receipt\) is a reference to any receipt issued by the protected system, or a null value.
-- \(h\_{i-1}\) is the hash of the previous record in the append-only log.
-- \(\sigma_i\) is a signature over the record by the evidence component.
+- $A$ is the authorization token from section 6.7.
+- $result$ is the execution result from section 6.6.
+- $t_{exec}$ is the time of execution.
+- $receipt$ is a reference to any receipt issued by the protected system, or a null value.
+- $h_{i-1}$ is the hash of the previous record in the append-only log.
+- $\sigma_i$ is a signature over the record by the evidence component.
 
 The hash chaining makes certain alterations detectable, including modification of a record and reordering of records. It does not detect omission of a record before it enters the chain (section 4.4). Omission must therefore be addressed by an independent commitment, such as a periodic publication of the chain head to a party that does not operate the log.
 
@@ -823,13 +829,13 @@ We distinguish three sources of effect evidence:
 2. **Independent observation:** a read of the resulting state by a component that does not operate the enforcement point.
 3. **None:** no effect evidence is available.
 
-Let \(W\) be a witness of the effect, and let \(X*{c}\) be the canonical action whose digest is \(h_X\). The enforcement component retains \(X*{c}\) or a commitment to it, so that the verifier can compare parameters. The correspondence predicate holds when the parameters of the witnessed effect equal those of \(X\_{c}\):
+Let $W$ be a witness of the effect, and let $X_{c}$ be the canonical action whose digest is $h_X$. The enforcement component retains $X_{c}$ or a commitment to it, so that the verifier can compare parameters. The correspondence predicate holds when the parameters of the witnessed effect equal those of $X_{c}$:
 
-\[
+$$
 Corr(R, W) = TRUE
 \iff
-params(W) = params(X\_{c})
-\]
+params(W) = params(X_{c})
+$$
 
 For each record, the verifier assigns one of four outcomes:
 
@@ -848,7 +854,7 @@ An independent verifier evaluates a record without trusting the runtime or datab
 
 1. Verify the signature on the authorization token under a trusted key.
 2. Verify the signature on the evidence record and the hash chain up to the published head.
-3. Confirm that the grant and policy version in the token existed and were valid at \(t\_{auth}\).
+3. Confirm that the grant and policy version in the token existed and were valid at $t_{auth}$.
 4. Confirm that the nonce appears once in the chain.
 5. Obtain the witness, if any, and evaluate the correspondence predicate.
 6. Output the verdict, with the claim it supports and the claim it does not.
@@ -961,7 +967,7 @@ This paper has proposed a deterministic authorization model that connects delega
 
 The contribution is the composition of these elements: explicit grants, deterministic evaluation, a binding between the authorized action and the released action, an evidence record, and a verification procedure that reports what it does and does not establish.
 
-The proposed evaluation tests the model against the threats in section 4. Until it has been run, the model's guarantees are design claims, not empirical findings. We have stated the criteria in advance so that the evaluation can show the model to be wrong as well as right.
+The two requirements are distinct. Pre-execution control asks whether an action was authorized before it ran. Post-execution evidence asks whether an independent verifier can confirm which decision authorized which effect. The proposed evaluation tests the model against the threats in section 4. Until it has been run, the model's guarantees are design claims, not empirical findings. We have stated the criteria in advance so that the evaluation can show the model to be wrong as well as right.
 
 ## References
 
@@ -973,4 +979,4 @@ The proposed evaluation tests the model against the threats in section 4. Until 
 
 ---
 
-_Research draft v0.1. Sections 6.6 to 9 are proposed design. No experimental results are reported._
+_Research draft v0.2. Sections 6.6 to 9 are proposed design. No experimental results are reported._
