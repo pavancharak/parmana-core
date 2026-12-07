@@ -6,10 +6,10 @@
 
 ## 1. What changes in the database
 
-| Migration | Effect | Lock and size |
-| --- | --- | --- |
-| `supabase/migrations/20261207120000_add_authority_grant_cumulative_totals.sql` | Creates `authority_grant_cumulative_totals` (grant_id, path, total, primary key). Enables row level security with no policies. | `CREATE TABLE`. New table, no existing data. No lock on other tables. |
-| `supabase/migrations/20261208120000_add_cumulative_window_key.sql` | Adds `window_key` (NOT NULL, default `'grant'`, then the default is dropped). Replaces the primary key with (grant_id, path, window_key). | Takes an `ACCESS EXCLUSIVE` lock on the new table only. The table is empty until a grant with `cumulativeMax` is approved, so the lock is brief. |
+| Migration                                                                      | Effect                                                                                                                                    | Lock and size                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `supabase/migrations/20261207120000_add_authority_grant_cumulative_totals.sql` | Creates `authority_grant_cumulative_totals` (grant_id, path, total, primary key). Enables row level security with no policies.            | `CREATE TABLE`. New table, no existing data. No lock on other tables.                                                                            |
+| `supabase/migrations/20261208120000_add_cumulative_window_key.sql`             | Adds `window_key` (NOT NULL, default `'grant'`, then the default is dropped). Replaces the primary key with (grant_id, path, window_key). | Takes an `ACCESS EXCLUSIVE` lock on the new table only. The table is empty until a grant with `cumulativeMax` is approved, so the lock is brief. |
 
 Neither migration touches the existing tables (`authority_grants`, `authority_grant_changes`, `business_transactions`, and so on).
 
@@ -100,15 +100,15 @@ The migrations are additive. Prefer rolling back the API and leaving the table i
 
 ## 7. Record
 
-| Item | Value |
-| --- | --- |
-| Database (name and host, from the first line of `status`) | |
-| Snapshot identifier | |
-| Commit deployed | |
-| Migrations applied (names and time) | |
-| Staging rehearsal (date, result) | |
-| Post-deploy checks (who, when, result) | |
-| Approvals (owner and approver, with dates) | |
+| Item                                                      | Value |
+| --------------------------------------------------------- | ----- |
+| Database (name and host, from the first line of `status`) |       |
+| Snapshot identifier                                       |       |
+| Commit deployed                                           |       |
+| Migrations applied (names and time)                       |       |
+| Staging rehearsal (date, result)                          |       |
+| Post-deploy checks (who, when, result)                    |       |
+| Approvals (owner and approver, with dates)                |       |
 
 ## 8. Open questions for the owner
 

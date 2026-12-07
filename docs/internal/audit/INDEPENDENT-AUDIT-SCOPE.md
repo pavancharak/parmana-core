@@ -22,30 +22,30 @@ Base: `31cf580`. Head: the commit the audit is run on, to be fixed at the start 
 
 Commits under review (oldest first):
 
-| Commit | Change |
-| --- | --- |
-| `39b38c2` | Approval view shows the requester's reason apart from verified values. |
+| Commit    | Change                                                                         |
+| --------- | ------------------------------------------------------------------------------ |
+| `39b38c2` | Approval view shows the requester's reason apart from verified values.         |
 | `445099f` | Cumulative caps on authority grants (per-request checks plus a running total). |
-| `92fc88a` | Cumulative totals shared across processes in PostgreSQL. |
-| `5cc255e` | Caps reserved only on release, and the approval screen wired in. |
-| `a0684d0` | Engine tests for the status-events path and the approval-race release. |
-| `2541724` | Optional context digest on the Intent; per-day cap windows. |
+| `92fc88a` | Cumulative totals shared across processes in PostgreSQL.                       |
+| `5cc255e` | Caps reserved only on release, and the approval screen wired in.               |
+| `a0684d0` | Engine tests for the status-events path and the approval-race release.         |
+| `2541724` | Optional context digest on the Intent; per-day cap windows.                    |
 
 Size: 38 files, about 2,000 lines added. Most of the new code is in `packages/runtime/src/authority/`, `packages/storage/src/postgres/PostgresCumulativeLedger.ts`, `packages/policy/src/v2/` (approval view and screens) and the migrations in `supabase/migrations/`.
 
 ## 4. In scope
 
-| Area | Where | What to examine |
-| --- | --- | --- |
-| Authority grants | `packages/runtime/src/authority/AuthorityGrantEvaluator.ts`, `packages/api/src/routes/authority-grants.ts` | Fail-closed behavior (AUTHORITY_UNCLEAR, NOT_AUTHORIZED, AUTHORITY_EXPIRED); limit validation; maker checker for grant changes. |
-| Cumulative caps | `packages/shared/src/repositories/cumulative-ledger.ts`, `packages/storage/src/postgres/PostgresCumulativeLedger.ts`, migrations `20261207120000` and `20261208120000` | Atomicity of the check and the write; concurrent requests across processes; deadlock avoidance; negative amounts; release never below zero; window keys (UTC). |
-| Decision and release split | `packages/runtime/src/RuntimeEngine.ts` (`decide`, `execute`) | A decision alone reserves nothing; a probe reserves nothing; a released request reserves once; the reservation is released on every path that does not release. |
-| Other routes that read grant limits | `packages/api/src/routes/inbound-checks.ts`, `packages/api/src/routes/inbound-decisions.ts` | They refuse grants with a cumulative cap instead of ignoring it. Check for any other route that reads `grant.limits`. |
-| Approval view and screens | `packages/policy/src/v2/approvals.ts`, `render.ts`, `console.ts` | Requester text is escaped and kept in its labelled block; the digest covers every displayed field; the approvals screen lists only items the viewer may decide and has no controls that change state. |
-| Authorization signing | `packages/crypto/src/AuthorizationSigner.ts`, `packages/shared/src/domain/execution-authorization.ts`, `packages/runtime/src/RuntimeAuthorizationSigner.ts` | Canonicalization covers the new `contextDigest` field; a payload without the field is unchanged; verifiers handle unknown fields as intended. |
-| Intent validation | `packages/runtime/src/validators/BusinessTransactionValidator.ts` | `contextDigest` must be 64 lowercase hex characters; the check cannot be bypassed by a non-string value. |
-| Database | Migrations `20261207120000`, `20261208120000`; `scripts/apply-all-migrations.sql` (generated) | Row level security; the primary key; the CHECK on `total`; that the generated bundle matches the migration files. |
-| Threat model claims | `THREAT-MODEL.md` T1 to T18, section 7 (prompt injection) and section 9 (stated limits) | Each claim, its evidence, and each stated limit. |
+| Area                                | Where                                                                                                                                                                  | What to examine                                                                                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authority grants                    | `packages/runtime/src/authority/AuthorityGrantEvaluator.ts`, `packages/api/src/routes/authority-grants.ts`                                                             | Fail-closed behavior (AUTHORITY_UNCLEAR, NOT_AUTHORIZED, AUTHORITY_EXPIRED); limit validation; maker checker for grant changes.                                                                       |
+| Cumulative caps                     | `packages/shared/src/repositories/cumulative-ledger.ts`, `packages/storage/src/postgres/PostgresCumulativeLedger.ts`, migrations `20261207120000` and `20261208120000` | Atomicity of the check and the write; concurrent requests across processes; deadlock avoidance; negative amounts; release never below zero; window keys (UTC).                                        |
+| Decision and release split          | `packages/runtime/src/RuntimeEngine.ts` (`decide`, `execute`)                                                                                                          | A decision alone reserves nothing; a probe reserves nothing; a released request reserves once; the reservation is released on every path that does not release.                                       |
+| Other routes that read grant limits | `packages/api/src/routes/inbound-checks.ts`, `packages/api/src/routes/inbound-decisions.ts`                                                                            | They refuse grants with a cumulative cap instead of ignoring it. Check for any other route that reads `grant.limits`.                                                                                 |
+| Approval view and screens           | `packages/policy/src/v2/approvals.ts`, `render.ts`, `console.ts`                                                                                                       | Requester text is escaped and kept in its labelled block; the digest covers every displayed field; the approvals screen lists only items the viewer may decide and has no controls that change state. |
+| Authorization signing               | `packages/crypto/src/AuthorizationSigner.ts`, `packages/shared/src/domain/execution-authorization.ts`, `packages/runtime/src/RuntimeAuthorizationSigner.ts`            | Canonicalization covers the new `contextDigest` field; a payload without the field is unchanged; verifiers handle unknown fields as intended.                                                         |
+| Intent validation                   | `packages/runtime/src/validators/BusinessTransactionValidator.ts`                                                                                                      | `contextDigest` must be 64 lowercase hex characters; the check cannot be bypassed by a non-string value.                                                                                              |
+| Database                            | Migrations `20261207120000`, `20261208120000`; `scripts/apply-all-migrations.sql` (generated)                                                                          | Row level security; the primary key; the CHECK on `total`; that the generated bundle matches the migration files.                                                                                     |
+| Threat model claims                 | `THREAT-MODEL.md` T1 to T18, section 7 (prompt injection) and section 9 (stated limits)                                                                                | Each claim, its evidence, and each stated limit.                                                                                                                                                      |
 
 ## 5. Out of scope
 
@@ -93,12 +93,12 @@ Auditors should not run tests against the production database, and should not us
 
 ## 9. Deliverables and schedule
 
-| Deliverable | Due |
-| --- | --- |
-| Kick-off call, confirm commit and scope | Week 1 |
+| Deliverable                                                               | Due    |
+| ------------------------------------------------------------------------- | ------ |
+| Kick-off call, confirm commit and scope                                   | Week 1 |
 | Draft findings with severity (critical, high, medium, low, informational) | Week 3 |
-| Owner response to each finding | Week 4 |
-| Retest of fixes, and final report | Week 5 |
+| Owner response to each finding                                            | Week 4 |
+| Retest of fixes, and final report                                         | Week 5 |
 
 Each finding states: the claim it tests, the evidence, a reproduction, the severity, and a recommendation. The final report names what was tested, what was not, and the commit.
 

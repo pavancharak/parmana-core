@@ -17,7 +17,9 @@ import { BusinessTransactionValidationError } from "../../src/errors/BusinessTra
 
 const DIGEST = "a".repeat(64);
 
-function transactionFixture(intentExtra: Partial<Intent> = {}): BusinessTransaction {
+function transactionFixture(
+  intentExtra: Partial<Intent> = {},
+): BusinessTransaction {
   const at = new Date("2026-10-11T00:00:00Z");
   return {
     businessTransactionId: "txn-1",
@@ -52,9 +54,13 @@ function transactionFixture(intentExtra: Partial<Intent> = {}): BusinessTransact
 
 describe("Intent contextDigest", () => {
   it("accepts an absent digest, and a 64-character lowercase hex digest", () => {
-    expect(() => BusinessTransactionValidator.validate(transactionFixture())).not.toThrow();
     expect(() =>
-      BusinessTransactionValidator.validate(transactionFixture({ contextDigest: DIGEST })),
+      BusinessTransactionValidator.validate(transactionFixture()),
+    ).not.toThrow();
+    expect(() =>
+      BusinessTransactionValidator.validate(
+        transactionFixture({ contextDigest: DIGEST }),
+      ),
     ).not.toThrow();
   });
 
@@ -67,7 +73,9 @@ describe("Intent contextDigest", () => {
     ["an empty string", ""],
   ])("refuses a digest that is %s", (_label, value) => {
     expect(() =>
-      BusinessTransactionValidator.validate(transactionFixture({ contextDigest: value })),
+      BusinessTransactionValidator.validate(
+        transactionFixture({ contextDigest: value }),
+      ),
     ).toThrow(BusinessTransactionValidationError);
   });
 });

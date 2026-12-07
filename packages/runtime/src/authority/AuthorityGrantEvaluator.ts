@@ -7,10 +7,7 @@ import {
   type AuthorityGrantReference,
 } from "@parmana/shared";
 
-import type {
-  CumulativeEntry,
-  CumulativeLedger,
-} from "./CumulativeLedger.js";
+import type { CumulativeEntry, CumulativeLedger } from "./CumulativeLedger.js";
 
 /**
  * The cumulative amounts a grant decision would add if it is released. Decided
@@ -207,7 +204,10 @@ export class AuthorityGrantEvaluator {
       }
 
       if (plan !== undefined) {
-        plan.reservation = { grantId: grant.grantId, entries: cumulative.entries };
+        plan.reservation = {
+          grantId: grant.grantId,
+          entries: cumulative.entries,
+        };
       }
     }
 
@@ -222,7 +222,9 @@ export class AuthorityGrantEvaluator {
   /** Reserves a released request's cumulative amounts. See reserveCumulative. */
   reserve(
     reservation: CumulativeReservation,
-  ): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }> {
+  ): Promise<
+    { readonly ok: true } | { readonly ok: false; readonly reason: string }
+  > {
     return reserveCumulative(this.options.ledger, reservation);
   }
 
@@ -281,7 +283,9 @@ function cumulativeEntries(
 export async function reserveCumulative(
   ledger: CumulativeLedger | undefined,
   reservation: CumulativeReservation,
-): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }> {
+): Promise<
+  { readonly ok: true } | { readonly ok: false; readonly reason: string }
+> {
   if (ledger === undefined) {
     return {
       ok: false,

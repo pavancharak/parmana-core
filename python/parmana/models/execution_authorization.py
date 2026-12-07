@@ -72,6 +72,8 @@ class ExecutionAuthorizationPayload:
 
     authority_grant: AuthorizationGrantBound | None = None
 
+    context_digest: str | None = None
+
 
 @dataclass(frozen=True)
 class SignedExecutionAuthorization:

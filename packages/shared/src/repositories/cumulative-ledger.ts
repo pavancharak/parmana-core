@@ -89,7 +89,8 @@ export class InMemoryCumulativeLedger implements CumulativeLedger {
     entries: readonly CumulativeEntry[],
   ): CumulativeReserveResult {
     for (const entry of entries) {
-      const current = this.totals.get(key(grantId, entry.path, entry.window)) ?? 0;
+      const current =
+        this.totals.get(key(grantId, entry.path, entry.window)) ?? 0;
       const wouldBeTotal = current + entry.amount;
       if (wouldBeTotal > entry.cap) {
         return { ok: false, path: entry.path, wouldBeTotal, cap: entry.cap };

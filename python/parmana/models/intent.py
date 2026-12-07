@@ -26,3 +26,5 @@ class Intent:
     parameters: dict[str, Any]
 
     created_at: datetime
+
+    context_digest: str | None = None

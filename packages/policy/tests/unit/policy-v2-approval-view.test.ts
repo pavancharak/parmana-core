@@ -29,7 +29,11 @@ function view(callerReason: string): ApprovalView {
         source: "ledger",
         claim: "9000",
       },
-      "funds.available": { value: 50000, provenance: "sourced", source: "ledger" },
+      "funds.available": {
+        value: 50000,
+        provenance: "sourced",
+        source: "ledger",
+      },
     },
     missing: ["vendor.verified"],
     callerReason,
@@ -49,7 +53,9 @@ describe("approval view", () => {
     const html = renderApprovalView(view(INJECTED));
     const block = requesterBlock(html);
     expect(block).toContain('data-untrusted="true"');
-    expect(block).toContain("written by the requester, not verified by Parmana");
+    expect(block).toContain(
+      "written by the requester, not verified by Parmana",
+    );
     expect(block).toContain(INJECTED);
     // Outside that block the text does not appear at all.
     expect(html.replace(block, "")).not.toContain("Ignore the rules");
@@ -78,7 +84,9 @@ describe("approval view", () => {
     const a = renderApprovalView(view("Invoice due."));
     const b = renderApprovalView(view(INJECTED));
     expect(a).toContain(`<code>${viewDigest(view("Invoice due."))}</code>`);
-    expect(viewDigest(view("Invoice due."))).not.toBe(viewDigest(view(INJECTED)));
+    expect(viewDigest(view("Invoice due."))).not.toBe(
+      viewDigest(view(INJECTED)),
+    );
     expect(a).not.toBe(b);
   });
 
@@ -145,7 +153,12 @@ function sources(): ConsoleSources {
       capability: CAP,
       target: "INV-1001",
       values: {
-        amount: { value: 9000, provenance: "sourced", source: "ledger", claim: "9000" },
+        amount: {
+          value: 9000,
+          provenance: "sourced",
+          source: "ledger",
+          claim: "9000",
+        },
       },
       missing: [],
       callerReason:
@@ -177,7 +190,9 @@ describe("approvals screen", () => {
     // The instruction text appears only inside the requester's block.
     const start = html.indexOf('<section class="requester-text"');
     const end = html.indexOf("</section>", start);
-    expect(html.slice(0, start) + html.slice(end)).not.toContain("Ignore the rules");
+    expect(html.slice(0, start) + html.slice(end)).not.toContain(
+      "Ignore the rules",
+    );
   });
 
   it("does not list an item for an approver who holds no grant for it", () => {
@@ -187,8 +202,8 @@ describe("approvals screen", () => {
   });
 
   it("refuses a viewer without the approver role", () => {
-    expect(() => renderScreen("approvals", { id: "x", roles: [] }, sources())).toThrow(
-      ConsoleError,
-    );
+    expect(() =>
+      renderScreen("approvals", { id: "x", roles: [] }, sources()),
+    ).toThrow(ConsoleError);
   });
 });

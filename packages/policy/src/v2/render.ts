@@ -235,7 +235,9 @@ export function renderScreen(
           ? "<p>No requests are waiting for your decision.</p>"
           : rows
               .map(
-                (r) => `<article class="approval-item" data-item="${escapeHtml(r.id)}">
+                (
+                  r,
+                ) => `<article class="approval-item" data-item="${escapeHtml(r.id)}">
 <p>Due ${escapeHtml(r.dueAt)}${r.highValue ? " (high value)" : ""}. Reason for review: ${escapeHtml(r.reason)}</p>
 ${renderApprovalView(r.view)}
 </article>`,

@@ -969,7 +969,8 @@ export class RuntimeEngine {
       refusal === undefined &&
       decision.outcome === DecisionOutcome.APPROVED
     ) {
-      const reserved = await this.authorityGrantEvaluator.reserve(grantReservation);
+      const reserved =
+        await this.authorityGrantEvaluator.reserve(grantReservation);
 
       if (reserved.ok) {
         grantHeld = grantReservation;

@@ -99,6 +99,10 @@ class AuthorityGrantLimit:
 
     one_of: list[Any] | None = None
 
+    cumulative_max: float | None = None
+
+    cumulative_window: Any | None = None
+
 
 @dataclass(frozen=True)
 class AuthorityGrantReference:

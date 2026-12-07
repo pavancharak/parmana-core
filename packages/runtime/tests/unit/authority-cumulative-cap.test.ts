@@ -95,7 +95,14 @@ describe("cumulative cap on an authority grant", () => {
       expect(result?.status).toBe(AuthorityStatus.AUTHORIZED);
       expect(plan.reservation).toEqual({
         grantId: "grant-1",
-        entries: [{ path: "parameters.amount", amount: 90000, cap: 100000, window: "grant" }],
+        entries: [
+          {
+            path: "parameters.amount",
+            amount: 90000,
+            cap: 100000,
+            window: "grant",
+          },
+        ],
       });
     }
     expect(ledger.total("grant-1", "parameters.amount")).toBe(0);
@@ -312,24 +319,33 @@ describe("cumulative cap per UTC day (cumulativeWindow: day)", () => {
     const clock = { now: new Date("2026-10-11T10:00:00.000Z") };
     const ev = dayEvaluator(clock, ledger);
 
-    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(
+      true,
+    );
     expect((await decideAndRelease(ev, { amount: 1 })).released).toBe(false);
 
     clock.now = new Date("2026-10-12T00:00:01.000Z");
-    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(
+      true,
+    );
 
-    expect(ledger.total("grant-1", "parameters.amount", "2026-10-11")).toBe(100000);
-    expect(ledger.total("grant-1", "parameters.amount", "2026-10-12")).toBe(100000);
+    expect(ledger.total("grant-1", "parameters.amount", "2026-10-11")).toBe(
+      100000,
+    );
+    expect(ledger.total("grant-1", "parameters.amount", "2026-10-12")).toBe(
+      100000,
+    );
   });
 
   it("a grant-window cap is unaffected by which day a request falls on", async () => {
     const ledger = new InMemoryCumulativeLedger();
     const clock = { now: new Date("2026-10-11T10:00:00.000Z") };
     const ev = evaluator(CAPPED, ledger);
-    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(
+      true,
+    );
 
     clock.now = new Date("2026-10-12T00:00:01.000Z");
     expect((await decideAndRelease(ev, { amount: 1 })).released).toBe(false);
   });
 });
-
