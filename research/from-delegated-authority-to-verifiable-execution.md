@@ -243,19 +243,19 @@ The components may be implemented as separate services or combined within a trus
 
 Let the system contain the following entities.
 
-| Symbol  | Entity          | Definition                                                         |
-| ------- | --------------- | ------------------------------------------------------------------ |
-| $P$   | Principal       | Human or organizational authority granting permission              |
-| $A_g$ | Agent           | Autonomous software acting under delegated authority               |
-| $G$   | Grant           | Explicit representation of delegated authority                     |
-| $D$   | Delegation      | Transfer or restriction of authority between principals and agents |
-| $S$   | Scope           | Permitted operations, resources and constraints                    |
-| $\Pi$ | Policy          | Deterministic rules governing authorization                        |
-| $X$   | Action          | Specific operation requested by an agent                           |
-| $C$   | Context         | Relevant execution conditions                                      |
-| $E$   | Effect          | Actual change produced in the protected system                     |
-| $R$   | Evidence record | Structured record connecting authority, decision and execution     |
-| $V$   | Verifier        | Independent component evaluating evidence and correspondence       |
+| Symbol | Entity          | Definition                                                         |
+| ------ | --------------- | ------------------------------------------------------------------ |
+| $P$    | Principal       | Human or organizational authority granting permission              |
+| $A_g$  | Agent           | Autonomous software acting under delegated authority               |
+| $G$    | Grant           | Explicit representation of delegated authority                     |
+| $D$    | Delegation      | Transfer or restriction of authority between principals and agents |
+| $S$    | Scope           | Permitted operations, resources and constraints                    |
+| $\Pi$  | Policy          | Deterministic rules governing authorization                        |
+| $X$    | Action          | Specific operation requested by an agent                           |
+| $C$    | Context         | Relevant execution conditions                                      |
+| $E$    | Effect          | Actual change produced in the protected system                     |
+| $R$    | Evidence record | Structured record connecting authority, decision and execution     |
+| $V$    | Verifier        | Independent component evaluating evidence and correspondence       |
 
 ### 3.2.1 Principal
 
