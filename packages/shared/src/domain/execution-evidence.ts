@@ -79,4 +79,11 @@ export interface ExecutionCorrespondence {
    * content it handed over. Absent on records written before this field.
    */
   readonly dispatchedHashSource?: "gateway" | "connector-wire";
+
+  /**
+   * Context digest the authorization committed to, copied from the signed
+   * authorization. Absent when the authorization carried none. Parmana does
+   * not check the context itself; this only shows which one was signed.
+   */
+  readonly contextDigest?: string;
 }

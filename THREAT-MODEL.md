@@ -206,6 +206,8 @@ agent can achieve:
   the chunks and tool outputs behind the proposal. It is validated at intake and signed into the
   authorization as `contextDigest`. Parmana never sees the context. The digest proves what the caller
   committed to before the decision, not that the context was accurate or complete (gap 2).
+  The execution record carries the same digest, and the offline correspondence check fails a record
+  that omits it, changes it, or names a context the authorization did not sign.
 - What remains: within an approved action and resource, any parameter the approval does not
   fix is the agent's choice, and a person can be persuaded to approve a request they did not
   read closely.

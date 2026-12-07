@@ -145,7 +145,7 @@ Both were run in this verification on schema 2 and schema 3 records, and gave th
 
 ## Step 5: read the correspondence report
 
-The `correspondence` field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization's nonce, business transaction hash, policy content hash and authority grant with the execution's correspondence fields, and compares the dispatched content hash with the authorized one.
+The `correspondence` field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization's nonce, business transaction hash, policy content hash and authority grant with the execution's correspondence fields, and compares the dispatched content hash with the authorized one. When the authorization signed a context digest, the verifier also requires each execution's record to carry that same digest. A record that omits it, or names a different one, fails.
 
 - `passed`: every field is present and matches.
 - `failed`: a field is missing or differs. A mismatch.
