@@ -305,9 +305,9 @@ re-check, not the conditions.
 `EXECUTION_UNKNOWN` is never reported as failed: the action may have run. The Trust Record's format is
 unchanged; the statuses are how its executions and the intents are read.
 
-# Cumulative grant limits (not built; design for a later phase)
+# Cumulative grant limits (built as cumulativeMax; design record)
 
-**Status: not built.** Recorded so it can be built later without re-deriving the design. A grant's limits
+**Status: built (2026-12-07), not yet live in a database.** The implementation is `cumulativeMax`, per grant or per UTC day, with a shared PostgreSQL ledger; see `docs/internal/runbooks/CUMULATIVE-CAPS-MIGRATION.md`. This section was first recorded so it could be built without re-deriving the design. A grant's limits
 today apply to each request on its own: `"parameters.amount": { "max": 5000 }` caps one refund at 5000,
 but 20 refunds of 5000 in a day all pass. A cumulative limit caps the total over a period: "at most 50000
 INR, or 20 refunds, per day".
@@ -386,7 +386,7 @@ updates.
    demo source (`examples/live-checks/business-signal-source`, 4 of 4).
 3. **Implemented.** Per-agent authority grants (action, limits, expiry) through maker checker
    (`/authority-grants`), required per policy by `requireAuthorityGrant`, making `AUTHORITY_EXPIRED`
-   reachable. Limits are per request; cumulative limits (per day, per month) are not built.
+   reachable. Limits are per request; cumulative limits (per day, per month) were not built at the time. **Update (2026-12-07):** a per-grant total and a per-UTC-day total are now built; see "Cumulative grant limits" above.
    Their design is recorded above, under "Cumulative grant limits". Verified in production on 2026-10-11 with a test
    policy (`examples/live-checks/authority-grant`, 4 of 4).
 4. **Implemented.** Business conditions and the grant signed into the authorization and re-checked by
@@ -394,8 +394,8 @@ updates.
    valid; `EXECUTION_UNKNOWN` and `NOT_EXECUTED` on the responses that mean them. In production on 2026-10-11 an
    approved request under a sourced fact was released with it (`d736681f-8d86-4e24-bcf3-66debfa6ac23`); a grant
    revoked between decision and release has not been timed in production (G-94).
-5. **Not built.** Cumulative grant limits (per day, week or month), counted by Parmana from its own
-   decisions; the design is under "Cumulative grant limits".
+5. **Partly built (2026-12-07).** A per-grant total and a per-UTC-day total are built as `cumulativeMax`, counted by Parmana from its own
+   decisions. Weekly, monthly and rolling periods are not built; the design is under "Cumulative grant limits".
 
 # Open questions
 

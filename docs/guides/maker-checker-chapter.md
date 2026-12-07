@@ -134,7 +134,7 @@ A grant lets one agent use one capability, within a limit, for a set time.
 3. **Check before use.** A policy that requires a grant (`requireAuthorityGrant`) refuses a request unless the agent holds a grant in force, within its limit, made through maker-checker (claim 2.55).
 4. **Revoke.** `propose-revoke --kind grant`, then an approval.
 
-**Limits, stated plainly:** a grant's limit applies to each request. It is not a running total for the day. Cumulative limits are not built, and this is open gap G-93.
+**Limits, stated plainly:** a grant's `max` applies to each request. A grant may also set `cumulativeMax`, a running total for the whole grant or for each UTC day (`cumulativeWindow: "day"`). A cumulative cap is enforced only where the cumulative-cap migrations are applied, and it has not yet been independently audited (G-93).
 
 ## 9. Approval issuers (who may sign approvals)
 

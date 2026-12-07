@@ -324,14 +324,14 @@ or requires a grant, no real business system is connected and no real grant exis
 
 ### L.3 Not built (engineering, when wanted)
 
-| Item                                                                                            | Gap  | State                                                                                         |
-| ----------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
-| Daily or cumulative grant limits ("50000 or 20 refunds per day")                                | G-93 | Design recorded in RFC-0023, "Cumulative grant limits"; four open questions there             |
-| Built in connectors (Paytm, HubSpot, GitHub, Slack) asking the business system again at release | G-94 | External endpoints check `conditions` themselves; built in ones get only the gateway re-check |
-| A "not released" state for an Execution Intent refused at release                               | G-94 | It is left `ERRORED`; a person closes it as `NOT_EXECUTED`                                    |
-| An end to end test of a refusal at release through `POST /execute`                              | G-94 | The gateway, adapter and runtime are each tested; the timing needs a test hook                |
-| Checking that a grant's caller id exists                                                        | G-93 | A grant to an unknown key is accepted and has no effect                                       |
-| Limiting which claims a source may answer, for which policies                                   | G-92 | Any registered source can answer any claim a policy asks it                                   |
+| Item                                                                                            | Gap  | State                                                                                                                           |
+| ----------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Daily or cumulative grant limits ("50000 or 20 refunds per day")                                | G-93 | Built as `cumulativeMax` (per grant or per UTC day). Live after the runbook migrations; not audited. Open questions in RFC-0023 |
+| Built in connectors (Paytm, HubSpot, GitHub, Slack) asking the business system again at release | G-94 | External endpoints check `conditions` themselves; built in ones get only the gateway re-check                                   |
+| A "not released" state for an Execution Intent refused at release                               | G-94 | It is left `ERRORED`; a person closes it as `NOT_EXECUTED`                                                                      |
+| An end to end test of a refusal at release through `POST /execute`                              | G-94 | The gateway, adapter and runtime are each tested; the timing needs a test hook                                                  |
+| Checking that a grant's caller id exists                                                        | G-93 | A grant to an unknown key is accepted and has no effect                                                                         |
+| Limiting which claims a source may answer, for which policies                                   | G-92 | Any registered source can answer any claim a policy asks it                                                                     |
 
 By design, not planned: a source registered without a key is trusted on TLS alone (G-92; registering a key is
 recommended), and nonce reuse is the source's to refuse (G-92; the example endpoint does).
@@ -341,8 +341,7 @@ recommended), and nonce reuse is the source's to refuse (G-92; the example endpo
 1. The source of truth for refund eligibility must be named before `customer-refund` can declare a source (L.1, 2).
 2. Whether a sourced fact can ever replace the signed human approval, or always adds to it. Today `PolicyValidator`
    requires a signed approval on every approve rule.
-3. For cumulative limits: calendar or rolling periods, limits across capabilities, whether an approval may exceed a
-   limit, and storage without a database.
+3. For cumulative limits: limits across capabilities, whether an approval may exceed a limit, and storage without a database. Built: the whole-grant total and the UTC day window. Rolling windows are not built.
 
 ### L.5 Housekeeping
 
