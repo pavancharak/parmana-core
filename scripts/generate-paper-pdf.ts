@@ -25,8 +25,14 @@ const CHROME_CANDIDATES = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ];
 
-const sourcePath = path.resolve(process.cwd(), "docs/internal/paper/parmana-paper.md");
-const outputPath = path.resolve(process.cwd(), "docs/internal/paper/parmana-paper.pdf");
+const sourcePath = path.resolve(
+  process.cwd(),
+  "docs/internal/paper/parmana-paper.md",
+);
+const outputPath = path.resolve(
+  process.cwd(),
+  "docs/internal/paper/parmana-paper.pdf",
+);
 
 function findBrowser(): string {
   const found = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
@@ -42,7 +48,12 @@ function findBrowser(): string {
 }
 
 // Splits the YAML front matter (title, author, date) from the body.
-function parseSource(text: string): { title: string; author: string; date: string; body: string } {
+function parseSource(text: string): {
+  title: string;
+  author: string;
+  date: string;
+  body: string;
+} {
   const match = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
 
   if (!match) {
@@ -59,11 +70,18 @@ function parseSource(text: string): { title: string; author: string; date: strin
     return line[1];
   };
 
-  return { title: field("title"), author: field("author"), date: field("date"), body: match[2] };
+  return {
+    title: field("title"),
+    author: field("author"),
+    date: field("date"),
+    body: match[2],
+  };
 }
 
 function paperHtml(): string {
-  const { title, author, date, body } = parseSource(readFileSync(sourcePath, "utf8"));
+  const { title, author, date, body } = parseSource(
+    readFileSync(sourcePath, "utf8"),
+  );
 
   return `<!DOCTYPE html>
 <html>
@@ -124,7 +142,11 @@ async function main(): Promise<void> {
   const html = paperHtml();
   // Chromium refuses to start as root without --no-sandbox. Only root (a container or CI runner) gets that flag.
   const args = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-  const browser = await puppeteer.launch({ executablePath, headless: true, args });
+  const browser = await puppeteer.launch({
+    executablePath,
+    headless: true,
+    args,
+  });
 
   try {
     const page = await browser.newPage();
