@@ -155,6 +155,12 @@ export interface AuthorityGrantLimit {
    * the request is refused as AUTHORITY_UNCLEAR.
    */
   readonly cumulativeMax?: number;
+  /**
+   * The window the cumulative total is kept over. "grant" (the default): the
+   * whole validity period. "day": each UTC calendar day has its own total, so
+   * the cap resets at UTC midnight. Only with cumulativeMax.
+   */
+  readonly cumulativeWindow?: "grant" | "day";
 }
 
 /**

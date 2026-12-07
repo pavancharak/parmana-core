@@ -19,6 +19,11 @@ export interface CumulativeEntry {
   readonly amount: number;
   /** The grant's cap for this path. */
   readonly cap: number;
+  /**
+   * The window the total is kept over: "grant" for the whole validity period,
+   * or a UTC calendar day ("2026-10-11"). Totals never mix windows.
+   */
+  readonly window: string;
 }
 
 export type CumulativeReserveResult =
@@ -74,7 +79,7 @@ export class InMemoryCumulativeLedger implements CumulativeLedger {
     entries: readonly CumulativeEntry[],
   ): Promise<void> {
     for (const entry of entries) {
-      const k = key(grantId, entry.path);
+      const k = key(grantId, entry.path, entry.window);
       this.totals.set(k, Math.max(0, (this.totals.get(k) ?? 0) - entry.amount));
     }
   }
@@ -84,7 +89,7 @@ export class InMemoryCumulativeLedger implements CumulativeLedger {
     entries: readonly CumulativeEntry[],
   ): CumulativeReserveResult {
     for (const entry of entries) {
-      const current = this.totals.get(key(grantId, entry.path)) ?? 0;
+      const current = this.totals.get(key(grantId, entry.path, entry.window)) ?? 0;
       const wouldBeTotal = current + entry.amount;
       if (wouldBeTotal > entry.cap) {
         return { ok: false, path: entry.path, wouldBeTotal, cap: entry.cap };
@@ -104,19 +109,19 @@ export class InMemoryCumulativeLedger implements CumulativeLedger {
     }
 
     for (const entry of entries) {
-      const k = key(grantId, entry.path);
+      const k = key(grantId, entry.path, entry.window);
       this.totals.set(k, (this.totals.get(k) ?? 0) + entry.amount);
     }
 
     return { ok: true };
   }
 
-  /** The running total for a grant and path. For tests and operations. */
-  total(grantId: string, path: string): number {
-    return this.totals.get(key(grantId, path)) ?? 0;
+  /** The running total for a grant, path and window. For tests and operations. */
+  total(grantId: string, path: string, window = "grant"): number {
+    return this.totals.get(key(grantId, path, window)) ?? 0;
   }
 }
 
-function key(grantId: string, path: string): string {
-  return `${grantId}\u0000${path}`;
+function key(grantId: string, path: string, window: string): string {
+  return `${grantId}\u0000${path}\u0000${window}`;
 }

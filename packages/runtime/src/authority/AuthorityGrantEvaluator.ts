@@ -162,7 +162,7 @@ export class AuthorityGrantEvaluator {
       };
     }
 
-    const cumulative = cumulativeEntries(grant, request.intent);
+    const cumulative = cumulativeEntries(grant, request.intent, now);
 
     if (cumulative.kind === "invalid") {
       return {
@@ -239,6 +239,7 @@ export class AuthorityGrantEvaluator {
 function cumulativeEntries(
   grant: AuthorityGrant,
   intent: AuthorityGrantRequest["intent"],
+  now: Date,
 ):
   | { readonly kind: "ok"; readonly entries: CumulativeEntry[] }
   | { readonly kind: "invalid"; readonly problems: string[] } {
@@ -259,7 +260,12 @@ function cumulativeEntries(
       continue;
     }
 
-    entries.push({ path, amount: value, cap: limit.cumulativeMax });
+    entries.push({
+      path,
+      amount: value,
+      cap: limit.cumulativeMax,
+      window: windowKey(limit.cumulativeWindow ?? "grant", now),
+    });
   }
 
   return problems.length > 0
@@ -319,6 +325,14 @@ export async function releaseCumulative(
   } catch {
     // Budget stays in use. Never let a release failure change the decision.
   }
+}
+
+/**
+ * The window a cumulative total is kept in at a given time. "grant" is one
+ * window for the whole validity period. "day" is the UTC calendar day.
+ */
+export function windowKey(window: "grant" | "day", now: Date): string {
+  return window === "day" ? now.toISOString().slice(0, 10) : "grant";
 }
 
 function toReference(grant: AuthorityGrant): AuthorityGrantReference {

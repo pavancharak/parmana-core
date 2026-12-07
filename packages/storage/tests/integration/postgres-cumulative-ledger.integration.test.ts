@@ -48,7 +48,7 @@ describe.skipIf(!databaseConfigured)(
     it("adds up accepted requests and refuses the one that would exceed the cap", async () => {
       const ledger = new PostgresCumulativeLedger(poolA);
       const id = grantId();
-      const cap = [{ path: "parameters.amount", amount: 0, cap: 100000 }];
+      const cap = [{ path: "parameters.amount", amount: 0, cap: 100000, window: "grant" }];
 
       expect(
         await ledger.reserveAll(id, [{ ...cap[0]!, amount: 90000 }]),
@@ -69,8 +69,8 @@ describe.skipIf(!databaseConfigured)(
       const id = grantId();
 
       const refused = await ledger.reserveAll(id, [
-        { path: "parameters.amount", amount: 10000, cap: 100000 },
-        { path: "parameters.fee", amount: 600, cap: 500 },
+        { path: "parameters.amount", amount: 10000, cap: 100000, window: "grant" },
+        { path: "parameters.fee", amount: 600, cap: 500, window: "grant" },
       ]);
       expect(refused.ok).toBe(false);
       expect(await total(id, "parameters.amount")).toBe(0);
@@ -86,7 +86,7 @@ describe.skipIf(!databaseConfigured)(
       const results = await Promise.all(
         Array.from({ length: 30 }, (_, i) =>
           (i % 2 === 0 ? ledgerA : ledgerB).reserveAll(id, [
-            { path: "parameters.amount", amount: 9000, cap: 100000 },
+            { path: "parameters.amount", amount: 9000, cap: 100000, window: "grant" },
           ]),
         ),
       );
@@ -101,8 +101,8 @@ describe.skipIf(!databaseConfigured)(
       const ledgerB = new PostgresCumulativeLedger(poolB);
 
       const entries = [
-        { path: "parameters.amount", amount: 1, cap: 1000 },
-        { path: "parameters.fee", amount: 1, cap: 1000 },
+        { path: "parameters.amount", amount: 1, cap: 1000, window: "grant" },
+        { path: "parameters.fee", amount: 1, cap: 1000, window: "grant" },
       ];
       // Reversed order in the input must not change the lock order.
       const reversed = [...entries].reverse();
@@ -124,7 +124,7 @@ describe.skipIf(!databaseConfigured)(
     it("wouldFit reads without consuming, and release takes back and never goes below zero", async () => {
       const ledger = new PostgresCumulativeLedger(poolA);
       const id = grantId();
-      const entry = { path: "parameters.amount", amount: 60000, cap: 100000 };
+      const entry = { path: "parameters.amount", amount: 60000, cap: 100000, window: "grant" };
 
       for (let i = 0; i < 5; i++) {
         expect(await ledger.wouldFit(id, [entry])).toEqual({ ok: true });
@@ -145,17 +145,37 @@ describe.skipIf(!databaseConfigured)(
       expect(await total(id, "parameters.amount")).toBe(0);
     });
 
+    it("keeps each window's total separate, so a new day starts from zero", async () => {
+      const ledger = new PostgresCumulativeLedger(poolA);
+      const id = grantId();
+      const day1 = { path: "parameters.amount", amount: 100000, cap: 100000, window: "2026-10-11" };
+      const day2 = { ...day1, window: "2026-10-12" };
+
+      expect(await ledger.reserveAll(id, [day1])).toEqual({ ok: true });
+      expect((await ledger.reserveAll(id, [day1])).ok).toBe(false);
+      expect(await ledger.reserveAll(id, [day2])).toEqual({ ok: true });
+
+      const rows = await poolA.query(
+        "SELECT window_key, total FROM authority_grant_cumulative_totals WHERE grant_id = $1 ORDER BY window_key",
+        [id],
+      );
+      expect(rows.rows.map((r) => [r.window_key, Number(r.total)])).toEqual([
+        ["2026-10-11", 100000],
+        ["2026-10-12", 100000],
+      ]);
+    });
+
     it("keeps totals separate per grant", async () => {
       const ledger = new PostgresCumulativeLedger(poolA);
       const first = grantId();
       const second = grantId();
 
       await ledger.reserveAll(first, [
-        { path: "parameters.amount", amount: 100000, cap: 100000 },
+        { path: "parameters.amount", amount: 100000, cap: 100000, window: "grant" },
       ]);
       expect(
         await ledger.reserveAll(second, [
-          { path: "parameters.amount", amount: 100000, cap: 100000 },
+          { path: "parameters.amount", amount: 100000, cap: 100000, window: "grant" },
         ]),
       ).toEqual({ ok: true });
     });

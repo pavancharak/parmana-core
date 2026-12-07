@@ -37,6 +37,7 @@ export class PostgresCumulativeLedger implements CumulativeLedger {
       const result = await this.pool.query(READ_TOTAL_SQL, [
         grantId,
         entry.path,
+        entry.window,
       ]);
       const current = Number(result.rows[0]?.total ?? 0);
       const wouldBeTotal = current + entry.amount;
@@ -71,6 +72,7 @@ export class PostgresCumulativeLedger implements CumulativeLedger {
         await client.query(RELEASE_TOTAL_SQL, [
           grantId,
           entry.path,
+          entry.window,
           entry.amount,
         ]);
       }
@@ -97,11 +99,16 @@ export class PostgresCumulativeLedger implements CumulativeLedger {
       await client.query("BEGIN");
 
       for (const entry of ordered) {
-        await client.query(INSERT_TOTAL_SQL, [grantId, entry.path]);
+        await client.query(INSERT_TOTAL_SQL, [
+          grantId,
+          entry.path,
+          entry.window,
+        ]);
 
         const raised = await client.query(RAISE_TOTAL_SQL, [
           grantId,
           entry.path,
+          entry.window,
           entry.amount,
           entry.cap,
         ]);
@@ -110,6 +117,7 @@ export class PostgresCumulativeLedger implements CumulativeLedger {
           const current = await client.query(READ_TOTAL_SQL, [
             grantId,
             entry.path,
+            entry.window,
           ]);
           const currentTotal = Number(current.rows[0]?.total ?? 0);
           await client.query("ROLLBACK");
@@ -134,26 +142,26 @@ export class PostgresCumulativeLedger implements CumulativeLedger {
 }
 
 const INSERT_TOTAL_SQL = `
-  INSERT INTO authority_grant_cumulative_totals (grant_id, path, total)
-  VALUES ($1, $2, 0)
-  ON CONFLICT (grant_id, path) DO NOTHING
+  INSERT INTO authority_grant_cumulative_totals (grant_id, path, window_key, total)
+  VALUES ($1, $2, $3, 0)
+  ON CONFLICT (grant_id, path, window_key) DO NOTHING
 `;
 
 const RAISE_TOTAL_SQL = `
   UPDATE authority_grant_cumulative_totals
-  SET total = total + $3
-  WHERE grant_id = $1 AND path = $2 AND total + $3 <= $4
+  SET total = total + $4
+  WHERE grant_id = $1 AND path = $2 AND window_key = $3 AND total + $4 <= $5
 `;
 
 const RELEASE_TOTAL_SQL = `
   UPDATE authority_grant_cumulative_totals
-  SET total = GREATEST(total - $3, 0)
-  WHERE grant_id = $1 AND path = $2
+  SET total = GREATEST(total - $4, 0)
+  WHERE grant_id = $1 AND path = $2 AND window_key = $3
 `;
 
 const READ_TOTAL_SQL = `
   SELECT total FROM authority_grant_cumulative_totals
-  WHERE grant_id = $1 AND path = $2
+  WHERE grant_id = $1 AND path = $2 AND window_key = $3
 `;
 
 async function rollbackQuietly(client: PoolClient): Promise<void> {

@@ -95,7 +95,7 @@ describe("cumulative cap on an authority grant", () => {
       expect(result?.status).toBe(AuthorityStatus.AUTHORIZED);
       expect(plan.reservation).toEqual({
         grantId: "grant-1",
-        entries: [{ path: "parameters.amount", amount: 90000, cap: 100000 }],
+        entries: [{ path: "parameters.amount", amount: 90000, cap: 100000, window: "grant" }],
       });
     }
     expect(ledger.total("grant-1", "parameters.amount")).toBe(0);
@@ -156,7 +156,7 @@ describe("cumulative cap on an authority grant", () => {
 
     // Another released request takes the fee room first.
     await ledger.reserveAll("grant-1", [
-      { path: "parameters.fee", amount: 300, cap: 500 },
+      { path: "parameters.fee", amount: 300, cap: 500, window: "grant" },
     ]);
 
     const reserved = await ev.reserve(plan.reservation!);
@@ -295,3 +295,41 @@ describe("cumulative cap on an authority grant", () => {
     expect(ledger.total("grant-1", "parameters.amount")).toBe(60000);
   });
 });
+
+describe("cumulative cap per UTC day (cumulativeWindow: day)", () => {
+  function dayEvaluator(clock: { now: Date }, ledger: CumulativeLedger) {
+    const g = grant({
+      "parameters.amount": { cumulativeMax: 100000, cumulativeWindow: "day" },
+    });
+    return new AuthorityGrantEvaluator(source(g), {
+      now: () => clock.now,
+      ledger,
+    });
+  }
+
+  it("each UTC day has its own total, and the day's total resets at midnight", async () => {
+    const ledger = new InMemoryCumulativeLedger();
+    const clock = { now: new Date("2026-10-11T10:00:00.000Z") };
+    const ev = dayEvaluator(clock, ledger);
+
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+    expect((await decideAndRelease(ev, { amount: 1 })).released).toBe(false);
+
+    clock.now = new Date("2026-10-12T00:00:01.000Z");
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+
+    expect(ledger.total("grant-1", "parameters.amount", "2026-10-11")).toBe(100000);
+    expect(ledger.total("grant-1", "parameters.amount", "2026-10-12")).toBe(100000);
+  });
+
+  it("a grant-window cap is unaffected by which day a request falls on", async () => {
+    const ledger = new InMemoryCumulativeLedger();
+    const clock = { now: new Date("2026-10-11T10:00:00.000Z") };
+    const ev = evaluator(CAPPED, ledger);
+    expect((await decideAndRelease(ev, { amount: 100000 })).released).toBe(true);
+
+    clock.now = new Date("2026-10-12T00:00:01.000Z");
+    expect((await decideAndRelease(ev, { amount: 1 })).released).toBe(false);
+  });
+});
+

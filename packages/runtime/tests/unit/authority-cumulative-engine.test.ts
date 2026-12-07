@@ -283,4 +283,25 @@ describe("cumulative cap through the engine (gap 3)", () => {
     // The reservation taken for the raced request was released again.
     expect(ledger.total("grant-cap", "parameters.amount")).toBe(40000);
   });
+
+  it("a released request carries the Intent's contextDigest in its signed authorization", async () => {
+    const runtime = build(new InMemoryCumulativeLedger());
+    const digest = "b".repeat(64);
+    const base = await withTestApproval(transaction(10000), POLICY);
+    const result = await runtime.execute({
+      ...base,
+      intent: { ...base.intent, contextDigest: digest },
+    });
+    expect(result.context.authorization?.payload.contextDigest).toBe(digest);
+  });
+
+  it("a request without a contextDigest carries none", async () => {
+    const runtime = build(new InMemoryCumulativeLedger());
+    const result = await runtime.execute(
+      await withTestApproval(transaction(10000), POLICY),
+    );
+    expect(result.context.authorization?.payload).not.toHaveProperty(
+      "contextDigest",
+    );
+  });
 });

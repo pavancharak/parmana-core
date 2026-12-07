@@ -187,7 +187,9 @@ agent can achieve:
   total is reserved in one atomic step at decision time, so concurrent requests cannot both pass a cap
   that only one fits. A request with a negative or non-numeric value is refused. Without a configured
   ledger, a grant with a cumulative cap refuses as `AUTHORITY_UNCLEAR`. The `inbound-checks` and
-  `inbound-decisions` routes refuse such grants rather than ignore the cap. Only a released request
+  `inbound-decisions` routes refuse such grants rather than ignore the cap. A cap may be kept
+  per UTC day with `cumulativeWindow: "day"`; the default `"grant"` keeps one total for the whole validity
+  period. Only a released request
   counts. A decision reads the totals but adds nothing, so a probe or a decision that is never released
   consumes no budget. The amounts are reserved when the request is released, and a request whose amounts
   no longer fit is refused, not released. A reservation taken back when a release does not go through
@@ -200,6 +202,10 @@ agent can achieve:
   a fact past its `validUntil`, or a grant expired or revoked since the decision, stops the release
   (2.56). An external endpoint receives the facts as signed conditions and can act only if they
   still hold (G-94).
+- The caller may commit to the context its proposal rests on: `intent.contextDigest`, a SHA-256 hex digest of
+  the chunks and tool outputs behind the proposal. It is validated at intake and signed into the
+  authorization as `contextDigest`. Parmana never sees the context. The digest proves what the caller
+  committed to before the decision, not that the context was accurate or complete (gap 2).
 - What remains: within an approved action and resource, any parameter the approval does not
   fix is the agent's choice, and a person can be persuaded to approve a request they did not
   read closely.

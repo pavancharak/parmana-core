@@ -192,6 +192,14 @@ export interface ExecutionAuthorizationPayload {
    * release once the grant has expired or been revoked.
    */
   readonly authorityGrant?: AuthorizationGrantBound;
+
+  /**
+   * The caller's commitment to the context its proposal rests on (the Intent's
+   * contextDigest), signed as given. Parmana does not check the context, only
+   * that the digest was committed before the decision. Present only when the
+   * Intent carried one.
+   */
+  readonly contextDigest?: string;
 }
 
 /**

@@ -58,6 +58,7 @@ export class RuntimeAuthorizationSigner {
       readonly tenantId?: string;
       readonly businessConditions?: ExecutionAuthorizationPayload["businessConditions"];
       readonly authorityGrant?: ExecutionAuthorizationPayload["authorityGrant"];
+      readonly contextDigest?: ExecutionAuthorizationPayload["contextDigest"];
       readonly executableContent: ExecutableContent;
     },
     ttlSeconds: number,

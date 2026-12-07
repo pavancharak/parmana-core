@@ -94,15 +94,26 @@ function parseLimit(path: string, value: unknown): AuthorityGrantLimit {
     );
   }
 
-  const { min, max, oneOf, cumulativeMax, ...rest } = value as Record<
-    string,
-    unknown
-  >;
+  const { min, max, oneOf, cumulativeMax, cumulativeWindow, ...rest } =
+    value as Record<string, unknown>;
 
   if (Object.keys(rest).length > 0) {
     throw new InvalidGrantError(
-      `limits['${path}'] takes only min, max, oneOf and cumulativeMax.`,
+      `limits['${path}'] takes only min, max, oneOf, cumulativeMax and cumulativeWindow.`,
     );
+  }
+
+  if (cumulativeWindow !== undefined) {
+    if (cumulativeMax === undefined) {
+      throw new InvalidGrantError(
+        `limits['${path}'].cumulativeWindow needs cumulativeMax.`,
+      );
+    }
+    if (cumulativeWindow !== "grant" && cumulativeWindow !== "day") {
+      throw new InvalidGrantError(
+        `limits['${path}'].cumulativeWindow must be "grant" or "day".`,
+      );
+    }
   }
 
   if (
@@ -170,6 +181,9 @@ function parseLimit(path: string, value: unknown): AuthorityGrantLimit {
     ...(oneOf !== undefined && { oneOf: oneOf as (string | number)[] }),
     ...(cumulativeMax !== undefined && {
       cumulativeMax: cumulativeMax as number,
+    }),
+    ...(cumulativeWindow !== undefined && {
+      cumulativeWindow: cumulativeWindow as "grant" | "day",
     }),
   };
 }

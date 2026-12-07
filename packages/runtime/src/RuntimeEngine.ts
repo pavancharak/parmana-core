@@ -1125,6 +1125,10 @@ export class RuntimeEngine {
             validUntil: authority.grant.validUntil.toISOString(),
           },
         }),
+        // Gap 2: the caller's commitment to its context, signed as given.
+        ...(transaction.intent.contextDigest !== undefined && {
+          contextDigest: transaction.intent.contextDigest,
+        }),
         executableContent,
       },
       this.authorizationTtlSeconds,
