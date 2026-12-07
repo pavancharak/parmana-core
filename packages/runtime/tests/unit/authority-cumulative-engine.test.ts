@@ -5,6 +5,10 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { ApprovalNonceAlreadyConsumedError } from "@parmana/shared";
+import { ApprovalSignalVerifier, ApprovalVerifier } from "@parmana/approval";
+import { APPROVAL_ARTIFACT_CRYPTO_PROVIDER } from "@parmana/crypto";
+import { MemoryApprovalNonceLedger } from "@parmana/storage";
 import {
   AuthorityType,
   BusinessTransactionStatus,
@@ -27,6 +31,7 @@ import type { AuthorityGrantSource } from "../../src/authority/AuthorityGrantEva
 import { InMemoryCumulativeLedger } from "../../src/authority/CumulativeLedger.js";
 
 import {
+  testApprovalIssuerRegistry,
   testApprovalSignalVerifier,
   withTestApproval,
 } from "../../../../test-support/approvals.js";
@@ -170,13 +175,45 @@ function transaction(amount: number): BusinessTransaction {
   };
 }
 
-function build(ledger: InMemoryCumulativeLedger) {
-  return new RuntimeBuilder()
+/** A status recorder stub: records each step, and can refuse the APPROVED write as an approval race does. */
+function statusRecorder(options: { raceOnApproved?: boolean } = {}) {
+  const steps: string[] = [];
+  return {
+    steps,
+    advance: async (_id: string, to: string) => {
+      steps.push(to);
+      if (to === "APPROVED" && options.raceOnApproved === true) {
+        throw new ApprovalNonceAlreadyConsumedError("nonce-1");
+      }
+      return {};
+    },
+  };
+}
+
+function build(
+  ledger: InMemoryCumulativeLedger,
+  status?: ReturnType<typeof statusRecorder>,
+) {
+  const builder = new RuntimeBuilder()
     .withPolicyRepository(repository(POLICY))
-    .withSignalStateVerifier(testApprovalSignalVerifier())
     .withAuthorityGrants(new Grants())
-    .withCumulativeLedger(ledger)
-    .build(new TrustRecords(), new RefusalRecords());
+    .withCumulativeLedger(ledger);
+  if (status === undefined) {
+    builder.withSignalStateVerifier(testApprovalSignalVerifier());
+  } else {
+    // With status events on, the engine checks approval nonces through the ledger interface.
+    builder.withSignalStateVerifier(
+      new ApprovalSignalVerifier(
+        new ApprovalVerifier({
+          crypto: APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
+          issuerRegistry: testApprovalIssuerRegistry(),
+          nonceStore: new MemoryApprovalNonceLedger(),
+        }),
+      ),
+    );
+    builder.withTransactionStatusRecorder(status as never);
+  }
+  return builder.build(new TrustRecords(), new RefusalRecords());
 }
 
 describe("cumulative cap through the engine (gap 3)", () => {
@@ -221,5 +258,29 @@ describe("cumulative cap through the engine (gap 3)", () => {
     await expect(
       runtime.execute(await withTestApproval(transaction(30000), POLICY)),
     ).resolves.toBeDefined();
+  });
+
+  it("with status events on, an executed request is recorded as APPROVED and reserves its amount", async () => {
+    const ledger = new InMemoryCumulativeLedger();
+    const status = statusRecorder();
+    const runtime = build(ledger, status);
+
+    await runtime.execute(await withTestApproval(transaction(40000), POLICY));
+    expect(status.steps).toContain("APPROVED");
+    expect(ledger.total("grant-cap", "parameters.amount")).toBe(40000);
+  });
+
+  it("an approval race at the APPROVED write refuses the request and gives its amount back", async () => {
+    const ledger = new InMemoryCumulativeLedger();
+    const runtime = build(ledger, statusRecorder());
+    await runtime.execute(await withTestApproval(transaction(40000), POLICY));
+    expect(ledger.total("grant-cap", "parameters.amount")).toBe(40000);
+
+    const raced = build(ledger, statusRecorder({ raceOnApproved: true }));
+    await expect(
+      raced.execute(await withTestApproval(transaction(30000), POLICY)),
+    ).rejects.toBeInstanceOf(RuntimeError);
+    // The reservation taken for the raced request was released again.
+    expect(ledger.total("grant-cap", "parameters.amount")).toBe(40000);
   });
 });
