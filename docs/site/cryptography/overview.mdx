@@ -156,6 +156,7 @@ Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLI
 ### Not yet covered
 
 - **Authorization envelopes** (`AuthorizationVerifier`) still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Migration for them is open (see `docs/assurance/OPEN_ITEMS.md`).
+- **KMS signing is classical only.** With `KEY_PROVIDER=aws-kms`, the server refuses `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65` and `CRYPTO_MODE=hybrid` at startup. Production signing through KMS is therefore Ed25519 only, in single mode. This is open item PROD-1 in `docs/assurance/OPEN_ITEMS.md`.
 - **Choosing the signing algorithm** is still a configuration change. `PRIMARY_SIGNATURE_PROVIDER` decides the algorithm new records are signed with. The windows decide which older keys still verify.
 
 ## Record hash algorithm is named in the record

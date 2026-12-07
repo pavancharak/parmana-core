@@ -5,6 +5,7 @@
  */
 
 export * from "./domain/index.js";
+export * from "./refusal/ReleaseRefusal.js";
 export * from "./repositories/index.js";
 export * from "./config/index.js";
 export * from "./errors/index.js";

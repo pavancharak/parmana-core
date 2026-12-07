@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { markReleaseRefusal } from "@parmana/shared";
 import { type Execution, type ExecutionResult } from "@parmana/shared";
 
 import { ExecutionComponent } from "../../src/components/ExecutionComponent.js";
@@ -8,6 +9,10 @@ import type { RuntimeContext } from "../../src/context/RuntimeContext.js";
 /**
  * Item 3 of the enforcement-path guide: if recording a failed execution throws,
  * the caller must still get the refusal that failed the execution.
+ *
+ * D33 principle 4: only a refusal recorded before the connector ran marks the
+ * execution failed. Any other error from the Execution System leaves it
+ * EXECUTING, because the connector may already have acted.
  */
 
 const EXECUTION = { executionId: "exec-1" } as unknown as Execution;
@@ -18,7 +23,16 @@ const CONTEXT = {
   authorization: { payload: { authorizationId: "auth-1" } },
 } as unknown as RuntimeContext;
 
-function componentWith(options: { refusal: Error; failError?: Error }) {
+function componentWith(options: {
+  refusal: Error;
+  refusedBeforeConnector?: boolean;
+  failError?: Error;
+  buildError?: Error;
+}) {
+  if (options.refusedBeforeConnector !== false) {
+    markReleaseRefusal(options.refusal, false);
+  }
+
   const executionService = {
     create: vi.fn(async () => EXECUTION),
     fail: vi.fn(async () => {
@@ -37,7 +51,15 @@ function componentWith(options: { refusal: Error; failError?: Error }) {
 
   const component = new ExecutionComponent(
     executionService as never,
-    { build: () => ({}) } as never,
+    {
+      build: () => {
+        if (options.buildError !== undefined) {
+          throw options.buildError;
+        }
+
+        return {};
+      },
+    } as never,
     executionSystem as never,
     {} as never,
   );
@@ -55,6 +77,29 @@ describe("ExecutionComponent when the release is refused", () => {
     const { component, executionService } = componentWith({ refusal });
 
     await expect(component.execute(CONTEXT)).rejects.toBe(refusal);
+    expect(executionService.fail).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not mark failed an unrecorded error from the connector, since it may have acted", async () => {
+    const error = new Error("connector timed out after dispatch");
+    const { component, executionService } = componentWith({
+      refusal: error,
+      refusedBeforeConnector: false,
+    });
+
+    await expect(component.execute(CONTEXT)).rejects.toBe(error);
+    expect(executionService.fail).not.toHaveBeenCalled();
+  });
+
+  it("marks failed when the request cannot be built, since the connector never ran", async () => {
+    const buildError = new Error("invalid transaction content");
+    const { component, executionService } = componentWith({
+      refusal: new Error("unused"),
+      refusedBeforeConnector: false,
+      buildError,
+    });
+
+    await expect(component.execute(CONTEXT)).rejects.toBe(buildError);
     expect(executionService.fail).toHaveBeenCalledTimes(1);
   });
 
@@ -76,5 +121,43 @@ describe("ExecutionComponent when the release is refused", () => {
         error: "database unavailable",
       },
     ]);
+  });
+});
+
+describe("ExecutionComponent when the connector ran and a later step throws", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("leaves the execution EXECUTING and rethrows, because the connector already acted", async () => {
+    const evidenceError = new Error("evidence build failed");
+    const executionService = {
+      create: vi.fn(async () => EXECUTION),
+      fail: vi.fn(async () => EXECUTION),
+      attachEvidence: vi.fn(async () => EXECUTION),
+      complete: vi.fn(async () => EXECUTION),
+    };
+    const executionSystem = {
+      execute: vi.fn(async (): Promise<ExecutionResult> => {
+        return {} as ExecutionResult;
+      }),
+    };
+    const evidenceBuilder = {
+      build: vi.fn(() => {
+        throw evidenceError;
+      }),
+    };
+
+    const component = new ExecutionComponent(
+      executionService as never,
+      { build: () => ({}) } as never,
+      executionSystem as never,
+      evidenceBuilder as never,
+    );
+
+    await expect(component.execute(CONTEXT)).rejects.toBe(evidenceError);
+    expect(executionSystem.execute).toHaveBeenCalledTimes(1);
+    expect(executionService.fail).not.toHaveBeenCalled();
+    expect(executionService.complete).not.toHaveBeenCalled();
   });
 });

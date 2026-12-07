@@ -682,12 +682,12 @@ Evidence: `docs/assurance/evidence/2026-11-27-e2e-runtime/example-04-gateway-to-
 
 **Results**
 
-| Check | Result |
-| --- | --- |
-| End-to-end refund (`refund-001`): runtime `verify` | `VERIFIED` |
-| `replay` on the stored record | `verified: true` |
-| Verifier on the exported record | `valid: true`, exit 0. `trustRecordHash` and `signatures` pass. `correspondence: passed` for one execution. |
-| Verifier on the record with the amount changed (5000 to 6000) | `valid: false`, exit 1. `trustRecordHash` and `signatures` fail. `correspondence` still reports `passed`. |
+| Check                                                         | Result                                                                                                      |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| End-to-end refund (`refund-001`): runtime `verify`            | `VERIFIED`                                                                                                  |
+| `replay` on the stored record                                 | `verified: true`                                                                                            |
+| Verifier on the exported record                               | `valid: true`, exit 0. `trustRecordHash` and `signatures` pass. `correspondence: passed` for one execution. |
+| Verifier on the record with the amount changed (5000 to 6000) | `valid: false`, exit 1. `trustRecordHash` and `signatures` fail. `correspondence` still reports `passed`.   |
 
 The correspondence result on the tampered record is the finding this entry records. The verifier's README says to read `correspondence` together with `valid`. A reader who looks at `correspondence` alone sees `passed` on a record whose signatures fail.
 
@@ -720,3 +720,39 @@ The correspondence result on the tampered record is the finding this entry recor
 - **Live-policy run:** `PARMANA_KEY_DIR=<examples/04-verified-execution/.keys> PARMANA_POLICY_DIR=./policies npx tsx examples/tutorials/129-payment-refund-stand-in-source/end-to-end.ts` on core commit `7c360cb`, Node v24.23.0. Policy `payment-refund` 1.0.0. Result: exit 0. One refund released. Refusals 2a to 2e refused, and no refusal released to the connector. Receiving side: replay 403, tamper 403, direct call 401. Gateway: modified amount `valid: false`, `businessTransactionHashMatches: false`. Verify `VERIFIED`. Replay `verified: true`.
 - **Not regenerated:** the record and trust file under `docs/assurance/evidence/2026-12-06-refund-verifier/` are still from the retired-policy run. A new record from the live policy has not been exported and checked.
 - **Phase status change:** none.
+
+### 2026-12-06: D33 item 4 (uncertain dispatch stays EXECUTING), runtime unit suite
+
+- **Command:** `npm run build:packages` then `node_modules/.bin/vitest run --root packages/runtime`
+- **Runtime:** Node v24.22.3, Vitest v5.1.2, Linux container. Wall time: 2.46 s for the four affected files; the full runtime run was not timed.
+- **Commit tested:** `f10f1ad` (branch `claude/d33-implementation`, based on `origin/main` at `c260f03`)
+- **Branch:** `claude/d33-implementation`
+- **Run by:** session
+
+**Results**
+
+| Measurement                                                                                                               |                    Value |
+| ------------------------------------------------------------------------------------------------------------------------- | -----------------------: |
+| `npm run build:packages` (exit code)                                                                                      |                        0 |
+| Packages stamped                                                                                                          |                       16 |
+| Affected runtime files (execution-component-failure, execute-status-failure, reconcile-released-intent, execution-intent) | 4 files, 55 tests passed |
+| Full runtime unit suite: test files                                                                                       |                45 passed |
+| Full runtime unit suite: tests                                                                                            |       300 passed, 2 todo |
+
+Pre-commit hooks ran gitleaks, eslint and the TypeScript typecheck on the commit; all reported clean.
+
+**Checks not run**
+
+- Full repository `npm test`: not run. The runtime package only.
+- Pre-push preflight (`npm run preflight`): not run here. It needs the test database on 127.0.0.1:54329, and Docker is not available in this container.
+- Database-backed tests: not run, for the same reason.
+- Gateway and execution-control suites: not run. Only the runtime package changed its behaviour, and the runtime depends on execution-control only for `releaseRefusalOf`.
+- Post-dispatch failure (evidence build or attach failing after the connector succeeded): no test added yet. The behaviour is by code reading only.
+
+**Open items**
+
+1. Add a test for an error after the connector succeeded (evidence build or attach throws), asserting the execution stays `EXECUTING`.
+2. Confirm reconciliation can resolve an execution left in `EXECUTING` by this change. The existing reconcile tests were not extended.
+3. Push `f10f1ad` through the pre-push preflight, then open the PR. The commit is unsigned: the signing key file on this machine is empty.
+
+**Phase status change:** none. Phase 1 status unchanged.

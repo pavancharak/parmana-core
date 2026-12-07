@@ -16,6 +16,9 @@ import { createGracefulShutdown } from "./bootstrap/createGracefulShutdown.js";
 import { createExecutionSystem } from "./bootstrap/createExecutionSystem.js";
 import { createApplication, policyRepository } from "./application.js";
 import { startRefusalOutboxDrain } from "./bootstrap/startRefusalOutboxDrain.js";
+import { startOutcomeReconciler } from "./bootstrap/startOutcomeReconciler.js";
+import { createOutcomeResolvers } from "./bootstrap/createOutcomeResolvers.js";
+import { createExecutionOutcomeStore } from "./bootstrap/createExecutionOutcomeStore.js";
 import { createCallerAuthenticator } from "./bootstrap/createCallerAuthenticator.js";
 import { createPolicyChangeStepUpVerifier } from "./bootstrap/createPolicyChangeStepUpVerifier.js";
 import { createPolicyChangeApprovalService } from "./bootstrap/createPolicyChangeApprovalService.js";
@@ -113,6 +116,13 @@ export async function startServer(
   // RFC-0021: refusals whose record could not be written at the time are
   // written later from the outbox. See startRefusalOutboxDrain.
   const refusalOutboxTimer = startRefusalOutboxDrain(application);
+
+  // G-125 Part 3: settle stuck executions the connectors can prove, and report
+  // the rest. Off when PARMANA_OUTCOME_RECONCILE_SECONDS=0.
+  const outcomeReconcileTimer = startOutcomeReconciler(
+    createExecutionOutcomeStore(),
+    createOutcomeResolvers(),
+  );
 
   const executeRateLimitStore = createRateLimitStore("execute:");
 
@@ -268,6 +278,8 @@ export async function startServer(
     onShutdown: () => {
       if (policyV2SweepTimer !== undefined) clearInterval(policyV2SweepTimer);
       clearInterval(refusalOutboxTimer);
+      if (outcomeReconcileTimer !== undefined)
+        clearInterval(outcomeReconcileTimer);
     },
   });
 

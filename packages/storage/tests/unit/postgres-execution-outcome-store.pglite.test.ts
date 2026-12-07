@@ -25,6 +25,7 @@ import { PostgresExecutionOutcomeStore } from "../../src/postgres/PostgresExecut
 const MIGRATIONS = [
   "../../../../supabase/migrations/20261027120000_add_execution_outcomes.sql",
   "../../../../supabase/migrations/20261111180000_execution_outcome_failed.sql",
+  "../../../../supabase/migrations/20261206120000_execution_outcome_connector.sql",
 ].map((file) => resolve(dirname(fileURLToPath(import.meta.url)), file));
 
 async function createDatabase(): Promise<{
@@ -189,6 +190,21 @@ describe("PostgresExecutionOutcomeStore on PostgreSQL semantics", () => {
       { nonce: "l-stuck", expiresAt: EXPIRES_AT },
     ]);
     expect(await store.get("l-stuck")).toEqual({ status: "in_flight" });
+
+    await close();
+  });
+  it("records the connector an in-flight row ran on, so a stuck row can be asked of it", async () => {
+    const { pool, close } = await createDatabase();
+    const store = new PostgresExecutionOutcomeStore(pool);
+    const now = new Date("2026-11-12T10:00:00.000Z");
+
+    expect(await store.begin("c-stripe", EXPIRES_AT, "stripe")).toBe(true);
+    expect(await store.begin("c-unknown", EXPIRES_AT)).toBe(true);
+
+    expect(await store.listStuck(now)).toEqual([
+      { nonce: "c-stripe", expiresAt: EXPIRES_AT, connectorId: "stripe" },
+      { nonce: "c-unknown", expiresAt: EXPIRES_AT },
+    ]);
 
     await close();
   });

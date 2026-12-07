@@ -20,7 +20,7 @@ deterministic policy; an action whose policy requires it runs only with a signed
 time bounded approval from a registered person, bound to the action, the resource and the
 amount; release happens only at a gateway that re-verifies a signed authorization and holds the
 credentials the agent never receives; and every action and every refusal yields a signed record
-that verifies offline with only a public key. We state a threat model with 18 threats and ten
+that verifies offline with only a public key. Together these address two requirements. Pre-execution control means that each action is checked against an approved, action-bound authorization before it runs. Post-execution evidence means that each decision and outcome can be verified afterwards without trusting the operator. We state a threat model with 18 threats and ten
 explicit assumptions (A0 to A9), back it with 16 runnable attack scenarios, mutation testing of the
 security-critical packages (83.6% to 96.0% mutation score) and property-based fuzzing, and
 publish the open gaps alongside the claims. We report what the design does not do: it does not
@@ -48,8 +48,9 @@ Three properties are missing from the usual stack:
    regulator or customer should be able to check what ran, and what was refused, with no access
    to the operator's systems.
 
-Parmana addresses these for actions routed through it. Its contributions, as implemented and
-deployed:
+Properties 1 and 2 are requirements for pre-execution control; property 3 is a requirement for
+post-execution evidence. Parmana addresses all three for actions routed through it. Its
+contributions, as implemented and deployed:
 
 - A pipeline in which no agent action is authorized without a signed human approval bound to
   the action, the resource and, where the policy names one, the amount (Section 4.3).
@@ -280,6 +281,12 @@ signed step that a person approves and a third party can verify. It does not mak
 safe; it bounds what an agent can make happen, for the actions routed through it, and leaves
 evidence that does not depend on trusting the operator. The claims, the attacks and the gaps
 are public so that each can be checked.
+
+In the two terms used throughout this paper, pre-execution control checks each action against a
+signed approval and a versioned policy before it runs, and the gateway enforces that check.
+Post-execution evidence is a signed record that anyone can verify offline with the public key,
+covering both what was allowed and what was refused. Control without evidence cannot be shown
+to a third party, and evidence without control only records what should have been prevented.
 
 ## References
 

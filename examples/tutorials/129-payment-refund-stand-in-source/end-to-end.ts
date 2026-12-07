@@ -22,6 +22,8 @@ import {
   type Connector,
   type ConnectorRequest,
 } from "@parmana/execution-gateway";
+
+type GatewayRequest = Parameters<ExecutionGateway["verify"]>[0];
 import type {
   SignalStateVerifier,
   SignalStateViolation,
@@ -298,7 +300,7 @@ async function main(): Promise<void> {
     let trustRecord: unknown;
     try {
       const result = await application.execute(tx);
-      trustRecord = result.trustRecord;
+      trustRecord = result;
       outcome = "runtime returned a trust record";
     } catch (error) {
       outcome = `runtime refused: ${(error as Error).message}`;
@@ -313,9 +315,14 @@ async function main(): Promise<void> {
   // ---- Authorization and execution -------------------------------------
   heading("1. Refund on a refundable payment, with manager approval");
   const approval = await managerSigns("payments/pay_ABC123", 5_000);
-  const happyTx = refundTransaction("refund-001", "payments/pay_ABC123", 5_000, {
-    signals: { managerApproved: true, approvalArtifact: approval },
-  });
+  const happyTx = refundTransaction(
+    "refund-001",
+    "payments/pay_ABC123",
+    5_000,
+    {
+      signals: { managerApproved: true, approvalArtifact: approval },
+    },
+  );
   const happy = await run("refund-001 (5000, approved)", happyTx);
 
   heading("2. Negative cases through the same runtime path");
@@ -364,7 +371,9 @@ async function main(): Promise<void> {
   );
 
   // ---- Release boundary: receiving side ---------------------------------
-  heading("3. Receiving side: the released envelope, replayed, tampered, direct");
+  heading(
+    "3. Receiving side: the released envelope, replayed, tampered, direct",
+  );
   const releasedRequest = connector.calls.at(-1);
   if (releasedRequest === undefined) {
     throw new Error("no request was released; the happy path failed");
@@ -393,7 +402,7 @@ async function main(): Promise<void> {
     ...releasedRequest.transaction,
     parameters: { ...releasedRequest.transaction.parameters, amount: 50_000 },
     authorization,
-  } as ConnectorRequest);
+  } as GatewayRequest);
   console.log(`gateway valid: ${modified.valid}`);
   console.log(
     `businessTransactionHashMatches: ${modified.checks.businessTransactionHashMatches}`,
@@ -408,6 +417,9 @@ async function main(): Promise<void> {
   const replayed = await application.replay("refund-001");
   console.log(`replay:  ${JSON.stringify(replayed).slice(0, 200)}...`);
   const stored = await application.getTrustRecord("refund-001");
+  if (stored === null) {
+    throw new Error("no stored trust record for refund-001");
+  }
   console.log(
     `stored trust record: ${stored.executions.length} execution(s), ` +
       `${stored.verifications.length} verification(s), ${stored.receipts.length} receipt(s)`,
@@ -424,7 +436,9 @@ async function main(): Promise<void> {
   const problems: string[] = [];
   if (!happy.released) problems.push("refund-001 was not released");
   if (connector.calls.length !== expectedReleases)
-    problems.push(`connector called ${connector.calls.length} times, expected 1`);
+    problems.push(
+      `connector called ${connector.calls.length} times, expected 1`,
+    );
   if (replay.status !== 403) problems.push("replay not refused");
   if (tampered.status !== 403) problems.push("tampered payload not refused");
   if (direct.status !== 401) problems.push("direct call not refused");

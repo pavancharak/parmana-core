@@ -90,6 +90,13 @@ export class GatewayHttpAdapter implements Connector {
           ...(bearer !== undefined
             ? { Authorization: `Bearer ${bearer}` }
             : {}),
+          // One key per signed authorization (G-125 Part 2). A retry of the
+          // same authorization sends the same key, so a receiver that honours
+          // Idempotency-Key does not apply the effect twice. Set after the
+          // configured headers so configuration cannot remove it.
+          ...(context.release !== undefined
+            ? { "Idempotency-Key": context.release.authorizationId }
+            : {}),
         },
         ...(method === "GET"
           ? {}

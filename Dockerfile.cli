@@ -15,7 +15,7 @@
 # The command inside the image is parmana-ops. The name parmana is the
 # verifier tool's, so this image does not use it.
 
-FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 
 # The version of the CLI image. It must match .github/release/release-manifest.json.
 ARG PARMANA_CLI_VERSION=6.0.4

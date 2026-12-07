@@ -1,0 +1,37 @@
+{
+  "$schema": "https://floss.fund/schema/v1.0.0/funding.schema.json#",
+  "version": "v1.0.0",
+  "entity": {
+    "type": "TODO: individual or organization",
+    "role": "TODO: maintainer or organization role",
+    "name": "TODO: legal or public name of the maintainer or organization",
+    "email": "TODO: contact email for funding enquiries",
+    "phone": "",
+    "description": "TODO: short description of the maintainer or organization",
+    "webpageUrl": {
+      "url": "https://docs.parmanasystems.com",
+      "wellKnown": ""
+    }
+  },
+  "projects": [
+    {
+      "guid": "parmana-core",
+      "name": "Parmana",
+      "description": "Parmana is an institutional authority layer for autonomous systems. It checks each action against the authority an institution has delegated before it runs, and keeps signed evidence that anyone can verify. The core is licensed under the Apache License 2.0.",
+      "webpageUrl": {
+        "url": "https://docs.parmanasystems.com"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/pavancharak/parmana-core",
+        "wellKnown": "https://raw.githubusercontent.com/pavancharak/parmana-core/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": ["spdx:Apache-2.0"],
+      "tags": ["authorization", "audit", "cryptography", "ai-agents"]
+    }
+  ],
+  "funding": {
+    "channels": [],
+    "plans": [],
+    "history": []
+  }
+}

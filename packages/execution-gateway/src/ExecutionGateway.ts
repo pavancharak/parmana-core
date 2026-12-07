@@ -819,9 +819,16 @@ export class ExecutionGateway implements ExecutionSystem {
     const nonce = request.authorization.payload.nonce;
 
     if (this.executionOutcomeStore !== undefined) {
+      //
+      // The connector this release will be routed to, recorded now so the
+      // reconciler can ask that connector about a stuck row (G-125 Part 3).
+      // A routing error here is not raised: the release path reports it as
+      // before, and the row is written without a connector.
+      //
       const created = await this.executionOutcomeStore.begin(
         nonce,
         request.authorization.payload.expiresAt,
+        this.routedConnectorId(transaction),
       );
 
       if (!created) {
@@ -908,6 +915,24 @@ export class ExecutionGateway implements ExecutionSystem {
    * is OutcomeUnknownError, since the earlier attempt may have run. With no
    * recorded outcome, this is the same NonceAlreadyConsumedError as before.
    */
+  /**
+   * The connector id the execution-control route selects for this content, or
+   * undefined when there is no route or the route cannot decide.
+   */
+  private routedConnectorId(
+    transaction: Readonly<ExecutableContent>,
+  ): string | undefined {
+    if (this.executionControl === undefined) {
+      return undefined;
+    }
+
+    try {
+      return this.executionControl.route(transaction);
+    } catch {
+      return undefined;
+    }
+  }
+
   private async replayedOutcome(
     request: ExecutionRequest,
   ): Promise<ExecutionResult> {

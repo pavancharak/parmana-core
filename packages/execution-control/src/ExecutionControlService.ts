@@ -3,7 +3,7 @@ import {
   type ExecutionResult,
 } from "@parmana/shared";
 
-import { markReleaseRefusal } from "./ReleaseRefusal.js";
+import { markReleaseRefusal } from "@parmana/shared";
 
 import { deepFreeze } from "./deepFreeze.js";
 import { InMemoryGatewaySessionStore } from "./GatewaySessionStore.js";

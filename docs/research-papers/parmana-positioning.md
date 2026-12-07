@@ -24,13 +24,16 @@ Its role is to:
 4. Bind execution to the approved action.
 5. Generate independently verifiable evidence of the decision and execution.
 
+The role has two themes:
+
+- **Pre-execution control** (steps 1 to 4): authority is made explicit, evaluated and enforced before an action runs, and the execution is bound to the approved action.
+- **Post-execution evidence** (step 5): the decision and the outcome are recorded so that an independent verifier can check them afterwards.
+
 This is not a claim that every risk associated with AI can be solved by an execution control layer.
 
 It is a narrower and more testable proposition: an organization should not have to rely on an autonomous agent to determine whether its own actions are authorized.
 
 **Authority defines the boundaries. Parmana enforces them. Evidence establishes accountability.**
-
----
 
 ---
 
