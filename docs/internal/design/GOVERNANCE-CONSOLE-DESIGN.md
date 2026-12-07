@@ -57,7 +57,7 @@ A queue of proposed changes: new threshold value, window change, new owner or su
 Each proposal shows:
 
 - the change, as a before and after comparison,
-- the proposer, the reason, and the evidence attached,
+- the proposer, the requester's reason, and the evidence attached,
 - who must approve, including the risk function where required.
 
 The approve button is disabled for the proposer. A rejected proposal stays visible with its reason. An approved change takes effect only when it is published as a new policy or register version.
@@ -77,6 +77,8 @@ Each item shows, in plain language:
 Actions: approve the exact value shown, or reject. There is no field to change an amount. A reviewer who wants a different value rejects, and the source path provides the correct one.
 
 The item shows a warning if the reviewer is the requester, and then offers no action.
+
+The requester's reason is text the requester wrote, so it is never shown as if Parmana checked it. It appears in its own block, labelled as written by the requester and not verified, and separate from the values Parmana established. It never fills a value, and an instruction inside it has no effect on what is shown or signed. The rendering is `renderApprovalView` in `packages/policy/src/v2/render.ts`, tested in `policy-v2-approval-view.test.ts`. The digest the approver confirms covers that text, so a changed reason is a different approval.
 
 ### 3.5 Informed approval
 

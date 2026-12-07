@@ -12,6 +12,7 @@
  */
 
 import type { Alert } from "./alerts.js";
+import { viewDigest, type ApprovalView } from "./approvals.js";
 import {
   auditScreen,
   requireScreen,
@@ -52,6 +53,42 @@ function alertBar(alerts: readonly Alert[]): string {
   return `<section class="alerts" aria-live="assertive">
 <p>${alerts.length} open alert(s). They stay here until their task is complete.</p>
 ${items}
+</section>`;
+}
+
+/**
+ * The request as an approver reads it before signing (governance design 3.4 and 3.5).
+ *
+ * The values Parmana established are listed in one table, each with its provenance.
+ * The requester's reason is shown apart, in a block labelled as unverified text. It
+ * is text the caller wrote, so it can say anything, including instructions to the
+ * approver. It is never used to fill a value, and it sits outside the values table.
+ * The digest shown is the one the approver's signature covers.
+ */
+export function renderApprovalView(view: ApprovalView): string {
+  const valueRows = Object.entries(view.values).map(([name, v]) => [
+    name,
+    String(v.value),
+    v.provenance,
+    v.source ?? "",
+    v.claim ?? "",
+  ]);
+  const missing =
+    view.missing.length === 0
+      ? "<p>Nothing is missing.</p>"
+      : `<ul>${view.missing.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`;
+  return `<section class="approval-view" data-digest="${escapeHtml(viewDigest(view))}">
+<h2>Request</h2>
+<p>Action: ${escapeHtml(view.capability)}. Target: ${escapeHtml(view.target)}.</p>
+<h3>Values Parmana established</h3>
+${table(["Name", "Value", "Provenance", "Source", "Source's claim"], valueRows)}
+<h3>Missing or untrusted</h3>
+${missing}
+<section class="requester-text" data-untrusted="true">
+<h3>Requester's stated reason (written by the requester, not verified by Parmana)</h3>
+<blockquote>${escapeHtml(view.callerReason)}</blockquote>
+</section>
+<p>Digest you are confirming: <code>${escapeHtml(viewDigest(view))}</code></p>
 </section>`;
 }
 
