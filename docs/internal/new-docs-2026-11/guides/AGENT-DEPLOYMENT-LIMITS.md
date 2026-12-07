@@ -10,8 +10,9 @@ The four limits below are stated in the threat model. Each section here says wha
 1. Parmana only controls actions routed through it (A8, assumption 9).
 2. Parmana does not detect prompt injection (§7).
 3. Network egress is left to the hosting environment (assumption 8).
-4. An approval names the action and resource, not every parameter, and a person can approve without reading
-   closely (T2, T3). RFC-0027 proposes a fix. Until it is built, use the controls below.
+4. An artifact-format approval covers every parameter, but an approval given in the policy review queue covers only
+   the displayed values, and a person can approve without reading closely (T2, T3). RFC-0027 is partly built. Use
+   the controls below for what it does not yet cover.
 
 ---
 
@@ -102,11 +103,11 @@ so the trifecta rule in §2 still applies.
 
 ## 4. Approvals: what a person is actually approving
 
-An approval covers the action and the resource, and for some actions the amount. It does not cover every
-parameter. Parameters outside the approval (message text, a deal stage, a field value) are the agent's
-choice after approval (THREAT-MODEL.md T2).
+An approval in the artifact format covers the action, the target and every parameter of the request. A changed
+parameter is refused at release with `PARAMETERS_CHANGED`. An approval given in the policy review queue covers only the
+displayed values, so parameters outside that view are the agent's choice after approval (THREAT-MODEL.md T2).
 
-Until RFC-0027 is built, operators can reduce the gap:
+Until RFC-0027's remaining work is done, operators can reduce the gap:
 
 - Keep approval-required policies narrow. Approve one action on one resource, not a class of actions.
 - Where the parameter matters (a message body, a payment note), add a policy rule that limits it, for

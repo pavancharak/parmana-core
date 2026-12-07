@@ -1,6 +1,6 @@
 # RFC-0027 — Bind approvals to every parameter
 
-Status: Proposed. Nothing is built yet.
+Status: Partly built (2026-12-07). See "Status" below.
 
 Created: 2026-11-11
 
@@ -123,10 +123,35 @@ The RFC is ready to build when:
 - at least one capability (Slack `slack:post-message` is the proposed first) runs end to end with a bound
   approval, and a changed message is refused with `PARAMETERS_CHANGED`.
 
+# Status (2026-12-07)
+
+**Built.**
+
+- The approval artifact (version 2) signs a SHA-256 digest of the action, the target and every parameter.
+  `packages/crypto/src/ApprovalArtifactCrypto.ts`, `packages/approval/src/ApprovalVerifier.ts`.
+- The release check recomputes the digest from the live request and refuses a changed parameter. The refusal
+  carries the reason `PARAMETERS_CHANGED`. `packages/approval/src/ApprovalSignalVerifier.ts`. The approval signal
+  verifier is wired into the API's release path (`packages/api/src/application.ts`).
+- The canonical form has test vectors for each field type (key order, absent and null target, absent and empty
+  parameters, string against number, array order, date, nested values). `packages/approval/tests/unit/parameter-binding.test.ts`.
+- A parameter that cannot be bound, such as NaN or Infinity, is refused: signing fails, and the verifier treats the
+  request as changed. JSON would otherwise write both as null, so two different values would share a digest.
+
+**Not built.**
+
+- **Review-queue approvals.** The policy v2 review queue signs a digest of the displayed values only
+  (`policyV2Decisions.ts`). It does not cover the request's parameters. This is the largest remaining gap.
+- **Explicit exclusions** for volatile parameters, written into the approval and the record, with maker-checker
+  approval for an exclusion (open question 2).
+- **Governance interface:** full parameter display and the difference view (open question 4).
+- **Connector-side check** of the hash (open question 5).
+- **Acceptance:** a capability run end to end with a bound approval and a changed message refused. The Slack
+  capability has not been run in this way.
+
 # Still to do
 
-- Canonicalization rule and test vectors.
-- Approval format version 2 and the gateway check.
+- Review-queue approvals bind the request's parameters.
+- Explicit exclusions, with maker-checker approval.
 - Governance interface: full parameter display and the difference view.
-- Policy opt-in field and its validation.
-- A changed-parameter test for each opted-in capability.
+- Connector-side check of the hash.
+- Acceptance test on a live capability.

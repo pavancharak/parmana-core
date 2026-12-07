@@ -225,10 +225,26 @@ function refusedBy(
   const onlyNonceFailed =
     nonceUnseen === false && Object.values(otherChecks).every((check) => check);
 
-  return onlyNonceFailed
+  if (onlyNonceFailed) {
+    return {
+      ...refused(signalKey),
+      reason: "the signed approval has already been used",
+    };
+  }
+
+  // The only failure is the request: its action, target or a parameter differs from what the approver signed.
+  const { requestMatches, ...withoutRequest } = result.checks;
+  const onlyRequestFailed =
+    requestMatches === false &&
+    Object.entries(withoutRequest)
+      .filter(([name]) => name !== "nonceUnseen")
+      .every(([, check]) => check);
+
+  return onlyRequestFailed
     ? {
         ...refused(signalKey),
-        reason: "the signed approval has already been used",
+        reason:
+          "PARAMETERS_CHANGED: the request differs from the one the approver signed",
       }
     : refused(signalKey);
 }

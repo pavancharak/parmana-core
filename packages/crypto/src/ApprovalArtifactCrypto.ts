@@ -43,15 +43,38 @@ export interface ApprovalRequestFacts {
  * SHA-256 of the canonical JSON form of the request facts. The approver's signing tool and the verifier
  * both call this, so they always agree.
  */
-export function approvalRequestDigest(
+export async function approvalRequestDigest(
   crypto: CryptoProvider,
   facts: ApprovalRequestFacts,
 ): Promise<string> {
+  assertBindable(facts.intentParameters, "intentParameters");
+
   return new TrustRecordHasher(crypto).hash({
     action: facts.action,
     intentTarget: facts.intentTarget ?? null,
     intentParameters: facts.intentParameters ?? {},
   });
+}
+
+/**
+ * JSON has no NaN or Infinity: both are written as null. A parameter changed from NaN to null would then keep the
+ * same digest, so a value that cannot be told apart from another is refused instead of hashed.
+ */
+function assertBindable(value: unknown, path: string): void {
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    throw new TypeError(
+      `${path} is not a finite number, so it cannot be bound to an approval`,
+    );
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => assertBindable(item, `${path}[${index}]`));
+    return;
+  }
+  if (value !== null && typeof value === "object" && !(value instanceof Date)) {
+    for (const [key, item] of Object.entries(value)) {
+      assertBindable(item, `${path}.${key}`);
+    }
+  }
 }
 
 export interface ApprovalArtifactSignInput {

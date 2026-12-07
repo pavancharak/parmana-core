@@ -243,9 +243,10 @@ close, so that a reader sees the boundary next to the claims.
   one of those three capabilities from the agent is the deployer's control, not Parmana's.
 - **Network egress (assumption 8).** Parmana does not enforce network policy. Outbound allowlists are set
   at the hosting platform.
-- **Approval quality (T2, T3).** An approval binds the action and the resource, and for some actions the
-  amount. It does not bind every parameter, and a person can approve without reading closely. RFC-0027
-  proposes binding every parameter; it is not built.
+- **Approval quality (T2, T3).** An approval in the artifact format covers the action, the target and every
+  parameter of the request. A changed parameter is refused at release with `PARAMETERS_CHANGED`. An approval given
+  in the policy review queue covers only the displayed values. A person can still approve without reading closely.
+  RFC-0027 is partly built; its status section lists what remains.
 
 **Limits the project records about itself**
 

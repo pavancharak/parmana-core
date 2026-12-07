@@ -117,9 +117,9 @@ These are gaps in the current release. Each one is stated so an operator can pla
   hardware token would require a physical confirmation, which reduces this risk but does not remove it. A display on a
   second device is a proposal, not a feature.
 - **An approver can approve something they misread.** Parmana checks that a trusted key signed the request, not that
-  the person understood it. Today the approval names the action and the resource, and it covers one bounded value, such
-  as an amount. Other parameters are checked only when the policy declares them in `boundSignals`. Binding every
-  parameter to the approval is proposed in RFC-0027 and is not built.
+  the person understood it. An approval in the artifact format covers the action, the target and every parameter, and
+  a changed parameter is refused at release. An approval given in the policy review queue covers only the displayed
+  values. RFC-0027 is partly built; its status section lists what remains.
 - **An agent with its own credentials to a system is outside Parmana.** It can call the system directly. This is closed
   only where the system accepts only Parmana's signed release.
 

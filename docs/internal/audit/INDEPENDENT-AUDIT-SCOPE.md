@@ -54,7 +54,7 @@ Size: 58 files, 2,525 lines added and 67 removed, from `31cf580` to `aa6346f` (`
 - The behavior of human approvers. Whether a person reads an approval closely is a limit the threat model states (T2, T3), not a control to test.
 - Key generation and custody in AWS KMS or on disk, beyond checking that the code uses the configured provider. Key ceremonies are a separate review.
 - Performance and availability under load (threat model T16 states no load guarantee).
-- Parameter binding of every field (RFC-0027). It is not built, so there is nothing to test.
+- Parameter binding of every field (RFC-0027). Partly built: artifact-format approvals are tested end to end; the review-queue path and the exclusion rule are not built.
 
 ## 6. Claims to test (the ones this audit must confirm or refute)
 
@@ -110,7 +110,7 @@ Stating these in advance so that no one reads the report as more than it is.
 - It does not prove that the threat model is complete. It tests the claims that the threat model makes.
 - It does not test the agent, the approver's judgment, or the downstream systems.
 - The cap window is UTC and the cap is per grant. A caller that holds several grants gets a separate cap for each.
-- RFC-0027 (binding every parameter) is not built. An approval still does not cover every field.
+- RFC-0027 is partly built. Artifact-format approvals cover every parameter. Review-queue approvals cover the displayed values only, and the exclusion rule is not built.
 
 ## 11. Owner decisions needed before the audit starts
 

@@ -177,9 +177,13 @@ export class ApprovalVerifier {
     const resourceMatches = artifact.payload.resourceId === request.resourceId;
 
     // The approver signed a digest of the full request they reviewed. Recompute it from the request being checked.
-    const requestMatches =
-      artifact.payload.requestDigest ===
-      (await approvalRequestDigest(this.options.crypto, request.requestFacts));
+    // A request whose parameters cannot be bound (for example a NaN) does not match: the digest refuses it.
+    const requestMatches = await approvalRequestDigest(
+      this.options.crypto,
+      request.requestFacts,
+    )
+      .then((digest) => artifact.payload.requestDigest === digest)
+      .catch(() => false);
 
     const scopeSatisfied =
       (request.scopeField === undefined ||

@@ -9,7 +9,7 @@ This folder holds every document written in November 2026. Add new documents her
 
 ## Proposals (RFCs)
 
-- `docs/internal/new-docs-2026-11/rfcs/RFC-0027-Approval-Parameter-Binding.md`: bind each approval to a hash of every parameter. Status: Proposed.
+- `docs/internal/new-docs-2026-11/rfcs/RFC-0027-Approval-Parameter-Binding.md`: bind each approval to a hash of every parameter. Status: partly built; see the RFC's status section.
 - `docs/internal/new-docs-2026-11/rfcs/RFC-0028-Core-Holds-No-Vendor-Secrets.md`: core holds no vendor credentials, with deployment tiers and the status of each item. Status: Proposed.
 - `docs/internal/new-docs-2026-11/rfcs/RFC-0029-Adoption-Refactor.md`: make Parmana easier to adopt, starting with a developer's first integration. Status: Proposed.
 
