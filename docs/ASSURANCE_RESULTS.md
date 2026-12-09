@@ -945,3 +945,32 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 2. Local signature verification of commits needs the signing key on the environment.
 
 **Phase status change:** none.
+
+### 2026-12-09: commit signature verification, checked on GitHub
+
+- **Command:** `gh api "repos/pavancharak/parmana-core/commits/<sha>" --jq '.commit.verification | {verified, reason}'`, for `617e6d1e` (the branch head) and for `9b5a3a6b` (the merged PR #943 commit).
+- **Runtime:** under 5 s for both calls.
+- **Commit tested:** `617e6d1e`, and `9b5a3a6b` for comparison.
+- **Run by:** session
+
+| Commit     | GitHub `verified` | GitHub `reason` |
+| ---------- | ----------------- | --------------- |
+| `617e6d1e` | true              | valid           |
+| `9b5a3a6b` | true              | valid           |
+
+**What closed.** The open item "local signature verification of commits needs the signing key" is closed by GitHub's verification. GitHub checks the signature against the account's registered keys, so it does not depend on this machine.
+
+**Still not possible here.** `git log --show-signature` cannot verify locally: `gpg.ssh.allowedSignersFile` is not configured, and `/home/claude/.ssh/commit_signing_key.pub` is empty. The repository holds no trusted signing key, so a local check could only confirm that the signature matches the key embedded in it. That would not prove the key is trusted, so it was not run. The local check is a convenience only; GitHub's result is the record.
+
+**Checks not run**
+
+- A local signature check: not run, for the reason above.
+- No code changed in this entry, so no test run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Owner sign-off on the 24-hour idempotency key retention (V2-1). This is an owner decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
+
+**Phase status change:** none.
