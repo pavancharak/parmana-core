@@ -974,3 +974,23 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 1. Owner sign-off on the 24-hour idempotency key retention (V2-1). This is an owner decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
 
 **Phase status change:** none.
+
+### 2026-12-09: owner decision on policy v2 idempotency key retention (D35)
+
+- **Command:** none. Decision recorded in `docs/ASSURANCE_DECISIONS.md` as D35.
+- **Commit tested:** none; no code changed. Records only.
+- **Run by:** session, from the owner's answer in the session.
+
+| Item | Result                                                                     |
+| ---- | -------------------------------------------------------------------------- |
+| V2-1 | Closed by D35. Owner decision: keep 24 hours (`IDEMPOTENCY_RETENTION_MS`). |
+
+**What the decision covers.** The retention window only. Options considered were 24 hours, 7 days and 1 hour. The owner chose to keep 24 hours.
+
+**Checks not run.** No test run: no code or behaviour changed.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items.** None from V2 remain open in `docs/assurance/OPEN_ITEMS.md`.
+
+**Phase status change:** none.
