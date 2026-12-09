@@ -836,6 +836,6 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 
 1. Idempotency key retention of 24 hours is an engineering default, not an owner decision. The owner must confirm it or set another value. `docs/assurance/OPEN_ITEMS.md` V2-1.
 2. The Postgres approval race test does not by itself prove serialisation. Serialisation is covered by the ordering assertions in `policy-v2-concurrent-decisions.integration.test.ts`. `docs/assurance/OPEN_ITEMS.md` V2-2.
-3. The working tree is not yet committed or pushed to `ccr-36c9ae6f-4kohic`. PR #943 is already merged, so no new pull request is opened unless asked. V2-3 and V2-4 are closed by the code and documentation in the working tree.
+3. The changes are committed and pushed to `ccr-36c9ae6f-4kohic` (this entry's commit, pushed as a new branch). PR #943 is already merged, so no new pull request is opened unless asked. V2-3 and V2-4 are closed by the code and documentation in that commit. The commit's signature could not be verified locally: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty.
 
 **Phase status change:** none.
