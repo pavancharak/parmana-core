@@ -15,7 +15,7 @@
 import type { Pool, PoolClient } from "pg";
 
 import type { EvidenceRecord } from "./evidence.js";
-import type { NonceStore } from "./sourceAnswer.js";
+import type { NonceStore, UsedNonce } from "./sourceAnswer.js";
 
 export type Component = "register" | "review" | "alerts";
 
@@ -56,6 +56,7 @@ async function writeSnapshot(
   readVersion: number,
 ): Promise<number> {
   const json = JSON.stringify(body);
+  let version: number;
   if (readVersion === 0) {
     const inserted = await client.query<{ version: number }>(
       `INSERT INTO policy_v2_state (component, body, version) VALUES ($1, $2, 1)
@@ -67,19 +68,72 @@ async function writeSnapshot(
         `${component} was saved by another writer. Read it again and retry.`,
       );
     }
-    return 1;
-  }
-  const updated = await client.query<{ version: number }>(
-    `UPDATE policy_v2_state SET body = $2, version = version + 1, updated_at = now()
-     WHERE component = $1 AND version = $3 RETURNING version`,
-    [component, json, readVersion],
-  );
-  if (updated.rowCount === 0) {
-    throw new PersistenceConflictError(
-      `${component} changed since it was read (version ${readVersion}). Read it again and retry.`,
+    version = 1;
+  } else {
+    const updated = await client.query<{ version: number }>(
+      `UPDATE policy_v2_state SET body = $2, version = version + 1, updated_at = now()
+       WHERE component = $1 AND version = $3 RETURNING version`,
+      [component, json, readVersion],
     );
+    if (updated.rowCount === 0) {
+      throw new PersistenceConflictError(
+        `${component} changed since it was read (version ${readVersion}). Read it again and retry.`,
+      );
+    }
+    version = updated.rows[0]!.version;
   }
-  return updated.rows[0]!.version;
+  if (component === "review") await syncReviewClaims(client, body);
+  return version;
+}
+
+/**
+ * Keeps policy_v2_review_claims equal to the open review items in the snapshot just written: a
+ * claim for each open or assigned item that has an identity, and none for any other item. It runs
+ * in the same transaction as the snapshot, so every writer of the review queue is covered.
+ *
+ * The unique index on the identity is the guarantee: two open items for one held action cannot
+ * both be written. The writer that loses gets a PersistenceConflictError, not a second item.
+ */
+async function syncReviewClaims(
+  client: PoolClient,
+  body: unknown,
+): Promise<void> {
+  const items =
+    (body as { items?: readonly ReviewClaimItem[] } | undefined)?.items ?? [];
+  const open = items.filter(
+    (item) =>
+      (item.status === "open" || item.status === "assigned") &&
+      item.identity !== undefined,
+  );
+  const ids = open.map((item) => item.id);
+  const identities = open.map((item) => item.identity!);
+  try {
+    await client.query(
+      "DELETE FROM policy_v2_review_claims WHERE NOT (item_id = ANY($1::text[]))",
+      [ids],
+    );
+    if (ids.length > 0) {
+      await client.query(
+        `INSERT INTO policy_v2_review_claims (item_id, identity)
+         SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT (item_id) DO NOTHING`,
+        [ids, identities],
+      );
+    }
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      throw new PersistenceConflictError(
+        "An open review already exists for this held action. Read the review queue, and use that item.",
+      );
+    }
+    throw error;
+  }
+}
+
+interface ReviewClaimItem {
+  readonly id: string;
+  readonly status: string;
+  readonly identity?: string;
 }
 
 /**
@@ -120,11 +174,26 @@ export interface SnapshotCommit {
   readonly alerts?: { readonly body: unknown; readonly readVersion: number };
 }
 
-/** One decision's writes: its evidence record, and the snapshots it changed, each at the version read. */
+/**
+ * One decision's writes: its evidence record, the snapshots it changed (each at the version read),
+ * and the approval and source-answer nonces it used. The nonces are recorded only with the commit,
+ * so a decision that does not commit uses none of them.
+ */
 export interface DecisionCommit {
   readonly record: EvidenceRecord;
   readonly review?: { readonly body: unknown; readonly readVersion: number };
   readonly alerts?: { readonly body: unknown; readonly readVersion: number };
+  readonly nonces?: readonly UsedNonce[];
+  /** The caller's idempotency key for this decision, with the response a retry will get back. */
+  readonly idempotency?: IdempotencyEntry;
+}
+
+/** A decision stored under a caller's idempotency key. */
+export interface IdempotencyEntry {
+  readonly caller: string;
+  readonly key: string;
+  readonly requestHash: string;
+  readonly response: unknown;
 }
 
 export class PolicyV2Store {
@@ -288,6 +357,9 @@ export class PolicyV2Store {
           commit.alerts.body,
           commit.alerts.readVersion,
         );
+      await recordNonces(client, commit.nonces ?? []);
+      if (commit.idempotency !== undefined)
+        await recordIdempotency(client, commit.idempotency);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -295,6 +367,29 @@ export class PolicyV2Store {
     } finally {
       client.release();
     }
+  }
+
+  /** The decision stored under a caller's idempotency key, if any. */
+  async findDecision(
+    caller: string,
+    key: string,
+  ): Promise<IdempotencyEntry | undefined> {
+    const result = await this.pool.query<{
+      request_hash: string;
+      response: unknown;
+    }>(
+      "SELECT request_hash, response FROM policy_v2_idempotency WHERE caller_id = $1 AND idempotency_key = $2",
+      [caller, key],
+    );
+    const row = result.rows[0];
+    return row === undefined
+      ? undefined
+      : {
+          caller,
+          key,
+          requestHash: row.request_hash,
+          response: row.response,
+        };
   }
 
   /** Every stored evidence record, oldest first. */
@@ -328,6 +423,69 @@ export class PolicyV2NonceStore implements NonceStore {
       [nonce, expiresAt],
     );
     return (inserted.rowCount ?? 0) === 1;
+  }
+
+  /** Whether the nonce is recorded and still in force. Reads only. */
+  async isConsumed(nonce: string): Promise<boolean> {
+    const found = await this.pool.query(
+      "SELECT 1 FROM policy_v2_nonces WHERE nonce = $1 AND expires_at > $2",
+      [nonce, this.now().toISOString()],
+    );
+    return (found.rowCount ?? 0) > 0;
+  }
+}
+
+/**
+ * Records nonces on the given connection, inside the caller's transaction. A nonce that is
+ * already recorded refuses the whole transaction: the decision that used it does not commit.
+ */
+async function recordNonces(
+  client: PoolClient,
+  nonces: readonly UsedNonce[],
+): Promise<void> {
+  for (const { nonce, expiresAt } of nonces) {
+    try {
+      await client.query(
+        "INSERT INTO policy_v2_nonces (nonce, expires_at) VALUES ($1, $2)",
+        [nonce, expiresAt],
+      );
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        throw new PersistenceConflictError(
+          "An approval or source answer in this decision has already been used.",
+        );
+      }
+      throw error;
+    }
+  }
+}
+
+/**
+ * Records a decision under its idempotency key, on the given connection. A key already used refuses
+ * the transaction as a conflict, so the retry finds the stored response instead.
+ */
+async function recordIdempotency(
+  client: PoolClient,
+  entry: IdempotencyEntry,
+): Promise<void> {
+  try {
+    await client.query(
+      `INSERT INTO policy_v2_idempotency (caller_id, idempotency_key, request_hash, response)
+       VALUES ($1, $2, $3, $4)`,
+      [
+        entry.caller,
+        entry.key,
+        entry.requestHash,
+        JSON.stringify(entry.response),
+      ],
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      throw new PersistenceConflictError(
+        "This idempotency key was just used by another request.",
+      );
+    }
+    throw error;
   }
 }
 

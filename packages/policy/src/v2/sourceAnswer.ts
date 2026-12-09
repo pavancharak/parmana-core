@@ -55,6 +55,44 @@ export interface NonceStore {
   consume(nonce: string, expiresAt: string): Promise<boolean>;
 }
 
+/** Reads whether a nonce has been recorded. It never records one. */
+export interface NonceLedger {
+  isConsumed(nonce: string): Promise<boolean>;
+}
+
+/** One nonce a decision used, to be recorded when that decision commits. */
+export interface UsedNonce {
+  readonly nonce: string;
+  readonly expiresAt: string;
+}
+
+/**
+ * The nonces one decision checks, recorded only when the decision commits. A nonce is refused if
+ * the ledger already holds it, or this decision has already used it. Nothing is written here, so
+ * a decision that is never committed leaves every nonce it checked unspent. The commit records
+ * the nonces inside its own transaction, and refuses them if another decision got there first.
+ */
+export class DeferredNonceStore implements NonceStore {
+  private readonly claimed = new Map<string, string>();
+
+  constructor(private readonly ledger: NonceLedger) {}
+
+  async consume(nonce: string, expiresAt: string): Promise<boolean> {
+    if (this.claimed.has(nonce)) return false;
+    if (await this.ledger.isConsumed(nonce)) return false;
+    this.claimed.set(nonce, expiresAt);
+    return true;
+  }
+
+  /** The nonces this decision used. */
+  used(): UsedNonce[] {
+    return [...this.claimed].map(([nonce, expiresAt]) => ({
+      nonce,
+      expiresAt,
+    }));
+  }
+}
+
 export type RefusalCode =
   | "UNSIGNED"
   | "MALFORMED"
@@ -231,18 +269,35 @@ export async function verifySourceAnswer(
 }
 
 /** A nonce store in memory. Expired nonces are dropped when the store is read. */
-export class MemoryNonceStore implements NonceStore {
+export class MemoryNonceStore implements NonceStore, NonceLedger {
   private readonly used = new Map<string, number>();
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
   async consume(nonce: string, expiresAt: string): Promise<boolean> {
+    this.prune();
+    if (this.used.has(nonce)) return false;
+    this.used.set(nonce, Date.parse(expiresAt));
+    return true;
+  }
+
+  async isConsumed(nonce: string): Promise<boolean> {
+    this.prune();
+    return this.used.has(nonce);
+  }
+
+  /** Records nonces that a commit has accepted. Refuses all of them if any is already held. */
+  async recordAll(nonces: readonly UsedNonce[]): Promise<boolean> {
+    this.prune();
+    if (nonces.some((n) => this.used.has(n.nonce))) return false;
+    for (const n of nonces) this.used.set(n.nonce, Date.parse(n.expiresAt));
+    return true;
+  }
+
+  private prune(): void {
     const nowMs = this.now().getTime();
     for (const [key, until] of this.used) {
       if (until <= nowMs) this.used.delete(key);
     }
-    if (this.used.has(nonce)) return false;
-    this.used.set(nonce, Date.parse(expiresAt));
-    return true;
   }
 }

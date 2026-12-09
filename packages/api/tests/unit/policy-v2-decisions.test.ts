@@ -18,6 +18,8 @@ const CAPABILITY = "erp:pay-invoice";
 function memoryStore() {
   const state = new Map<string, { body: unknown; version: number }>();
   const evidence: policyV2.evidence.EvidenceRecord[] = [];
+  // Nonces recorded by committed decisions, as the Postgres store records them.
+  const usedNonces = new Set<string>();
   const store = {
     evidence,
     loads: 0,
@@ -78,7 +80,14 @@ function memoryStore() {
           );
         }
       }
+      for (const n of commit.nonces ?? []) {
+        if (usedNonces.has(n.nonce))
+          throw new policyV2.persistence.PersistenceConflictError(
+            "A nonce in this decision has already been used.",
+          );
+      }
       evidence.push(commit.record);
+      for (const n of commit.nonces ?? []) usedNonces.add(n.nonce);
       for (const component of ["review", "alerts"] as const) {
         const written = commit[component];
         if (written !== undefined) {

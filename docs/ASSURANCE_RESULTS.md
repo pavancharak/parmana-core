@@ -765,3 +765,39 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 **Checks not run:** `npm test`; the pre-push preflight was not re-run for this entry (it ran on push, which exited 0).
 
 **Phase status change:** none.
+
+### 2026-12-09: policy version 2 decision path, idempotency keys and approval tests
+
+- **Commands:** `npm run build:packages`; `npx tsc --noEmit -p tsconfig.json`; in `packages/api`: `npx vitest run tests/unit/policy-v2 tests/integration/policy-v2-concurrent-decisions.integration.test.ts tests/integration/policy-v2-idempotency.integration.test.ts tests/integration/policy-v2-approval-flow.integration.test.ts`; in `packages/policy`: `npx vitest run tests/integration/policy-v2 tests/unit/policy-v2`. Database tests with `TEST_DATABASE_URL` and `PARMANA_REQUIRE_DATABASE=1` set to a local Postgres 16 with every migration applied.
+- **Runtime:** Node v24.23.0, Vitest 5.1.2, Linux 6.18.44. api policy v2 run 4 s wall; policy policy v2 run 3 s wall.
+- **Commit tested:** `87b98a01` (branch `ccr-36c9ae6f-4kohic`).
+- **Run by:** session
+
+| Measurement                     | Value                             |
+| ------------------------------- | --------------------------------- |
+| `npm run build:packages`        | exit 0                            |
+| `tsc --noEmit -p tsconfig.json` | exit 0                            |
+| api policy v2 test files        | 18 passed (18)                    |
+| api policy v2 tests             | 135 passed, 1 expected fail (136) |
+| policy policy v2 test files     | 26 passed (26)                    |
+| policy policy v2 tests          | 271 passed (271)                  |
+| Skipped                         | 0 in both runs                    |
+
+**Observation on the first run.** The first run of the api suites failed in the three database files with `ECONNREFUSED 127.0.0.1:5433`. The local Postgres cluster was not running; its PID file was stale. The cluster was restarted, the four policy v2 tables were confirmed present, and the suites were run again. The results above are from the second run. No code change was made between the two.
+
+**Checks not run**
+
+- `npm test` (full repository): not run. The policy v2 suites were run directly.
+- `npm run typecheck`: not run as a script; `tsc --noEmit -p tsconfig.json` was run instead, with exit 0.
+- Mutation testing: not run. Two manual mutation checks were run and are recorded here, not as scores: removing the retry (the barrier test fails with the expected conflict) and disabling nonce recording (all four Postgres approval tests fail).
+
+**Survivor classification:** 0 of 0 classified. No mutation testing tool was run.
+
+**Open items**
+
+1. Idempotency key retention, owner decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
+2. Serialise decisions per held action in place of the retry. V2-2.
+3. SDK support for `Idempotency-Key` on policy version 2 decisions. V2-3.
+4. Full repository `npm test` on pull request #943. V2-4.
+
+**Phase status change:** none.

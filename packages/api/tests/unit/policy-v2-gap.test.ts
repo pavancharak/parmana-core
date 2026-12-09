@@ -26,6 +26,8 @@ const CAPABILITY = "erp:pay-invoice";
 function memoryStore() {
   const state = new Map<string, { body: unknown; version: number }>();
   const evidence: policyV2.evidence.EvidenceRecord[] = [];
+  // Nonces recorded by committed decisions, as the Postgres store records them.
+  const usedNonces = new Set<string>();
   return {
     async load<T>(component: string) {
       return state.get(component) as { body: T; version: number } | undefined;
@@ -58,7 +60,14 @@ function memoryStore() {
           );
         }
       }
+      for (const n of commit.nonces ?? []) {
+        if (usedNonces.has(n.nonce))
+          throw new policyV2.persistence.PersistenceConflictError(
+            "A nonce in this decision has already been used.",
+          );
+      }
       evidence.push(commit.record);
+      for (const n of commit.nonces ?? []) usedNonces.add(n.nonce);
       for (const component of ["review", "alerts"] as const) {
         const written = commit[component];
         if (written !== undefined) {
@@ -193,17 +202,14 @@ describe("policy v2 gap: repeated requests", () => {
     expect(response.reviewId).toBeDefined();
   });
 
-  // GAP: the same held request, sent twice, opens two review items.
-  // Expected once fixed: the second call returns the open item instead of opening another.
-  it.fails(
-    "GAP: an identical held request does not open a second review item",
-    async () => {
-      const svc = serviceFor(await approvedReviewStore());
-      const first = await svc.decide(FLAGGED, "partner-a");
-      const second = await svc.decide(FLAGGED, "partner-a");
-      expect(second.reviewId).toBe(first.reviewId);
-    },
-  );
+  // Fixed: the same held request, sent twice, returns the open item instead of opening another.
+  // Was an it.fails gap until the service reused open review items.
+  it("an identical held request reuses the open review item", async () => {
+    const svc = serviceFor(await approvedReviewStore());
+    const first = await svc.decide(FLAGGED, "partner-a");
+    const second = await svc.decide(FLAGGED, "partner-a");
+    expect(second.reviewId).toBe(first.reviewId);
+  });
 });
 
 describe("policy v2 gap: cumulative amounts", () => {

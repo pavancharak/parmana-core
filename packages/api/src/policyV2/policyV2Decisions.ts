@@ -11,6 +11,8 @@
  *   - approver key registration, so approvals refuse;
  */
 
+import { createHash } from "node:crypto";
+
 import { policyV2 } from "@parmana/policy";
 
 import {
@@ -35,6 +37,10 @@ export interface PolicyV2StateStore {
   commitDecision(commit: policyV2.persistence.DecisionCommit): Promise<void>;
   commitSnapshots(commit: policyV2.persistence.SnapshotCommit): Promise<void>;
   readEvidence(): Promise<policyV2.evidence.EvidenceRecord[]>;
+  findDecision(
+    caller: string,
+    key: string,
+  ): Promise<policyV2.persistence.IdempotencyEntry | undefined>;
 }
 
 export class PolicyV2NotEnabledError extends Error {
@@ -44,14 +50,37 @@ export class PolicyV2NotEnabledError extends Error {
   }
 }
 
+/** The idempotency key was already used for a different request. Nothing is decided. */
+export class IdempotencyKeyReusedError extends Error {
+  constructor() {
+    super(
+      "This Idempotency-Key was already used for a different request. Use a new key.",
+    );
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** The hash a key is bound to: the canonical form of the request, whatever order its fields came in. */
+export function requestHashOf(
+  request: policyV2.decision.DecisionRequest,
+): string {
+  return createHash("sha256")
+    .update(policyV2.sourceAnswer.canonicalize(request))
+    .digest("hex");
+}
+
 export interface PolicyV2DecisionServiceOptions {
   readonly store: PolicyV2StateStore;
   /** Capabilities that accept decisions. Any other capability is refused before anything is read. */
   readonly enabledCapabilities: ReadonlySet<string>;
   /** Approved policy versions by capability. */
   readonly sources: policyV2.decision.SourceClient;
-  /** Records used nonces. Durable in production; in memory when none is given. */
-  readonly nonces?: policyV2.sourceAnswer.NonceStore;
+  /**
+   * Checks and records used nonces. A decision checks them read-only and records the ones it used
+   * only when it commits. Durable in production; in memory when none is given.
+   */
+  readonly nonces?: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger;
   /** The channels that send alerts. A channel that is not configured is skipped. */
   readonly channels?: NotificationChannels;
   readonly isSuppressed?: (address: string) => Promise<boolean>;
@@ -73,9 +102,22 @@ export interface PolicyV2DecisionResponse {
 /** Reviews are assigned to the reviewers' queue, not to one person, until assignment is built. */
 const REVIEW_ASSIGNEE = "reviewers";
 
+/**
+ * How many times a decision is tried when another writer saved first. Each try reads the stored
+ * state again. Nothing is written before the commit, and nonces are recorded only by the commit,
+ * so a try that is refused leaves no trace and the approval it checked is still usable.
+ */
+const MAX_DECISION_ATTEMPTS = 3;
+
+interface DecisionProgress {
+  /** Set once the decision's commit has succeeded. A conflict after that is not retried. */
+  committed: boolean;
+}
+
 export class PolicyV2DecisionService {
   private readonly clock: () => Date;
-  private readonly nonces: policyV2.sourceAnswer.NonceStore;
+  private readonly nonces: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger;
 
   constructor(private readonly options: PolicyV2DecisionServiceOptions) {
     this.clock = options.now ?? (() => new Date());
@@ -83,15 +125,53 @@ export class PolicyV2DecisionService {
       options.nonces ?? new policyV2.sourceAnswer.MemoryNonceStore(this.clock);
   }
 
+  /**
+   * Decides one request. A try refused because another writer saved first is decided again, from
+   * the state now stored, up to MAX_DECISION_ATTEMPTS. A conflict after the commit is never retried:
+   * the decision has been recorded, and running it again would record it twice.
+   */
   async decide(
     request: policyV2.decision.DecisionRequest,
     caller: string,
+    idempotencyKey?: string,
+  ): Promise<PolicyV2DecisionResponse> {
+    for (let attempt = 1; ; attempt += 1) {
+      const progress: DecisionProgress = { committed: false };
+      try {
+        return await this.decideOnce(request, caller, progress, idempotencyKey);
+      } catch (error) {
+        const retry =
+          error instanceof policyV2.persistence.PersistenceConflictError &&
+          !progress.committed &&
+          attempt < MAX_DECISION_ATTEMPTS;
+        if (!retry) throw error;
+      }
+    }
+  }
+
+  private async decideOnce(
+    request: policyV2.decision.DecisionRequest,
+    caller: string,
+    progress: DecisionProgress,
+    idempotencyKey: string | undefined,
   ): Promise<PolicyV2DecisionResponse> {
     if (!this.options.enabledCapabilities.has(request.capability)) {
       throw new PolicyV2NotEnabledError(request.capability);
     }
     const now = this.clock();
     const store = this.options.store;
+
+    // A key already used is answered from the stored response: nothing is decided, recorded or
+    // spent again. The same key with a different request is refused, not answered.
+    const requestHash = requestHashOf(request);
+    if (idempotencyKey !== undefined) {
+      const prior = await store.findDecision(caller, idempotencyKey);
+      if (prior !== undefined) {
+        if (prior.requestHash !== requestHash)
+          throw new IdempotencyKeyReusedError();
+        return prior.response as PolicyV2DecisionResponse;
+      }
+    }
 
     const registerState =
       await store.load<policyV2.register.RegisterSnapshot>("register");
@@ -125,16 +205,19 @@ export class PolicyV2DecisionService {
     log.load(await store.readEvidence());
 
     const approvers = approverKeysFrom(register);
+    // Nonces are checked here and recorded only with the commit below, so a decision that is
+    // refused before it commits leaves its approvals and source answers unspent.
+    const nonces = new policyV2.sourceAnswer.DeferredNonceStore(this.nonces);
     const decision = await policyV2.decision.decide(request, {
       policies: approvedPolicyFrom(register),
       approvedButNotLive: (capability: string) =>
         register.approvedButNotLive(capability),
       register,
       sources: this.options.sources,
-      nonces: this.nonces,
+      nonces,
       approvals: policyV2.approvals.approvalChecker({
         approvers,
-        nonces: this.nonces,
+        nonces,
       }),
       now: this.clock,
     });
@@ -160,43 +243,83 @@ export class PolicyV2DecisionService {
     let reviewId: string | undefined;
     let reviewed = false;
     if (decision.outcome === "REVIEW") {
-      // highValue is set true until the risk function is wired. That only requires more reviewers, so it fails safe.
-      const item = queue.open({
+      const view = {
         capability: request.capability,
-        decisionRecord: { recordId: record.recordId, hash: record.hash },
         target: request.target,
-        requester: caller,
-        decisionRef: {
-          policyHash: decision.policy.hash,
-          matchedRuleId: decision.matchedRuleId ?? "",
-        },
-        reason: decision.reason,
-        view: {
+        values: decision.values,
+      } as unknown as policyV2.approvals.ApprovalView;
+
+      // The same held action is already waiting for review: return that item rather than opening a
+      // second one. The identity covers the values, the policy version and the rule, so a policy
+      // change never reuses an item. Only an item still open or assigned counts. The store also
+      // refuses a second open item for the same identity, so two concurrent requests cannot both
+      // open one; the loser gets a conflict and, on retry, finds the item here.
+      const identity = policyV2.review.reviewIdentity({
+        capability: request.capability,
+        target: request.target,
+        values: decision.values,
+        policyHash: decision.policy.hash,
+        matchedRuleId: decision.matchedRuleId ?? "",
+      });
+      const existing = queue
+        .listItems()
+        .find(
+          (item) =>
+            (item.status === "open" || item.status === "assigned") &&
+            item.identity === identity,
+        );
+
+      if (existing !== undefined) {
+        reviewId = existing.id;
+      } else {
+        // highValue is set true until the risk function is wired. That only requires more reviewers, so it fails safe.
+        const item = queue.open({
           capability: request.capability,
+          decisionRecord: { recordId: record.recordId, hash: record.hash },
           target: request.target,
-          values: decision.values,
-        } as unknown as policyV2.approvals.ApprovalView,
-        highValue: true,
-        windowBusinessDays: policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
-      });
-      board.raise({
-        ref: `review-${item.id}`,
-        kind: "review",
-        class: "immediate",
-        assignee: REVIEW_ASSIGNEE,
-        openedAt: now.toISOString(),
-        deadline: policyV2.review
-          .addBusinessDays(now, policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS)
-          .toISOString(),
-        explanation: `A decision on ${request.capability} for ${request.target} is waiting for review.`,
-        consequence:
-          "The decision is not released until it is reviewed. If the window passes, it expires.",
-        steps: ["Review the decision, then approve or reject it."],
-        helpRef: "reviewers",
-      });
-      reviewId = item.id;
-      reviewed = true;
+          requester: caller,
+          decisionRef: {
+            policyHash: decision.policy.hash,
+            matchedRuleId: decision.matchedRuleId ?? "",
+          },
+          reason: decision.reason,
+          view,
+          highValue: true,
+          windowBusinessDays: policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
+          identity,
+        });
+        board.raise({
+          ref: `review-${item.id}`,
+          kind: "review",
+          class: "immediate",
+          assignee: REVIEW_ASSIGNEE,
+          openedAt: now.toISOString(),
+          deadline: policyV2.review
+            .addBusinessDays(
+              now,
+              policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
+            )
+            .toISOString(),
+          explanation: `A decision on ${request.capability} for ${request.target} is waiting for review.`,
+          consequence:
+            "The decision is not released until it is reviewed. If the window passes, it expires.",
+          steps: ["Review the decision, then approve or reject it."],
+          helpRef: "reviewers",
+        });
+        reviewId = item.id;
+        reviewed = true;
+      }
     }
+
+    const response: PolicyV2DecisionResponse = {
+      outcome: decision.outcome,
+      reason: decision.reason,
+      ...(decision.tier !== undefined ? { tier: decision.tier } : {}),
+      ...(decision.refusal !== undefined ? { refusal: decision.refusal } : {}),
+      recordId: record.recordId,
+      released: false,
+      ...(reviewId !== undefined ? { reviewId } : {}),
+    };
 
     await store.commitDecision({
       record,
@@ -212,7 +335,19 @@ export class PolicyV2DecisionService {
             },
           }
         : {}),
+      nonces: nonces.used(),
+      ...(idempotencyKey !== undefined
+        ? {
+            idempotency: {
+              caller,
+              key: idempotencyKey,
+              requestHash,
+              response,
+            },
+          }
+        : {}),
     });
+    progress.committed = true;
 
     const delivery = await dispatchNotifications(outbox.take(), {
       register,
@@ -223,15 +358,7 @@ export class PolicyV2DecisionService {
     });
     await recordDeliveryFailures(store, delivery.failures, now);
 
-    return {
-      outcome: decision.outcome,
-      reason: decision.reason,
-      ...(decision.tier !== undefined ? { tier: decision.tier } : {}),
-      ...(decision.refusal !== undefined ? { refusal: decision.refusal } : {}),
-      recordId: record.recordId,
-      released: false,
-      ...(reviewId !== undefined ? { reviewId } : {}),
-    };
+    return response;
   }
 }
 

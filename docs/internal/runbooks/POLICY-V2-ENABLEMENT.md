@@ -2,7 +2,7 @@
 
 This runbook says how one capability (for example `erp:pay-invoice`) goes from "built" to "decides on a deployment". It is for the owner and operators of a Parmana deployment. Read it from start to end before the first capability is enabled. It does not enable anything by itself.
 
-The SDK methods for decisions and reviews are in 4.1.0 and later (`decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review`; `decide_policy_v2`, `policy_v2_review`, `decide_policy_v2_review`). The SDKs do not yet expose the register writes described below. Those are done with HTTP calls, or from the console, by people with the right roles.
+The SDK methods for decisions and reviews are in 4.1.0 and later (`decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review`; `decide_policy_v2`, `policy_v2_review`, `decide_policy_v2_review`). The SDKs do not yet expose the register writes described below. Those are done with HTTP calls, or from the console, by people with the right roles. The SDK decision methods do not send an `Idempotency-Key`. A client that retries a decision through the SDK can record a second decision. Send the header over HTTP until the SDKs support it.
 
 ## 1. The three gates
 
@@ -81,10 +81,14 @@ The gate does not pass until the list is empty.
 
 Do this only after section 4 step 13 has passed.
 
+0. Check that the database has the migrations `20261209120000_add_policy_v2_review_claims` (one open review item per held action) and `20261210120000_add_policy_v2_idempotency` (the idempotency keys). The production migrations workflow applies pending migrations; check the migration list first. Without them, a decision that writes a review item or an idempotency key fails when it writes to the missing table.
+
 1. In the deployment's configuration, set `PARMANA_POLICY_V2_DECISIONS=true`, a database URL, and `PARMANA_POLICY_V2_CAPABILITIES` to the capability. Set alert channels, if any.
 2. Restart the server. A bad setting stops the server from starting, and the start-up error names the setting.
 3. Make one test decision with an authenticated caller. For example, `decidePolicyV2` with the capability, a test transaction identifier, and the target. The response must not be HTTP 404 with `not_enabled`. It must report `released: false`. Check the outcome against the policy you approved.
 4. Record the deployment, the capability, the policy version and its hash, and the time, in the change log for this deployment.
+
+**Retries.** A retry of a decision is safe only with an `Idempotency-Key` header. The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new, so a timeout followed by a retry does not record two decisions. The same key with a different request is refused with HTTP 422 (`idempotency_key_reused`). Use a new key for a new request, and keep the key for a retry of the same one. Keys are scoped to the caller that sent them. Two concurrent requests with the same key record one decision.
 
 A decision does not release anything. It records the outcome and reports `released: false`. Releasing an action is a separate step, handled by the business system that calls Parmana.
 
@@ -99,6 +103,7 @@ Rolling back does not undo register changes. A policy that has gone live stays l
 - Do not list a capability in `PARMANA_POLICY_V2_CAPABILITIES` before its policy has passed the go-live gate. Decisions for it will then be refused with `NO_APPROVED_POLICY`, and the deployment will look enabled when it is not.
 - Do not run the go-live gate for an action you own or are the successor of.
 - Do not put tokens, secrets or approver private keys in the repository, the chat, or a shared document.
+- Do not reuse an `Idempotency-Key` for a different request. The server refuses it with HTTP 422, and a client that reuses keys by habit will see refusals rather than new decisions.
 - Do not enable the feature in production before it has run in staging with the same settings.
 
 ## 9. Owner decisions not yet made

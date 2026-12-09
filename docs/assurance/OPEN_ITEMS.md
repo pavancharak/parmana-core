@@ -96,3 +96,14 @@ Each row names the item, what is needed, who decides, and the document with the 
 - D1 to D9, D13: decided.
 - Frozen-core list (D8): confirmed and enforced by `tests/assurance/frozen-core.test.ts`.
 - CE-02 signature malleability: fixed (D9).
+
+## 7. Policy version 2 decision path (2026-12-09)
+
+Items left open by the review fixes, the idempotency key and the approval tests (pull request #943, branch `ccr-36c9ae6f-4kohic`).
+
+| ID   | Item                                                      | Status                                                                                                                                                                                                              |
+| ---- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V2-1 | Retention of idempotency keys                             | Open, owner decision. Keys in `policy_v2_idempotency` are kept indefinitely. The retention period needs deciding; it may follow the approval validity window. See `docs/internal/runbooks/POLICY-V2-ENABLEMENT.md`. |
+| V2-2 | Serialise decisions per held action                       | Open, engineering. The bounded retry (three attempts, before commit only) is optimistic concurrency. An advisory lock or a queue per held action would remove the race rather than resolve it after the fact.       |
+| V2-3 | SDKs send `Idempotency-Key` on policy version 2 decisions | Open, engineering. `decidePolicyV2` (TypeScript) and `decide_policy_v2` (Python) do not send the header. Until they do, a client that retries through an SDK can record a second decision. Stated in the runbook.   |
+| V2-4 | Full repository `npm test` on pull request #943           | Not run. The policy version 2 suites pass (`docs/ASSURANCE_RESULTS.md`, entry of 2026-12-09). The full suite has not been run for this branch.                                                                      |

@@ -43,7 +43,9 @@ describe.skipIf(!databaseConfigured)("policy v2 roles (live database)", () => {
   });
 
   beforeEach(async () => {
-    await pool.query("TRUNCATE policy_v2_state, policy_v2_audit");
+    await pool.query(
+      "TRUNCATE policy_v2_state, policy_v2_audit, policy_v2_review_claims",
+    );
   });
 
   afterAll(async () => {

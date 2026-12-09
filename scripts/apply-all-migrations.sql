@@ -3691,3 +3691,56 @@ ALTER TABLE authority_grant_cumulative_totals
 
 ALTER TABLE authority_grant_cumulative_totals
     ADD PRIMARY KEY (grant_id, path, window_key);
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261209120000_add_policy_v2_review_claims.sql
+-- Policy version 2: one open review item per held action (identity key).
+--
+-- policy_v2_review_claims holds one row for each review item that is open or assigned and carries
+-- an identity. The unique index on identity means two open items for the same held action cannot
+-- both be written, whichever writer gets there first. The rows are kept in step with the review
+-- snapshot by the writer, in the same transaction (see packages/policy/src/v2/persistence.ts), so
+-- a row is removed as soon as its item is decided, refused or expired.
+--
+-- Items opened before identities existed have no row, so they are not claimed.
+
+CREATE TABLE IF NOT EXISTS policy_v2_review_claims (
+  item_id text PRIMARY KEY,
+  identity text NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS policy_v2_review_claims_one_open_per_identity
+  ON policy_v2_review_claims (identity);
+
+ALTER TABLE policy_v2_review_claims ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON policy_v2_review_claims FROM anon, authenticated;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261210120000_add_policy_v2_idempotency.sql
+-- Policy version 2: idempotency keys for decisions.
+--
+-- A caller that retries a decision (after a timeout, say) sends the same Idempotency-Key. The first
+-- decision under a key records one row here, in the same transaction as its evidence record, so a
+-- retry returns the stored response instead of recording a second decision. The primary key is
+-- scoped to the caller, so one caller's key cannot collide with another's. Two concurrent requests
+-- with the same key cannot both commit: the second loses on the primary key, and its commit is
+-- retried, which then finds the stored response.
+--
+-- request_hash is the hash of the request the key was first used with. A later request with the
+-- same key and a different hash is refused, not replayed.
+
+CREATE TABLE IF NOT EXISTS policy_v2_idempotency (
+  caller_id text NOT NULL,
+  idempotency_key text NOT NULL,
+  request_hash text NOT NULL,
+  response jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (caller_id, idempotency_key)
+);
+
+ALTER TABLE policy_v2_idempotency ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON policy_v2_idempotency FROM anon, authenticated;

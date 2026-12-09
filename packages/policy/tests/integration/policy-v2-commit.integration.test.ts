@@ -63,13 +63,17 @@ describe.skipIf(!databaseConfigured)(
     });
 
     beforeEach(async () => {
-      await pool.query("TRUNCATE policy_v2_state, policy_v2_evidence");
+      await pool.query(
+        "TRUNCATE policy_v2_state, policy_v2_evidence, policy_v2_review_claims",
+      );
     });
 
     afterAll(async () => {
       // Leave the shared database as it was found: a partial review row left here makes the
       // next server start fail on it.
-      await pool.query("TRUNCATE policy_v2_state, policy_v2_evidence");
+      await pool.query(
+        "TRUNCATE policy_v2_state, policy_v2_evidence, policy_v2_review_claims",
+      );
       await releasePolicyV2SuiteLock(lock!);
       await pool.end();
     });

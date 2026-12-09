@@ -19,6 +19,8 @@ const OWNER: policyV2.register.Person = {
 function memoryStore() {
   const state = new Map<string, { body: unknown; version: number }>();
   const evidence: policyV2.evidence.EvidenceRecord[] = [];
+  // Nonces recorded by committed decisions, as the Postgres store records them.
+  const usedNonces = new Set<string>();
   return {
     state,
     evidence,
@@ -41,7 +43,14 @@ function memoryStore() {
           "Does not link.",
         );
       }
+      for (const n of commit.nonces ?? []) {
+        if (usedNonces.has(n.nonce))
+          throw new policyV2.persistence.PersistenceConflictError(
+            "A nonce in this decision has already been used.",
+          );
+      }
       evidence.push(commit.record);
+      for (const n of commit.nonces ?? []) usedNonces.add(n.nonce);
     },
     async readEvidence() {
       return [...evidence];
