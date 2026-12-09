@@ -913,3 +913,35 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 2. The local signature check of the last commits cannot be run here: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty. This needs the signing key on the environment, not a code change.
 
 **Phase status change:** none.
+
+### 2026-12-09: SDK mutation checks for the idempotency header, and V2-1 status wording
+
+- **Commands:** mutation of `typescript/src/client/PolicyV2Api.ts`: the `Idempotency-Key` header option replaced by `{}`, then `npx vitest run test/PolicyV2Api.test.ts` in `typescript/`; mutation of `python/parmana/api/policy_v2_api.py`: the header value replaced by `None`, then `python -m pytest -q tests/test_policy_v2_api.py` in `python/`. Each source file was restored from a backup, and the restore was confirmed with `cmp`.
+- **Runtime:** under 30 s for each pair of runs.
+- **Commit tested:** `f2121124` plus the change in this commit, which touches only `docs/assurance/OPEN_ITEMS.md` (V2-1 wording) and the documentation records. No code changed in this entry.
+- **Run by:** session
+
+| Measurement                                 | Value                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| TypeScript mutation (header dropped)        | 1 failed, 6 passed (7): `sends an idempotency key as the Idempotency-Key header` |
+| Python mutation (header value `None`)       | 1 failed, 7 passed: `test_decide_sends_the_idempotency_key_as_a_header`          |
+| Both sources restored, confirmed with `cmp` | yes                                                                              |
+
+**What closed.** The open item "SDK mutation runs not run" from earlier entries is closed for the idempotency header: each SDK's targeted test fails when its header is removed.
+
+**V2-1 wording.** The register said "Closed" for the 24-hour key retention. That overstated it: the window is an engineering default. The row now reads "Closed in engineering; owner sign-off pending." The owner's decision is still needed, and this run did not close it.
+
+**Checks not run**
+
+- Full `npm test` in this step: not run, since no code changed in this entry. The last full run is in the entry dated 2026-12-09 (cross-process serialisation tests).
+- Mutation checks beyond the header for the SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Owner sign-off on the 24-hour idempotency key retention (V2-1). This is an owner decision.
+2. Local signature verification of commits needs the signing key on the environment.
+
+**Phase status change:** none.
