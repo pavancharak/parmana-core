@@ -48,7 +48,6 @@ Receipt generated
 
 | File               | Purpose                               |
 | ------------------ | ------------------------------------- |
-| `policy.json`      | Expense Approval Policy Reference     |
 | `transaction.json` | Expense Approval Business Transaction |
 | `run.ts`           | Executes the complete workflow        |
 

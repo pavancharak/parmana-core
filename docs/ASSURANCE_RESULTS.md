@@ -1170,3 +1170,33 @@ None from the lists in the 2026-12-09 entries remain open. The retention decisio
 1. Decide whether the unused `policy.json` copies under `examples/scenarios/` should be removed (see the migration plan, open item 4).
 
 **Phase status change:** none.
+
+### 2026-12-09: unused scenario policy copies removed
+
+- **Commands:** `grep` across the repository for the two scenario `policy.json` paths and for `policy.json` under `examples/scenarios` and `examples/shared`; `npm run examples -- expense-approval` and `npm run examples -- purchase-order` after the deletion; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 147 s wall.
+- **Commit tested:** `f7735cc1` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                                        | Value                                                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| References to the two scenario `policy.json` paths before deletion | none. Scripts and the shared approval helper read `fixtures/policies`.      |
+| `npm run examples -- expense-approval` after deletion              | exit 0                                                                      |
+| `npm run examples -- purchase-order` after deletion                | exit 0                                                                      |
+| `npm test`, full repository                                        | exit 0: 547 files passed, 1 skipped (548); 5,159 tests passed (5,164 total) |
+
+**What changed.** `examples/scenarios/expense-approval/policy.json` and `examples/scenarios/purchase-order/policy.json` are deleted. Their rows in the two scenario READMEs' file tables are removed. The migration plan's open item is marked done.
+
+**Test count.** The count is 2 lower than the entry before this one (5,161). The policy-file guard test has one case per `policy.json`, so deleting two files removes two cases. No test was removed.
+
+**Checks not run**
+
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+None from this change. The v1-to-v2 migration remains open, as recorded in `docs/internal/design/POLICY-V1-TO-V2-MIGRATION.md`.
+
+**Phase status change:** none.
