@@ -1229,3 +1229,28 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. The v1-to-v2 switch needs the owner decision under D31.
 
 **Phase status change:** none.
+
+### 2026-12-09: open items register brought up to date for the policy work
+
+- **Command:** `grep` of `docs/assurance/OPEN_ITEMS.md` for the policy v2 and v1-migration sections; read of the file as it stood on disk.
+- **Commit tested:** `39389768` plus the changes in this commit. No code changed.
+- **Run by:** session
+
+| Change                                                                        | Result                                                               |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| V2-4 in section 7 cited the earlier run (545 files, 4,997 tests)              | The later run (548 files, 5,161 tests, 2026-12-09) is now cited too. |
+| Section 8 added, for the v1-to-v2 migration, which the register did not track | POL-1 to POL-5, each open, with its dependency and owner.            |
+
+**What is not closed here.** The rest of the register (sections 1 to 6) belongs to other workstreams. Most of its open items need an owner decision, AWS access, or a production change, and none could be closed from this session. They were not changed.
+
+**Checks not run**
+
+- Full `npm test`: not run for this entry, since no code changed. The last run is the one in the entry above (548 files, 5,161 tests).
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. POL-1 to POL-5 in section 8 of `docs/assurance/OPEN_ITEMS.md`.
+
+**Phase status change:** none.
