@@ -744,3 +744,24 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 4. Re-run `scripts/assurance-test-reach.mjs` after the change. TEST_REACH.md has a dated note.
 
 **Phase status change:** none. Phase 1 status unchanged.
+
+### 2026-12-09: correction to the Vitest alias entry, and full-suite re-run on `9a06fc7`
+
+**Correction (dated note on the entry above, 2026-12-09).** The entry "Vitest resolves 14 workspace packages to src (PR #940)" records seven failing tests and describes the `@parmana/sdk` failures as pre-existing and not addressed. That was wrong. Those failures came from the `typescript/` SDK package not being built when the baseline ran. The pre-commit typecheck builds it (`npm run build --workspace=typescript`), and `npm run build:packages` does not. With it built, the suite passes. The earlier entry is otherwise unchanged. TEST-2 in `docs/assurance/OPEN_ITEMS.md` is closed.
+
+- **Commands:** `npm run build:packages`, then `npx vitest run`
+- **Runtime:** Node v24.22.3, Vitest 5.1.2, Linux container. Vitest duration 95.57 s.
+- **Commit tested:** `9a06fc7` (branch `claude/great-dijkstra-s2p32j`). `typescript/dist/` was present from the pre-commit build.
+- **Run by:** session
+
+| Measurement                | Value                                                  |
+| -------------------------- | ------------------------------------------------------ |
+| `npm run build:packages`   | exit 0, 16 packages stamped                            |
+| Test files                 | 533 passed, 1 skipped (534)                            |
+| Tests                      | 4948 passed, 1 expected fail, 1 skipped, 2 todo (4952) |
+| Tests failed               | 0                                                      |
+| `npx vitest run` exit code | 0                                                      |
+
+**Checks not run:** `npm test`; the pre-push preflight was not re-run for this entry (it ran on push, which exited 0).
+
+**Phase status change:** none.

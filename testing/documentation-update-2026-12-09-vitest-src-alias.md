@@ -34,10 +34,10 @@
 ## Not verified
 
 - TEST_REACH counts after the alias: not re-measured. The script `scripts/assurance-test-reach.mjs` was not run, so the dated note says so.
-- The three failing test files with no recorded diagnostic: not diagnosed. Recorded as open in TEST-2.
+- The three failing test files with no recorded diagnostic: not diagnosed in the original run. The later full run passed with no failures, so the cause was the unbuilt `typescript/` package (see the correction in ASSURANCE_RESULTS.md, 2026-12-09).
 
 ## Open items
 
 1. TEST-1: `api`, `governance-ui`, the `./express` subpath, TypeScript path mapping, and the freshness check in `vitest.global-setup.ts`.
-2. TEST-2: `@parmana/sdk` does not resolve in the test run.
+2. TEST-2 is closed: the failure was an unbuilt `typescript/` package, not a permanent problem.
 3. Re-run `scripts/assurance-test-reach.mjs` and record the result.
