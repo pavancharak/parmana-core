@@ -43,7 +43,9 @@ function memoryStore() {
     async commitDecision(commit: policyV2.persistence.DecisionCommit) {
       const last = evidence.at(-1)?.hash ?? "genesis";
       if (commit.record.prevHash !== last) {
-        throw new policyV2.persistence.PersistenceConflictError("Does not link.");
+        throw new policyV2.persistence.PersistenceConflictError(
+          "Does not link.",
+        );
       }
       for (const component of ["review", "alerts"] as const) {
         const written = commit[component];
