@@ -1065,3 +1065,34 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 1. The pre-commit nonce spend mutation, listed above.
 
 **Phase status change:** none.
+
+### 2026-12-09: mutation run for the pre-commit nonce spend (closes the last open item of the entries above)
+
+- **Commands:** `packages/policy/src/v2/sourceAnswer.ts`: `DeferredNonceStore.consume` changed to also spend the nonce in the ledger at check time, before commit (first unguarded, then guarded so only a ledger that has `consume` spends). `npm run build:packages` before and after. Then `npx vitest run tests/integration/policy-v2-approval-flow.integration.test.ts tests/unit/policy-v2-approval-flow.test.ts` in `packages/api` against a local Postgres 16. The source was restored from a backup, rebuilt, and confirmed with `cmp`.
+- **Runtime:** under 1 minute for each run.
+- **Commit tested:** `a4130832`. The mutation was reverted; no source code changed in this entry.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                      | Result                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M6: nonce spent at check time, before commit (unguarded, then guarded) | 8 failed in both runs (the same list): including `keeps an approval unspent when the first try is refused before it commits` and `keeps the approval unspent when a commit is refused before it writes, so the retry can use it` |
+
+**What the result shows.** The regression is caught. The approval tests that check an unspent approval after a refused commit fail, and so do the approval tests that spend once and refuse a replay.
+
+**Caveat on isolation.** The guard was meant to change only the Postgres path, but the in-memory ledger also has a `consume` method, so it spends at check time as well. Both guarded and unguarded runs fail the same eight tests, so the failures come from the behaviour change in both stores, not from a bug in the guard. The result therefore does not isolate the Postgres path alone; the two approval test files together catch the regression.
+
+**Closed from the entries above.** The "pre-commit nonce spend" mutation is now run. With it, every mutation listed as not run in the 2026-12-09 entries is run.
+
+**Sources.** `packages/policy/src/v2/sourceAnswer.ts` was restored and confirmed identical to its backup; `npm run build:packages` was rerun.
+
+**Survivor classification:** 0 of 0 classified. These are manual single-line mutations, not a mutation score.
+
+**Checks not run**
+
+- Full `npm test`: not run in this entry. No code changed; the last full run is dated 2026-12-09 (cross-process serialisation tests), with 5,001 tests passing.
+
+**Open items**
+
+None from the lists in the 2026-12-09 entries remain open. The retention decision is D35.
+
+**Phase status change:** none.
