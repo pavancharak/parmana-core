@@ -40,7 +40,7 @@ Adopt option 2, with these standing rules:
 
    _Status:_ the removal option is done (PR #901), and CI fails if an enum value is not accepted by the config parser. Remaining gap: no test-vector check. Re-adding a removed algorithm requires an implementation and test vectors first.
 
-7. **Close the KMS gap before any KMS deployment depends on ML-DSA.** Either add ML-DSA support to the KMS path, or document that post-quantum signing is local-key only.
+7. **Close the KMS gap before any KMS deployment depends on ML-DSA.** Decided by D34 (6 December 2026): the Ed25519 primary stays in KMS, and the ML-DSA-65 secondary is held in Secrets Manager, not KMS. Post-quantum signing is therefore local-key only, and this must be stated wherever KMS is documented. The server keeps refusing hybrid under `KEY_PROVIDER=aws-kms` until a real-KMS run is recorded (KM-1). Revisit this rule if KMS supports ML-DSA.
 8. **Test migration end to end.** Keep fixture records signed under each algorithm, and verify them after every configuration change and key rotation. Cover tampered algorithm, unknown key and expired key cases. A record that stops verifying fails the build.
 9. **Use versioned crypto profiles.** Bundle algorithms, key sizes and hash choices into a named profile with its own retirement date. Customers move between known profiles, not individual toggles.
 10. **Govern retirement by decision.** Each algorithm's introduction, hybrid period and retirement date is a dated entry in `docs/ASSURANCE_DECISIONS.md`.
@@ -75,7 +75,7 @@ If adopted, these documents would change. None of them is changed by this draft.
 
 This note is added to the draft. The owner decision above is unchanged.
 
-- **Rule 4 is not yet met in production.** `docs/assurance/OPEN_ITEMS.md` (PROD-1) records that production signs through KMS in `CRYPTO_MODE=single`. `assertSigningKeyMaterialConfigured.ts` refuses ML-DSA and hybrid under `KEY_PROVIDER=aws-kms`. Until rule 7 is closed, production records are classical-only, recorded as the CRYPTO-D1 exception.
+- **Rule 4 is not yet met in production.** `docs/assurance/OPEN_ITEMS.md` (PROD-1) records that production signs through KMS in `CRYPTO_MODE=single`. `assertSigningKeyMaterialConfigured.ts` refuses ML-DSA and hybrid under `KEY_PROVIDER=aws-kms`. Until the real-KMS run recorded under KM-1 is complete, production records are classical-only, recorded as the CRYPTO-D1 exception.
 - **Production path decided (D34, 2026-12-06).** Hybrid through KMS, with the Ed25519 primary in KMS and the ML-DSA-65 secondary in Secrets Manager. The refusal stays until a real-KMS run is recorded.
 - **Roadmap.** `docs/CRYPTO_AGILITY_PLAN.md` now carries the phased plan. Where it differs from this draft, this draft governs.
 - **Rules 1 to 3 and 6 to 10** remain open, with no change to their status.
