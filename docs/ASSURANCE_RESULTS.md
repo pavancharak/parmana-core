@@ -839,3 +839,39 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 3. The changes are committed and pushed to `ccr-36c9ae6f-4kohic` (this entry's commit, pushed as a new branch). PR #943 is already merged, so no new pull request is opened unless asked. V2-3 and V2-4 are closed by the code and documentation in that commit. The commit's signature could not be verified locally: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty.
 
 **Phase status change:** none.
+
+### 2026-12-09: Postgres serialisation proof for policy version 2 decisions
+
+- **Commands:** `npx vitest run tests/integration/policy-v2-concurrent-decisions.integration.test.ts` in `packages/api` (before and after the mutation check); `npm run build:packages`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed test file; `npm test` at the repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same command, against a local Postgres 16.
+- **Runtime:** full `npm test` 124 s wall. The concurrency test file was run twice, and the mutation run is a separate run.
+- **Commit tested:** `c9fd4c80` plus the uncommitted change to `packages/api/tests/integration/policy-v2-concurrent-decisions.integration.test.ts`. This entry's commit carries that change.
+- **Run by:** session
+
+| Measurement                                                    | Value                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------ |
+| Concurrency test file, with the lock                           | 2 passed (2)                                           |
+| Mutation: advisory lock removed from `withCapabilityLock`, run | 1 failed, 1 passed (2); `expected true to be false`    |
+| `packages/policy/src/v2/persistence.ts` after the mutation run | restored byte-for-byte, rebuilt, exit 0                |
+| `tsc --noEmit -p tsconfig.json`                                | exit 0                                                 |
+| `prettier --check` on the changed test file                    | passes                                                 |
+| `npm test`, full repository                                    | exit 0: 545 files passed, 1 skipped (546)              |
+| `npm test` tests                                               | 4999 passed, 2 expected fail, 1 skipped, 2 todo (5004) |
+
+**What the new test covers.** The earlier concurrency test sends both requests through one store, so the in-process queue serialises them and the Postgres advisory lock is never exercised. The new test holds `policy-v2-decision:<capability>` from a second connection, which stands in for another process, and asserts that `withCapabilityLock` waits until that lock is released. It covers only the advisory lock. It does not start two separate Node processes, so cross-process behaviour on real processes is still not run.
+
+**Limitation.** The module-level queue is shared by every store in one Node process, so two stores in one test process cannot isolate the advisory lock. That is why the test holds the lock from a connection directly.
+
+**Checks not run**
+
+- Cross-process test with two Node processes: not run.
+- Mutation runs for the Python and TypeScript SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours still needs the owner's decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
+2. Two-process serialisation test is not written. The advisory lock is now proven by the test above, but not across real processes.
+
+**Phase status change:** none.

@@ -119,5 +119,39 @@ describe.skipIf(!databaseConfigured)(
       );
       expect(claims.rows[0]!.n).toBe(1);
     });
+
+    it("waits for a decision held in another process: the Postgres lock, not only the in-process queue, serialises", async () => {
+      // Another process is simulated by a connection outside this store's in-process queue. It
+      // takes the same advisory lock a decision for CAPABILITY takes.
+      const holder = await pool.connect();
+      try {
+        await holder.query("SELECT pg_advisory_lock(hashtextextended($1, 0))", [
+          `policy-v2-decision:${CAPABILITY}`,
+        ]);
+
+        let entered = false;
+        const decision = store.withCapabilityLock(CAPABILITY, async () => {
+          entered = true;
+          return "ran";
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(entered).toBe(false);
+
+        await holder.query(
+          "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
+          [`policy-v2-decision:${CAPABILITY}`],
+        );
+        await expect(decision).resolves.toBe("ran");
+        expect(entered).toBe(true);
+      } finally {
+        // A session lock survives a released connection, so unlock here even if an assertion failed.
+        await holder.query(
+          "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
+          [`policy-v2-decision:${CAPABILITY}`],
+        );
+        holder.release();
+      }
+    });
   },
 );
