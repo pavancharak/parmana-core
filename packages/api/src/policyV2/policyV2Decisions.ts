@@ -77,6 +77,18 @@ export interface PolicyV2DecisionResponse {
 /** Reviews are assigned to the reviewers' queue, not to one person, until assignment is built. */
 const REVIEW_ASSIGNEE = "reviewers";
 
+/**
+ * How many times a decision is tried when another writer saved first. Each try reads the stored
+ * state again. Nothing is written before the commit, and nonces are recorded only by the commit,
+ * so a try that is refused leaves no trace and the approval it checked is still usable.
+ */
+const MAX_DECISION_ATTEMPTS = 3;
+
+interface DecisionProgress {
+  /** Set once the decision's commit has succeeded. A conflict after that is not retried. */
+  committed: boolean;
+}
+
 export class PolicyV2DecisionService {
   private readonly clock: () => Date;
   private readonly nonces: policyV2.sourceAnswer.NonceStore &
@@ -88,9 +100,33 @@ export class PolicyV2DecisionService {
       options.nonces ?? new policyV2.sourceAnswer.MemoryNonceStore(this.clock);
   }
 
+  /**
+   * Decides one request. A try refused because another writer saved first is decided again, from
+   * the state now stored, up to MAX_DECISION_ATTEMPTS. A conflict after the commit is never retried:
+   * the decision has been recorded, and running it again would record it twice.
+   */
   async decide(
     request: policyV2.decision.DecisionRequest,
     caller: string,
+  ): Promise<PolicyV2DecisionResponse> {
+    for (let attempt = 1; ; attempt += 1) {
+      const progress: DecisionProgress = { committed: false };
+      try {
+        return await this.decideOnce(request, caller, progress);
+      } catch (error) {
+        const retry =
+          error instanceof policyV2.persistence.PersistenceConflictError &&
+          !progress.committed &&
+          attempt < MAX_DECISION_ATTEMPTS;
+        if (!retry) throw error;
+      }
+    }
+  }
+
+  private async decideOnce(
+    request: policyV2.decision.DecisionRequest,
+    caller: string,
+    progress: DecisionProgress,
   ): Promise<PolicyV2DecisionResponse> {
     if (!this.options.enabledCapabilities.has(request.capability)) {
       throw new PolicyV2NotEnabledError(request.capability);
@@ -252,6 +288,7 @@ export class PolicyV2DecisionService {
         : {}),
       nonces: nonces.used(),
     });
+    progress.committed = true;
 
     const delivery = await dispatchNotifications(outbox.take(), {
       register,
