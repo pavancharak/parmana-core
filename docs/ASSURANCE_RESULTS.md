@@ -1096,3 +1096,37 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 None from the lists in the 2026-12-09 entries remain open. The retention decision is D35.
 
 **Phase status change:** none.
+
+### 2026-12-09: empty tutorial policy file removed, and a guard for policy files in examples and fixtures
+
+- **Commands:** `npx vitest run tests/unit/example-policy-files.test.ts` in `packages/policy` (before and after a deliberate empty-file check); `npx tsx examples/tutorials/04-policy-router/run.ts`; `npx prettier --check` on the changed files; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 149 s wall.
+- **Commit tested:** `cea7ebcb` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                              | Value                                                                       |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `examples/tutorials/04-policy-router/policy.json` before | 0 bytes; not read by the tutorial (`run.ts` loads from `fixtures/policies`) |
+| Guard test, with the empty file recreated                | 1 failed, 38 passed (39): `policy.json is a non-empty JSON object` fails    |
+| Guard test, after the file is removed                    | 38 passed (38)                                                              |
+| Tutorial 04 run                                          | exit 0                                                                      |
+| `npm test`, full repository                              | exit 0: 546 files passed, 1 skipped (547); 5,039 tests passed (5,044 total) |
+
+**What changed.** The empty stray file is removed. The tutorial's README flow said the router reads `policy.json` from its own folder; it reads `fixtures/policies/<policyId>/<version>/policy.json`, and the README now says so. A new test checks that every `policy.json` under `examples/` and `fixtures/` is a non-empty JSON object, so an empty or broken file now fails the suite.
+
+**Deliberately not changed.**
+
+- `examples/tutorials/01-hello-world/policy.json` uses the older `name`/`version` shape. A path-traversal regression test relies on it being real, valid JSON with that shape, so changing it would weaken that test.
+- `examples/scenarios/expense-approval/policy.json` and `examples/scenarios/purchase-order/policy.json` use the older shape. They are used by the scenario scripts. Their shape is part of the v1 migration (see `docs/internal/design/POLICY-V1-TO-V2-MIGRATION.md`), so they are left for that work.
+
+**Checks not run**
+
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. The two older-shape scenario policies and the three older-shape example policies are handled by the v1 migration plan, not here.
+
+**Phase status change:** none.

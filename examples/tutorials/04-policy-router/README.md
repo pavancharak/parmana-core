@@ -48,7 +48,7 @@ Policy Router
 File Policy Repository
         │
         ▼
-policy.json
+fixtures/policies/<policyId>/<version>/policy.json
 ```
 
 ---
