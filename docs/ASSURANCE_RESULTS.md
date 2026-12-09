@@ -1031,3 +1031,37 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 1. Nonce ordering and review-identity mutations, listed above as not run.
 
 **Phase status change:** none.
+
+### 2026-12-09: mutation runs on nonce recording and review identity (closes the open items of the entry above)
+
+- **Commands:** for each mutation, the source was changed, the targeted tests were run with `npx vitest run` in `packages/api` against a local Postgres 16 (`TEST_DATABASE_URL`, `PARMANA_REQUIRE_DATABASE=1`), and the source was restored from a backup and confirmed with `cmp`. The M4 mutation needed `npm run build:packages` before and after, since it changes the policy package.
+- **Test files:** `tests/unit/policy-v2-approval-flow.test.ts`, `tests/unit/policy-v2-decisions.test.ts`, `tests/integration/policy-v2-approval-flow.integration.test.ts`, `tests/integration/policy-v2-concurrent-decisions.integration.test.ts`.
+- **Runtime:** under 2 minutes for each run.
+- **Commit tested:** `a6ec5aa7`. The mutations were reverted; no source code changed in this entry.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                                                     | Result                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| M4: nonces are not recorded at commit (`recordNonces` call in `persistence.ts` made a no-op)          | 4 failed, 19 passed (23): all four Postgres approval tests, including the replay refusal and the race          |
+| M5: review identity reuse removed (`item.identity === identity` made false in `policyV2Decisions.ts`) | 2 failed, 21 passed (23): the two-decision concurrency test and the two-process test check for one review item |
+
+**Why the unit tests pass under M4.** The in-memory store records nonces through its own ledger, not through the commit's nonce list, so removing the Postgres recording does not affect it. The Postgres approval tests are the ones that catch it, which is why they are the only ones that fail.
+
+**Sources.** Both files were restored and confirmed identical to their backups. `npm run build:packages` was rerun after the M4 restore.
+
+**Closed from the entry above.** The two items it listed as not run are now run: nonce recording at commit (M4) and review identity (M5). Both are caught by the tests named above.
+
+**Still not done.** The "approval nonce spent before commit" regression from PR #943 is not a separate mutation here. M4 removes the commit-time recording, which is the path that spends the nonce. A mutation that spends the nonce during the check, before commit, has not been run.
+
+**Survivor classification:** 0 of 0 classified. These are manual single-line mutations, not a mutation score.
+
+**Checks not run**
+
+- The pre-commit nonce spend mutation described above: not run.
+- Full `npm test`: not run in this entry; the last full run is the one dated 2026-12-09 for the cross-process serialisation tests (5,001 tests passing).
+
+**Open items**
+
+1. The pre-commit nonce spend mutation, listed above.
+
+**Phase status change:** none.
