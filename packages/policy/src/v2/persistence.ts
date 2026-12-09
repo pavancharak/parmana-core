@@ -56,6 +56,7 @@ async function writeSnapshot(
   readVersion: number,
 ): Promise<number> {
   const json = JSON.stringify(body);
+  let version: number;
   if (readVersion === 0) {
     const inserted = await client.query<{ version: number }>(
       `INSERT INTO policy_v2_state (component, body, version) VALUES ($1, $2, 1)
@@ -67,19 +68,72 @@ async function writeSnapshot(
         `${component} was saved by another writer. Read it again and retry.`,
       );
     }
-    return 1;
-  }
-  const updated = await client.query<{ version: number }>(
-    `UPDATE policy_v2_state SET body = $2, version = version + 1, updated_at = now()
-     WHERE component = $1 AND version = $3 RETURNING version`,
-    [component, json, readVersion],
-  );
-  if (updated.rowCount === 0) {
-    throw new PersistenceConflictError(
-      `${component} changed since it was read (version ${readVersion}). Read it again and retry.`,
+    version = 1;
+  } else {
+    const updated = await client.query<{ version: number }>(
+      `UPDATE policy_v2_state SET body = $2, version = version + 1, updated_at = now()
+       WHERE component = $1 AND version = $3 RETURNING version`,
+      [component, json, readVersion],
     );
+    if (updated.rowCount === 0) {
+      throw new PersistenceConflictError(
+        `${component} changed since it was read (version ${readVersion}). Read it again and retry.`,
+      );
+    }
+    version = updated.rows[0]!.version;
   }
-  return updated.rows[0]!.version;
+  if (component === "review") await syncReviewClaims(client, body);
+  return version;
+}
+
+/**
+ * Keeps policy_v2_review_claims equal to the open review items in the snapshot just written: a
+ * claim for each open or assigned item that has an identity, and none for any other item. It runs
+ * in the same transaction as the snapshot, so every writer of the review queue is covered.
+ *
+ * The unique index on the identity is the guarantee: two open items for one held action cannot
+ * both be written. The writer that loses gets a PersistenceConflictError, not a second item.
+ */
+async function syncReviewClaims(
+  client: PoolClient,
+  body: unknown,
+): Promise<void> {
+  const items =
+    (body as { items?: readonly ReviewClaimItem[] } | undefined)?.items ?? [];
+  const open = items.filter(
+    (item) =>
+      (item.status === "open" || item.status === "assigned") &&
+      item.identity !== undefined,
+  );
+  const ids = open.map((item) => item.id);
+  const identities = open.map((item) => item.identity!);
+  try {
+    await client.query(
+      "DELETE FROM policy_v2_review_claims WHERE NOT (item_id = ANY($1::text[]))",
+      [ids],
+    );
+    if (ids.length > 0) {
+      await client.query(
+        `INSERT INTO policy_v2_review_claims (item_id, identity)
+         SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT (item_id) DO NOTHING`,
+        [ids, identities],
+      );
+    }
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      throw new PersistenceConflictError(
+        "An open review already exists for this held action. Read the review queue, and use that item.",
+      );
+    }
+    throw error;
+  }
+}
+
+interface ReviewClaimItem {
+  readonly id: string;
+  readonly status: string;
+  readonly identity?: string;
 }
 
 /**

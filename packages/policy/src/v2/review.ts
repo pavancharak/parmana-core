@@ -58,6 +58,12 @@ export interface ReviewItem {
   readonly reason: string;
   readonly view: ApprovalView;
   readonly digest: string;
+  /**
+   * The identity of the held action (see reviewIdentity). While the item is open or assigned,
+   * at most one such item may exist for an identity; the store enforces it. Undefined for items
+   * opened before identities existed.
+   */
+  readonly identity?: string;
   readonly highValue: boolean;
   readonly amount?: number;
   readonly requiredApprovals: number;
@@ -130,6 +136,23 @@ export interface OpenInput {
   readonly highValue: boolean;
   readonly amount?: number;
   readonly windowBusinessDays: number;
+  readonly identity?: string;
+}
+
+/**
+ * The identity of a held action: the capability, the target, the values the decision used, and
+ * the policy version and rule that routed it to review. The same request under the same policy
+ * has the same identity. The same values under a different policy, or a different rule, do not,
+ * so a policy change can never reuse an item whose reason was a different policy.
+ */
+export function reviewIdentity(input: {
+  readonly capability: string;
+  readonly target: string;
+  readonly values: unknown;
+  readonly policyHash: string;
+  readonly matchedRuleId: string;
+}): string {
+  return createHash("sha256").update(canonicalize(input)).digest("hex");
 }
 
 /** Adds business days (Monday to Friday). Public holidays are not modelled, and are listed in the design as open. */
@@ -222,6 +245,7 @@ export class ReviewQueue {
       reason: input.reason,
       view: input.view,
       digest: viewDigest(input.view),
+      ...(input.identity !== undefined && { identity: input.identity }),
       highValue: input.highValue,
       ...(input.amount !== undefined && { amount: input.amount }),
       decisionRecord: input.decisionRecord,

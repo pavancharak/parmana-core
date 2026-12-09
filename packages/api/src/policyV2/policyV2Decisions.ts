@@ -166,18 +166,24 @@ export class PolicyV2DecisionService {
         values: decision.values,
       } as unknown as policyV2.approvals.ApprovalView;
 
-      // The same held action, with the same values, is already waiting for review: return that
-      // item rather than opening a second one. Only an item still open or assigned counts; a
-      // finished item is not reused, so a fresh decision after a refusal or expiry opens a new one.
-      const digest = policyV2.approvals.viewDigest(view);
+      // The same held action is already waiting for review: return that item rather than opening a
+      // second one. The identity covers the values, the policy version and the rule, so a policy
+      // change never reuses an item. Only an item still open or assigned counts. The store also
+      // refuses a second open item for the same identity, so two concurrent requests cannot both
+      // open one; the loser gets a conflict and, on retry, finds the item here.
+      const identity = policyV2.review.reviewIdentity({
+        capability: request.capability,
+        target: request.target,
+        values: decision.values,
+        policyHash: decision.policy.hash,
+        matchedRuleId: decision.matchedRuleId ?? "",
+      });
       const existing = queue
         .listItems()
         .find(
           (item) =>
             (item.status === "open" || item.status === "assigned") &&
-            item.capability === request.capability &&
-            item.target === request.target &&
-            item.digest === digest,
+            item.identity === identity,
         );
 
       if (existing !== undefined) {
@@ -197,6 +203,7 @@ export class PolicyV2DecisionService {
           view,
           highValue: true,
           windowBusinessDays: policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
+          identity,
         });
         board.raise({
           ref: `review-${item.id}`,
