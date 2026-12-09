@@ -17,12 +17,13 @@ import {
 } from "../helpers/policy-v2-test-store.js";
 
 /**
- * Two identical requests decided at the same moment, on a real database. Both read the same empty
- * state. Usually one commit is refused as a conflict and retried; the retry finds the item the other
- * request opened, and the two requests end with one review item and two decisions. The race is
- * timing-dependent: in a measured run of eight, seven hit exactly one conflict and one hit none, so
- * this test asserts the outcome, not that a retry happened. The retry path itself is pinned
- * deterministically in tests/unit/policy-v2-retry.test.ts.
+ * Two identical requests decided on a real database, forced into the race.
+ *
+ * A barrier holds both requests after they have read the stored state and before either commits.
+ * Both therefore see the same empty evidence chain. The first commit succeeds; the second is refused
+ * as a conflict before it writes anything, is retried, finds the review item the first one opened,
+ * and records its own decision. The outcome is the same every run: exactly one conflict, one review
+ * item, two decisions.
  */
 
 const databaseConfigured = resolveDatabaseGate(
@@ -58,9 +59,42 @@ describe.skipIf(!databaseConfigured)(
       await pool.end();
     });
 
-    it("two identical requests at once hold one review item and record two decisions", async () => {
+    /**
+     * The real store, with two hooks. After each attempt has read the evidence chain, the attempt
+     * waits at the barrier until both attempts have read it. Each refused commit is counted.
+     */
+    function racingStore(parties: number) {
+      let arrived = 0;
+      let conflicts = 0;
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const wrapped = Object.assign(Object.create(store), {
+        async readEvidence() {
+          const evidence = await store.readEvidence();
+          arrived += 1;
+          if (arrived === parties) release();
+          await gate;
+          return evidence;
+        },
+        async commitDecision(commit: policyV2.persistence.DecisionCommit) {
+          try {
+            return await store.commitDecision(commit);
+          } catch (error) {
+            if (error instanceof policyV2.persistence.PersistenceConflictError)
+              conflicts += 1;
+            throw error;
+          }
+        },
+      });
+      return { wrapped, conflicts: () => conflicts };
+    }
+
+    it("two identical requests at once hold one review item, record two decisions, and retry once", async () => {
+      const racing = racingStore(2);
       const service = new PolicyV2DecisionService({
-        store,
+        store: racing.wrapped,
         nonces: new policyV2.persistence.PolicyV2NonceStore(pool),
         enabledCapabilities: new Set([CAPABILITY]),
         sources: async () => {
@@ -74,6 +108,7 @@ describe.skipIf(!databaseConfigured)(
         service.decide(FLAGGED, "partner-b"),
       ]);
 
+      expect(racing.conflicts()).toBe(1);
       expect(first.outcome).toBe("REVIEW");
       expect(second.outcome).toBe("REVIEW");
       expect(first.reviewId).toBeDefined();
