@@ -11,6 +11,8 @@
  *   - approver key registration, so approvals refuse;
  */
 
+import { createHash } from "node:crypto";
+
 import { policyV2 } from "@parmana/policy";
 
 import {
@@ -35,6 +37,10 @@ export interface PolicyV2StateStore {
   commitDecision(commit: policyV2.persistence.DecisionCommit): Promise<void>;
   commitSnapshots(commit: policyV2.persistence.SnapshotCommit): Promise<void>;
   readEvidence(): Promise<policyV2.evidence.EvidenceRecord[]>;
+  findDecision(
+    caller: string,
+    key: string,
+  ): Promise<policyV2.persistence.IdempotencyEntry | undefined>;
 }
 
 export class PolicyV2NotEnabledError extends Error {
@@ -42,6 +48,25 @@ export class PolicyV2NotEnabledError extends Error {
     super(`Policy version 2 is not enabled for "${capability}".`);
     this.name = "PolicyV2NotEnabledError";
   }
+}
+
+/** The idempotency key was already used for a different request. Nothing is decided. */
+export class IdempotencyKeyReusedError extends Error {
+  constructor() {
+    super(
+      "This Idempotency-Key was already used for a different request. Use a new key.",
+    );
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** The hash a key is bound to: the canonical form of the request, whatever order its fields came in. */
+export function requestHashOf(
+  request: policyV2.decision.DecisionRequest,
+): string {
+  return createHash("sha256")
+    .update(policyV2.sourceAnswer.canonicalize(request))
+    .digest("hex");
 }
 
 export interface PolicyV2DecisionServiceOptions {
@@ -108,11 +133,12 @@ export class PolicyV2DecisionService {
   async decide(
     request: policyV2.decision.DecisionRequest,
     caller: string,
+    idempotencyKey?: string,
   ): Promise<PolicyV2DecisionResponse> {
     for (let attempt = 1; ; attempt += 1) {
       const progress: DecisionProgress = { committed: false };
       try {
-        return await this.decideOnce(request, caller, progress);
+        return await this.decideOnce(request, caller, progress, idempotencyKey);
       } catch (error) {
         const retry =
           error instanceof policyV2.persistence.PersistenceConflictError &&
@@ -127,12 +153,25 @@ export class PolicyV2DecisionService {
     request: policyV2.decision.DecisionRequest,
     caller: string,
     progress: DecisionProgress,
+    idempotencyKey: string | undefined,
   ): Promise<PolicyV2DecisionResponse> {
     if (!this.options.enabledCapabilities.has(request.capability)) {
       throw new PolicyV2NotEnabledError(request.capability);
     }
     const now = this.clock();
     const store = this.options.store;
+
+    // A key already used is answered from the stored response: nothing is decided, recorded or
+    // spent again. The same key with a different request is refused, not answered.
+    const requestHash = requestHashOf(request);
+    if (idempotencyKey !== undefined) {
+      const prior = await store.findDecision(caller, idempotencyKey);
+      if (prior !== undefined) {
+        if (prior.requestHash !== requestHash)
+          throw new IdempotencyKeyReusedError();
+        return prior.response as PolicyV2DecisionResponse;
+      }
+    }
 
     const registerState =
       await store.load<policyV2.register.RegisterSnapshot>("register");
@@ -272,6 +311,16 @@ export class PolicyV2DecisionService {
       }
     }
 
+    const response: PolicyV2DecisionResponse = {
+      outcome: decision.outcome,
+      reason: decision.reason,
+      ...(decision.tier !== undefined ? { tier: decision.tier } : {}),
+      ...(decision.refusal !== undefined ? { refusal: decision.refusal } : {}),
+      recordId: record.recordId,
+      released: false,
+      ...(reviewId !== undefined ? { reviewId } : {}),
+    };
+
     await store.commitDecision({
       record,
       ...(reviewed
@@ -287,6 +336,16 @@ export class PolicyV2DecisionService {
           }
         : {}),
       nonces: nonces.used(),
+      ...(idempotencyKey !== undefined
+        ? {
+            idempotency: {
+              caller,
+              key: idempotencyKey,
+              requestHash,
+              response,
+            },
+          }
+        : {}),
     });
     progress.committed = true;
 
@@ -299,15 +358,7 @@ export class PolicyV2DecisionService {
     });
     await recordDeliveryFailures(store, delivery.failures, now);
 
-    return {
-      outcome: decision.outcome,
-      reason: decision.reason,
-      ...(decision.tier !== undefined ? { tier: decision.tier } : {}),
-      ...(decision.refusal !== undefined ? { refusal: decision.refusal } : {}),
-      recordId: record.recordId,
-      released: false,
-      ...(reviewId !== undefined ? { reviewId } : {}),
-    };
+    return response;
   }
 }
 

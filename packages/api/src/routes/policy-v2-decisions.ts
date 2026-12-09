@@ -7,6 +7,7 @@ import {
 import { policyV2 } from "@parmana/policy";
 
 import {
+  IdempotencyKeyReusedError,
   PolicyV2NotEnabledError,
   type PolicyV2DecisionService,
 } from "../policyV2/policyV2Decisions.js";
@@ -16,9 +17,13 @@ import {
  *
  * Runs and records a decision under policy version 2. Nothing is released; the response
  * states released: false. The caller is the authenticated caller.
+ *
+ * An Idempotency-Key header makes a retry safe: the same key with the same request returns the
+ * stored response, and records nothing new. The same key with a different request is refused (422).
  */
 
 const CAPABILITY_PATTERN = /^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$/;
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
 
 type ParseResult =
   | { readonly ok: true; readonly request: policyV2.decision.DecisionRequest }
@@ -76,11 +81,31 @@ export function createPolicyV2DecisionsRouter(
         .json({ error: "invalid_request", message: parsed.message });
       return;
     }
+    const keyHeader = req.get("Idempotency-Key");
+    if (keyHeader !== undefined && !IDEMPOTENCY_KEY_PATTERN.test(keyHeader)) {
+      res.status(400).json({
+        error: "invalid_request",
+        message:
+          "Idempotency-Key must be 1 to 200 characters: letters, digits, dot, colon, underscore or hyphen.",
+      });
+      return;
+    }
     try {
-      res.status(200).json(await service.decide(parsed.request, caller));
+      res
+        .status(200)
+        .json(
+          await service.decide(parsed.request, caller, keyHeader ?? undefined),
+        );
     } catch (error) {
       if (error instanceof PolicyV2NotEnabledError) {
         res.status(404).json({ error: "not_enabled" });
+        return;
+      }
+      if (error instanceof IdempotencyKeyReusedError) {
+        res.status(422).json({
+          error: "idempotency_key_reused",
+          message: error.message,
+        });
         return;
       }
       if (error instanceof policyV2.persistence.PersistenceConflictError) {

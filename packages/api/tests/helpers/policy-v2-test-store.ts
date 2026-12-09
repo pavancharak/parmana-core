@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import { policyV2 } from "@parmana/policy";
 
 import {
@@ -26,9 +28,13 @@ export function memoryStore() {
   const state = new Map<string, { body: unknown; version: number }>();
   const evidence: policyV2.evidence.EvidenceRecord[] = [];
   const usedNonces = new Set<string>();
+  const idempotent = new Map<string, policyV2.persistence.IdempotencyEntry>();
   return {
     evidence,
     usedNonces,
+    async findDecision(caller: string, key: string) {
+      return idempotent.get(`${caller}\u0000${key}`);
+    },
     async load<T>(component: string) {
       return state.get(component) as { body: T; version: number } | undefined;
     },
@@ -66,8 +72,17 @@ export function memoryStore() {
             "A nonce in this decision has already been used.",
           );
       }
+      const slot = commit.idempotency
+        ? `${commit.idempotency.caller}\u0000${commit.idempotency.key}`
+        : undefined;
+      if (slot !== undefined && idempotent.has(slot))
+        throw new policyV2.persistence.PersistenceConflictError(
+          "This idempotency key was just used by another request.",
+        );
       evidence.push(commit.record);
       for (const n of commit.nonces ?? []) usedNonces.add(n.nonce);
+      if (slot !== undefined && commit.idempotency)
+        idempotent.set(slot, commit.idempotency);
       for (const component of ["review", "alerts"] as const) {
         const written = commit[component];
         if (written !== undefined) {
@@ -166,6 +181,129 @@ export function approvedReviewRegister(): policyV2.register.PolicyRegister {
   });
   register.runGoLive(CAPABILITY, { id: "gate-1", roles: ["gate-owner"] });
   return register;
+}
+
+export const APPROVER = "finance-lead-1";
+export const APPROVER_KEY = "finance-lead-1-key";
+export const APPROVED_TARGET = "invoice-1";
+const approverPair = generateKeyPairSync("ed25519");
+
+/** An approve-tier policy: a payment is approved only when the finance approver signs its exact amount. */
+const APPROVAL_POLICY = {
+  policyId: "payment-approval",
+  policyVersion: "2.0.0",
+  schemaVersion: "2.0.0",
+  capability: CAPABILITY,
+  description:
+    "Approves a payment only when the finance approver has signed its exact amount.",
+  owner: "action-1",
+  signals: {
+    invoiceAmount: { type: "number", provenance: "untrusted" },
+    financeApproval: {
+      type: "approval",
+      provenance: "approved",
+      approvalFor: { resourceId: "target", value: "invoiceAmount" },
+      scope: "exact",
+    },
+  },
+  rules: [
+    {
+      id: "approve-signed",
+      tier: "tier1",
+      when: { fact: "financeApproval", operator: "is_true" },
+      outcome: {
+        action: "approve",
+        reason: "The finance approver signed this amount.",
+      },
+    },
+    {
+      id: "reject-all",
+      tier: "reject",
+      when: { always: true },
+      outcome: { action: "reject", reason: "Rejected." },
+    },
+  ],
+};
+
+/**
+ * A register whose approve-tier policy is live, with one active approver key. The owner proposes
+ * the key and a second approver confirms it, as the register requires.
+ */
+export function approvalRegister(): policyV2.register.PolicyRegister {
+  const owner: policyV2.register.Person = {
+    id: "owner-1",
+    roles: ["parmana-owner"],
+  };
+  const second: policyV2.register.Person = {
+    id: "second-1",
+    roles: ["second-approver"],
+  };
+  const gate: policyV2.register.Person = {
+    id: "gate-1",
+    roles: ["gate-owner"],
+  };
+  const register = new policyV2.register.PolicyRegister(() => NOW);
+  register.bootstrapOwner("owner-1");
+  register.grantRole(owner, "action-1", "action-owner");
+  register.grantRole(owner, "second-1", "second-approver");
+  register.grantRole(owner, "gate-1", "operator");
+  register.grantRole(owner, "gate-1", "gate-owner");
+  register.registerAction(
+    {
+      capability: CAPABILITY,
+      owner: "action-1",
+      successor: "action-2",
+      reviewers: ["rev-1", "rev-2", "rev-3"],
+      review: { reviewWindowBusinessDays: 1, approvalValidityMinutes: 15 },
+    },
+    owner,
+  );
+  register.proposeTier1(CAPABILITY, { id: "action-1", roles: [] });
+  register.approveTier1(CAPABILITY, gate);
+  register.proposeApproverKey(
+    {
+      approverId: APPROVER,
+      keyId: APPROVER_KEY,
+      publicKeyPem: approverPair.publicKey
+        .export({ type: "spki", format: "pem" })
+        .toString(),
+    },
+    owner,
+  );
+  register.approveApproverKey(APPROVER, APPROVER_KEY, second);
+  register.proposePolicy(APPROVAL_POLICY, { id: "action-1", roles: [] });
+  register.approvePolicy(CAPABILITY, "2.0.0", second);
+  register.recordTest(CAPABILITY, "reject", gate);
+  register.recordTest(CAPABILITY, "tier1", gate);
+  register.runGoLive(CAPABILITY, gate);
+  return register;
+}
+
+/** An approval, signed by the approver, for the exact amount shown on the target. */
+export function signedApproval(amount: number, nonce: string): unknown {
+  const view = {
+    capability: CAPABILITY,
+    target: APPROVED_TARGET,
+    values: { invoiceAmount: { value: amount, provenance: "untrusted" } },
+    missing: [],
+    callerReason: "Invoice due.",
+  } as unknown as policyV2.approvals.ApprovalView;
+  return policyV2.approvals.signApproval({
+    view,
+    signal: "invoiceAmount",
+    value: amount,
+    confirmation: {
+      digest: policyV2.approvals.viewDigest(view),
+      confirmedAt: NOW.toISOString(),
+      approverId: APPROVER,
+    },
+    approverId: APPROVER,
+    keyId: APPROVER_KEY,
+    privateKey: approverPair.privateKey,
+    validityMinutes: 15,
+    nonce,
+    now: NOW,
+  });
 }
 
 /** The approved register, saved into a fresh in-memory store. */

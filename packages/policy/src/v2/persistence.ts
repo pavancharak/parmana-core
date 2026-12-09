@@ -184,6 +184,16 @@ export interface DecisionCommit {
   readonly review?: { readonly body: unknown; readonly readVersion: number };
   readonly alerts?: { readonly body: unknown; readonly readVersion: number };
   readonly nonces?: readonly UsedNonce[];
+  /** The caller's idempotency key for this decision, with the response a retry will get back. */
+  readonly idempotency?: IdempotencyEntry;
+}
+
+/** A decision stored under a caller's idempotency key. */
+export interface IdempotencyEntry {
+  readonly caller: string;
+  readonly key: string;
+  readonly requestHash: string;
+  readonly response: unknown;
 }
 
 export class PolicyV2Store {
@@ -348,6 +358,8 @@ export class PolicyV2Store {
           commit.alerts.readVersion,
         );
       await recordNonces(client, commit.nonces ?? []);
+      if (commit.idempotency !== undefined)
+        await recordIdempotency(client, commit.idempotency);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -355,6 +367,29 @@ export class PolicyV2Store {
     } finally {
       client.release();
     }
+  }
+
+  /** The decision stored under a caller's idempotency key, if any. */
+  async findDecision(
+    caller: string,
+    key: string,
+  ): Promise<IdempotencyEntry | undefined> {
+    const result = await this.pool.query<{
+      request_hash: string;
+      response: unknown;
+    }>(
+      "SELECT request_hash, response FROM policy_v2_idempotency WHERE caller_id = $1 AND idempotency_key = $2",
+      [caller, key],
+    );
+    const row = result.rows[0];
+    return row === undefined
+      ? undefined
+      : {
+          caller,
+          key,
+          requestHash: row.request_hash,
+          response: row.response,
+        };
   }
 
   /** Every stored evidence record, oldest first. */
@@ -422,6 +457,35 @@ async function recordNonces(
       }
       throw error;
     }
+  }
+}
+
+/**
+ * Records a decision under its idempotency key, on the given connection. A key already used refuses
+ * the transaction as a conflict, so the retry finds the stored response instead.
+ */
+async function recordIdempotency(
+  client: PoolClient,
+  entry: IdempotencyEntry,
+): Promise<void> {
+  try {
+    await client.query(
+      `INSERT INTO policy_v2_idempotency (caller_id, idempotency_key, request_hash, response)
+       VALUES ($1, $2, $3, $4)`,
+      [
+        entry.caller,
+        entry.key,
+        entry.requestHash,
+        JSON.stringify(entry.response),
+      ],
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") {
+      throw new PersistenceConflictError(
+        "This idempotency key was just used by another request.",
+      );
+    }
+    throw error;
   }
 }
 
