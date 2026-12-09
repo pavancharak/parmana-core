@@ -27,6 +27,8 @@ The secrets manager configured by `PARMANA_SECRETS_PROVIDER` resolves connector 
 
 **Hybrid mode with KMS for the primary key.** Set `CRYPTO_MODE=hybrid`, `KEY_PROVIDER=aws-kms`, `PARMANA_HYBRID_KMS=true`, `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, and either a secondary key file or `PARMANA_SECONDARY_KEY_SECRET_ID`. The primary signature is then made through KMS, and the primary private key is never read into the process. Without `PARMANA_HYBRID_KMS=true`, the server refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms`, and the Doctor check says so.
 
+Decision D34 (6 December 2026) sets this production path: the Ed25519 primary stays in KMS, and the ML-DSA-65 secondary is held in Secrets Manager, not KMS. KMS does not sign ML-DSA-65 here, so post-quantum signing is local-key only, and this limit applies wherever KMS is documented. The server keeps refusing hybrid under `KEY_PROVIDER=aws-kms` until a real-KMS run is recorded (KM-1).
+
 **Hybrid mode with the secondary key in a secret.** Set `PARMANA_SECONDARY_KEY_SECRET_ID` to the name or ARN of the secret. The secret's value must be the ml-dsa-65 private key as PEM (PKCS#8). The server:
 
 - reads and parses the secret at start-up, and stops if it cannot;
