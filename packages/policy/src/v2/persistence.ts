@@ -15,7 +15,7 @@
 import type { Pool, PoolClient } from "pg";
 
 import type { EvidenceRecord } from "./evidence.js";
-import type { NonceStore } from "./sourceAnswer.js";
+import type { NonceStore, UsedNonce } from "./sourceAnswer.js";
 
 export type Component = "register" | "review" | "alerts";
 
@@ -174,11 +174,16 @@ export interface SnapshotCommit {
   readonly alerts?: { readonly body: unknown; readonly readVersion: number };
 }
 
-/** One decision's writes: its evidence record, and the snapshots it changed, each at the version read. */
+/**
+ * One decision's writes: its evidence record, the snapshots it changed (each at the version read),
+ * and the approval and source-answer nonces it used. The nonces are recorded only with the commit,
+ * so a decision that does not commit uses none of them.
+ */
 export interface DecisionCommit {
   readonly record: EvidenceRecord;
   readonly review?: { readonly body: unknown; readonly readVersion: number };
   readonly alerts?: { readonly body: unknown; readonly readVersion: number };
+  readonly nonces?: readonly UsedNonce[];
 }
 
 export class PolicyV2Store {
@@ -342,6 +347,7 @@ export class PolicyV2Store {
           commit.alerts.body,
           commit.alerts.readVersion,
         );
+      await recordNonces(client, commit.nonces ?? []);
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -382,6 +388,40 @@ export class PolicyV2NonceStore implements NonceStore {
       [nonce, expiresAt],
     );
     return (inserted.rowCount ?? 0) === 1;
+  }
+
+  /** Whether the nonce is recorded and still in force. Reads only. */
+  async isConsumed(nonce: string): Promise<boolean> {
+    const found = await this.pool.query(
+      "SELECT 1 FROM policy_v2_nonces WHERE nonce = $1 AND expires_at > $2",
+      [nonce, this.now().toISOString()],
+    );
+    return (found.rowCount ?? 0) > 0;
+  }
+}
+
+/**
+ * Records nonces on the given connection, inside the caller's transaction. A nonce that is
+ * already recorded refuses the whole transaction: the decision that used it does not commit.
+ */
+async function recordNonces(
+  client: PoolClient,
+  nonces: readonly UsedNonce[],
+): Promise<void> {
+  for (const { nonce, expiresAt } of nonces) {
+    try {
+      await client.query(
+        "INSERT INTO policy_v2_nonces (nonce, expires_at) VALUES ($1, $2)",
+        [nonce, expiresAt],
+      );
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") {
+        throw new PersistenceConflictError(
+          "An approval or source answer in this decision has already been used.",
+        );
+      }
+      throw error;
+    }
   }
 }
 

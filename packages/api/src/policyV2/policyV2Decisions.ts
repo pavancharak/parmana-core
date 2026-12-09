@@ -50,8 +50,12 @@ export interface PolicyV2DecisionServiceOptions {
   readonly enabledCapabilities: ReadonlySet<string>;
   /** Approved policy versions by capability. */
   readonly sources: policyV2.decision.SourceClient;
-  /** Records used nonces. Durable in production; in memory when none is given. */
-  readonly nonces?: policyV2.sourceAnswer.NonceStore;
+  /**
+   * Checks and records used nonces. A decision checks them read-only and records the ones it used
+   * only when it commits. Durable in production; in memory when none is given.
+   */
+  readonly nonces?: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger;
   /** The channels that send alerts. A channel that is not configured is skipped. */
   readonly channels?: NotificationChannels;
   readonly isSuppressed?: (address: string) => Promise<boolean>;
@@ -75,7 +79,8 @@ const REVIEW_ASSIGNEE = "reviewers";
 
 export class PolicyV2DecisionService {
   private readonly clock: () => Date;
-  private readonly nonces: policyV2.sourceAnswer.NonceStore;
+  private readonly nonces: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger;
 
   constructor(private readonly options: PolicyV2DecisionServiceOptions) {
     this.clock = options.now ?? (() => new Date());
@@ -125,16 +130,19 @@ export class PolicyV2DecisionService {
     log.load(await store.readEvidence());
 
     const approvers = approverKeysFrom(register);
+    // Nonces are checked here and recorded only with the commit below, so a decision that is
+    // refused before it commits leaves its approvals and source answers unspent.
+    const nonces = new policyV2.sourceAnswer.DeferredNonceStore(this.nonces);
     const decision = await policyV2.decision.decide(request, {
       policies: approvedPolicyFrom(register),
       approvedButNotLive: (capability: string) =>
         register.approvedButNotLive(capability),
       register,
       sources: this.options.sources,
-      nonces: this.nonces,
+      nonces,
       approvals: policyV2.approvals.approvalChecker({
         approvers,
-        nonces: this.nonces,
+        nonces,
       }),
       now: this.clock,
     });
@@ -242,6 +250,7 @@ export class PolicyV2DecisionService {
             },
           }
         : {}),
+      nonces: nonces.used(),
     });
 
     const delivery = await dispatchNotifications(outbox.take(), {
