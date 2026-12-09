@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, type KeyObject } from "node:crypto";
 
 import { policyV2 } from "@parmana/policy";
 
@@ -28,10 +28,24 @@ export function memoryStore() {
   const state = new Map<string, { body: unknown; version: number }>();
   const evidence: policyV2.evidence.EvidenceRecord[] = [];
   const usedNonces = new Set<string>();
+  // One ledger for the store's lifetime, shared by every service built on it, as the Postgres
+  // nonce table is shared by every process.
+  const nonceLedger: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger = {
+    async consume(nonce: string) {
+      if (usedNonces.has(nonce)) return false;
+      usedNonces.add(nonce);
+      return true;
+    },
+    async isConsumed(nonce: string) {
+      return usedNonces.has(nonce);
+    },
+  };
   const idempotent = new Map<string, policyV2.persistence.IdempotencyEntry>();
   return {
     evidence,
     usedNonces,
+    nonceLedger,
     async findDecision(caller: string, key: string) {
       return idempotent.get(`${caller}\u0000${key}`);
     },
@@ -186,19 +200,36 @@ export function approvedReviewRegister(): policyV2.register.PolicyRegister {
 export const APPROVER = "finance-lead-1";
 export const APPROVER_KEY = "finance-lead-1-key";
 export const APPROVED_TARGET = "invoice-1";
+export const SOURCE = "accounts";
+export const SOURCE_KEY = "accounts-key";
 const approverPair = generateKeyPairSync("ed25519");
+const sourcePair = generateKeyPairSync("ed25519");
+const pemOf = (key: KeyObject) =>
+  key.export({ type: "spki", format: "pem" }).toString();
 
-/** An approve-tier policy: a payment is approved only when the finance approver signs its exact amount. */
+/**
+ * An approve-tier policy (tier 2, which may read sourced facts): a payment is approved only when
+ * the accounts source confirms the action is permitted and the finance approver has signed its
+ * exact amount. Everything else is rejected.
+ */
 const APPROVAL_POLICY = {
   policyId: "payment-approval",
   policyVersion: "2.0.0",
   schemaVersion: "2.0.0",
   capability: CAPABILITY,
   description:
-    "Approves a payment only when the finance approver has signed its exact amount.",
+    "Approves a payment only when the accounts source confirms it is permitted and the finance approver has signed its exact amount.",
   owner: "action-1",
   signals: {
-    invoiceAmount: { type: "number", provenance: "untrusted" },
+    actionPermitted: {
+      type: "boolean",
+      provenance: "sourced",
+      source: SOURCE,
+      claim: "action.permitted",
+      subject: "target",
+      maxAgeSeconds: 60,
+    },
+    invoiceAmount: { type: "number", provenance: "untrusted", unit: "USD" },
     financeApproval: {
       type: "approval",
       provenance: "approved",
@@ -206,14 +237,21 @@ const APPROVAL_POLICY = {
       scope: "exact",
     },
   },
+  review: { reviewWindowBusinessDays: 1, approvalValidityMinutes: 15 },
   rules: [
     {
-      id: "approve-signed",
-      tier: "tier1",
-      when: { fact: "financeApproval", operator: "is_true" },
+      id: "approve-permitted-and-signed",
+      tier: "tier2",
+      when: {
+        all: [
+          { fact: "actionPermitted", operator: "is_true" },
+          { fact: "financeApproval", operator: "is_true" },
+        ],
+      },
       outcome: {
         action: "approve",
-        reason: "The finance approver signed this amount.",
+        reason:
+          "The source confirms the action and the finance approver signed this amount.",
       },
     },
     {
@@ -226,8 +264,8 @@ const APPROVAL_POLICY = {
 };
 
 /**
- * A register whose approve-tier policy is live, with one active approver key. The owner proposes
- * the key and a second approver confirms it, as the register requires.
+ * A register whose approve-tier policy is live, with the accounts source and one active approver
+ * key. The owner proposes each, and a second approver confirms it, as the register requires.
  */
 export function approvalRegister(): policyV2.register.PolicyRegister {
   const owner: policyV2.register.Person = {
@@ -242,12 +280,31 @@ export function approvalRegister(): policyV2.register.PolicyRegister {
     id: "gate-1",
     roles: ["gate-owner"],
   };
+  const sourceOwner: policyV2.register.Person = {
+    id: "src-owner",
+    roles: ["source-owner"],
+  };
   const register = new policyV2.register.PolicyRegister(() => NOW);
   register.bootstrapOwner("owner-1");
   register.grantRole(owner, "action-1", "action-owner");
   register.grantRole(owner, "second-1", "second-approver");
   register.grantRole(owner, "gate-1", "operator");
   register.grantRole(owner, "gate-1", "gate-owner");
+  register.grantRole(owner, "gate-2", "operator");
+  register.grantRole(owner, "gate-2", "gate-owner");
+  register.proposeSource(
+    {
+      name: SOURCE,
+      dataOwner: "owner",
+      signer: { kind: "system" },
+      keyId: SOURCE_KEY,
+      publicKeyPem: pemOf(sourcePair.publicKey),
+      claims: { "action.permitted": "" },
+      canApprove: false,
+    },
+    sourceOwner,
+  );
+  register.approveSource(SOURCE, second);
   register.registerAction(
     {
       capability: CAPABILITY,
@@ -258,15 +315,11 @@ export function approvalRegister(): policyV2.register.PolicyRegister {
     },
     owner,
   );
-  register.proposeTier1(CAPABILITY, { id: "action-1", roles: [] });
-  register.approveTier1(CAPABILITY, gate);
   register.proposeApproverKey(
     {
       approverId: APPROVER,
       keyId: APPROVER_KEY,
-      publicKeyPem: approverPair.publicKey
-        .export({ type: "spki", format: "pem" })
-        .toString(),
+      publicKeyPem: pemOf(approverPair.publicKey),
     },
     owner,
   );
@@ -274,9 +327,28 @@ export function approvalRegister(): policyV2.register.PolicyRegister {
   register.proposePolicy(APPROVAL_POLICY, { id: "action-1", roles: [] });
   register.approvePolicy(CAPABILITY, "2.0.0", second);
   register.recordTest(CAPABILITY, "reject", gate);
-  register.recordTest(CAPABILITY, "tier1", gate);
+  register.recordTest(CAPABILITY, "tier2", gate);
   register.runGoLive(CAPABILITY, gate);
   return register;
+}
+
+/** Answers the decision's source queries with a signed answer from the accounts source. */
+export function accountsSource(): policyV2.decision.SourceClient {
+  return async (query) => {
+    const payload: policyV2.sourceAnswer.AnswerPayload = {
+      source: query.source,
+      keyId: SOURCE_KEY,
+      claim: query.claim,
+      subject: query.subject,
+      value: true,
+      action: query.action,
+      transactionId: query.transactionId,
+      nonce: `n-${Math.random().toString(36).slice(2)}`,
+      observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
+      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+    };
+    return policyV2.sourceAnswer.signAnswer(payload, sourcePair.privateKey);
+  };
 }
 
 /** An approval, signed by the approver, for the exact amount shown on the target. */
@@ -322,6 +394,20 @@ export function serviceFor(store: object): PolicyV2DecisionService {
     sources: async () => {
       throw new Error("no source");
     },
+    now: () => NOW,
+  });
+}
+
+/** A service whose sources answer from the accounts source, sharing the store's nonce ledger. */
+export function approvalServiceFor(store: {
+  readonly nonceLedger: policyV2.sourceAnswer.NonceStore &
+    policyV2.sourceAnswer.NonceLedger;
+}): PolicyV2DecisionService {
+  return new PolicyV2DecisionService({
+    store: store as unknown as PolicyV2StateStore,
+    enabledCapabilities: new Set([CAPABILITY]),
+    sources: accountsSource(),
+    nonces: store.nonceLedger,
     now: () => NOW,
   });
 }
