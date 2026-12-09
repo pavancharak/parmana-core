@@ -193,17 +193,14 @@ describe("policy v2 gap: repeated requests", () => {
     expect(response.reviewId).toBeDefined();
   });
 
-  // GAP: the same held request, sent twice, opens two review items.
-  // Expected once fixed: the second call returns the open item instead of opening another.
-  it.fails(
-    "GAP: an identical held request does not open a second review item",
-    async () => {
-      const svc = serviceFor(await approvedReviewStore());
-      const first = await svc.decide(FLAGGED, "partner-a");
-      const second = await svc.decide(FLAGGED, "partner-a");
-      expect(second.reviewId).toBe(first.reviewId);
-    },
-  );
+  // Fixed: the same held request, sent twice, returns the open item instead of opening another.
+  // Was an it.fails gap until the service reused open review items.
+  it("an identical held request reuses the open review item", async () => {
+    const svc = serviceFor(await approvedReviewStore());
+    const first = await svc.decide(FLAGGED, "partner-a");
+    const second = await svc.decide(FLAGGED, "partner-a");
+    expect(second.reviewId).toBe(first.reviewId);
+  });
 });
 
 describe("policy v2 gap: cumulative amounts", () => {

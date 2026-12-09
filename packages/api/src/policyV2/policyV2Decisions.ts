@@ -160,42 +160,65 @@ export class PolicyV2DecisionService {
     let reviewId: string | undefined;
     let reviewed = false;
     if (decision.outcome === "REVIEW") {
-      // highValue is set true until the risk function is wired. That only requires more reviewers, so it fails safe.
-      const item = queue.open({
+      const view = {
         capability: request.capability,
-        decisionRecord: { recordId: record.recordId, hash: record.hash },
         target: request.target,
-        requester: caller,
-        decisionRef: {
-          policyHash: decision.policy.hash,
-          matchedRuleId: decision.matchedRuleId ?? "",
-        },
-        reason: decision.reason,
-        view: {
+        values: decision.values,
+      } as unknown as policyV2.approvals.ApprovalView;
+
+      // The same held action, with the same values, is already waiting for review: return that
+      // item rather than opening a second one. Only an item still open or assigned counts; a
+      // finished item is not reused, so a fresh decision after a refusal or expiry opens a new one.
+      const digest = policyV2.approvals.viewDigest(view);
+      const existing = queue
+        .listItems()
+        .find(
+          (item) =>
+            (item.status === "open" || item.status === "assigned") &&
+            item.capability === request.capability &&
+            item.target === request.target &&
+            item.digest === digest,
+        );
+
+      if (existing !== undefined) {
+        reviewId = existing.id;
+      } else {
+        // highValue is set true until the risk function is wired. That only requires more reviewers, so it fails safe.
+        const item = queue.open({
           capability: request.capability,
+          decisionRecord: { recordId: record.recordId, hash: record.hash },
           target: request.target,
-          values: decision.values,
-        } as unknown as policyV2.approvals.ApprovalView,
-        highValue: true,
-        windowBusinessDays: policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
-      });
-      board.raise({
-        ref: `review-${item.id}`,
-        kind: "review",
-        class: "immediate",
-        assignee: REVIEW_ASSIGNEE,
-        openedAt: now.toISOString(),
-        deadline: policyV2.review
-          .addBusinessDays(now, policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS)
-          .toISOString(),
-        explanation: `A decision on ${request.capability} for ${request.target} is waiting for review.`,
-        consequence:
-          "The decision is not released until it is reviewed. If the window passes, it expires.",
-        steps: ["Review the decision, then approve or reject it."],
-        helpRef: "reviewers",
-      });
-      reviewId = item.id;
-      reviewed = true;
+          requester: caller,
+          decisionRef: {
+            policyHash: decision.policy.hash,
+            matchedRuleId: decision.matchedRuleId ?? "",
+          },
+          reason: decision.reason,
+          view,
+          highValue: true,
+          windowBusinessDays: policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
+        });
+        board.raise({
+          ref: `review-${item.id}`,
+          kind: "review",
+          class: "immediate",
+          assignee: REVIEW_ASSIGNEE,
+          openedAt: now.toISOString(),
+          deadline: policyV2.review
+            .addBusinessDays(
+              now,
+              policyV2.review.MAX_REVIEW_WINDOW_BUSINESS_DAYS,
+            )
+            .toISOString(),
+          explanation: `A decision on ${request.capability} for ${request.target} is waiting for review.`,
+          consequence:
+            "The decision is not released until it is reviewed. If the window passes, it expires.",
+          steps: ["Review the decision, then approve or reject it."],
+          helpRef: "reviewers",
+        });
+        reviewId = item.id;
+        reviewed = true;
+      }
     }
 
     await store.commitDecision({
