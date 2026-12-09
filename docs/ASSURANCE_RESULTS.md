@@ -801,3 +801,41 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 4. Full repository `npm test` on pull request #943. V2-4.
 
 **Phase status change:** none.
+
+### 2026-12-09: policy version 2 open items V2-1 to V2-4 closed, full suite, SDK tests
+
+- **Commands:** `npm run build:packages`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on every changed `.ts`, `.md`, `.yaml` and `.json` file; `npm run openapi`; `npm run generate:build-book-reference`; `npx vitest run tests/architecture/build-book-reference-up-to-date.test.ts` (repository root); `npm test` (repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same shell command, against a local Postgres 16 with every migration applied); `python -m pytest -q` in `python/`; `npx vitest run test/PolicyV2Api.test.ts` and `npx tsc --noEmit -p tsconfig.json` in `typescript/`.
+- **Runtime:** full `npm test` 131 s and 134 s wall in the two runs recorded below. Python suite 23 s. TypeScript SDK test file under 5 s.
+- **Commit tested:** `9b5a3a6b` (main, the merge of PR #943) plus the uncommitted working tree of 32 changed paths on branch `ccr-36c9ae6f-4kohic`. The commit that adds this entry is the one that carries the working tree; this entry cannot name its own SHA.
+- **Run by:** session
+
+| Measurement                                 | Value                                                  |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `npm run build:packages`                    | exit 0                                                 |
+| `tsc --noEmit -p tsconfig.json` (root)      | exit 0                                                 |
+| `prettier --check` on changed files         | all matched files formatted                            |
+| `npm test`, first run                       | exit 1: 1 test file failed, 1 test failed              |
+| `npm test`, second run (after regeneration) | exit 0: 545 files passed, 1 skipped (546)              |
+| `npm test` tests, second run                | 4998 passed, 2 expected fail, 1 skipped, 2 todo (5003) |
+| Build-book reference drift test             | 4 passed (4), after regeneration                       |
+| Python `pytest -q`                          | 215 passed                                             |
+| TypeScript `PolicyV2Api.test.ts`            | 7 passed (7)                                           |
+| TypeScript SDK `tsc --noEmit`               | exit 0                                                 |
+
+**First full run failed on a generated document.** `tests/architecture/build-book-reference-up-to-date.test.ts` failed for `docs/site/build-book/reference-sdk.mdx`. The SDK method signatures and the SDK method index changed (the `idempotencyKey` option and the `idempotency_key` argument), so the generated reference no longer matched the code. The test names the fix: `npm run generate:build-book-reference`. It was run, the drift test passed (4/4), and the full suite was run again with exit 0. Both runs are recorded here; the first is not hidden.
+
+**Checks not run**
+
+- Mutation testing: not run for this change. Two manual mutation checks from the earlier entry are not repeated here. In this session the serialisation check was run once: bypassing the capability lock made the ordering test fail (event order `read, read, ...`). The Postgres approval race test still passed with the lock bypassed, so it proves exactly-once nonce spending but not serialisation. This is a recorded limitation, not a score.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+- Python and TypeScript SDK mutation runs: not run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours is an engineering default, not an owner decision. The owner must confirm it or set another value. `docs/assurance/OPEN_ITEMS.md` V2-1.
+2. The Postgres approval race test does not by itself prove serialisation. Serialisation is covered by the ordering assertions in `policy-v2-concurrent-decisions.integration.test.ts`. `docs/assurance/OPEN_ITEMS.md` V2-2.
+3. The working tree is not yet committed or pushed to `ccr-36c9ae6f-4kohic`. PR #943 is already merged, so no new pull request is opened unless asked. V2-3 and V2-4 are closed by the code and documentation in the working tree.
+
+**Phase status change:** none.

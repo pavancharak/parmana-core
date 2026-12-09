@@ -13,6 +13,7 @@ class FakeTransport:
     def __init__(self, response):
         self.response = response
         self.calls = []
+        self.headers = []
 
     def send(
         self,
@@ -20,10 +21,12 @@ class FakeTransport:
         method,
         path,
         body=None,
+        headers=None,
         response_model=None,
         non_throwing_statuses=frozenset(),
     ):
         self.calls.append((method, path, body))
+        self.headers.append(headers)
         return self.response
 
 
@@ -152,3 +155,42 @@ def test_reviewer_rejection_decodes_the_final_outcome():
 
     assert result.final is True
     assert result.outcome == "REFUSED"
+
+
+def test_decide_sends_the_idempotency_key_as_a_header():
+    client, transport = client_with(
+        {
+            "outcome": "APPROVE",
+            "reason": "Approved.",
+            "recordId": "rec_2",
+            "released": False,
+        }
+    )
+
+    client.decide_policy_v2(
+        capability="erp:pay-invoice",
+        transaction_id="txn_2",
+        target="erp",
+        idempotency_key="pay-txn_2-attempt-1",
+    )
+
+    assert transport.headers[-1] == {"Idempotency-Key": "pay-txn_2-attempt-1"}
+
+
+def test_decide_without_a_key_sends_no_headers():
+    client, transport = client_with(
+        {
+            "outcome": "APPROVE",
+            "reason": "Approved.",
+            "recordId": "rec_3",
+            "released": False,
+        }
+    )
+
+    client.decide_policy_v2(
+        capability="erp:pay-invoice",
+        transaction_id="txn_3",
+        target="erp",
+    )
+
+    assert transport.headers[-1] is None

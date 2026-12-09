@@ -11313,14 +11313,18 @@ paths:
         `Idempotency-Key` to make a retry safe. The first decision under a key
         is stored; the same key with the same request returns that stored
         response and records nothing new. The same key with a different request
-        is refused with `422`. Keys are scoped to the caller.
+        is refused with `422`. Keys are scoped to the caller. A key holds its
+        stored response for 24 hours; after that the key is free, and the same
+        key is a new decision. Decisions for the same capability are run one at
+        a time, so two identical requests are decided in order rather than
+        racing.
       parameters:
         - name: Idempotency-Key
           in: header
           required: false
           description: "A key chosen by the caller, 1 to 200 characters: letters, digits,
             `.`, `:`, `_` or `-`. Use one key per logical decision, and reuse it
-            only to retry that same request."
+            only to retry that same request. A key is kept for 24 hours."
           schema:
             type: string
             minLength: 1

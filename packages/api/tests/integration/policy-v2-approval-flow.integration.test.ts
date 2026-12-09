@@ -113,29 +113,22 @@ describe.skipIf(!databaseConfigured)(
       expect(await store.readEvidence()).toHaveLength(2);
     });
 
-    it("spends the approval once when two payments race to use it", async () => {
-      // Both requests read the evidence chain before either commits, so both pass the approval check:
-      // nothing is spent yet. The first commit records the nonce. The second commit is refused on the
-      // evidence chain before it writes, is retried, and now finds the approval spent. The retry sees
-      // the stored nonce, so the second request is refused without ever spending it.
+    it("spends the approval once when two payments race to use it, with no conflict", async () => {
+      // Decisions for the capability are serialised, so the second payment reads after the first has
+      // committed and spent the approval. It is refused on the spent nonce without a conflict or a
+      // retry, and the order of reads and commits shows that the two were serialised.
       const approval = signedApproval(9000, "pg-race");
-      let arrived = 0;
-      let release!: () => void;
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      const events: string[] = [];
       let conflicts = 0;
-      const racing = Object.assign(Object.create(store), {
+      const recording = Object.assign(Object.create(store), {
         async readEvidence() {
-          const evidence = await store.readEvidence();
-          arrived += 1;
-          if (arrived === 2) release();
-          await gate;
-          return evidence;
+          events.push("read");
+          return store.readEvidence();
         },
         async commitDecision(commit: policyV2.persistence.DecisionCommit) {
           try {
-            return await store.commitDecision(commit);
+            await store.commitDecision(commit);
+            events.push("commit");
           } catch (error) {
             if (error instanceof policyV2.persistence.PersistenceConflictError)
               conflicts += 1;
@@ -145,13 +138,14 @@ describe.skipIf(!databaseConfigured)(
       }) as policyV2.persistence.PolicyV2Store;
 
       const [first, second] = await Promise.all([
-        service(racing).decide(payment("tx-a", approval), "partner-a"),
-        service(racing).decide(payment("tx-b", approval), "partner-b"),
+        service(recording).decide(payment("tx-a", approval), "partner-a"),
+        service(recording).decide(payment("tx-b", approval), "partner-b"),
       ]);
 
       const outcomes = [first.outcome, second.outcome].sort();
       expect(outcomes).toEqual(["APPROVE", "REJECT"]);
-      expect(conflicts).toBe(1);
+      expect(events).toEqual(["read", "commit", "read", "commit"]);
+      expect(conflicts).toBe(0);
       expect(await approvalNonceRows("pg-race")).toBe(1);
       expect(await store.readEvidence()).toHaveLength(2);
     });

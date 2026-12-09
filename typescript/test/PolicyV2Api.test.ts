@@ -55,6 +55,29 @@ describe("policy version 2 decisions", () => {
     });
   });
 
+  it("sends an idempotency key as the Idempotency-Key header", async () => {
+    const response = {
+      outcome: "APPROVE",
+      reason: "Approved.",
+      recordId: "rec_2",
+      released: false,
+    };
+    const { client, transport } = clientWith(response);
+
+    await client.decidePolicyV2(
+      {
+        capability: "erp:pay-invoice",
+        transactionId: "txn_2",
+        target: "erp",
+      },
+      { idempotencyKey: "pay-txn_2-attempt-1" },
+    );
+
+    expect(transport.requests[0]!.headers).toEqual({
+      "Idempotency-Key": "pay-txn_2-attempt-1",
+    });
+  });
+
   it("returns a refusal without releasing anything", async () => {
     const response = {
       outcome: "REJECT",

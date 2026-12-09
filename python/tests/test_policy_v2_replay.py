@@ -16,6 +16,7 @@ class FakeTransport:
         method,
         path,
         body=None,
+        headers=None,
         response_model=None,
         non_throwing_statuses=frozenset(),
     ):

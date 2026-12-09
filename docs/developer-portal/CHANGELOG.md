@@ -10,7 +10,9 @@ Versions follow the packages the portal documents: SDKs and server 4.1.1, offlin
 
 - `POST /v2/decisions` accepts an `Idempotency-Key` header (1 to 200 characters: letters, digits, `.`, `:`, `_`, `-`). The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new. The same key with a different request is refused with `422 idempotency_key_reused`. Keys are scoped to the caller.
 - The OpenAPI description, the bundle, the code samples and the Postman collection are regenerated from `openapi/openapi.yaml`.
-- The SDKs do not yet send the header on `decidePolicyV2` or `decide_policy_v2`. A client that retries through an SDK can record a second decision. Send the header over HTTP until they do.
+- The SDKs accept the key: `decidePolicyV2(request, { idempotencyKey })` in TypeScript and `decide_policy_v2(..., idempotency_key=...)` in Python.
+- A key holds its stored response for 24 hours. After that the key is free, and the same key is a new decision. Expired keys are removed on each write.
+- Decisions for the same capability run one at a time, here and across processes. Two identical requests are decided in order: the second finds the review item and the spent approvals the first left, rather than racing and retrying.
 
 ## 2026-11-20: execution system defects fixed; publishing decided
 

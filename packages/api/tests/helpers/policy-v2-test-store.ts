@@ -42,12 +42,26 @@ export function memoryStore() {
     },
   };
   const idempotent = new Map<string, policyV2.persistence.IdempotencyEntry>();
+  const capabilityQueue = new Map<string, Promise<unknown>>();
   return {
     evidence,
     usedNonces,
     nonceLedger,
-    async findDecision(caller: string, key: string) {
-      return idempotent.get(`${caller}\u0000${key}`);
+    async findDecision(caller: string, key: string, now: Date) {
+      const entry = idempotent.get(`${caller}\u0000${key}`);
+      return entry !== undefined && entry.expiresAt > now ? entry : undefined;
+    },
+    async withCapabilityLock<T>(capability: string, decide: () => Promise<T>) {
+      const previous = capabilityQueue.get(capability) ?? Promise.resolve();
+      const run = previous.then(decide, decide);
+      capabilityQueue.set(
+        capability,
+        run.then(
+          () => undefined,
+          () => undefined,
+        ),
+      );
+      return run;
     },
     async load<T>(component: string) {
       return state.get(component) as { body: T; version: number } | undefined;
@@ -89,7 +103,12 @@ export function memoryStore() {
       const slot = commit.idempotency
         ? `${commit.idempotency.caller}\u0000${commit.idempotency.key}`
         : undefined;
-      if (slot !== undefined && idempotent.has(slot))
+      const held = slot !== undefined ? idempotent.get(slot) : undefined;
+      if (
+        held !== undefined &&
+        commit.idempotency !== undefined &&
+        held.expiresAt > commit.idempotency.storedAt
+      )
         throw new policyV2.persistence.PersistenceConflictError(
           "This idempotency key was just used by another request.",
         );

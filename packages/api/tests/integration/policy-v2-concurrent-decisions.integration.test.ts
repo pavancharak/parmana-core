@@ -17,13 +17,12 @@ import {
 } from "../helpers/policy-v2-test-store.js";
 
 /**
- * Two identical requests decided on a real database, forced into the race.
+ * Two identical requests decided at the same time, on a real database.
  *
- * A barrier holds both requests after they have read the stored state and before either commits.
- * Both therefore see the same empty evidence chain. The first commit succeeds; the second is refused
- * as a conflict before it writes anything, is retried, finds the review item the first one opened,
- * and records its own decision. The outcome is the same every run: exactly one conflict, one review
- * item, two decisions.
+ * Decisions for one capability are serialised, here and across processes. The second request waits
+ * for the first to commit, then reads the state it wrote: it finds the review item the first one
+ * opened, and records its own decision. So there is no conflict and no retry. The order of reads and
+ * commits is asserted, which is what proves the requests were serialised rather than lucky.
  */
 
 const databaseConfigured = resolveDatabaseGate(
@@ -59,28 +58,19 @@ describe.skipIf(!databaseConfigured)(
       await pool.end();
     });
 
-    /**
-     * The real store, with two hooks. After each attempt has read the evidence chain, the attempt
-     * waits at the barrier until both attempts have read it. Each refused commit is counted.
-     */
-    function racingStore(parties: number) {
-      let arrived = 0;
+    /** The real store, recording the order in which each decision reads and commits. */
+    function recordingStore() {
+      const events: string[] = [];
       let conflicts = 0;
-      let release!: () => void;
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
       const wrapped = Object.assign(Object.create(store), {
         async readEvidence() {
-          const evidence = await store.readEvidence();
-          arrived += 1;
-          if (arrived === parties) release();
-          await gate;
-          return evidence;
+          events.push("read");
+          return store.readEvidence();
         },
         async commitDecision(commit: policyV2.persistence.DecisionCommit) {
           try {
-            return await store.commitDecision(commit);
+            await store.commitDecision(commit);
+            events.push("commit");
           } catch (error) {
             if (error instanceof policyV2.persistence.PersistenceConflictError)
               conflicts += 1;
@@ -88,13 +78,13 @@ describe.skipIf(!databaseConfigured)(
           }
         },
       });
-      return { wrapped, conflicts: () => conflicts };
+      return { wrapped, events, conflicts: () => conflicts };
     }
 
-    it("two identical requests at once hold one review item, record two decisions, and retry once", async () => {
-      const racing = racingStore(2);
+    it("two identical requests at once are serialised: one review item, two decisions, no conflict", async () => {
+      const recording = recordingStore();
       const service = new PolicyV2DecisionService({
-        store: racing.wrapped,
+        store: recording.wrapped,
         nonces: new policyV2.persistence.PolicyV2NonceStore(pool),
         enabledCapabilities: new Set([CAPABILITY]),
         sources: async () => {
@@ -108,10 +98,12 @@ describe.skipIf(!databaseConfigured)(
         service.decide(FLAGGED, "partner-b"),
       ]);
 
-      expect(racing.conflicts()).toBe(1);
+      // Each decision reads, then commits, before the next one reads.
+      expect(recording.events).toEqual(["read", "commit", "read", "commit"]);
+      expect(recording.conflicts()).toBe(0);
+
       expect(first.outcome).toBe("REVIEW");
       expect(second.outcome).toBe("REVIEW");
-      expect(first.reviewId).toBeDefined();
       expect(second.reviewId).toBe(first.reviewId);
 
       expect(await store.readEvidence()).toHaveLength(2);

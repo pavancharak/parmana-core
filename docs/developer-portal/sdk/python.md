@@ -51,7 +51,7 @@ client = ParmanaClient(
 
 ### Retries
 
-The transport retries only idempotent `GET` requests, with exponential backoff, and honors a numeric `Retry-After` on `429`. It never retries a `POST`. Do not add your own retry loop around `execute`: a retry with the same `business_transaction_id` returns `409`, and a retry with a new id runs the action again.
+The transport retries only idempotent `GET` requests, with exponential backoff, and honors a numeric `Retry-After` on `429`. It never retries a `POST`. To retry a policy version 2 decision safely, pass the same `idempotency_key` to `decide_policy_v2`; the first decision under a key is stored and a retry returns it. Do not add your own retry loop around `execute`: a retry with the same `business_transaction_id` returns `409`, and a retry with a new id runs the action again.
 
 ## Top-level names
 
