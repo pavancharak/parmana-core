@@ -6,6 +6,12 @@ This changelog records changes to the developer portal in `docs/developer-portal
 
 Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 2.0.3.
 
+## 2026-12-09: `Idempotency-Key` on policy version 2 decisions
+
+- `POST /v2/decisions` accepts an `Idempotency-Key` header (1 to 200 characters: letters, digits, `.`, `:`, `_`, `-`). The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new. The same key with a different request is refused with `422 idempotency_key_reused`. Keys are scoped to the caller.
+- The OpenAPI description, the bundle, the code samples and the Postman collection are regenerated from `openapi/openapi.yaml`.
+- The SDKs do not yet send the header on `decidePolicyV2` or `decide_policy_v2`. A client that retries through an SDK can record a second decision. Send the header over HTTP until they do.
+
 ## 2026-11-20: execution system defects fixed; publishing decided
 
 - The placeholder `DefaultExecutionSystem` is renamed `SimulatedExecutionSystem`, and documented as executing nothing. All references are updated. The name is kept only in historical records.

@@ -7649,6 +7649,21 @@ paths:
         evidence. The decision never releases anything by itself (`released` is always `false`).
         A `REVIEW` outcome carries a `reviewId`; read it with `GET /v2/reviews/{id}`. Signals are
         caller values, untrusted unless a registered source signed them.
+        Send an `Idempotency-Key` to make a retry safe. The first decision under a key is stored;
+        the same key with the same request returns that stored response and records nothing new.
+        The same key with a different request is refused with `422`. Keys are scoped to the caller.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: >-
+            A key chosen by the caller, 1 to 200 characters: letters, digits, `.`, `:`, `_` or `-`.
+            Use one key per logical decision, and reuse it only to retry that same request.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+            pattern: "^[A-Za-z0-9._:-]{1,200}$"
       requestBody:
         required: true
         content:
@@ -7678,6 +7693,8 @@ paths:
           $ref: "#/components/responses/PolicyV2NotEnabled"
         "409":
           $ref: "#/components/responses/PolicyV2Conflict"
+        "422":
+          $ref: "#/components/responses/PolicyV2IdempotencyKeyReused"
         "429":
           $ref: "#/components/responses/RateLimited"
       security:
@@ -9057,6 +9074,17 @@ components:
             {
               "error": "conflict",
               "message": "The register changed while it was being saved. Read it again and retry.",
+            }
+    PolicyV2IdempotencyKeyReused:
+      description: "The Idempotency-Key was already used for a different request. Nothing is decided. Use a new key (EXPERIMENTAL Policy v2 route)."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PolicyV2Error"
+          example:
+            {
+              "error": "idempotency_key_reused",
+              "message": "This Idempotency-Key was already used for a different request. Use a new key.",
             }
     PolicyV2Refused:
       description: "The change is refused by a rule of the register or the review. The message says why. A go-live refusal also lists `missing` (EXPERIMENTAL Policy v2 route)."
