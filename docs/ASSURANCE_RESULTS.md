@@ -994,3 +994,40 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 **Open items.** None from V2 remain open in `docs/assurance/OPEN_ITEMS.md`.
 
 **Phase status change:** none.
+
+### 2026-12-09: mutation runs on the idempotency logic, and the remaining "not run" items
+
+- **Commands:** for each mutation, the source was changed, the targeted test files were run, and the source was restored from a backup and confirmed with `cmp`. The test files were `packages/api/tests/unit/policy-v2-idempotency.test.ts` and `packages/api/tests/integration/policy-v2-idempotency.integration.test.ts`, run with `npx vitest run` in `packages/api` against a local Postgres 16 with `TEST_DATABASE_URL` and `PARMANA_REQUIRE_DATABASE=1` set. The expiry mutation needed `npm run build:packages`, run before and after.
+- **Runtime:** under 1 minute for each run.
+- **Commit tested:** `d2d2dfca`. No source code changed in this entry; the mutations were reverted.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                                  | Result                                                                             |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| M1: request-hash check removed (`requestHash !== ...` made false)                  | 3 failed, 12 passed (15): the same key with a different request is not refused     |
+| M2: stored-response replay removed (`prior !== undefined` made false)              | 8 failed in the integration file, plus the unit replay tests: retries decide again |
+| M3: expiry filter removed from `findDecision` (`expires_at > $3` made always true) | 1 failed, 14 passed (15): `frees a key once its window has passed` (database test) |
+
+**Why M3 is caught only by the database test.** The unit test uses an in-memory store, which implements expiry itself, so removing the SQL filter does not affect it. The database test changes `expires_at` in Postgres and reads it back through the filter. That is the only test that covers the SQL.
+
+**Sources.** `packages/api/src/policyV2/policyV2Decisions.ts` and `packages/policy/src/v2/persistence.ts` were restored and confirmed identical to their backups, and `npm run build:packages` was rerun after the restore.
+
+**The "not run" items from earlier entries, now answered:**
+
+- _Local signature check._ Still not possible here: no trusted signing key on this machine. GitHub's verification of `617e6d1e` and `9b5a3a6b` (both `valid`) is the record, as in the entry dated 2026-12-09 (commit signature verification).
+- _Mutation runs beyond the SDK header._ Done for the request-hash check, the stored-response replay and the expiry filter (above). Earlier done: the advisory lock (in-process and cross-process), and the SDK header in TypeScript and Python.
+- _Survivor classification._ Still 0 of 0 classified. No mutation tool was run; these were manual single-line mutations, recorded as such and not as a mutation score.
+
+**Checks not run**
+
+- Mutation of the nonce spend ordering (the approval nonce spent before commit, the PR #943 regression): not run in this entry.
+- Mutation of the review-identity unique index: not run.
+- Full `npm test`: not run in this entry; the last full run is in the entry dated 2026-12-09 (cross-process serialisation tests), which passed with 5,001 tests.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Nonce ordering and review-identity mutations, listed above as not run.
+
+**Phase status change:** none.
