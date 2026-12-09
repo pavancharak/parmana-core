@@ -50,7 +50,7 @@ Replay Result
 ## Run
 
 ```bash
-npm run example -- 06-replay
+npm run examples -- 06-replay
 ```
 
 or

@@ -57,7 +57,7 @@ The server enforces caller authentication on every route except `/health`. Eithe
 ## Run
 
 ```bash
-npm run example -- 09-rest-api
+npm run examples -- 09-rest-api
 ```
 
 or

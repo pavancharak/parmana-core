@@ -52,7 +52,7 @@ Business Transaction
 ## Run
 
 ```bash
-npm run example -- 01-hello-world
+npm run examples -- 01-hello-world
 ```
 
 or

@@ -89,7 +89,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- purchase-order
+npm run examples -- purchase-order
 ```
 
 or

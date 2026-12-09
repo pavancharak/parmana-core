@@ -48,7 +48,7 @@ Execution Trust Record
 ## Run
 
 ```bash
-npm run example -- 05-verification
+npm run examples -- 05-verification
 ```
 
 or

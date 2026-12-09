@@ -1130,3 +1130,43 @@ None from the lists in the 2026-12-09 entries remain open. The retention decisio
 1. The two older-shape scenario policies and the three older-shape example policies are handled by the v1 migration plan, not here.
 
 **Phase status change:** none.
+
+### 2026-12-09: example runner selection, example README commands, and a correction to the migration inventory
+
+- **Commands:** `npm run examples -- expense-approval` before and after the runner change; `npm run example -- <name>` (the command the READMEs gave, to show it does not exist); `npx vitest run scripts/tests/example-docs.test.ts` at the repository root; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed files; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 130 s wall.
+- **Commit tested:** `4731f006` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                                      | Value                                                                       |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run example -- <name>`                                      | fails: `Missing script: "example"`. The script is `examples`.               |
+| `npm run examples -- expense-approval`, before the runner change | runs all 117 examples, because the runner ignored its arguments             |
+| `npm run examples -- expense-approval`, after the runner change  | runs only `examples/scenarios/expense-approval/run.ts`; exit 0              |
+| README commands using the singular `example`                     | 12 files, all changed to `npm run examples --`                              |
+| `scripts/tests/example-docs.test.ts`                             | 122 passed (122): no singular command, and every named example exists       |
+| `tsc --noEmit -p tsconfig.json`                                  | exit 0                                                                      |
+| `npm test`, full repository                                      | exit 0: 547 files passed, 1 skipped (548); 5,161 tests passed (5,166 total) |
+
+**What changed.**
+
+- `scripts/run-examples.ts` runs only the examples whose path contains a name given on the command line. No names runs all of them, as before. An unmatched name exits 1.
+- Twelve example READMEs used `npm run example --`, which does not exist. They now use `npm run examples --`.
+- `scripts/tests/example-docs.test.ts` fails if a README uses the singular command, or names an example that does not exist.
+
+**Correction to the migration plan (dated; the plan document is corrected too).** The plan said the three older-shape example policies were "not loadable by the v1 schema as written". That was not checked. The two scenario scripts load `fixtures/policies`, not their own `policy.json`, so those copies are not read at all. `examples/tutorials/01-hello-world` does read its own file, and a path-traversal regression test depends on it, so it stays. Whether the older shape loads under the v1 schema is still unchecked.
+
+**Earlier entries.** The entry dated 2026-12-09 for the empty tutorial file says the scenario and older-shape files were "left for the v1 migration" because of their shape. That reason is not supported, as above. The files are left as they are for now, for the reason given in the plan.
+
+**Checks not run**
+
+- Whether the older-shape example files load under the v1 schema: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Decide whether the unused `policy.json` copies under `examples/scenarios/` should be removed (see the migration plan, open item 4).
+
+**Phase status change:** none.

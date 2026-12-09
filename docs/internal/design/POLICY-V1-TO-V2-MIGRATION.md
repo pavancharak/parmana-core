@@ -12,11 +12,11 @@
 
 **Inventory of v1 policies in the repository** (observed, by parsing each file):
 
-| Group                                    | Count | Note                                                                                                                                                       |
-| ---------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full v1 shape (`policyId`, `rules`, ...) | 34    | Fixtures and examples. Test and sample data, not production policies.                                                                                      |
-| Older shape (`name`, `version`)          | 3     | `examples/scenarios/expense-approval`, `examples/scenarios/purchase-order`, `examples/tutorials/01-hello-world`. Not loadable by the v1 schema as written. |
-| Does not parse                           | 1     | `examples/tutorials/04-policy-router/policy.json` (not JSON).                                                                                              |
+| Group                                    | Count | Note                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full v1 shape (`policyId`, `rules`, ...) | 34    | Fixtures and examples. Test and sample data, not production policies.                                                                                                                                                                                                                                                                                                                 |
+| Older shape (`name`, `version`)          | 3     | `examples/scenarios/expense-approval`, `examples/scenarios/purchase-order`, `examples/tutorials/01-hello-world`. The two scenario copies are not read by their scripts, which load `fixtures/policies`. `01-hello-world` is read by its script and by a path-traversal regression test, so it stays as it is. Whether the older shape loads under the v1 schema has not been checked. |
+| Does not parse                           | 0     | Was 1 (`examples/tutorials/04-policy-router/policy.json`, empty). Removed in the commit that adds `example-policy-files.test.ts`.                                                                                                                                                                                                                                                     |
 
 **The production inventory is not in the repository.** v1 policies are stored in Postgres through `PostgresPolicyRepository`. Their count, versions and rules must be read from the production database. This plan cannot inventory them from here.
 
@@ -44,7 +44,7 @@ So each policy needs a person to confirm the mapping, and the result needs a com
 
 ## What this plan does not do
 
-- It does not convert any policy. The three older-shape files and the unparseable file are not fixed here.
+- It does not convert any policy. The older-shape example files are not converted here.
 - It does not change the v1 engine or its callers.
 - It does not decide tiers, provenance or thresholds for any production policy. Those are the owner's and the policy owners' decisions.
 
@@ -53,3 +53,4 @@ So each policy needs a person to confirm the mapping, and the result needs a com
 1. Export the production v1 inventory (step 1). This needs production database access.
 2. Decide who writes and checks the v2 mapping for each production policy (step 3).
 3. Owner decision on the switch order and the shadow-run environment (steps 4 to 6).
+4. Decide whether the unused `policy.json` copies under `examples/scenarios/` should be removed, since their scripts read `fixtures/policies`. Not removed yet.

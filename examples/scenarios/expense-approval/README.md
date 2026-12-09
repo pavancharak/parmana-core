@@ -89,7 +89,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- expense-approval
+npm run examples -- expense-approval
 ```
 
 or
