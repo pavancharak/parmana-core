@@ -1200,3 +1200,32 @@ None from the lists in the 2026-12-09 entries remain open. The retention decisio
 None from this change. The v1-to-v2 migration remains open, as recorded in `docs/internal/design/POLICY-V1-TO-V2-MIGRATION.md`.
 
 **Phase status change:** none.
+
+### 2026-12-09: read-only export script for v1 policies
+
+- **Commands:** `DATABASE_URL=<test database> npx tsx scripts/export-v1-policies.ts --out <file>` after inserting two rows with a test-only name (`export-check`), then deleting them; a write attempted inside the script's read-only transaction; `npx vitest run scripts/tests/export-v1-policies.test.ts`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check`; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 132 s wall.
+- **Commit tested:** `725969ca` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                           | Value                                                                       |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Write attempted in the script's read-only transaction | refused: `cannot execute INSERT in a read-only transaction`                 |
+| Export against the test database                      | exit 0; 2 versions for 1 policy name written to the file                    |
+| Test-only rows afterwards                             | deleted (2 rows)                                                            |
+| `summarise` unit tests                                | 2 passed (2)                                                                |
+| `tsc --noEmit -p tsconfig.json`                       | exit 0                                                                      |
+| `npm test`, full repository                           | exit 0: 548 files passed, 1 skipped (549); 5,161 tests passed (5,166 total) |
+
+**What changed.** `scripts/export-v1-policies.ts` reads every row of the `policies` table inside a read-only transaction and writes them to the file given with `--out`. It prints one summary line per policy name, with the version count and the latest update, and no policy content. The migration plan's step 1 now gives the command.
+
+**Not checked.** The script has not been run against production. Only the test database was used, with two test-only rows.
+
+**Survivor classification:** 0 of 0 classified. No mutation tool was run.
+
+**Open items**
+
+1. The production export has not been run. It needs someone with production read access.
+2. The v1-to-v2 switch needs the owner decision under D31.
+
+**Phase status change:** none.

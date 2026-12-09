@@ -34,7 +34,7 @@ So each policy needs a person to confirm the mapping, and the result needs a com
 
 ## Plan
 
-1. **Inventory production.** Export every v1 policy from the production database: its id, version, status and the capability it serves. Record counts. This is the first owner-visible output.
+1. **Inventory production.** Run `DATABASE_URL=<production read connection> npx tsx scripts/export-v1-policies.ts --out <file outside git>`. It is read-only and prints a summary per policy. The file holds policy rules, so do not commit it. Export every v1 policy from the production database: its id, version, status and the capability it serves. Record counts. This is the first owner-visible output.
 2. **Write the mapping rules.** For each v1 construct, write the v2 equivalent or record that there is none. Keep it in this document, with one row per construct.
 3. **Convert by hand first, for each production policy.** A person writes the v2 document and records what each rule's tier and each signal's provenance were chosen for, and why.
 4. **Shadow-run v2 beside v1.** With `PARMANA_POLICY_V2_DECISIONS=true` on a non-production environment, send the same requests to both engines and record each outcome. Any disagreement is investigated before the next step. Record the run in `docs/ASSURANCE_RESULTS.md`.
