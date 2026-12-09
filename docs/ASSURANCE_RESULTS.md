@@ -875,3 +875,41 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 2. Two-process serialisation test is not written. The advisory lock is now proven by the test above, but not across real processes.
 
 **Phase status change:** none.
+
+### 2026-12-09: cross-process serialisation tests for policy version 2 decisions
+
+- **Commands:** `npx vitest run tests/integration/policy-v2-concurrent-decisions.integration.test.ts` in `packages/api`, before and after the mutation check; `npm run build:packages`; mutation: the `pg_advisory_lock` and `pg_advisory_unlock` calls in `packages/policy/src/v2/persistence.ts` (`withCapabilityLock`) replaced by no-ops, then `npm run build:packages` and the same test file, then the source restored from a backup and rebuilt; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed files; `npm test` at the repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same command, against a local Postgres 16.
+- **Runtime:** full `npm test` 142 s wall. The concurrency file ran in about the same time as the earlier runs; the mutation run waited the 30-second poll limit in the lock test that failed.
+- **Commit tested:** `45b05f20` plus the uncommitted changes to `packages/api/tests/integration/policy-v2-concurrent-decisions.integration.test.ts`, the new `packages/api/tests/helpers/policy-v2-worker.ts`, and `docs/assurance/OPEN_ITEMS.md`. This entry's commit carries those changes.
+- **Run by:** session
+
+| Measurement                                                      | Value                                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Concurrency file, with the lock                                  | 4 passed (4)                                                                       |
+| Mutation: advisory lock removed; in-process test                 | fails: `expected true to be false`                                                 |
+| Mutation: advisory lock removed; cross-process lock test         | fails: `condition not met within 30000 ms` (no second process queued on the lock)  |
+| Mutation: advisory lock removed; cross-process two-decision test | passes (the end state is still correct, so this test does not prove serialisation) |
+| Source after the mutation run                                    | restored byte-for-byte, rebuilt, exit 0                                            |
+| `tsc --noEmit -p tsconfig.json`                                  | exit 0                                                                             |
+| `prettier --check` on the changed files                          | passes                                                                             |
+| `npm test`, full repository                                      | exit 0: 545 files passed, 1 skipped (546)                                          |
+| `npm test` tests                                                 | 5001 passed, 2 expected fail, 1 skipped, 2 todo (5006)                             |
+
+**What closed.** The open item from the previous entry, "two-process serialisation test not written", is closed. Two tests now run decisions in separate OS processes, using `packages/api/tests/helpers/policy-v2-worker.ts`:
+
+- A worker process waits while this test holds the advisory lock. The test first waits until `pg_locks` shows the worker queued on the lock, so a pass cannot come from the worker not having started. This test proves serialisation across processes.
+- Two worker processes decide the same request at once. Both report no commit conflicts, and the database ends with one review item, one review claim and two evidence records. This test proves correct final state across processes. It does not prove serialisation, because the mutation run passed it.
+
+**Checks not run**
+
+- Mutation runs for the Python and TypeScript SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours is an engineering default and still needs the owner's decision. `docs/assurance/OPEN_ITEMS.md` V2-1. This is not closed by a test.
+2. The local signature check of the last commits cannot be run here: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty. This needs the signing key on the environment, not a code change.
+
+**Phase status change:** none.

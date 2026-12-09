@@ -1,3 +1,6 @@
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import type { PoolClient } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -153,5 +156,111 @@ describe.skipIf(!databaseConfigured)(
         holder.release();
       }
     });
+
+    it("a decision in another OS process waits while this process holds the lock", async () => {
+      const holder = await pool.connect();
+      const worker = startWorker(["lock"]);
+      try {
+        await holder.query("SELECT pg_advisory_lock(hashtextextended($1, 0))", [
+          `policy-v2-decision:${CAPABILITY}`,
+        ]);
+
+        // Wait until the other process is queued on the advisory lock, so the check below does not
+        // pass only because that process has not started yet.
+        await waitFor(async () => {
+          const result = await pool.query<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
+          );
+          return result.rows[0]!.n >= 1;
+        });
+        expect(worker.stdout()).toBe("");
+
+        await holder.query(
+          "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
+          [`policy-v2-decision:${CAPABILITY}`],
+        );
+        expect(await worker.exited).toBe(0);
+        expect(worker.stdout()).toContain("entered");
+      } finally {
+        worker.child.kill();
+        await holder
+          .query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [
+            `policy-v2-decision:${CAPABILITY}`,
+          ])
+          .catch(() => undefined);
+        holder.release();
+      }
+    }, 60_000);
+
+    it("two OS processes deciding the same request at once: one review item, no conflict", async () => {
+      const first = startWorker(["decide", "partner-a"]);
+      const second = startWorker(["decide", "partner-b"]);
+      const codes = await Promise.all([first.exited, second.exited]);
+      expect(codes, `${first.stderr()}${second.stderr()}`).toEqual([0, 0]);
+
+      const results = [first, second].map(
+        (worker) =>
+          JSON.parse(worker.stdout().trim().split("\n").pop()!) as {
+            outcome: string;
+            reviewId: string;
+            conflicts: number;
+          },
+      );
+      for (const result of results) {
+        expect(result.outcome).toBe("REVIEW");
+        expect(result.conflicts).toBe(0);
+      }
+      expect(results[1]!.reviewId).toBe(results[0]!.reviewId);
+
+      expect(await store.readEvidence()).toHaveLength(2);
+      const review = await store.load<{ items: { status: string }[] }>(
+        "review",
+      );
+      expect(
+        review!.body.items.filter((i) => i.status === "open"),
+      ).toHaveLength(1);
+      const claims = await pool.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM policy_v2_review_claims",
+      );
+      expect(claims.rows[0]!.n).toBe(1);
+    }, 120_000);
   },
 );
+
+const WORKER = fileURLToPath(
+  new URL("../helpers/policy-v2-worker.ts", import.meta.url),
+);
+const API_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+/** Runs the worker in its own OS process. `stdout()` and `stderr()` read what it has printed so far. */
+function startWorker(args: string[]) {
+  const child: ChildProcess = spawn(
+    process.execPath,
+    ["--import", "tsx", WORKER, ...args],
+    { cwd: API_ROOT, env: process.env },
+  );
+  let out = "";
+  let err = "";
+  child.stdout!.on("data", (chunk: Buffer) => (out += chunk.toString()));
+  child.stderr!.on("data", (chunk: Buffer) => (err += chunk.toString()));
+  const exited = new Promise<number>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", (code) => resolve(code ?? -1));
+  });
+  return {
+    child,
+    exited,
+    stdout: () => out,
+    stderr: () => err,
+  };
+}
+
+/** Polls until `check` is true, or fails after `timeoutMs`. */
+async function waitFor(check: () => Promise<boolean>, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`condition not met within ${timeoutMs} ms`);
+}
