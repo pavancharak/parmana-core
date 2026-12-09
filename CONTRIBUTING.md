@@ -15,8 +15,12 @@ Thank you for helping. Parmana decides whether an automated action may run, and 
 2. Run `npm ci`. Its `prepare` step points Git at the hooks in `scripts/git-hooks`.
    `npm test` and `npm run mutation` rebuild the workspace packages first with
    `npm run build:packages` (TypeScript project references, so packages build in dependency
-   order). Tests import packages through `dist/`, so run `npm run build:packages` by hand after
-   changing a package's source and before running a script that imports it directly.
+   order). Vitest resolves 14 workspace packages to their `src/` (see the alias list in
+   `vitest.config.ts`), so tests of those packages no longer read `dist/`. Still on `dist/`:
+   `@parmana/api` and `@parmana/governance-ui` (no `src/index.ts`), the `./express` subpath of
+   `@parmana/envelope-verifier`, and any script that imports a built package directly. The
+   freshness check in `vitest.global-setup.ts` still runs before every Vitest run, so run
+   `npm run build:packages` by hand after changing a package's source and before running those.
 3. Install [gitleaks](https://github.com/gitleaks/gitleaks#installing) or Docker. The pre-commit hook scans staged files for secrets with one of them, and refuses the commit if neither is available. Do not skip it with `--no-verify` unless you have reviewed the staged files yourself.
 4. For the database tests, start the local Postgres service and apply the migrations:
 

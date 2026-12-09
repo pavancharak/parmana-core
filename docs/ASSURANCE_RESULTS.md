@@ -703,3 +703,44 @@ Pre-commit hooks ran gitleaks, eslint and the TypeScript typecheck on the commit
 3. Push `f10f1ad` through the pre-push preflight, then open the PR. The commit is unsigned: the signing key file on this machine is empty.
 
 **Phase status change:** none. Phase 1 status unchanged.
+
+### 2026-12-09: Vitest resolves 14 workspace packages to src (PR #940)
+
+- **Commands:** `npm run build:packages`, then `npx vitest run` (baseline on `9d0fda7`, before the change), then `npx vitest run` (after the change). A probe test (`tests/_probe/alias-probe.test.ts`) was run twice and deleted afterward.
+- **Runtime:** Node v24.22.3, Vitest 5.1.2, Linux container. Baseline wall time from the console summary: 112.84 s. The after run was not timed.
+- **Commit tested:** `ae235aa` (branch `claude/great-dijkstra-s2p32j`, parent `9d0fda7`). Baseline is the parent's `vitest.config.ts`.
+- **Branch:** `claude/great-dijkstra-s2p32j`
+- **Run by:** session
+
+**Results**
+
+| Measurement                                                                  | Baseline (`9d0fda7`) | After (`ae235aa`) |
+| ---------------------------------------------------------------------------- | -------------------: | ----------------: |
+| `npm run build:packages` (exit code)                                         |                    0 |                 0 |
+| Packages stamped                                                             |                   16 |                16 |
+| Test files that did not pass (JSON reporter)                                 |                    8 |                 8 |
+| Tests passed (JSON reporter)                                                 |                 4890 |              4890 |
+| Tests failed (JSON reporter)                                                 |                    7 |                 7 |
+| Failing files, same set before and after                                     |                  yes |               yes |
+| Probe: marker present only in `packages/shared/dist/index.js`, alias removed |       visible (fail) |               n/a |
+| Probe: same marker, alias in place                                           |                  n/a |     absent (pass) |
+
+The console summary of the baseline run read `Tests 7 failed | 4889 passed | 1 expected fail | 1 skipped | 2 todo`. The JSON reporter counts the expected failure differently; both runs use the JSON figures above.
+
+Five of the eight failing files report `Failed to resolve entry for package "@parmana/sdk"`. The other three were not diagnosed. The `@parmana/sdk` package lives under `typescript/`, so the alias does not cover it.
+
+**Checks not run**
+
+- `npm test`: not run. `npx vitest run` was run directly.
+- Full `npm run typecheck` and `npm run build` outside the pre-commit hook: not run separately. The hook ran `build:packages` and the typecheck on the commit and reported clean.
+- Database-backed tests: not separately identified in this run.
+- Pre-push preflight: ran as part of `git push`, which exited 0. Its output was not recorded in full.
+
+**Open items**
+
+1. Resolve `@parmana/sdk` in the test run, or exclude its tests explicitly with a reason. Tracked as TEST-2 in `docs/assurance/OPEN_ITEMS.md`.
+2. Remove the freshness check from `vitest.global-setup.ts`, or keep it as a release-path guard only, once no test depends on `dist/`. Tracked as TEST-1.
+3. Alias `api` and `governance-ui`, or give them a `src/index.ts`. Tracked as TEST-1.
+4. Re-run `scripts/assurance-test-reach.mjs` after the change. TEST_REACH.md has a dated note.
+
+**Phase status change:** none. Phase 1 status unchanged.
