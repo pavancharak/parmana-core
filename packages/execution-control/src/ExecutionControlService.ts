@@ -1,4 +1,6 @@
 import {
+  isVersion2Authorization,
+  type SignedExecutionAuthorization,
   NonceAlreadyConsumedError,
   type ExecutionResult,
 } from "@parmana/shared";
@@ -93,6 +95,17 @@ export class ExecutionControlService implements ExecutionControl {
     release: ExecutionRelease,
     connector: { readonly connectorId: string },
   ) {
+    // The gateway still takes a version-1 authorization (D29 step 2 moves it). A version-2
+    // release is refused before a session exists, so nothing is issued for it.
+    if (isVersion2Authorization(release.authorization)) {
+      throw new Error(
+        "Execution Control refused release: the gateway does not yet accept version-2 authorizations.",
+      );
+    }
+
+    const v1Authorization =
+      release.authorization as SignedExecutionAuthorization;
+
     try {
       const session = this.options.sessions.create(
         release,
@@ -112,7 +125,7 @@ export class ExecutionControlService implements ExecutionControl {
       });
 
       const request: GatewayExecutionRequest = deepFreeze({
-        authorization: release.authorization,
+        authorization: v1Authorization,
         executableContent: release.executableContent,
         verifiedTransaction: release.verifiedTransaction,
         executionTimestamp: release.executionTimestamp,

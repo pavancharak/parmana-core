@@ -291,3 +291,17 @@ export interface SignedExecutionAuthorizationV2 {
  */
 export type AnySignedExecutionAuthorization =
   SignedExecutionAuthorization | SignedExecutionAuthorizationV2;
+
+/** True for a version-1 authorization. Narrows AnySignedExecutionAuthorization. */
+export function isVersion1Authorization(
+  authorization: AnySignedExecutionAuthorization,
+): authorization is SignedExecutionAuthorization {
+  return authorization.payload.version === 1;
+}
+
+/** True for a version-2 authorization. Narrows AnySignedExecutionAuthorization. */
+export function isVersion2Authorization(
+  authorization: AnySignedExecutionAuthorization,
+): authorization is SignedExecutionAuthorizationV2 {
+  return authorization.payload.version === 2;
+}

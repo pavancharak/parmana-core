@@ -30,6 +30,10 @@ export * from "./SignatureVerifier.js";
 export * from "./SignatureCommitment.js";
 export * from "./AuthorizationSigner.js";
 export * from "./AuthorizationVerifier.js";
+export * from "./AuthorizationEnvelopeVerifier.js";
+export * from "./KeyValidityStore.js";
+export * from "./providers/signature/Ed25519SignatureProvider.js";
+export * from "./providers/signature/Dilithium3SignatureProvider.js";
 export * from "./PolicyChangeStepUpAuthorizationCrypto.js";
 export * from "./ApprovalArtifactCrypto.js";
 

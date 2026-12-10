@@ -62,7 +62,12 @@ class NothingChangedSignalVerifier implements SignalStateVerifier {
 }
 
 import type { ExecutionRequest } from "@parmana/execution-system";
-import type { ExecutableContent, ExecutionResult } from "@parmana/shared";
+import {
+  isVersion1Authorization,
+  type AnySignedExecutionAuthorization,
+  type ExecutableContent,
+  type ExecutionResult,
+} from "@parmana/shared";
 
 async function main(): Promise<void> {
   console.log();
@@ -207,9 +212,16 @@ async function main(): Promise<void> {
   const authorizationVerifier = new AuthorizationVerifier(crypto);
   const contentHasher = new ExecutableContentHasher(crypto);
   const releaseVerifier = async (release: {
-    authorization: typeof authorization;
+    authorization: AnySignedExecutionAuthorization;
     executableContent: typeof content;
   }): Promise<void> => {
+    // This tutorial verifies version-1 authorizations only (D29 step 1b).
+    if (!isVersion1Authorization(release.authorization)) {
+      throw new Error(
+        "Tutorial releases accept version-1 authorizations only.",
+      );
+    }
+
     const { valid, checks } = await authorizationVerifier.verify(
       release.authorization,
       runtimePublicKey,
