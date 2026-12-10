@@ -54,3 +54,5 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 ## Owner decision
 
 _Pending. To be recorded in the owner's words once decided._
+
+_Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to where version 2 verifiers get the public key for each `keyId`. Read as: keys are resolved from the D30 signed trust file (`key-validity.json`), which records each key's algorithm and validity window. Not a separate authorization key registry._
