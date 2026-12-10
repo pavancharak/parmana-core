@@ -50,7 +50,7 @@ async function signEntry(
   return {
     algorithm: (provider as { algorithm: string }).algorithm,
     keyId,
-    value,
+    signature: value,
   };
 }
 
