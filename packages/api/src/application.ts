@@ -7,6 +7,11 @@ if (process.env.PARMANA_SKIP_DOTENV !== "1") {
   });
 }
 
+import {
+  KeyValidityStore,
+  SOURCE_KEY_VALIDITY_FILE,
+  SOURCE_KEY_VALIDITY_TRUST_ANCHOR_ENV,
+} from "@parmana/crypto";
 import { loadConfig } from "@parmana/shared";
 
 import {
@@ -81,6 +86,18 @@ const config = loadConfig();
  */
 let policyRepositoryInstance: PolicyRepository | undefined;
 
+/**
+ * The source key windows (D29 step 10), from source-key-validity.json in the key directory. Absent
+ * file: no windows, as before. A tampered or unsigned file stops the process here, not later.
+ */
+function sourceKeyValidity(): KeyValidityStore {
+  return KeyValidityStore.load(
+    loadConfig().keys.keyDirectory ?? "./keys",
+    process.env[SOURCE_KEY_VALIDITY_TRUST_ANCHOR_ENV],
+    SOURCE_KEY_VALIDITY_FILE,
+  );
+}
+
 function getPolicyRepository(): PolicyRepository {
   policyRepositoryInstance ??=
     process.env.NODE_ENV !== "test" && config.storage.provider !== "memory"
@@ -149,6 +166,7 @@ export function createApplication(
     businessSignalSources ??
       new RepositoryBusinessSignalSourceRegistry(
         businessSignalSourceRepository,
+        { keyValidity: sourceKeyValidity() },
       ),
     // RFC-0023 phase 3: the authority grants approved through maker
     // checker, for policies with requireAuthorityGrant.

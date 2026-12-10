@@ -30,6 +30,15 @@ import type { ExecutionTrustRecord } from "@parmana/shared";
 export const KEY_VALIDITY_FILE = "key-validity.json";
 
 /**
+ * Windows for business signal source keys (D29 step 10). A separate, signed file with its own pinned
+ * trust anchor, because a source is its own trust domain: its keys are not Parmana's keys, and one
+ * source's key must not have to be signed alongside another's.
+ */
+export const SOURCE_KEY_VALIDITY_FILE = "source-key-validity.json";
+export const SOURCE_KEY_VALIDITY_TRUST_ANCHOR_ENV =
+  "PARMANA_SOURCE_KEY_VALIDITY_PUBLIC_KEY_FILE";
+
+/**
  * A signed file. The windows file is trusted only when `key-validity.json.sig` holds a detached
  * Ed25519 signature over the exact bytes of the file, made by the key whose public half is named in
  * `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE`. That public key is pinned outside the key directory, so
@@ -57,8 +66,9 @@ export class KeyValidityStore {
     trustAnchorFile: string | undefined = process.env[
       KEY_VALIDITY_TRUST_ANCHOR_ENV
     ],
+    fileName: string = KEY_VALIDITY_FILE,
   ): KeyValidityStore {
-    const file = join(keyDirectory, KEY_VALIDITY_FILE);
+    const file = join(keyDirectory, fileName);
 
     if (!existsSync(file)) {
       return new KeyValidityStore(undefined);
@@ -67,18 +77,16 @@ export class KeyValidityStore {
     // Verify the signature over the exact bytes before trusting any of their content.
     const bytes = readFileSync(file);
 
-    verifyWindowsSignature(file, bytes, trustAnchorFile);
+    verifyWindowsSignature(file, bytes, trustAnchorFile, fileName);
 
     const parsed: unknown = JSON.parse(bytes.toString("utf8"));
 
     if (!isPlainObject(parsed)) {
-      throw new Error(
-        `${KEY_VALIDITY_FILE} must hold a JSON object keyed by keyId.`,
-      );
+      throw new Error(`${fileName} must hold a JSON object keyed by keyId.`);
     }
 
     for (const [keyId, value] of Object.entries(parsed)) {
-      validateEntry(keyId, value);
+      validateEntry(keyId, value, fileName);
     }
 
     return new KeyValidityStore(parsed as KeyValidityMap);
@@ -158,6 +166,22 @@ export class KeyValidityStore {
   }
 
   /**
+   * The window check for one key, on its own: used where one key signs alone (a business
+   * signal source), so no other key is required to sign. Null when no file was loaded.
+   */
+  refusalForKey(keyId: string, algorithm: string, at: number): string | null {
+    if (this.entries === undefined) {
+      return null;
+    }
+
+    if (Number.isNaN(at)) {
+      return "at is not a timestamp.";
+    }
+
+    return this.refusalForEntry(keyId, algorithm, at);
+  }
+
+  /**
    * The keyIds a record created at `createdAt` must be signed by: listed, not compromised, and inside
    * their window. Empty when no file was loaded.
    */
@@ -210,16 +234,14 @@ export class KeyValidityStore {
   }
 }
 
-function validateEntry(keyId: string, value: unknown): void {
+function validateEntry(keyId: string, value: unknown, fileName: string): void {
   if (!isPlainObject(value)) {
-    throw new Error(
-      `${KEY_VALIDITY_FILE}: entry "${keyId}" must be an object.`,
-    );
+    throw new Error(`${fileName}: entry "${keyId}" must be an object.`);
   }
 
   if (typeof value.algorithm !== "string" || value.algorithm.length === 0) {
     throw new Error(
-      `${KEY_VALIDITY_FILE}: "${keyId}".algorithm must be a non-empty string.`,
+      `${fileName}: "${keyId}".algorithm must be a non-empty string.`,
     );
   }
 
@@ -228,7 +250,7 @@ function validateEntry(keyId: string, value: unknown): void {
     Number.isNaN(Date.parse(value.validFrom))
   ) {
     throw new Error(
-      `${KEY_VALIDITY_FILE}: "${keyId}".validFrom must be an ISO timestamp.`,
+      `${fileName}: "${keyId}".validFrom must be an ISO timestamp.`,
     );
   }
 
@@ -238,13 +260,13 @@ function validateEntry(keyId: string, value: unknown): void {
       Number.isNaN(Date.parse(value.validUntil)))
   ) {
     throw new Error(
-      `${KEY_VALIDITY_FILE}: "${keyId}".validUntil must be an ISO timestamp or null.`,
+      `${fileName}: "${keyId}".validUntil must be an ISO timestamp or null.`,
     );
   }
 
   if (typeof value.compromised !== "boolean") {
     throw new Error(
-      `${KEY_VALIDITY_FILE}: "${keyId}".compromised must be true or false.`,
+      `${fileName}: "${keyId}".compromised must be true or false.`,
     );
   }
 }
@@ -257,10 +279,16 @@ function verifyWindowsSignature(
   file: string,
   bytes: Buffer,
   trustAnchorFile: string | undefined,
+  fileName: string,
 ): void {
+  const anchorEnv =
+    fileName === SOURCE_KEY_VALIDITY_FILE
+      ? SOURCE_KEY_VALIDITY_TRUST_ANCHOR_ENV
+      : KEY_VALIDITY_TRUST_ANCHOR_ENV;
+
   if (trustAnchorFile === undefined || trustAnchorFile === "") {
     throw new Error(
-      `${KEY_VALIDITY_FILE} is present, but ${KEY_VALIDITY_TRUST_ANCHOR_ENV} is not set. The windows file must be signed by a key pinned outside the key directory (decision D30).`,
+      `${fileName} is present, but ${anchorEnv} is not set. The windows file must be signed by a key pinned outside the key directory (decision D30).`,
     );
   }
 
@@ -268,23 +296,21 @@ function verifyWindowsSignature(
 
   if (!existsSync(signaturePath)) {
     throw new Error(
-      `${KEY_VALIDITY_FILE} is present without ${KEY_VALIDITY_FILE}${KEY_VALIDITY_SIGNATURE_SUFFIX}; refusing to trust it (decision D30).`,
+      `${fileName} is present without ${fileName}${KEY_VALIDITY_SIGNATURE_SUFFIX}; refusing to trust it (decision D30).`,
     );
   }
 
   const publicKey = createPublicKey(readFileSync(trustAnchorFile, "utf8"));
 
   if (publicKey.asymmetricKeyType !== "ed25519") {
-    throw new Error(
-      `${KEY_VALIDITY_TRUST_ANCHOR_ENV} must name an Ed25519 public key.`,
-    );
+    throw new Error(`${anchorEnv} must name an Ed25519 public key.`);
   }
 
   const valid = verify(null, bytes, publicKey, readFileSync(signaturePath));
 
   if (!valid) {
     throw new Error(
-      `${KEY_VALIDITY_FILE} does not verify against ${KEY_VALIDITY_TRUST_ANCHOR_ENV} (decision D30).`,
+      `${fileName} does not verify against ${anchorEnv} (decision D30).`,
     );
   }
 }

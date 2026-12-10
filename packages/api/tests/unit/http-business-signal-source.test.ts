@@ -1,10 +1,16 @@
 import crypto, { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import {
   CanonicalSerializer,
   CryptoBootstrap,
+  KEY_VALIDITY_SIGNATURE_SUFFIX,
+  KeyValidityStore,
+  SOURCE_KEY_VALIDITY_FILE,
   type Signer,
 } from "@parmana/crypto";
 import type { ReleaseTransport } from "@parmana/execution-gateway";
@@ -157,6 +163,7 @@ function answerTo(
 function source(
   respond: Respond,
   overrides: Partial<BusinessSignalSourceRegistration> = {},
+  extra: { keyValidity?: KeyValidityStore } = {},
 ) {
   const system = businessSystem(respond);
 
@@ -168,7 +175,48 @@ function source(
       lookup: publicLookup,
       transport: system.transport,
       now: () => NOW,
+      ...extra,
     }),
+  };
+}
+
+/** A source-key-validity file, signed by a pinned anchor key, listing the source's key. */
+function sourceValidity(compromised: boolean): KeyValidityStore {
+  const anchor = generateKeyPairSync("ed25519");
+  const dir = mkdtempSync(join(tmpdir(), "parmana-source-keys-"));
+  const anchorFile = join(dir, "anchor.pem");
+  const body = JSON.stringify({
+    "erp-2026": {
+      algorithm: "ed25519",
+      validFrom: "2026-01-01T00:00:00.000Z",
+      validUntil: "2027-01-01T00:00:00.000Z",
+      compromised,
+    },
+  });
+  const file = join(dir, SOURCE_KEY_VALIDITY_FILE);
+  writeFileSync(
+    anchorFile,
+    anchor.publicKey.export({ format: "pem", type: "spki" }),
+  );
+  writeFileSync(file, body);
+  writeFileSync(
+    `${file}${KEY_VALIDITY_SIGNATURE_SUFFIX}`,
+    crypto.sign(null, Buffer.from(body), anchor.privateKey),
+  );
+  return KeyValidityStore.load(dir, anchorFile, SOURCE_KEY_VALIDITY_FILE);
+}
+
+function signedAnswerBody(query: SignedBusinessSignalQuery["query"]) {
+  const answer = answerTo(query, { version: 2 });
+  return {
+    answer,
+    signatures: [
+      {
+        algorithm: "ed25519",
+        keyId: "erp-2026",
+        signature: signAnswer(answer),
+      },
+    ],
   };
 }
 
@@ -351,6 +399,31 @@ describe("HttpBusinessSignalSource", () => {
       sourceKeyId: "erp-ml",
       sourceProofVerified: true,
     });
+  });
+
+  it("accepts a version 2 answer from a source whose key is in its window", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswerBody(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+      { keyValidity: sourceValidity(false) },
+    );
+
+    await expect(http.resolve(QUERY)).resolves.toMatchObject({
+      kind: "observed",
+      sourceProofVerified: true,
+    });
+  });
+
+  it("refuses a version 2 answer from a source whose key is marked compromised", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswerBody(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+      { keyValidity: sourceValidity(true) },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(
+      /validity window.*compromised/,
+    );
   });
 
   it("refuses a version 2 answer whose entry algorithm is not the registered key's", async () => {

@@ -149,6 +149,8 @@ openssl pkeyutl -sign -rawin -inkey validity-signing.key -in key-validity.json -
 
 Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLIC_KEY_FILE` to its path. Re-sign `key-validity.json` after every change. The process refuses to start when the file is present and any of these holds: the pinned key is not set, `key-validity.json.sig` is missing, or the signature does not verify. The server does not check where the pinned key is stored, so keep it outside the key directory yourself.
 
+Business signal sources have their own windows file, `source-key-validity.json`, signed and pinned the same way with `PARMANA_SOURCE_KEY_VALIDITY_PUBLIC_KEY_FILE`. It is a separate trust domain: each source's answer is checked against its own key's window when it is received, and a source does not have to sign alongside any other source. A source key that is not listed, is compromised, is outside its window, or is listed for another algorithm refuses that answer.
+
 ### Offline verification
 
 `verifyExecutionTrustRecordOffline` accepts a `keyValidity` option with the same rules. The caller supplies the windows, so the caller is responsible for their integrity. The standalone `parmana-verifier` applies the windows in its own trust file. That trust file must be signed with a trust anchor, see the verifier README, "Trust file signing".

@@ -5,6 +5,7 @@ import {
   currentSigningKeyId,
   Dilithium3SignatureProvider,
   Ed25519SignatureProvider,
+  KeyValidityStore,
   SignerBootstrap,
   type Signer,
   type SignatureProvider,
@@ -136,6 +137,12 @@ export interface HttpBusinessSignalSourceOptions {
   /** Defaults to createPinnedHttpsTransport(). */
   readonly transport?: ReleaseTransport;
   readonly now?: () => Date;
+  /**
+   * The windows of business signal source keys (D29 step 10), from source-key-validity.json. When a
+   * file was loaded, a source's key must be listed, not compromised, and in its window when the
+   * answer is received. Absent: no windows, as before.
+   */
+  readonly keyValidity?: KeyValidityStore;
 }
 
 /**
@@ -400,6 +407,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
     }
 
     const bytes = Buffer.from(this.serializer.serialize(answer));
+    const receivedAt = (this.options.now ?? (() => new Date()))().getTime();
     let firstValue: string | undefined;
 
     for (const entry of signatures) {
@@ -430,6 +438,18 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       ) {
         throw new Error(
           "the source's answer signature does not verify against its registered key",
+        );
+      }
+
+      const windowRefusal = this.options.keyValidity?.refusalForKey(
+        entry.keyId,
+        entry.algorithm,
+        receivedAt,
+      );
+
+      if (windowRefusal !== undefined && windowRefusal !== null) {
+        throw new Error(
+          `the source's signing key is outside its validity window: ${windowRefusal}`,
         );
       }
 
