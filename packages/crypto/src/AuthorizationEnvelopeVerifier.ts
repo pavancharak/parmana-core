@@ -19,7 +19,7 @@ export const ENVELOPE_PAYLOAD_VERSION = 2;
 export interface AuthorizationSignatureEntry {
   readonly algorithm: string;
   readonly keyId: string;
-  readonly value: string;
+  readonly signature: string;
 }
 
 /**
@@ -101,7 +101,7 @@ export class AuthorizationEnvelopeVerifier {
 
         return resolved.signature.verify(
           bytes,
-          entry.value,
+          entry.signature,
           resolved.publicKey,
         );
       }),
