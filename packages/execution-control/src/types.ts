@@ -2,6 +2,7 @@ import type {
   ExecutableContent,
   ExecutionResult,
   ReleaseApproval,
+  AnySignedExecutionAuthorization,
   SignedExecutionAuthorization,
 } from "@parmana/shared";
 
@@ -121,7 +122,8 @@ export interface ConnectorPolicy {
 export type { ExecutionAuditEvent, ExecutionAuditSink } from "@parmana/shared";
 
 export interface ExecutionRelease {
-  readonly authorization: SignedExecutionAuthorization;
+  /** Either envelope version (D29). */
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly executableContent: Readonly<ExecutableContent>;
   readonly verifiedTransaction: VerifiedTransaction;
   readonly executionTimestamp: string;
