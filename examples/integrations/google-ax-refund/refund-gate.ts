@@ -13,7 +13,10 @@ import {
   TrustedSignalResolver,
   type BusinessSignalSource,
 } from "@parmana/runtime";
-import { BusinessValidationStatus, type SignedApproval } from "@parmana/shared";
+import {
+  BusinessValidationStatus,
+  type AnySignedApproval,
+} from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,7 +46,7 @@ export interface RefundRequest {
   /** The payment to refund, as the Intent target, for example "payments/pay_ABC123". */
   readonly target: string;
   readonly amount: number;
-  readonly approval?: SignedApproval;
+  readonly approval?: AnySignedApproval;
 }
 
 export interface GateDecision {

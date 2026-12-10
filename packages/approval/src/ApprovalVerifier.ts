@@ -1,13 +1,36 @@
-import { SignatureVerifier } from "@parmana/crypto";
+import {
+  Dilithium3SignatureProvider,
+  Ed25519SignatureProvider,
+  KeyValidityStore,
+  SignatureVerifier,
+} from "@parmana/crypto";
 import type { CryptoProvider } from "@parmana/crypto";
 import { approvalRequestDigest } from "@parmana/crypto";
 import type { ApprovalRequestFacts } from "@parmana/crypto";
-import type { ApprovalNonceLedger, SignedApproval } from "@parmana/shared";
+import type { SignatureProvider } from "@parmana/crypto";
+import {
+  isVersion3Approval,
+  type AnySignedApproval,
+  type ApprovalNonceLedger,
+  type SignatureEntry,
+  type SignedApproval,
+  type SignedApprovalV3,
+} from "@parmana/shared";
 
 import type { ApprovalIssuerRegistry } from "./ApprovalIssuerRegistry.js";
 import { evaluateApprovalScope } from "./ApprovalScopeEvaluator.js";
 
+/** The payload versions this verifier accepts. Version 2 is the single-signature envelope; version 3 the signatures array (D29 step 4). */
 const SUPPORTED_PAYLOAD_VERSION = 2;
+
+/** The signature provider for an algorithm, or undefined when this server does not verify it. */
+function signatureProviderFor(
+  algorithm: string,
+): SignatureProvider | undefined {
+  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
+  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
+  return undefined;
+}
 
 /**
  * The request an Approval Artifact is being checked against --
@@ -76,6 +99,13 @@ export interface ApprovalVerificationResult {
     readonly requestMatches: boolean;
     readonly scopeSatisfied: boolean;
     readonly nonceUnseen: boolean;
+
+    /**
+     * Version 3 only: every signing key was inside its D30 validity window
+     * when the approval was issued, and every key that was required then
+     * signed. Absent for version 2, which predates the key validity file.
+     */
+    readonly keyWindowsValid?: boolean;
   };
 }
 
@@ -121,15 +151,33 @@ export class ApprovalVerifier {
       readonly crypto: CryptoProvider;
       readonly issuerRegistry: ApprovalIssuerRegistry;
       readonly nonceStore: ApprovalNonceLedger;
+
+      /**
+       * The D30 key validity file. When given, a version-3 approval must
+       * satisfy its windows and downgrade guard. Version 2 is unaffected.
+       */
+      readonly keyValidity?: KeyValidityStore;
     },
   ) {
     this.signatureVerifier = new SignatureVerifier(options.crypto);
   }
 
   async verify(
-    artifact: SignedApproval,
+    artifact: AnySignedApproval,
     request: ApprovalVerificationRequest,
     now: Date = new Date(),
+  ): Promise<ApprovalVerificationResult> {
+    if (isVersion3Approval(artifact)) {
+      return this.verifyVersion3(artifact, request, now);
+    }
+
+    return this.verifyVersion2(artifact as SignedApproval, request, now);
+  }
+
+  private async verifyVersion2(
+    artifact: SignedApproval,
+    request: ApprovalVerificationRequest,
+    now: Date,
   ): Promise<ApprovalVerificationResult> {
     //
     // 1. Version gate -- fails closed first, exactly like
@@ -231,6 +279,136 @@ export class ApprovalVerifier {
         requestMatches,
         scopeSatisfied,
         nonceUnseen,
+      },
+    };
+  }
+
+  /**
+   * Version 3 (D29 step 4): one signature per approver key. Every entry must
+   * resolve for this approver, verify under its own algorithm, and match the
+   * algorithm the key is registered for. Every key must grant the capability,
+   * and none may be revoked. The D30 windows apply when a key validity store
+   * is supplied. Checks run unconditionally, as in version 2.
+   */
+  private async verifyVersion3(
+    artifact: SignedApprovalV3,
+    request: ApprovalVerificationRequest,
+    now: Date,
+  ): Promise<ApprovalVerificationResult> {
+    const { payload } = artifact;
+    const entries: readonly SignatureEntry[] = Array.isArray(
+      artifact.signatures,
+    )
+      ? artifact.signatures
+      : [];
+
+    const resolved = await Promise.all(
+      entries.map((entry) =>
+        this.options.issuerRegistry.resolve(
+          payload.issuer.approverId,
+          entry.keyId,
+        ),
+      ),
+    );
+
+    const entryVerified = await Promise.all(
+      entries.map(async (entry, index) => {
+        const issuer = resolved[index];
+        const provider = signatureProviderFor(entry.algorithm);
+
+        // Downgrade guard: the entry must name the algorithm the key is registered for.
+        if (
+          issuer === undefined ||
+          provider === undefined ||
+          (issuer.algorithm ?? "ed25519") !== entry.algorithm
+        ) {
+          return false;
+        }
+
+        return new SignatureVerifier({
+          hash: this.options.crypto.hash,
+          signature: provider,
+        }).verify(payload, entry.signature, issuer.publicKey);
+      }),
+    );
+
+    const issuerKnown =
+      entries.length > 0 && resolved.every((issuer) => issuer !== undefined);
+
+    const signatureVerified =
+      entries.length > 0 && entryVerified.every((verified) => verified);
+
+    const notExpired = now.getTime() < Date.parse(payload.expiresAt);
+
+    const notRevoked =
+      issuerKnown && resolved.every((issuer) => issuer?.revoked === false);
+
+    const capabilityMatches = payload.capability === request.action;
+
+    const capabilityGranted =
+      issuerKnown &&
+      resolved.every((issuer) => issuer?.capabilities.includes(request.action));
+
+    const resourceMatches = payload.resourceId === request.resourceId;
+
+    const requestMatches =
+      payload.requestDigest ===
+      (await approvalRequestDigest(this.options.crypto, request.requestFacts));
+
+    const scopeSatisfied =
+      (request.scopeField === undefined ||
+        payload.scope.field === request.scopeField) &&
+      evaluateApprovalScope(request.requestedValue, payload.scope);
+
+    const keyWindowsValid =
+      this.options.keyValidity === undefined
+        ? true
+        : this.options.keyValidity.refusalForSignatures(
+            entries,
+            Date.parse(payload.issuedAt),
+          ) === null;
+
+    const priorChecksPassed =
+      issuerKnown &&
+      signatureVerified &&
+      notExpired &&
+      notRevoked &&
+      capabilityMatches &&
+      capabilityGranted &&
+      resourceMatches &&
+      requestMatches &&
+      scopeSatisfied &&
+      keyWindowsValid;
+
+    // Nonce last, as in version 2: an approval rejected on any other ground never burns its single use.
+    const consumeNonce = request.consumeNonce !== false;
+
+    const nonceUnseen = !priorChecksPassed
+      ? false
+      : consumeNonce
+        ? await this.options.nonceStore.checkAndRecord(
+            payload.nonce,
+            payload.expiresAt,
+          )
+        : request.checkNonce === true
+          ? !(await this.options.nonceStore.isConsumed(payload.nonce))
+          : true;
+
+    return {
+      valid: priorChecksPassed && nonceUnseen,
+      checks: {
+        versionSupported: true,
+        issuerKnown,
+        signatureVerified,
+        notExpired,
+        notRevoked,
+        capabilityMatches,
+        capabilityGranted,
+        resourceMatches,
+        requestMatches,
+        scopeSatisfied,
+        nonceUnseen,
+        keyWindowsValid,
       },
     };
   }

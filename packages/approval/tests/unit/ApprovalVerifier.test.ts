@@ -135,7 +135,7 @@ describe("ApprovalVerifier", () => {
     });
 
     const artifact = await signPayload(
-      buildPayload({ version: 3 as unknown as 2 }),
+      buildPayload({ version: 4 as unknown as 2 }),
       privateKey,
     );
 
@@ -207,7 +207,7 @@ describe("ApprovalVerifier", () => {
       nonceStore: new MemoryNonceStore(),
     });
     const artifact = await signPayload(
-      buildPayload({ version: 3 as unknown as 2 }),
+      buildPayload({ version: 4 as unknown as 2 }),
       privateKey,
     );
 
