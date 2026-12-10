@@ -39,11 +39,12 @@ import { RuntimeFactory } from "@parmana/runtime";
 import type { Connector, ConnectorRequest } from "@parmana/execution-gateway";
 import { ExecutionGateway } from "@parmana/execution-gateway";
 
-import type {
-  BusinessTransaction,
-  ExecutableContent,
-  ExecutionResult,
-  SignedExecutionAuthorization,
+import {
+  isVersion1Authorization,
+  type BusinessTransaction,
+  type ExecutableContent,
+  type ExecutionResult,
+  type SignedExecutionAuthorization,
 } from "@parmana/shared";
 
 import { print, printHeading } from "../shared/helpers/print.js";
@@ -337,6 +338,10 @@ async function main(): Promise<void> {
   );
 
   const outgoingConnectorRequest = connector.lastRequest!;
+  // This example's signers still produce version-1 authorizations; refuse anything else.
+  if (!isVersion1Authorization(outgoingConnectorRequest.authorization)) {
+    throw new Error("This example accepts version-1 authorizations only.");
+  }
   const authorization: SignedExecutionAuthorization =
     outgoingConnectorRequest.authorization;
 

@@ -3,7 +3,6 @@ import type {
   ExecutionResult,
   ReleaseApproval,
   AnySignedExecutionAuthorization,
-  SignedExecutionAuthorization,
 } from "@parmana/shared";
 
 export interface GatewayIdentity {
@@ -32,7 +31,7 @@ export interface GatewaySession {
 }
 
 export interface GatewayExecutionRequest {
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly executableContent: Readonly<ExecutableContent>;
   readonly verifiedTransaction: VerifiedTransaction;
   readonly executionTimestamp: string;
@@ -62,7 +61,7 @@ export interface CredentialVault {
  * release; every other connector ignores them.
  */
 export interface ConnectorReleaseInput {
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly approvals: readonly ReleaseApproval[];
 }
 

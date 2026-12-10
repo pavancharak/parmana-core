@@ -6,6 +6,7 @@ import {
   TrustRecordHasher,
   type KeyExpiryStore,
   type KeyProvider,
+  type KeyValidityStore,
 } from "@parmana/crypto";
 
 import type {
@@ -110,6 +111,15 @@ export interface ExecutionGatewayOptions {
    * entirely) is treated as always valid.
    */
   readonly keyExpiryStore?: KeyExpiryStore;
+
+  /**
+   * Optional D30 key-window store (key-validity.json), forwarded to
+   * EnvelopeVerifier. Applies the validity windows, algorithm match,
+   * compromised refusal and downgrade guard to version-2 envelopes. A
+   * version-2 envelope is checked without it only when this is omitted,
+   * so production must supply it.
+   */
+  readonly keyValidity?: KeyValidityStore;
 
   readonly nonceStore: NonceStore;
 
@@ -303,6 +313,9 @@ export class ExecutionGateway implements ExecutionSystem {
       ...(options.keyExpiryStore === undefined
         ? {}
         : { keyExpiryStore: options.keyExpiryStore }),
+      ...(options.keyValidity === undefined
+        ? {}
+        : { keyValidity: options.keyValidity }),
       ...(options.maxTtlSeconds === undefined
         ? {}
         : { maxTtlSeconds: options.maxTtlSeconds }),
