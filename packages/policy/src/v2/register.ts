@@ -16,7 +16,11 @@ import {
   validatePolicyV2,
   type ValidationRegister,
 } from "./validatePolicyV2.js";
-import { canonicalize, readEd25519PublicKey } from "./sourceAnswer.js";
+import {
+  canonicalize,
+  readEd25519PublicKey,
+  readSourcePublicKey,
+} from "./sourceAnswer.js";
 
 export type Role =
   | "second-approver"
@@ -368,7 +372,7 @@ export class PolicyRegister {
       );
     }
     try {
-      readEd25519PublicKey(input.publicKeyPem);
+      readSourcePublicKey(input.publicKeyPem);
     } catch (error) {
       throw new RegisterError(
         error instanceof Error
@@ -1265,7 +1269,7 @@ export class PolicyRegister {
     if (record.status === "untrusted" || record.status === "retired")
       return "revoked";
     if (record.status === "pending") return undefined;
-    return readEd25519PublicKey(record.publicKeyPem);
+    return readSourcePublicKey(record.publicKeyPem);
   }
 
   /** The whole register as plain data, for storage. */

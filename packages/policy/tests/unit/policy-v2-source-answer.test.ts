@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, sign as signBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -160,7 +160,12 @@ describe("verifySourceAnswer", () => {
   it("refuses an incomplete answer", async () => {
     expect(await verify("not an answer")).toMatchObject({ code: "MALFORMED" });
     expect(
-      await verify({ payload: { source: "ledger" }, signature: "x" }),
+      await verify({
+        payload: { source: "ledger" },
+        signatures: [
+          { algorithm: "ed25519", keyId: "ledger-key-1", signature: "x" },
+        ],
+      }),
     ).toMatchObject({ code: "MALFORMED" });
   });
 });
@@ -211,5 +216,67 @@ describe("the register and the signing contract together", () => {
       },
     );
     expect(afterRevoke).toMatchObject({ ok: false, code: "KEY_REVOKED" });
+  });
+});
+
+describe("verifySourceAnswer, version 2 (D29 step 10)", () => {
+  const mlKeys = generateKeyPairSync("ml-dsa-65");
+  const mlKeyFor: KeyLookup = (source, keyId) =>
+    source === "ledger" && keyId === "ledger-key-1"
+      ? mlKeys.publicKey
+      : undefined;
+
+  it("accepts an answer signed with an ML-DSA-65 source key, under that algorithm", async () => {
+    const answer = signAnswer(payload(), mlKeys.privateKey);
+    expect(answer.signatures[0]?.algorithm).toBe("ml-dsa-65");
+
+    const result = await verifySourceAnswer(answer, query, {
+      keyFor: mlKeyFor,
+      nonces: new MemoryNonceStore(() => NOW),
+      now: NOW,
+    });
+    expect(result).toEqual({ ok: true, value: true });
+  });
+
+  it("refuses an entry naming a different algorithm than the registered key (downgrade)", async () => {
+    const honest = signAnswer(payload(), ledger.privateKey);
+    const downgraded = {
+      ...honest,
+      signatures: honest.signatures.map((entry) => ({
+        ...entry,
+        algorithm: "ml-dsa-65" as const,
+      })),
+    };
+    const result = await verify(downgraded);
+    expect(result).toMatchObject({ ok: false, code: "WRONG_ALGORITHM" });
+  });
+
+  it("refuses an entry that names another key id", async () => {
+    const honest = signAnswer(payload(), ledger.privateKey);
+    const relabelled = {
+      ...honest,
+      signatures: honest.signatures.map((entry) => ({
+        ...entry,
+        keyId: "some-other-key",
+      })),
+    };
+    const result = await verify(relabelled);
+    expect(result).toMatchObject({ ok: false, code: "UNKNOWN_KEY" });
+  });
+
+  it("refuses an answer whose signature was made over other bytes", async () => {
+    const signature = signBytes(
+      null,
+      Buffer.from("something else"),
+      ledger.privateKey,
+    ).toString("base64");
+    const forged = {
+      payload: payload(),
+      signatures: [
+        { algorithm: "ed25519" as const, keyId: "ledger-key-1", signature },
+      ],
+    };
+    const result = await verify(forged);
+    expect(result).toMatchObject({ ok: false, code: "BAD_SIGNATURE" });
   });
 });

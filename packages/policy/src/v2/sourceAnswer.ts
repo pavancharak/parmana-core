@@ -26,10 +26,24 @@ export interface AnswerPayload {
   readonly expiresAt: string;
 }
 
+/** The signature algorithms a source key may be for (D29 step 10). */
+export type SourceSignatureAlgorithm = "ed25519" | "ml-dsa-65";
+
+/** One signature over the canonical payload, naming its algorithm and key. */
+export interface SourceSignatureEntry {
+  readonly algorithm: SourceSignatureAlgorithm;
+  readonly keyId: string;
+  /** Base64 signature over the canonical form of the payload. */
+  readonly signature: string;
+}
+
 export interface SignedAnswer {
   readonly payload: AnswerPayload;
-  /** Base64 Ed25519 signature over the canonical form of the payload. */
-  readonly signature: string;
+  /**
+   * Version 2 (D29 step 10): a signatures array, each entry verified under the
+   * algorithm of the key it names. One entry per answer, from the source's key.
+   */
+  readonly signatures: readonly SourceSignatureEntry[];
 }
 
 /** What the caller asked the source. The answer must match it exactly. */
@@ -100,6 +114,7 @@ export type RefusalCode =
   | "UNKNOWN_KEY"
   | "KEY_REVOKED"
   | "BAD_SIGNATURE"
+  | "WRONG_ALGORITHM"
   | "NOT_YET_VALID"
   | "EXPIRED"
   | "REPLAYED";
@@ -127,7 +142,14 @@ export function canonicalize(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** Signs a payload with a source's private key. Used by the source (or its intermediary). */
+/** The algorithm a key is for. Throws for any key this contract does not verify. */
+export function algorithmOfKey(key: KeyObject): SourceSignatureAlgorithm {
+  if (key.asymmetricKeyType === "ed25519") return "ed25519";
+  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
+  throw new Error("A source's key must be Ed25519 or ML-DSA-65.");
+}
+
+/** Signs a payload with a source's private key, as a version 2 answer. Used by the source (or its intermediary). */
 export function signAnswer(
   payload: AnswerPayload,
   privateKey: KeyObject,
@@ -137,16 +159,43 @@ export function signAnswer(
     Buffer.from(canonicalize(payload)),
     privateKey,
   ).toString("base64");
-  return { payload, signature };
+  return {
+    payload,
+    signatures: [
+      {
+        algorithm: algorithmOfKey(privateKey),
+        keyId: payload.keyId,
+        signature,
+      },
+    ],
+  };
 }
 
-/** Reads a registered public key, which must be Ed25519. Throws if it is not. */
+/** Reads a registered source public key, Ed25519 or ML-DSA-65. Throws for any other key. */
+export function readSourcePublicKey(pem: string): KeyObject {
+  const key = createPublicKey(pem);
+  algorithmOfKey(key);
+  return key;
+}
+
+/** Reads a registered approver public key, which must be Ed25519. Throws if it is not. */
 export function readEd25519PublicKey(pem: string): KeyObject {
   const key = createPublicKey(pem);
   if (key.asymmetricKeyType !== "ed25519") {
     throw new Error("The source's public key must be Ed25519.");
   }
   return key;
+}
+
+function isEntry(value: unknown): value is SourceSignatureEntry {
+  if (typeof value !== "object" || value === null) return false;
+  const e = value as Record<string, unknown>;
+  return (
+    (e["algorithm"] === "ed25519" || e["algorithm"] === "ml-dsa-65") &&
+    typeof e["keyId"] === "string" &&
+    typeof e["signature"] === "string" &&
+    (e["signature"] as string).length > 0
+  );
 }
 
 function isPayload(value: unknown): value is AnswerPayload {
@@ -196,11 +245,11 @@ export async function verifySourceAnswer(
 
   if (typeof answer !== "object" || answer === null)
     return refuse("MALFORMED", "The answer is not an object.");
-  const { payload, signature } = answer as {
+  const { payload, signatures } = answer as {
     payload?: unknown;
-    signature?: unknown;
+    signatures?: unknown;
   };
-  if (typeof signature !== "string" || signature.length === 0) {
+  if (!Array.isArray(signatures) || signatures.length === 0) {
     return refuse(
       "UNSIGNED",
       "The answer carries no signature. An unsigned answer is untrusted.",
@@ -234,22 +283,44 @@ export async function verifySourceAnswer(
       `The source "${payload.source}" has been revoked.`,
     );
 
-  let valid: boolean;
+  let keyAlgorithm: SourceSignatureAlgorithm;
   try {
-    valid = verify(
-      null,
-      Buffer.from(canonicalize(payload)),
-      key,
-      Buffer.from(signature, "base64"),
-    );
+    keyAlgorithm = algorithmOfKey(key);
   } catch {
-    valid = false;
-  }
-  if (!valid) {
     return refuse(
-      "BAD_SIGNATURE",
-      "The signature does not verify with the registered key. The answer was altered, or signed with another key.",
+      "WRONG_ALGORITHM",
+      `The registered key for "${payload.keyId}" is not Ed25519 or ML-DSA-65.`,
     );
+  }
+
+  // Every entry must name this key and the algorithm the key is for. An entry
+  // naming another algorithm is a downgrade, refused even if it would verify.
+  const bytes = Buffer.from(canonicalize(payload));
+  for (const entry of signatures as unknown[]) {
+    if (!isEntry(entry))
+      return refuse("MALFORMED", "A signature entry is incomplete.");
+    if (entry.keyId !== payload.keyId)
+      return refuse(
+        "UNKNOWN_KEY",
+        `A signature names key "${entry.keyId}", not the answer's key "${payload.keyId}".`,
+      );
+    if (entry.algorithm !== keyAlgorithm)
+      return refuse(
+        "WRONG_ALGORITHM",
+        `The signature is ${entry.algorithm}, but the registered key is ${keyAlgorithm}.`,
+      );
+    let valid: boolean;
+    try {
+      valid = verify(null, bytes, key, Buffer.from(entry.signature, "base64"));
+    } catch {
+      valid = false;
+    }
+    if (!valid) {
+      return refuse(
+        "BAD_SIGNATURE",
+        "The signature does not verify with the registered key. The answer was altered, or signed with another key.",
+      );
+    }
   }
 
   const observed = Date.parse(payload.observedAt);
