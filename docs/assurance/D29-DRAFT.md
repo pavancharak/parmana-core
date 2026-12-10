@@ -53,4 +53,6 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 
 ## Owner decision
 
-_Pending. To be recorded in the owner's words once decided._
+_Partly recorded, 10 December 2026. The owner replied "Best long term permanent fix" after being asked about timing. This is read as adopting decision 1 (option 2, with a payload version bump) and decision 3 (authorizations, approvals and source answers move together in one dated transition). The owner should confirm this reading._
+
+_Still open: decision 2 (the date after which version 1 envelopes are refused) and decision 4 (whether `parmana-connectors` ships in the same release)._
