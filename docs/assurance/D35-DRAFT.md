@@ -22,12 +22,12 @@ Checked against the code on branch `ccr-56be3a77-ya84iu` at commit `9b5a3a6`:
 
 ## Where determinism ends
 
-| Layer | Required behaviour | Current state |
-| --- | --- | --- |
-| Verdict (the authorization decision) | Pure function of policy, authority, context and inputs. No clock and no randomness. | Verdict logic is separate, but the authorization payload that carries it is built with a clock read and random IDs. |
-| Decision identity (the canonical decision payload) | Byte-identical for identical inputs. Its hash is the decision's identity. | Not separated from issuance data today. |
-| Issuance envelope (`issuedAt`, `nonce`, signature, algorithm and key ID) | May vary per issuance. Recorded, never used to decide. | Mixed into the signed payload. |
-| Verification | Deterministic. Depends only on recorded algorithm, key ID and bytes. | Deterministic. |
+| Layer                                                                    | Required behaviour                                                                  | Current state                                                                                                       |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Verdict (the authorization decision)                                     | Pure function of policy, authority, context and inputs. No clock and no randomness. | Verdict logic is separate, but the authorization payload that carries it is built with a clock read and random IDs. |
+| Decision identity (the canonical decision payload)                       | Byte-identical for identical inputs. Its hash is the decision's identity.           | Not separated from issuance data today.                                                                             |
+| Issuance envelope (`issuedAt`, `nonce`, signature, algorithm and key ID) | May vary per issuance. Recorded, never used to decide.                              | Mixed into the signed payload.                                                                                      |
+| Verification                                                             | Deterministic. Depends only on recorded algorithm, key ID and bytes.                | Deterministic.                                                                                                      |
 
 Post-quantum primitives do not put randomness into the verdict. The problem is that the signed payload carries issuance data (time, random ID, nonce) alongside the decision, so the decision's evidence is not reproducible.
 
@@ -68,12 +68,12 @@ These should be tests, not documentation alone:
 
 If adopted, these documents would change. None is changed by this draft.
 
-| Document | Change |
-| --- | --- |
-| `docs/ASSURANCE_DECISIONS.md` | New entry D35, with the owner's answers to the open decisions. |
-| `docs/CRYPTO_AGILITY_PLAN.md` | New gap: issuance data is mixed into signed payloads. Add a phase for the split and the invariant tests. |
-| `docs/site/cryptography/overview.mdx` | State the decision and envelope boundary and the ML-DSA mode policy, once implemented. |
-| `docs/assurance/FROZEN_CORE.md` | Decide whether `AuthorizationSigner.ts` joins the frozen list. |
+| Document                              | Change                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_DECISIONS.md`         | New entry D35, with the owner's answers to the open decisions.                                           |
+| `docs/CRYPTO_AGILITY_PLAN.md`         | New gap: issuance data is mixed into signed payloads. Add a phase for the split and the invariant tests. |
+| `docs/site/cryptography/overview.mdx` | State the decision and envelope boundary and the ML-DSA mode policy, once implemented.                   |
+| `docs/assurance/FROZEN_CORE.md`       | Decide whether `AuthorizationSigner.ts` joins the frozen list.                                           |
 
 ## Not changed by this decision
 
