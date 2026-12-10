@@ -53,6 +53,11 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 
 ## Owner decision
 
-_Partly recorded, 10 December 2026. The owner replied "Best long term permanent fix" after being asked about timing. This is read as adopting decision 1 (option 2, with a payload version bump) and decision 3 (authorizations, approvals and source answers move together in one dated transition). The owner should confirm this reading._
+_Recorded 10 December 2026. Owner's words: "Parmana is not live", then "yes, proceed" to this plan:_
 
-_Still open: decision 2 (the date after which version 1 envelopes are refused) and decision 4 (whether `parmana-connectors` ships in the same release)._
+1. **Option 2 adopted,** with a payload version bump (decision 1).
+2. **Version 1 is not created from the release.** All signers write version 2 from the release. Version 1 envelopes are still accepted for verification, indefinitely, so existing or archived records keep verifying without re-signing (D32 rule 5). No refusal date is set, since there are no live users to transition.
+3. **Authorizations, approvals and source answers move together** in one change (decision 3).
+4. **`parmana-connectors` ships in the same release** (decision 4). The owner accepted this on the basis that no live users depend on it.
+
+This supersedes the partial record of 10 December above it.
