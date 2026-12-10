@@ -43,6 +43,17 @@ const ED25519_ONLY_CRYPTO_PROVIDER: CryptoProvider = {
 export class PolicyChangeStepUpAuthorizationSigner {
   private readonly signer = new ArtifactSigner(ED25519_ONLY_CRYPTO_PROVIDER);
 
+  private readonly clock: () => Date;
+  private readonly newId: () => string;
+
+  /** Issuance clock and identifier source (D35). Defaults: system clock, random UUIDs. */
+  constructor(
+    ports: { readonly clock?: () => Date; readonly newId?: () => string } = {},
+  ) {
+    this.clock = ports.clock ?? (() => new Date());
+    this.newId = ports.newId ?? randomUUID;
+  }
+
   async sign(
     input: {
       readonly pendingPolicyChangeId: string;
@@ -56,12 +67,12 @@ export class PolicyChangeStepUpAuthorizationSigner {
       throw new Error(`Invalid step-up authorization TTL: ${ttlSeconds}`);
     }
 
-    const authorizedAt = new Date();
+    const authorizedAt = this.clock();
     const expiresAt = new Date(authorizedAt.getTime() + ttlSeconds * 1000);
 
     const payload: PolicyChangeStepUpAuthorizationPayload = {
       version: SUPPORTED_PAYLOAD_VERSION,
-      nonce: randomUUID(),
+      nonce: this.newId(),
       pendingPolicyChangeId: input.pendingPolicyChangeId,
       action: input.action,
       authorizedAt: authorizedAt.toISOString(),

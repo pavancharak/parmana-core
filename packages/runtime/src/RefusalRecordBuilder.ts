@@ -32,6 +32,20 @@ type RefusalRecordDraft = Omit<
 export class RefusalRecordBuilder {
   private readonly crypto = new RefusalCrypto();
 
+  private readonly clock: () => Date;
+  private readonly newId: () => string;
+
+  /**
+   * Issuance clock and identifier source (D35). Defaults are the system
+   * clock and random UUIDs; the refusal's decision content never reads them.
+   */
+  constructor(
+    ports: { readonly clock?: () => Date; readonly newId?: () => string } = {},
+  ) {
+    this.clock = ports.clock ?? (() => new Date());
+    this.newId = ports.newId ?? (() => crypto.randomUUID());
+  }
+
   async build(
     businessTransactionId: string,
     decision: Decision,
@@ -40,10 +54,10 @@ export class RefusalRecordBuilder {
     submittedBy: string | undefined,
     policyContentHash?: string,
   ): Promise<RefusalRecord> {
-    const now = new Date();
+    const now = this.clock();
 
     const draft: RefusalRecordDraft = {
-      refusalRecordId: crypto.randomUUID(),
+      refusalRecordId: this.newId(),
 
       businessTransactionId,
 
