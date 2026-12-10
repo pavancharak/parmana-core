@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { AuthorizationVerifier, CryptoBootstrap } from "@parmana/crypto";
 
 import { FilePolicyRepository } from "@parmana/policy";
@@ -57,12 +58,17 @@ async function main(): Promise<void> {
 
   const keyProvider = new FileKeyProvider();
 
-  const publicKey = await keyProvider.getPublicKey(context.authorization.keyId);
+  const publicKey = await keyProvider.getPublicKey(
+    version1Authorization(context.authorization).keyId,
+  );
 
   console.log();
   console.log("Verifying authorization...");
 
-  const result = await verifier.verify(context.authorization, publicKey);
+  const result = await verifier.verify(
+    version1Authorization(context.authorization),
+    publicKey,
+  );
 
   console.log();
 

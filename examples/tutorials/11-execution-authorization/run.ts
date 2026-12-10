@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -88,9 +89,11 @@ console.log(
   `Policy           : ${authorization.payload.policyName}@${authorization.payload.policyVersion}`,
 );
 
-console.log(`Algorithm        : ${authorization.algorithm}`);
+console.log(
+  `Algorithm        : ${version1Authorization(authorization).algorithm}`,
+);
 
-console.log(`Key ID           : ${authorization.keyId}`);
+console.log(`Key ID           : ${version1Authorization(authorization).keyId}`);
 
 console.log(`Authorized At    : ${authorization.payload.authorizedAt}`);
 

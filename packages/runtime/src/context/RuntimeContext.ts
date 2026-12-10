@@ -5,7 +5,7 @@ import {
   ExecutionEvidence,
   ExecutionTrustRecord,
   Receipt,
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
   Verification,
 } from "@parmana/shared";
 
@@ -36,7 +36,7 @@ export interface RuntimeContext {
    * authorized this execution. Present only after
    * ExecutionGate has approved the Decision.
    */
-  readonly authorization?: SignedExecutionAuthorization;
+  readonly authorization?: AnySignedExecutionAuthorization;
 
   /**
    * Execution artifact.

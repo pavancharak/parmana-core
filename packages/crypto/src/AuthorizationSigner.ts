@@ -121,6 +121,37 @@ export class AuthorizationSigner {
     };
   }
 
+  /**
+   * Signs a version-2 authorization via a Signer (D29 step 3): the path the
+   * runtime uses in production, where the private key stays inside the
+   * backend. One `signatures` entry, under the configured algorithm and the
+   * key the Signer names by keyId.
+   */
+  async signVersion2WithSigner(
+    input: AuthorizationInput,
+    keyId: string,
+    signer: Signer,
+    ttlSeconds: number,
+  ): Promise<SignedExecutionAuthorizationV2> {
+    const payload: ExecutionAuthorizationPayloadV2 = {
+      version: 2,
+      ...(await this.buildFields(input, ttlSeconds)),
+    };
+
+    const bytes = this.serializer.serialize(payload);
+
+    return {
+      payload,
+      signatures: [
+        {
+          algorithm: this.crypto.signature.algorithm,
+          keyId,
+          signature: await signer.sign(keyId, bytes),
+        },
+      ],
+    };
+  }
+
   private async buildPayload(
     input: AuthorizationInput,
     ttlSeconds: number,

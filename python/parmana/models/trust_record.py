@@ -13,7 +13,7 @@ from datetime import datetime
 
 from .business_transaction import BusinessTransaction
 from .execution import Execution
-from .execution_authorization import SignedExecutionAuthorization
+from .execution_authorization import SignedExecutionAuthorization, SignedExecutionAuthorizationV2
 from .policy import PolicyGovernanceAnchorStatus
 from .receipt import Receipt
 from .signature import HashAlgorithm, SignatureEntry
@@ -51,7 +51,7 @@ class ExecutionTrustRecord:
 
     updated_at: datetime
 
-    authorization: SignedExecutionAuthorization | None = None
+    authorization: SignedExecutionAuthorization | SignedExecutionAuthorizationV2 | None = None
 
     schema_version: float | None = None
 

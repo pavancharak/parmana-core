@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from .signature import SignatureEntry
+
 
 @dataclass(frozen=True)
 class AuthorizationBusinessCondition:
@@ -84,3 +86,49 @@ class SignedExecutionAuthorization:
     key_id: str
 
     algorithm: str
+
+
+@dataclass(frozen=True)
+class ExecutionAuthorizationPayloadV2:
+    authorization_id: str
+
+    nonce: str
+
+    decision_id: str
+
+    business_transaction_id: str
+
+    policy_name: str
+
+    policy_version: str
+
+    authorized_at: str
+
+    expires_at: str
+
+    business_transaction_hash: str
+
+    version: Literal[2]
+
+    decision_outcome: Literal["APPROVED"] | None = None
+
+    policy_content_hash: str | None = None
+
+    signals_hash: str | None = None
+
+    submitted_by: str | None = None
+
+    granted_capability: str | None = None
+
+    business_conditions: list[AuthorizationBusinessCondition] | None = None
+
+    authority_grant: AuthorizationGrantBound | None = None
+
+    context_digest: str | None = None
+
+
+@dataclass(frozen=True)
+class SignedExecutionAuthorizationV2:
+    payload: ExecutionAuthorizationPayloadV2
+
+    signatures: list[SignatureEntry]

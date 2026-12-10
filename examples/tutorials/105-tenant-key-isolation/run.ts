@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -138,7 +139,7 @@ try {
   const { context: acmeContext } = await runtime.execute(
     await transactionFor("tx-105-acme", "acme-corp"),
   );
-  const acmeAuthorization = acmeContext.authorization!;
+  const acmeAuthorization = version1Authorization(acmeContext.authorization!);
   console.log(`Signed under keyId : ${acmeAuthorization.keyId}`);
   console.log();
 
@@ -149,7 +150,9 @@ try {
   const { context: globexContext } = await runtime.execute(
     await transactionFor("tx-105-globex", "globex-corp"),
   );
-  const globexAuthorization = globexContext.authorization!;
+  const globexAuthorization = version1Authorization(
+    globexContext.authorization!,
+  );
   console.log(
     `Signed under keyId : ${globexAuthorization.keyId} (fell back to the shared default key)`,
   );
@@ -162,7 +165,9 @@ try {
   const { context: noTenantContext } = await runtime.execute(
     await transactionFor("tx-105-no-tenant"),
   );
-  const noTenantAuthorization = noTenantContext.authorization!;
+  const noTenantAuthorization = version1Authorization(
+    noTenantContext.authorization!,
+  );
   console.log(
     `Signed under keyId : ${noTenantAuthorization.keyId} (unchanged, single-tenant path)`,
   );

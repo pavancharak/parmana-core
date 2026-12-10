@@ -1,6 +1,6 @@
 import type { DecisionRequest } from "../RuntimeEngine.js";
 import {
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
   ExecutionTrustRecord,
 } from "@parmana/shared";
 
@@ -96,7 +96,7 @@ export class RuntimeHookRunner {
   public async afterAuthorization(
     transaction: DecisionRequest,
     decision: PolicyDecision,
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
   ): Promise<void> {
     for (const hook of this.hooks) {
       await hook.afterAuthorization?.(transaction, decision, authorization);

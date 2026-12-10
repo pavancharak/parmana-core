@@ -259,6 +259,13 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Used:** read into config (`Config.ts`).
 - **Values:** whole seconds. A longer value gives callers more time to use an authorization, and a larger window for misuse.
 
+### EXECUTION_AUTHORIZATION_PAYLOAD_VERSION
+
+- **What it is:** the payload version new execution authorizations are signed as (D29 step 3).
+- **Required:** no. Defaults to `1`, the single-signature envelope, so nothing changes until it is set.
+- **Used:** read into config (`Config.ts`), at the signer in `RuntimeAuthorizationSigner`.
+- **Values:** `1` or `2`. `2` signs a version-2 envelope with a `signatures` array; the gateway accepts it (step 2c). Any other value stops startup, and the value is not echoed.
+
 ---
 
 ## Limits and switches

@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -57,7 +58,9 @@ if (!authorization) {
 
 const keyProvider = new FileKeyProvider();
 
-const publicKey = await keyProvider.getPublicKey(authorization.keyId);
+const publicKey = await keyProvider.getPublicKey(
+  version1Authorization(authorization).keyId,
+);
 const verifier = new EnvelopeVerifier({
   publicKey,
   nonceStore: new MemoryNonceStore(),
