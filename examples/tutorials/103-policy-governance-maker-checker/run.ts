@@ -5,7 +5,7 @@ import path from "node:path";
 
 import {
   AuthorityType,
-  type PolicyChangeStepUpAuthorization,
+  type PolicyChangeStepUpAuthorizationV2,
 } from "@parmana/shared";
 import {
   PolicyChangeStepUpAuthorizationSigner,
@@ -55,7 +55,7 @@ function signStepUp(
   pendingPolicyChangeId: string,
   action: "approve" | "reject",
   privateKey: KeyObject = checkerStepUpKeyPair.privateKey,
-): Promise<PolicyChangeStepUpAuthorization> {
+): Promise<PolicyChangeStepUpAuthorizationV2> {
   return stepUpSigner.sign(
     { pendingPolicyChangeId, action },
     privateKey,
