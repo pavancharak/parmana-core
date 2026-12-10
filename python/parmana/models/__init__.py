@@ -53,6 +53,8 @@ from .execution_authorization import (
     AuthorizationGrantBound,
     ExecutionAuthorizationPayload,
     SignedExecutionAuthorization,
+    ExecutionAuthorizationPayloadV2,
+    SignedExecutionAuthorizationV2,
 )
 from .refusal_record import (
     RefusalIntentSnapshot,
@@ -93,6 +95,7 @@ __all__ = [
     "ExecutionAssessment",
     "ExecutionAssessmentStatus",
     "ExecutionAuthorizationPayload",
+    "ExecutionAuthorizationPayloadV2",
     "ExecutionCorrespondence",
     "ExecutionEvidence",
     "ExecutionIntent",
@@ -119,6 +122,7 @@ __all__ = [
     "SignatureAlgorithm",
     "SignatureEntry",
     "SignedExecutionAuthorization",
+    "SignedExecutionAuthorizationV2",
     "TrustedSignal",
     "TrustedSignalIntegrityProof",
     "Verification",
