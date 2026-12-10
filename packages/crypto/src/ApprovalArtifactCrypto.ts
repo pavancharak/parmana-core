@@ -76,6 +76,13 @@ export class ApprovalArtifactSigner {
     APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
   );
 
+  private readonly newId: () => string;
+
+  /** Identifier source (D35). Defaults to random UUIDs. */
+  constructor(ports: { readonly newId?: () => string } = {}) {
+    this.newId = ports.newId ?? randomUUID;
+  }
+
   async sign(
     input: ApprovalArtifactSignInput,
     privateKey: KeyObject,
@@ -92,7 +99,7 @@ export class ApprovalArtifactSigner {
 
     const payload: ApprovalPayload = {
       version: 2,
-      approvalId: randomUUID(),
+      approvalId: this.newId(),
       issuer: { approverId: input.approverId, keyId: input.keyId },
       issuedAt: now.toISOString(),
       expiresAt: new Date(
@@ -102,7 +109,7 @@ export class ApprovalArtifactSigner {
       resourceId: input.resourceId,
       requestDigest,
       scope: input.scope,
-      nonce: randomUUID(),
+      nonce: this.newId(),
     };
 
     const value = await this.signer.sign(payload, privateKey);
