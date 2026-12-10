@@ -93,7 +93,8 @@ npx tsx scripts/generate-approver-key.ts \
 
 This writes `approver-example__approver-example-key-1.private.pem`, which stays on that machine, and
 `approver-example__approver-example-key-1.public.pem`, which they send to the proposer. Any Ed25519
-key works; `openssl genpkey -algorithm ed25519` makes one too.
+key works; `openssl genpkey -algorithm ed25519` makes one too. An ML-DSA-65 key
+works too (`--algorithm ml-dsa-65` in the key tool, or `openssl genpkey -algorithm ML-DSA-65`).
 
 `approverId` and `keyId` are the names the approver will put in every approval they sign. Use
 letters, digits, `.`, `_` and `-`, at most 128 characters. Put a number in the key id, so a
@@ -175,7 +176,7 @@ The response is the change, waiting for a checker:
 }
 ```
 
-The server stores the key in canonical PEM. A key that is not Ed25519 is refused with `400`.
+The server stores the key in canonical PEM. A key that is neither Ed25519 nor ML-DSA-65 is refused with `400`.
 
 ## Step 3: The checker reviews it
 
@@ -430,7 +431,7 @@ A rejection changes no key. The change keeps its `rejectionReason`.
 
 | Status | Code                                      | When                                                                                                                          | What to do                                                                  |
 | ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 400    | none                                      | `action` is not `add` or `revoke`, an id has other characters, `reason` is missing, or `publicKeyPem` is not an Ed25519 key   | Fix the request. The message names the field.                               |
+| 400    | none                                      | `action` is not `add` or `revoke`, an id has other characters, `reason` is missing, or `publicKeyPem` is neither an Ed25519 nor an ML-DSA-65 key | Fix the request. The message names the field.                               |
 | 401    | none (`error`: `authentication required`) | No API key, or an unknown one                                                                                                 | Send `Authorization: Bearer <key>`.                                         |
 | 403    | `NON_HUMAN_CALLER_DENIED`                 | The API key is not added as a human                                                                                           | Use a person's key, not an agent's.                                         |
 | 403    | `SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE`    | The checker is the proposer                                                                                                   | A different person approves.                                                |

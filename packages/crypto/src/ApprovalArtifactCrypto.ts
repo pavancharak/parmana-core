@@ -11,6 +11,7 @@ import type {
 import { CanonicalSerializer } from "./CanonicalSerializer.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
+import { Dilithium3SignatureProvider } from "./providers/signature/Dilithium3SignatureProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
 import type { SignatureProvider } from "./providers/SignatureProvider.js";
@@ -74,13 +75,27 @@ export interface ApprovalSigningKey {
   readonly privateKey: KeyObject;
 }
 
+/** The signature provider for an approver's private key. Ed25519 or ML-DSA-65 only. */
+function providerForPrivateKey(privateKey: KeyObject): SignatureProvider {
+  if (privateKey.asymmetricKeyType === "ed25519") {
+    return new Ed25519SignatureProvider();
+  }
+  if (privateKey.asymmetricKeyType === "ml-dsa-65") {
+    return new Dilithium3SignatureProvider();
+  }
+  throw new Error(
+    "An approver key must be Ed25519 or ML-DSA-65 to sign an approval.",
+  );
+}
+
 /**
  * Signs an Approval Artifact (version 3, D29 step 4). Run by the approver on
  * their own machine against their own private key, for example through
  * scripts/sign-approval.ts; never runs server side. The caller supplies
  * what is approved; this method supplies the id, nonce and timestamps.
  *
- * `sign` signs with one approver key, as the approval tool does today.
+ * `sign` signs with one approver key, as the approval tool does today. The
+ * algorithm follows the private key: Ed25519 or ML-DSA-65.
  * `signVersion3` takes any number of keys, one signature entry each, so a
  * hybrid approver key needs no change to the envelope.
  */
@@ -104,7 +119,7 @@ export class ApprovalArtifactSigner {
       [
         {
           keyId: input.keyId,
-          provider: new Ed25519SignatureProvider(),
+          provider: providerForPrivateKey(privateKey),
           privateKey,
         },
       ],

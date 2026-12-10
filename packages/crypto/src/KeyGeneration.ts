@@ -156,8 +156,16 @@ export function approverKeyFileStem(approverId: string, keyId: string): string {
   return `${approverId}__${keyId}`;
 }
 
-export function generateApproverKeyPair(): GeneratedApproverKeyPair {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+/** Approver key algorithms the approval tool can make: Ed25519 (default) or ML-DSA-65. */
+export type ApproverKeyAlgorithm = "ed25519" | "ml-dsa-65";
+
+export function generateApproverKeyPair(
+  algorithm: ApproverKeyAlgorithm = "ed25519",
+): GeneratedApproverKeyPair {
+  const { publicKey, privateKey } =
+    algorithm === "ml-dsa-65"
+      ? generateKeyPairSync("ml-dsa-65")
+      : generateKeyPairSync("ed25519");
 
   return {
     privateKeyPem: privateKey

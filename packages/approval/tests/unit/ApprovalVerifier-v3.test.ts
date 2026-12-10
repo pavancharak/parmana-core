@@ -351,3 +351,27 @@ describe("ApprovalVerifier, version-3 envelopes (D29 step 4)", () => {
 
 // Silence the unused-import check for approvalRequestDigest when the suite is skipped.
 void approvalRequestDigest;
+
+describe.skipIf(!isMlDsa65Supported())(
+  `ML-DSA-65-only approver (${isMlDsa65Supported() ? "supported" : `SKIPPED: ${ML_DSA_65_SKIP_REASON}`})`,
+  () => {
+    it("verifies an approval the approver signed with an ML-DSA-65 key the tool made", async () => {
+      const pq = generateKeyPairSync("ml-dsa-65");
+      const approval = await new ApprovalArtifactSigner({
+        newId: () => `id-${Math.random()}`,
+      }).sign(input, pq.privateKey);
+      const verifier = new ApprovalVerifier({
+        crypto,
+        issuerRegistry: new StaticApprovalIssuerRegistry([
+          issuer("manager-jane-ed", pq.publicKey, "ml-dsa-65"),
+        ]),
+        nonceStore: new MemoryNonceStore(),
+      });
+
+      const result = await verifier.verify(approval, request);
+
+      expect(approval.signatures[0]?.algorithm).toBe("ml-dsa-65");
+      expect(result.valid).toBe(true);
+    });
+  },
+);
