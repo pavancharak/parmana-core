@@ -3,7 +3,7 @@ import { Execution } from "./execution.js";
 import { Verification } from "./verification.js";
 import { Receipt } from "./receipt.js";
 import { SignatureEntry } from "./signature-entry.js";
-import { SignedExecutionAuthorization } from "./execution-authorization.js";
+import type { AnySignedExecutionAuthorization } from "./execution-authorization.js";
 import { EvidenceAnchor } from "./evidence-anchor.js";
 import type { HashAlgorithm } from "../config/CryptoAlgorithms.js";
 
@@ -77,7 +77,7 @@ export interface ExecutionTrustRecord {
    * authorization's own embedded signature, which an auditor can also
    * check on its own terms via AuthorizationVerifier (@parmana/crypto).
    */
-  readonly authorization?: SignedExecutionAuthorization;
+  readonly authorization?: AnySignedExecutionAuthorization;
 
   /**
    * Canonical hash of the Execution Trust Record.

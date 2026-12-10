@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   parseApiKeys,
+  parseAuthorizationPayloadVersion,
   parseCryptoMode,
   parseHashAlgorithm,
   parseKeyProvider,
@@ -430,6 +431,27 @@ describe("parseApiKeys", () => {
       ),
     ).toThrow(
       "PARMANA_API_KEYS[0].stepUpPublicKey must be a PEM-encoded Ed25519 public key",
+    );
+  });
+});
+
+describe("parseAuthorizationPayloadVersion", () => {
+  it("defaults to 1 when unset or empty", () => {
+    expect(parseAuthorizationPayloadVersion(undefined)).toBe(1);
+    expect(parseAuthorizationPayloadVersion("")).toBe(1);
+  });
+
+  it("accepts 1 and 2", () => {
+    expect(parseAuthorizationPayloadVersion("1")).toBe(1);
+    expect(parseAuthorizationPayloadVersion("2")).toBe(2);
+  });
+
+  it("refuses any other value without echoing it", () => {
+    expect(() => parseAuthorizationPayloadVersion("3")).toThrow(
+      "EXECUTION_AUTHORIZATION_PAYLOAD_VERSION: expected 1 or 2",
+    );
+    expect(() => parseAuthorizationPayloadVersion("tok_secret_value")).toThrow(
+      /^(?!.*tok_secret_value).*$/,
     );
   });
 });

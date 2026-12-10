@@ -30,6 +30,7 @@ import type {
 } from "@parmana/execution-system";
 
 import {
+  isVersion2Authorization,
   toExecutableContent,
   AuthorizationNoLongerValidError,
   AuthorizationVerificationFailedError,
@@ -666,10 +667,21 @@ export class ExecutionGateway implements ExecutionSystem {
     //
     // A verification-only key may sign only the read capabilities it is for.
     //
+    // A version-2 envelope names its keys per signature entry, so every entry
+    // is checked, not only one.
+    const verificationOnly = this.verificationOnlyKeys;
+    const signingKeyIds = isVersion2Authorization(request.authorization)
+      ? Array.isArray(request.authorization.signatures)
+        ? request.authorization.signatures.map((entry) => entry.keyId)
+        : []
+      : [request.authorization.keyId];
     const keyScopeOk =
-      this.verificationOnlyKeys === undefined ||
-      !this.verificationOnlyKeys.keyIds.includes(request.authorization.keyId) ||
-      this.verificationOnlyKeys.capabilities.includes(executableContent.action);
+      verificationOnly === undefined ||
+      signingKeyIds.every(
+        (keyId) =>
+          !verificationOnly.keyIds.includes(keyId) ||
+          verificationOnly.capabilities.includes(executableContent.action),
+      );
 
     const priorChecksPassed =
       passed &&

@@ -120,6 +120,29 @@ export const parseKeyProvider = (value?: string): KeyProvider =>
  * PARMANA_SECRETS_PROVIDER, say), and this message reaches logs. Kept
  * separate from parse() so the value never reaches its message.
  */
+/**
+ * The payload version new Execution Authorizations are signed as (D29
+ * step 3). Defaults to 1. Only 1 and 2 are accepted; anything else
+ * throws, and the value is not echoed.
+ */
+export const parseAuthorizationPayloadVersion = (value?: string): 1 | 2 => {
+  if (value === undefined || value === "") {
+    return 1;
+  }
+
+  if (value === "1") {
+    return 1;
+  }
+
+  if (value === "2") {
+    return 2;
+  }
+
+  throw new Error(
+    "Invalid EXECUTION_AUTHORIZATION_PAYLOAD_VERSION: expected 1 or 2",
+  );
+};
+
 export const parseSecretsProvider = (value?: string): SecretsProvider => {
   const accepted = Object.values(SecretsProviders);
   const match = accepted.find((provider) => provider === value);

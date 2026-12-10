@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import crypto from "node:crypto";
 
 import { FileKeyProvider } from "@parmana/crypto";
@@ -217,7 +218,7 @@ if (!context.authorization)
   throw new Error("Execution Authorization was not generated.");
 
 const publicKey = await new FileKeyProvider().getPublicKey(
-  context.authorization.keyId,
+  version1Authorization(context.authorization).keyId,
 );
 
 const gateway = new ExecutionGateway({
