@@ -3,8 +3,11 @@ import crypto from "node:crypto";
 import {
   CanonicalSerializer,
   currentSigningKeyId,
+  Dilithium3SignatureProvider,
+  Ed25519SignatureProvider,
   SignerBootstrap,
   type Signer,
+  type SignatureProvider,
 } from "@parmana/crypto";
 import {
   createPinnedHttpsTransport,
@@ -24,6 +27,7 @@ import {
   type BusinessSignalSourceRepository,
   type EndpointAddressLookup,
   type JsonValue,
+  type SignatureEntry,
 } from "@parmana/shared";
 
 /**
@@ -76,7 +80,8 @@ export interface SignedBusinessSignalQuery {
  * signature in the envelope.
  */
 export interface BusinessSignalAnswerMessage {
-  readonly version: 1;
+  /** 1: one ed25519 signature object. 2: a signatures array, verified per entry (D29 step 6). */
+  readonly version: 1 | 2;
   readonly source: string;
   readonly nonce: string;
   readonly signalKey: string;
@@ -95,11 +100,31 @@ export interface BusinessSignalAnswerMessage {
 
 export interface BusinessSignalAnswerEnvelope {
   readonly answer: BusinessSignalAnswerMessage;
+  /** Version 1 answers. */
   readonly signature?: {
     readonly algorithm: "ed25519";
     readonly keyId?: string;
     readonly value: string;
   };
+  /** Version 2 answers: each entry verified under the registered key's algorithm. */
+  readonly signatures?: readonly SignatureEntry[];
+}
+
+/** The algorithm a registered source key is for. Undefined for anything Parmana does not verify. */
+function algorithmOfKey(
+  key: crypto.KeyObject,
+): "ed25519" | "ml-dsa-65" | undefined {
+  if (key.asymmetricKeyType === "ed25519") return "ed25519";
+  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
+  return undefined;
+}
+
+function providerForAlgorithm(
+  algorithm: string,
+): SignatureProvider | undefined {
+  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
+  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
+  return undefined;
 }
 
 export interface HttpBusinessSignalSourceOptions {
@@ -202,13 +227,13 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       throw new Error(`the source answered HTTP ${response.status}`);
     }
 
-    return this.accept(message, response.body);
+    return await this.accept(message, response.body);
   }
 
-  private accept(
+  private async accept(
     query: BusinessSignalQueryMessage,
     body: string,
-  ): BusinessSignalSourceAnswer {
+  ): Promise<BusinessSignalSourceAnswer> {
     let envelope: BusinessSignalAnswerEnvelope;
 
     try {
@@ -237,11 +262,11 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       }
     }
 
-    if (answer.version !== 1) {
-      throw new Error("the source's answer is not version 1");
+    if (answer.version !== 1 && answer.version !== 2) {
+      throw new Error("the source's answer is not version 1 or 2");
     }
 
-    const verified = this.verifySignature(answer, envelope.signature);
+    const verified = await this.verifySignature(answer, envelope);
 
     if (answer.status === "not_found" || answer.status === "conflicting") {
       return {
@@ -294,15 +319,21 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
    * answers are refused, not accepted as observed facts. A source with a key must sign every answer,
    * and the signature must verify, or the answer is refused by a throw.
    */
-  private verifySignature(
+  private async verifySignature(
     answer: BusinessSignalAnswerMessage,
-    signature: BusinessSignalAnswerEnvelope["signature"],
-  ): { value: string } {
+    envelope: BusinessSignalAnswerEnvelope,
+  ): Promise<{ value: string }> {
     if (this.publicKey === undefined) {
       throw new Error(
         "the source has no registered key, so its answer is unsigned and cannot be trusted",
       );
     }
+
+    if (answer.version === 2) {
+      return this.verifySignatureEntries(answer, envelope.signatures);
+    }
+
+    const signature = envelope.signature;
 
     if (
       typeof signature !== "object" ||
@@ -339,6 +370,73 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
     }
 
     return { value: signature.value };
+  }
+
+  /**
+   * Version 2: every entry must name the algorithm of the registered key, the
+   * registered key id (when one is set), and verify over the canonical answer.
+   * A single bad entry refuses the whole answer.
+   */
+  private async verifySignatureEntries(
+    answer: BusinessSignalAnswerMessage,
+    signatures: BusinessSignalAnswerEnvelope["signatures"],
+  ): Promise<{ value: string }> {
+    const publicKey = this.publicKey;
+    if (publicKey === undefined) {
+      throw new Error("the source has no registered key");
+    }
+
+    const algorithm = algorithmOfKey(publicKey);
+    if (algorithm === undefined) {
+      throw new Error(
+        "the source's registered key is not a supported algorithm",
+      );
+    }
+
+    if (!Array.isArray(signatures) || signatures.length === 0) {
+      throw new Error(
+        "the source is registered with a key, but its version 2 answer carries no signatures",
+      );
+    }
+
+    const bytes = Buffer.from(this.serializer.serialize(answer));
+    let firstValue: string | undefined;
+
+    for (const entry of signatures) {
+      if (typeof entry !== "object" || entry === null) {
+        throw new Error("the source's answer has a malformed signature entry");
+      }
+
+      if (entry.algorithm !== algorithm) {
+        throw new Error(
+          `the source's answer is signed with ${String(entry.algorithm)}, but its registered key is ${algorithm}`,
+        );
+      }
+
+      if (
+        this.registration.keyId !== undefined &&
+        entry.keyId !== this.registration.keyId
+      ) {
+        throw new Error(
+          `the source's answer is signed with key "${String(entry.keyId)}", not the registered "${this.registration.keyId}"`,
+        );
+      }
+
+      const provider = providerForAlgorithm(algorithm);
+      if (
+        provider === undefined ||
+        typeof entry.signature !== "string" ||
+        !(await provider.verify(bytes, entry.signature, publicKey))
+      ) {
+        throw new Error(
+          "the source's answer signature does not verify against its registered key",
+        );
+      }
+
+      firstValue ??= entry.signature;
+    }
+
+    return { value: firstValue as string };
   }
 }
 

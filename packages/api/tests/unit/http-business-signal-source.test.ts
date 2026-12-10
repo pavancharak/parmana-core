@@ -281,6 +281,114 @@ describe("HttpBusinessSignalSource", () => {
     );
   });
 
+  it("verifies a version 2 Ed25519 signatures array", async () => {
+    const { source: http } = source(
+      (query) => {
+        const answer = answerTo(query, {
+          version: 2,
+          validUntil: new Date(NOW.getTime() + 30_000).toISOString(),
+        });
+        return {
+          body: {
+            answer,
+            signatures: [
+              {
+                algorithm: "ed25519",
+                keyId: "erp-2026",
+                signature: signAnswer(answer),
+              },
+            ],
+          },
+        };
+      },
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+    );
+
+    const answer = await http.resolve(QUERY);
+
+    expect(answer).toMatchObject({
+      kind: "observed",
+      value: true,
+      sourceKeyId: "erp-2026",
+      sourceProofVerified: true,
+    });
+  });
+
+  it("verifies a version 2 ML-DSA-65 signature from an ML-DSA-65 source key", async () => {
+    const mlKeys = generateKeyPairSync("ml-dsa-65");
+    const mlPem = mlKeys.publicKey
+      .export({ format: "pem", type: "spki" })
+      .toString();
+    const { source: http } = source(
+      (query) => {
+        const answer = answerTo(query, { version: 2 });
+        return {
+          body: {
+            answer,
+            signatures: [
+              {
+                algorithm: "ml-dsa-65",
+                keyId: "erp-ml",
+                signature: crypto
+                  .sign(
+                    null,
+                    Buffer.from(serializer.serialize(answer)),
+                    mlKeys.privateKey,
+                  )
+                  .toString("base64"),
+              },
+            ],
+          },
+        };
+      },
+      { publicKeyPem: mlPem, keyId: "erp-ml" },
+    );
+
+    const answer = await http.resolve(QUERY);
+
+    expect(answer).toMatchObject({
+      kind: "observed",
+      sourceKeyId: "erp-ml",
+      sourceProofVerified: true,
+    });
+  });
+
+  it("refuses a version 2 answer whose entry algorithm is not the registered key's", async () => {
+    const { source: http } = source(
+      (query) => {
+        const answer = answerTo(query, { version: 2 });
+        return {
+          body: {
+            answer,
+            signatures: [
+              {
+                algorithm: "ml-dsa-65",
+                keyId: "erp-2026",
+                signature: signAnswer(answer),
+              },
+            ],
+          },
+        };
+      },
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(
+      /registered key is ed25519/,
+    );
+  });
+
+  it("refuses a version 2 answer with an empty signatures array", async () => {
+    const { source: http } = source(
+      (query) => ({
+        body: { answer: answerTo(query, { version: 2 }), signatures: [] },
+      }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(/no signatures/);
+  });
+
   it("passes not_found and conflicting through, still checking the signature", async () => {
     for (const status of ["not_found", "conflicting"] as const) {
       const { source: http } = source(
@@ -330,7 +438,7 @@ describe("HttpBusinessSignalSource", () => {
     [
       "another protocol version",
       (query) => ({
-        body: { answer: { ...answerTo(query), version: 2 } },
+        body: { answer: { ...answerTo(query), version: 3 } },
       }),
       {},
     ],
