@@ -42,9 +42,22 @@ export class AuthorizationSigner {
   private readonly signer: ArtifactSigner;
   private readonly contentHasher: ExecutableContentHasher;
 
-  constructor(private readonly crypto: CryptoProvider) {
+  private readonly clock: () => Date;
+  private readonly newId: () => string;
+
+  /**
+   * `ports` injects the issuance clock and the identifier source (D35).
+   * Defaults are the system clock and random UUIDs. Decision content never
+   * reads either port; they only supply issuance evidence.
+   */
+  constructor(
+    private readonly crypto: CryptoProvider,
+    ports: { readonly clock?: () => Date; readonly newId?: () => string } = {},
+  ) {
     this.signer = new ArtifactSigner(crypto);
     this.contentHasher = new ExecutableContentHasher(crypto);
+    this.clock = ports.clock ?? (() => new Date());
+    this.newId = ports.newId ?? randomUUID;
   }
 
   /**
@@ -109,7 +122,7 @@ export class AuthorizationSigner {
       throw new Error(`Invalid authorization TTL: ${ttlSeconds}`);
     }
 
-    const issuedAt = new Date();
+    const issuedAt = this.clock();
 
     const expiresAt = new Date(issuedAt.getTime() + ttlSeconds * 1000);
 
@@ -120,9 +133,9 @@ export class AuthorizationSigner {
     return {
       version: 1,
 
-      authorizationId: randomUUID(),
+      authorizationId: this.newId(),
 
-      nonce: randomUUID(),
+      nonce: this.newId(),
 
       decisionId: input.decisionId,
 
