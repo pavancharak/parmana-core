@@ -1,3 +1,5 @@
+import type { SignatureEntry } from "./signature-entry.js";
+
 /**
  * Policy Change Step-Up Authorization (Policy Governance, maker-checker).
  *
@@ -102,4 +104,38 @@ export interface PolicyChangeStepUpAuthorization {
    * compatibility and diagnostics, not read to select the verifier.
    */
   readonly algorithm: string;
+}
+
+/**
+ * Version-2 step-up payload (D29 step 5). Identical to version 1 except
+ * for the version: the envelope carries a signatures array, verified per
+ * entry under the algorithm the checker's key is registered for.
+ */
+export interface PolicyChangeStepUpAuthorizationPayloadV2 extends Omit<
+  PolicyChangeStepUpAuthorizationPayload,
+  "version"
+> {
+  readonly version: 2;
+}
+
+/**
+ * Version-2 step-up envelope: one signature entry per checker key. A
+ * checker holds one key today, so an envelope has one entry; the array is
+ * what lets a second key (hybrid) join without a new envelope version.
+ */
+export interface PolicyChangeStepUpAuthorizationV2 {
+  readonly payload: PolicyChangeStepUpAuthorizationPayloadV2;
+
+  readonly signatures: readonly SignatureEntry[];
+}
+
+/** Either step-up envelope. Narrow with isVersion2StepUpAuthorization. */
+export type AnyPolicyChangeStepUpAuthorization =
+  PolicyChangeStepUpAuthorization | PolicyChangeStepUpAuthorizationV2;
+
+/** True for a version-2 step-up envelope (signatures array). */
+export function isVersion2StepUpAuthorization(
+  authorization: AnyPolicyChangeStepUpAuthorization,
+): authorization is PolicyChangeStepUpAuthorizationV2 {
+  return authorization.payload.version === 2;
 }

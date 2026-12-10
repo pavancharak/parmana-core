@@ -3,11 +3,16 @@ import { generateKeyPairSync } from "node:crypto";
 import { describe, it, expect } from "vitest";
 
 import {
+  CanonicalSerializer,
+  Ed25519SignatureProvider,
   PolicyChangeStepUpAuthorizationSigner,
   PolicyChangeStepUpAuthorizationVerifier,
 } from "../../src/index.js";
 
-import type { PolicyChangeStepUpAuthorization } from "@parmana/shared";
+import type {
+  AnyPolicyChangeStepUpAuthorization,
+  PolicyChangeStepUpAuthorization,
+} from "@parmana/shared";
 
 function generateKeyPair() {
   return generateKeyPairSync("ed25519");
@@ -54,7 +59,9 @@ describe("PolicyChangeStepUpAuthorization sign/verify", () => {
       60,
     );
 
-    expect(signed.algorithm).toBe("ed25519");
+    expect(signed.signatures).toHaveLength(1);
+    expect(signed.signatures[0]?.algorithm).toBe("ed25519");
+    expect(signed.signatures[0]?.keyId).toBe("checker-key-1");
   });
 
   it("rejects a signature from a different keypair", async () => {
@@ -195,7 +202,7 @@ describe("PolicyChangeStepUpAuthorization sign/verify", () => {
 
     const wrongVersion = {
       ...signed,
-      payload: { ...signed.payload, version: 2 as unknown as 1 },
+      payload: { ...signed.payload, version: 3 as unknown as 1 },
     };
 
     const result = await verifier.verify(wrongVersion, publicKey, {
@@ -220,5 +227,98 @@ describe("PolicyChangeStepUpAuthorization sign/verify", () => {
         0,
       ),
     ).rejects.toThrow("Invalid step-up authorization TTL");
+  });
+});
+
+describe("PolicyChangeStepUpAuthorization version 2 (D29 step 5)", () => {
+  const expected = {
+    pendingPolicyChangeId: "ppc-1",
+    action: "approve",
+  } as const;
+
+  async function signedV2() {
+    const { privateKey, publicKey } = generateKeyPair();
+    const signer = new PolicyChangeStepUpAuthorizationSigner();
+    const signed = await signer.sign(
+      { pendingPolicyChangeId: "ppc-1", action: "approve" },
+      privateKey,
+      "checker-key-1",
+      60,
+    );
+    return { signed, publicKey };
+  }
+
+  it("verifies a single Ed25519 entry", async () => {
+    const { signed, publicKey } = await signedV2();
+    const verifier = new PolicyChangeStepUpAuthorizationVerifier();
+    const result = await verifier.verify(signed, publicKey, expected);
+    expect(result.valid).toBe(true);
+    expect(result.checks.signatureVerified).toBe(true);
+  });
+
+  it("refuses an altered payload field", async () => {
+    const { signed, publicKey } = await signedV2();
+    const verifier = new PolicyChangeStepUpAuthorizationVerifier();
+    const tampered = {
+      ...signed,
+      payload: { ...signed.payload, nonce: "forged-nonce" },
+    };
+    const result = await verifier.verify(tampered, publicKey, expected);
+    expect(result.valid).toBe(false);
+    expect(result.checks.signatureVerified).toBe(false);
+  });
+
+  it("refuses an entry whose algorithm does not match the checker key", async () => {
+    const { signed, publicKey } = await signedV2();
+    const verifier = new PolicyChangeStepUpAuthorizationVerifier();
+    const downgraded = {
+      ...signed,
+      signatures: signed.signatures.map((entry) => ({
+        ...entry,
+        algorithm: "ml-dsa-65" as unknown as "ed25519",
+      })),
+    };
+    const result = await verifier.verify(downgraded, publicKey, expected);
+    expect(result.valid).toBe(false);
+    expect(result.checks.signatureVerified).toBe(false);
+  });
+
+  it("refuses an empty signatures array", async () => {
+    const { signed, publicKey } = await signedV2();
+    const verifier = new PolicyChangeStepUpAuthorizationVerifier();
+    const empty = { ...signed, signatures: [] };
+    const result = await verifier.verify(empty, publicKey, expected);
+    expect(result.valid).toBe(false);
+    expect(result.checks.signatureVerified).toBe(false);
+  });
+
+  it("still verifies a version 1 envelope", async () => {
+    const { privateKey, publicKey } = generateKeyPair();
+    const payload = {
+      version: 1 as const,
+      nonce: "v1-nonce",
+      pendingPolicyChangeId: "ppc-1",
+      action: "approve" as const,
+      authorizedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    const bytes = new CanonicalSerializer().serialize(payload);
+    const signature = await new Ed25519SignatureProvider().sign(
+      bytes,
+      privateKey,
+    );
+    const v1: PolicyChangeStepUpAuthorization = {
+      payload,
+      signature,
+      keyId: "checker-key-1",
+      algorithm: "ed25519",
+    } as PolicyChangeStepUpAuthorization;
+    const verifier = new PolicyChangeStepUpAuthorizationVerifier();
+    const result = await verifier.verify(
+      v1 as AnyPolicyChangeStepUpAuthorization,
+      publicKey,
+      expected,
+    );
+    expect(result.valid).toBe(true);
   });
 });
