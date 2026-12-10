@@ -129,16 +129,22 @@ describe("Action without a human approval (HTTP boundary)", () => {
 
     const transaction = await createBusinessTransaction();
     const artifact = (
-      transaction.signals as Record<string, { signature: { value: unknown } }>
+      transaction.signals as Record<
+        string,
+        { signatures: { signature: string }[] }
+      >
     )[APPROVAL_ARTIFACT];
     // Replace the signature value. The verifier checks it against the
     // approver's public key, so a changed signature must be refused.
+    const [entry] = artifact!.signatures;
     const forged = {
       ...artifact,
-      signature: {
-        ...artifact.signature,
-        value: `${String(artifact.signature.value).slice(0, -4)}AAAA`,
-      },
+      signatures: [
+        {
+          ...entry,
+          signature: `${String(entry!.signature).slice(0, -4)}AAAA`,
+        },
+      ],
     };
     const response = await request(app)
       .post("/execute")

@@ -22,7 +22,7 @@ describe("ApprovalArtifactSigner", () => {
     ttlSeconds: 900,
   };
 
-  it("produces a version 2 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
+  it("produces a version 3 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
     const { privateKey } = generateKeyPairSync("ed25519");
     const now = new Date("2026-09-27T10:00:00.000Z");
 
@@ -38,7 +38,7 @@ describe("ApprovalArtifactSigner", () => {
     );
 
     expect(approval.payload).toMatchObject({
-      version: 2,
+      version: 3,
       requestDigest: expect.any(String),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
       capability: "paytm:refund",
@@ -47,8 +47,9 @@ describe("ApprovalArtifactSigner", () => {
       issuedAt: "2026-09-27T10:00:00.000Z",
       expiresAt: "2026-09-27T10:15:00.000Z",
     });
-    expect(approval.signature.algorithm).toBe("ed25519");
-    expect(approval.signature.keyId).toBe("manager-priya-key-1");
+    expect(approval.signatures).toHaveLength(1);
+    expect(approval.signatures[0]?.algorithm).toBe("ed25519");
+    expect(approval.signatures[0]?.keyId).toBe("manager-priya-key-1");
     expect(second.payload.nonce).not.toBe(approval.payload.nonce);
     expect(second.payload.approvalId).not.toBe(approval.payload.approvalId);
   });
@@ -63,14 +64,14 @@ describe("ApprovalArtifactSigner", () => {
     expect(
       await verifier.verify(
         approval.payload,
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         publicKey,
       ),
     ).toBe(true);
     expect(
       await verifier.verify(
         approval.payload,
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         other.publicKey,
       ),
     ).toBe(false);
@@ -80,7 +81,7 @@ describe("ApprovalArtifactSigner", () => {
           ...approval.payload,
           scope: { ...input.scope, value: 750_000 },
         },
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         publicKey,
       ),
     ).toBe(false);

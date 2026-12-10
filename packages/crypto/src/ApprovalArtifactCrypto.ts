@@ -2,16 +2,18 @@ import { randomUUID } from "node:crypto";
 import type { KeyObject } from "node:crypto";
 
 import type {
-  ApprovalPayload,
+  ApprovalPayloadV3,
   ApprovalScope,
-  SignedApproval,
+  SignatureEntry,
+  SignedApprovalV3,
 } from "@parmana/shared";
 
-import { ArtifactSigner } from "./ArtifactSigner.js";
+import { CanonicalSerializer } from "./CanonicalSerializer.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
+import type { SignatureProvider } from "./providers/SignatureProvider.js";
 
 /**
  * Approval Artifact keys belong to people (a manager, a finance lead),
@@ -65,16 +67,25 @@ export interface ApprovalArtifactSignInput {
   readonly ttlSeconds: number;
 }
 
+/** A key that signs a version-3 approval: its keyId, algorithm provider and private key. */
+export interface ApprovalSigningKey {
+  readonly keyId: string;
+  readonly provider: SignatureProvider;
+  readonly privateKey: KeyObject;
+}
+
 /**
- * Signs an Approval Artifact (SignedApproval). Run by the approver on
+ * Signs an Approval Artifact (version 3, D29 step 4). Run by the approver on
  * their own machine against their own private key, for example through
  * scripts/sign-approval.ts; never runs server side. The caller supplies
  * what is approved; this method supplies the id, nonce and timestamps.
+ *
+ * `sign` signs with one approver key, as the approval tool does today.
+ * `signVersion3` takes any number of keys, one signature entry each, so a
+ * hybrid approver key needs no change to the envelope.
  */
 export class ApprovalArtifactSigner {
-  private readonly signer = new ArtifactSigner(
-    APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
-  );
+  private readonly serializer = new CanonicalSerializer();
 
   private readonly newId: () => string;
 
@@ -87,7 +98,29 @@ export class ApprovalArtifactSigner {
     input: ApprovalArtifactSignInput,
     privateKey: KeyObject,
     now: Date = new Date(),
-  ): Promise<SignedApproval> {
+  ): Promise<SignedApprovalV3> {
+    return this.signVersion3(
+      input,
+      [
+        {
+          keyId: input.keyId,
+          provider: new Ed25519SignatureProvider(),
+          privateKey,
+        },
+      ],
+      now,
+    );
+  }
+
+  async signVersion3(
+    input: ApprovalArtifactSignInput,
+    keys: readonly ApprovalSigningKey[],
+    now: Date = new Date(),
+  ): Promise<SignedApprovalV3> {
+    if (keys.length === 0) {
+      throw new Error("An approval needs at least one signing key.");
+    }
+
     if (!Number.isFinite(input.ttlSeconds) || input.ttlSeconds <= 0) {
       throw new Error(`Invalid approval TTL: ${input.ttlSeconds}`);
     }
@@ -97,8 +130,8 @@ export class ApprovalArtifactSigner {
       input.requestFacts,
     );
 
-    const payload: ApprovalPayload = {
-      version: 2,
+    const payload: ApprovalPayloadV3 = {
+      version: 3,
       approvalId: this.newId(),
       issuer: { approverId: input.approverId, keyId: input.keyId },
       issuedAt: now.toISOString(),
@@ -112,16 +145,16 @@ export class ApprovalArtifactSigner {
       nonce: this.newId(),
     };
 
-    const value = await this.signer.sign(payload, privateKey);
+    const bytes = this.serializer.serialize(payload);
 
-    return {
-      payload,
-      signature: {
-        algorithm: APPROVAL_ARTIFACT_CRYPTO_PROVIDER.signature.algorithm,
-        keyId: input.keyId,
-        value,
-        signedAt: now,
-      },
-    };
+    const signatures: SignatureEntry[] = await Promise.all(
+      keys.map(async (key) => ({
+        algorithm: key.provider.algorithm as SignatureEntry["algorithm"],
+        keyId: key.keyId,
+        signature: await key.provider.sign(bytes, key.privateKey),
+      })),
+    );
+
+    return { payload, signatures };
   }
 }
