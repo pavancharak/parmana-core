@@ -25,6 +25,8 @@ Signature algorithm names are fixed by CRYPTO-D2. Only `ed25519` and `ml-dsa-65`
 | Large-message commitment for Ed25519 signatures under KMS (messages over the 4096-byte RAW limit, `SignatureCommitment.ts`) | SHA-512              | `packages/crypto/src/SignatureCommitment.ts`                                                                                             |
 | Removed hash names (no implementation)                                                                                      | `sha3-512`, `blake3` | Removed from `HashAlgorithms`; config refuses them as invalid                                                                            |
 
+The 12 sites above are only in `packages/crypto/src`. Section 8 lists SHA-256 and HMAC uses elsewhere (`packages/policy/src` and `packages/api/src`).
+
 SHA-256 is not changed by the post-quantum work. It stays the integrity hash, and the signatures are separate from it.
 
 ## 3. Libraries and runtime
@@ -47,6 +49,7 @@ Core's Python package pins `cryptography>=47.0.0`, and it imports `MLDSA65Public
 | Primary (default `default`)     | Ed25519            | Local PEM (`PARMANA_KEY_DIR`), or AWS KMS with `ECC_NIST_EDWARDS25519` and `ED25519_SHA_512` | Signing server | KMS signs `RAW` messages up to 4096 bytes. Larger messages use the fixed-size commitment above.                             |
 | Secondary (`default-secondary`) | ML-DSA-65          | Local PEM, or AWS Secrets Manager (`PARMANA_SECONDARY_KEY_SECRET_ID`)                        | Signing server | KMS has no ML-DSA key spec, so ML-DSA-65 is refused with KMS as the key provider (`assertSigningKeyMaterialConfigured.ts`). |
 | Verification public keys        | Ed25519, ML-DSA-65 | Trust file, plus JWKS at `/.well-known/jwks.json`                                            | Verifiers      | Trust files name each key's algorithm, which the verifiers check.                                                           |
+| Inbound decision keys (primary and ML-DSA-65 secondary) | Ed25519, ML-DSA-65 | `PARMANA_KEY_MATERIAL_JSON` (environment variable holding PEM private keys), read in `packages/api/src/startServer.ts` | Signing server | Not covered by the table above. Used only when `INBOUND_AUDIENCE` is set. Startup fails if the secondary key is missing. |
 
 The Terraform stacks for both are in `infra/parmana-prod-signing` and `infra/parmana-test-signing`. The secret description was changed to `ml-dsa-65` on 2026-12-04. Nothing else in the stack was changed.
 
@@ -78,3 +81,68 @@ These are outside this change, and this document does not cover them:
 - Symmetric encryption, if any, of stored records. Nothing was checked here.
 - Dependencies of the connectors repository (`parmana-connectors`) and the SDKs in `typescript/` and `python-connector-sdk/`.
 - The random number source used for key generation (it comes from Node and OpenSSL).
+
+## 8. Phase 1 additions (2026-12-11)
+
+This section covers the uses in the plan's phase 1 list that sections 1 to 4 do not cover: signing outside the provider classes, token verification, Postgres TLS, HMAC, and random values. The owner column is blank. The plan requires an owner for each entry, and the owner decides those.
+
+Each entry was read from the code on 2026-12-11 (branch `claude/new-session-2pr3xt`, commit `b350221`). Entries marked "not traced" were not read in this pass.
+
+### 8.1 Signing and verification outside the provider classes
+
+| Site | Call | Key or input | Notes | Owner |
+| ---- | ---- | ------------ | ----- | ----- |
+| `packages/api/src/startServer.ts:172-174` | `sign(null, bytes, key)` with the primary and secondary private keys | `PARMANA_KEY_MATERIAL_JSON` | Inbound decision signing. Bypasses `SignatureProvider`. The algorithm comes from the key type, not from configuration. | |
+| `packages/api/src/inbound/bypassProbeFromEnv.ts:107` | `sign(null, bytes, key)` | Key read from the environment | Probe for the inbound bypass check. Not traced further. | |
+| `packages/policy/src/v2/sourceAnswer.ts:299` | `verify(null, bytes, key, sig)` | Key chosen by `entry.algorithm` | Checks business-source answers. Bypasses `SignatureVerifier`. | |
+| `packages/policy/src/v2/approvals.ts` | Imports `sign` and `verify` | Not traced | Call sites not traced in this pass. | |
+
+These sites are the reason the plan's rule 1 (refuse unlisted algorithms) needs checking outside the provider classes too.
+
+### 8.2 Token verification
+
+| Mechanism | Where | Algorithm allowlist | Notes | Owner |
+| --------- | ----- | ------------------- | ----- | ----- |
+| GitHub OIDC JWT (`GitHubOidcAuthenticator`) | `packages/api/src/auth/GitHubOidcAuthenticator.ts:99-231` | `RS256` only. Any other `alg` is refused with "unsupported algorithm" (line 119-120). Keys must be RSA with `alg` `RS256` or unset (line 223-226). | Keys come from GitHub's JWKS, fetched with a 5-second timeout (lines 263-275). The JWKS URL is set by policy. | |
+| Credential routing (`CompositeCallerAuthenticator`) | `packages/api/src/auth/CompositeCallerAuthenticator.ts:22-33` | Not applicable | A credential shaped like a JWT goes to the OIDC authenticator. Any other credential goes to the static-key authenticator. | |
+| Static bearer keys (`StaticKeyAuthenticator`) | `packages/api/src/auth/StaticKeyAuthenticator.ts:46-62`, `packages/api/src/auth/hashApiKey.ts` | Not applicable | The key is stored as an unsalted SHA-256 digest and compared with `timingSafeEqual`. The code comment says a fast hash is enough because keys are random 256-bit values. This rests on the key generator, `scripts/generate-api-key.ts`, which was not checked. | |
+
+### 8.3 Postgres transport
+
+| Mechanism | Where | Behaviour | Notes | Owner |
+| --------- | ----- | --------- | ----- | ----- |
+| CA-verified TLS | `packages/storage/src/postgres/PostgresPoolFactory.ts:20-59` | With `PARMANA_DATABASE_CA_FILE` or `PARMANA_DATABASE_CA` set, the pool uses `rejectUnauthorized: true` against that CA, and `sslmode` in the URL is removed (lines 63-71). | Fails closed if the CA cannot be read. | |
+| URL `sslmode` only | `packages/shared/src/config/Doctor.ts:352-368` | Without a CA, the connection depends on `sslmode` in `DATABASE_URL`. The Doctor accepts `require`, `verify-ca` and `verify-full`. | `sslmode=require` encrypts the connection but does not verify the server certificate. The Doctor accepts it with no warning (line 368). Whether the Doctor should warn about `require` without a CA is for the owner to decide. | |
+
+### 8.4 HMAC
+
+| Use | Where | Key source | Notes | Owner |
+| --- | ----- | ---------- | ----- | ----- |
+| Alert signing (outbound) | `packages/runtime/src/alerts/AlertSink.ts:107` | `this.options.secret` | HMAC-SHA-256. | |
+| Approval-needed notice (outbound) | `packages/api/src/bootstrap/createApprovalNeededNotifier.ts:32` | `secret` | HMAC over `timestamp.body`. | |
+| Policy events (inbound check) | `packages/api/src/policyV2/policyV2EventsAuth.ts:12, 22` | `secret` | Checks `sha256=` HMAC with `timingSafeEqual`. | |
+
+The secret sources for these three are not traced.
+
+### 8.5 Random values
+
+| Use | Where | Security role | Notes | Owner |
+| --- | ----- | ------------- | ----- | ----- |
+| `randomUUID()` for record and check IDs | Many sites in `packages/runtime/src` and `packages/api/src` | Identifiers | Not secret. | |
+| `randomUUID()` for a gateway session ID | `packages/execution-gateway/src/connector-runtime/InMemoryGatewaySessionAuthority.ts:20` | Possibly a credential | If the session ID is used as a bearer value, it needs a review. The authority is described as a test and single-process reference. | |
+| `randomBytes(16)` for a status nonce | `packages/api/src/routes/kill-switch.ts:129` | Replay nonce | Only used when the caller sends no nonce. | |
+| `randomUUID()` for source request nonces | `packages/api/src/policyV2/policyV2SourceClient.ts:75`, `packages/api/src/business-sources/HttpBusinessSignalSource.ts:188` | Nonce | Not traced for replay checks. | |
+
+Random values come from Node's CSPRNG, as section 7 says.
+
+### 8.6 Hashes outside `packages/crypto/src`
+
+SHA-256 is also used in `packages/policy/src/v2` (`review.ts`, `evidence.ts`, `register.ts`, `approvals.ts`, `decision.ts`), `packages/api/src/policyV2/policyV2Decisions.ts`, `packages/api/src/auth/governanceGuards.ts`, and `packages/api/src/routes/reference.ts`. The grep that found them was truncated, so the list is not complete.
+
+### 8.7 Not traced in this pass
+
+- Where the HMAC secrets in 8.4 come from.
+- The key generator for API keys (`scripts/generate-api-key.ts`).
+- `packages/api/src/bootstrap/createGatewayKeyPair.ts` and what key type it makes.
+- Every call site of `sign` and `verify` in `packages/policy/src/v2/approvals.ts`.
+- Whether any database or application-level encryption exists. The grep for `cipher` in `packages/` found no matches.
