@@ -84,13 +84,13 @@ Check, in order: the approval's `capability` equals the intent's action; `resour
 
 These are the messages the verifiers print (observed):
 
-| Message                                                                             | Meaning                                                                   | What to check                                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `trustRecordHash mismatch: expected …`                                              | A covered field of the record differs from what was signed.               | The record was changed, or was reformatted with a changed value. Use the original.                                     |
-| `signature verification failed for keyId "default" (ed25519).`                      | The signature does not verify with the key in your trust file.            | The record was altered, or it was signed by another key. Compare the fingerprint.                                      |
-| `unsupported schemaVersion 2: only schemaVersion 3 is accepted (decision D24).`     | A schema 2 record, from a build before D24.                               | Verify a schema 3 record. The standalone verifier does not accept schema 2.                                            |
+| Message                                                                             | Meaning                                                                   | What to check                                                                                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `trustRecordHash mismatch: expected …`                                              | A covered field of the record differs from what was signed.               | The record was changed, or was reformatted with a changed value. Use the original.                                        |
+| `signature verification failed for keyId "default" (ed25519).`                      | The signature does not verify with the key in your trust file.            | The record was altered, or it was signed by another key. Compare the fingerprint.                                         |
+| `unsupported schemaVersion 2: only schemaVersion 3 is accepted (decision D24).`     | A schema 2 record, from a build before D24.                               | Verify a schema 3 record. The standalone verifier does not accept schema 2.                                               |
 | `read error: trust.json.sig is missing or unreadable`                               | The trust file is not signed.                                             | Sign the trust file with the trust anchor, as in step 2 of [Evidence verification](../security/evidence-verification.md). |
-| `trust error: the trust file's signature does not verify against the trust anchor.` | The trust file changed after it was signed, or the anchor is another key. | Re-sign the trust file, and check that the anchor is the public half of your signing key.                              |
+| `trust error: the trust file's signature does not verify against the trust anchor.` | The trust file changed after it was signed, or the anchor is another key. | Re-sign the trust file, and check that the anchor is the public half of your signing key.                                 |
 
 ## Network and timeout failures
 
