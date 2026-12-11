@@ -1262,15 +1262,15 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 - **Commit tested:** `079d5e9` (the base of this branch). The commit that adds this entry and `docs/PITCH_EVIDENCE.md` cannot name its own SHA.
 - **Run by:** session (Claude Code), at the owner's direction
 
-| Measurement                                                          | Value                                                              |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Entries with a session run-by line, before this entry                | 27 (26 runs, 1 decision record). With this entry, the script counts 28 |
-| Entries naming a commit present in this clone (after fetch)          | 8                                                                  |
-| Entries naming a commit not present in this clone (after fetch)      | 14 with no match; 3 (rows 8 to 10) with a partial match only       |
-| Commit on GitHub, not fetchable into this clone                      | `617e6d1e` (GitHub returned the SHA)                               |
-| `9b5a3a6b` on `origin/main` (ancestor check)                         | yes                                                                |
-| `9b5a3a6b` signature on GitHub                                       | `{"reason":"valid","verified":true}`                               |
-| Verifier commit `4eb6dff` in the local `parmana-verifier` clone       | present (`commit`)                                                 |
+| Measurement                                                     | Value                                                                  |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Entries with a session run-by line, before this entry           | 27 (26 runs, 1 decision record). With this entry, the script counts 28 |
+| Entries naming a commit present in this clone (after fetch)     | 8                                                                      |
+| Entries naming a commit not present in this clone (after fetch) | 14 with no match; 3 (rows 8 to 10) with a partial match only           |
+| Commit on GitHub, not fetchable into this clone                 | `617e6d1e` (GitHub returned the SHA)                                   |
+| `9b5a3a6b` on `origin/main` (ancestor check)                    | yes                                                                    |
+| `9b5a3a6b` signature on GitHub                                  | `{"reason":"valid","verified":true}`                                   |
+| Verifier commit `4eb6dff` in the local `parmana-verifier` clone | present (`commit`)                                                     |
 
 **What this entry does not do.** It does not reproduce any result in the indexed entries. Re-running the checks named in each entry, at the commit it names, is still needed to confirm those results. The missing commits could not be checked.
 

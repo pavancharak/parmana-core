@@ -36,16 +36,16 @@ Parmana does not decide what an agent should do. It decides whether the agent wa
 
 ## 4. Technology
 
-| Part | What it is | Where |
-| --- | --- | --- |
-| Policy | Deterministic, ordered rules; first match wins; fail closed | `packages/policy` |
-| Enforcement | Releases an approved action once; keeps credentials in the gateway on supported paths | `packages/execution-gateway`, `packages/execution-control` |
-| Signing | Ed25519 by default; ML-DSA-65 (post-quantum) in the Node packages | `packages/crypto` |
-| Approvals | Verifies signed, single-use approvals from trusted approvers | `packages/approval` |
-| Verification | Offline verifier for records | `packages/envelope-verifier`; standalone verifier in its own repository |
-| Governance | Two-person rule for changes to policies, approvers and connectors | `governance/` |
-| Interfaces | HTTP API (OpenAPI 3), TypeScript and Python SDKs, CLI | `openapi/`, `typescript/`, `python/`, `packages/cli` |
-| Storage | Append-only; in memory or PostgreSQL | `packages/storage`, `supabase/` |
+| Part         | What it is                                                                            | Where                                                                   |
+| ------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Policy       | Deterministic, ordered rules; first match wins; fail closed                           | `packages/policy`                                                       |
+| Enforcement  | Releases an approved action once; keeps credentials in the gateway on supported paths | `packages/execution-gateway`, `packages/execution-control`              |
+| Signing      | Ed25519 by default; ML-DSA-65 (post-quantum) in the Node packages                     | `packages/crypto`                                                       |
+| Approvals    | Verifies signed, single-use approvals from trusted approvers                          | `packages/approval`                                                     |
+| Verification | Offline verifier for records                                                          | `packages/envelope-verifier`; standalone verifier in its own repository |
+| Governance   | Two-person rule for changes to policies, approvers and connectors                     | `governance/`                                                           |
+| Interfaces   | HTTP API (OpenAPI 3), TypeScript and Python SDKs, CLI                                 | `openapi/`, `typescript/`, `python/`, `packages/cli`                    |
+| Storage      | Append-only; in memory or PostgreSQL                                                  | `packages/storage`, `supabase/`                                         |
 
 Licence: Apache 2.0.
 
