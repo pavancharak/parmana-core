@@ -7,15 +7,15 @@
 
 ## Documents checked
 
-| Document                             | Changed  | Reason                                                                                                   |
-| ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------- |
-| `docs/ASSURANCE_TESTING_PLAN.md`     | no       | No plan status or policy changed.                                                                        |
-| `docs/ASSURANCE_TESTING_STANDARD.md` | no       | No standard requirement changed.                                                                         |
-| `docs/ASSURANCE_RESULTS.md`          | no       | No test or check was run. This is documentation only.                                                    |
-| `docs/ASSURANCE_DECISIONS.md`        | no       | No owner decision was recorded. The owner column in the inventory is left for the owner.               |
-| `docs/ASSURANCE_TESTING_OVERVIEW.md` | no       | No phase or rule changed.                                                                                |
-| `CLAUDE.md`                          | no       | No rule changed.                                                                                         |
-| `docs/internal/crypto/CRYPTO-INVENTORY.md` | yes | Added section 8 (phase 1 additions). Added the inbound decision key row to section 4. Noted in section 2 that the 12 SHA-256 sites are only in `packages/crypto/src`. |
+| Document                                   | Changed | Reason                                                                                                                                                                |
+| ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/ASSURANCE_TESTING_PLAN.md`           | no      | No plan status or policy changed.                                                                                                                                     |
+| `docs/ASSURANCE_TESTING_STANDARD.md`       | no      | No standard requirement changed.                                                                                                                                      |
+| `docs/ASSURANCE_RESULTS.md`                | no      | No test or check was run. This is documentation only.                                                                                                                 |
+| `docs/ASSURANCE_DECISIONS.md`              | no      | No owner decision was recorded. The owner column in the inventory is left for the owner.                                                                              |
+| `docs/ASSURANCE_TESTING_OVERVIEW.md`       | no      | No phase or rule changed.                                                                                                                                             |
+| `CLAUDE.md`                                | no      | No rule changed.                                                                                                                                                      |
+| `docs/internal/crypto/CRYPTO-INVENTORY.md` | yes     | Added section 8 (phase 1 additions). Added the inbound decision key row to section 4. Noted in section 2 that the 12 SHA-256 sites are only in `packages/crypto/src`. |
 
 ## Checks
 
@@ -25,11 +25,10 @@
 - [ ] Workflow names match `.github/workflows/`. No workflows are named.
 - [x] Any policy, exit criterion or acceptance principle change has an owner decision recorded. None changed.
 - [x] Earlier results entries were not rewritten.
-- [ ] `npx prettier --check` passes on the changed files. See "Not verified".
+- [x] `npx prettier --check` passes on the changed files (Prettier 3, from `package.json`).
 
 ## Not verified
 
-- `npx prettier --check`: not run in this session. Reason: dependencies were not installed in the container.
 - Items in `CRYPTO-INVENTORY.md` section 8.7 ("Not traced in this pass"): not checked.
 - The owner of each entry: not assigned. The plan requires an owner for each entry, and the owner decides.
 
