@@ -123,3 +123,4 @@ A record created at or after `hybridRequiredFrom` always needs a valid hybrid en
   rules apply.
 - It does not check the policy a record cites, the decision logic, or whether the action reached
   the external system.
+- The check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.

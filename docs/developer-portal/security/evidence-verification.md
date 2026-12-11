@@ -153,6 +153,8 @@ The `correspondence` field answers a different question: did what was dispatched
 
 The report does not change `valid`. Read it together with `valid`.
 
+The offline verifier's own check of an embedded authorization's signature is not in the published version yet. the check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.
+
 ## Step 6: server checks (optional, when you have a key)
 
 The server can repeat checks on a record it stores. These are useful for operations, and they are not independent evidence, because the server is the party that holds the record.
