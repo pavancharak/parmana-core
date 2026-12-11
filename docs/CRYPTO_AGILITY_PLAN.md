@@ -68,6 +68,7 @@ On Node 22, ML-DSA and hybrid tests skip themselves. A skipped test is not a pas
 3. **Retention periods** for execution records under customer rules. (Open question in the earlier plan.)
 4. **Downstream verifiers.** Do partner banks and verifiers support ML-DSA-65 today? This sets the rollout date for hybrid.
 5. **Retirement authority.** Who decides to retire an algorithm, and on what timeline?
+6. **Permanent verifier policy.** The proposed mechanism for gaps 2 and 4 (signed policy with phases, judged by signing time once a timestamp exists, and no per-call options) is in [D37-DRAFT.md](assurance/D37-DRAFT.md), built on [VERIFIER-POLICY.md](internal/designs/VERIFIER-POLICY.md). Proposed, not decided.
 
 ## Exit criteria
 
