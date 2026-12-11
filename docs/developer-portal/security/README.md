@@ -37,14 +37,14 @@ A signature proves only that the holder of a key made it. Whether to believe a r
 
 ## Schema versions and coverage
 
-The record's `schemaVersion` says which fields the signatures cover. The verifier reports this as `coverage`. The [complete schema 3 reference](schema-v3.md) covers the cutover, the configuration, the decision and the rollout.
+The record's `schemaVersion` says which fields the signatures cover. The SDKs report this as `coverage`. The standalone verifier accepts only schema 3. The [complete schema 3 reference](schema-v3.md) covers the cutover, the configuration, the decision and the rollout.
 
-| Schema version         | What the signatures cover                                                                                                                                  | Coverage reported | Default on this build                          |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| **2** (or unversioned) | Seven top-level fields: `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`.                               | `legacy`          | No. Rollback only (`HYBRID_SCHEMA_VERSION=2`). |
-| **3** (hybrid)         | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is covered by the hybrid message. | `full`            | **Yes**, since 2026-11-20 (ADR-0016).          |
+| Schema version         | What the signatures cover                                                                                                                                  | Coverage reported                  | Default on this build                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| **2** (or unversioned) | Seven top-level fields: `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`.                               | Refused by the standalone verifier | No. Discarded (decision D24): `HYBRID_SCHEMA_VERSION=2` is refused at start-up. |
+| **3** (hybrid)         | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is covered by the hybrid message. | `full`                             | **Yes**, since 2026-11-20 (ADR-0016).                                           |
 
-**Verified in this portal, on records from the same run:**
+**Verified in this portal with `@parmana/verifier` 2.0.3, before it refused schema 2, on records from the same run:**
 
 | Change to the record                               | Schema 2 (`legacy`)                                   | Schema 3 (`full`)              |
 | -------------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
@@ -64,7 +64,7 @@ SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.
 ```
 
-Verified: with this configuration, a record reported `"coverage":"full"` under the verifier's default trust rules (no legacy flags), and the TypeScript and Python SDK offline checks agreed (`coverage: "full"`). A tampered copy was rejected by all three. The server's source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.
+Verified with `@parmana/verifier` 6.0.0 on a hybrid test record with a signed trust file and no legacy flags: `valid: true`. Earlier, with 2.0.3, the TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three. The server's source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.
 
 Configuration notes:
 
@@ -75,13 +75,13 @@ Configuration notes:
 
 Verified results, using one record and the same pinned keys:
 
-| Test                                               | Result                                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Original record, schema 2, legacy settings         | `valid: true`, exit 0                                                               |
-| Changed covered field                              | `valid: false`, `trustRecordHash mismatch`, `signature verification failed`, exit 1 |
-| Original hybrid record, schema 3, default settings | `valid: true`, `coverage: full`                                                     |
-| Hybrid record, changed field                       | `valid: false`, hash and both signatures fail                                       |
-| Record signed by a different key                   | `signature verification failed for keyId "default"`                                 |
+| Test                                                                            | Result                                                                              |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Original record, schema 2, legacy settings (2.0.3 only; 6.0.0 refuses schema 2) | `valid: true`, exit 0                                                               |
+| Changed covered field                                                           | `valid: false`, `trustRecordHash mismatch`, `signature verification failed`, exit 1 |
+| Original hybrid record, schema 3, default settings                              | `valid: true`, `coverage: full`                                                     |
+| Hybrid record, changed field                                                    | `valid: false`, hash and both signatures fail                                       |
+| Record signed by a different key                                                | `signature verification failed for keyId "default"`                                 |
 
 The verifier's trust rules add more checks: a key whose PEM does not match its fingerprint is not used; a compromised key rejects its signatures whatever their timestamp; a record created outside a key's validity window is not verified with that key.
 

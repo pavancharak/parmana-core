@@ -24,8 +24,8 @@ Each feature carries one of these labels:
 | `@parmana/sdk` (TypeScript SDK)                          | 4.1.1                      | `typescript/package.json`, npm                                                |
 | `parmana` (Python SDK)                                   | 4.1.1                      | `python/pyproject.toml`, PyPI                                                 |
 | `@parmana/cli` (`parmana-ops`)                           | 4.1.1                      | `packages/cli/package.json`, npm                                              |
-| `@parmana/verifier` (`parmana-verify`, offline verifier) | 2.0.3                      | `parmana-verifier` repository, npm                                            |
-| `parmana-verifier` (Python verifier)                     | 2.0.3                      | PyPI                                                                          |
+| `@parmana/verifier` (`parmana-verify`, offline verifier) | 6.0.0                      | `parmana-verifier` repository, npm                                            |
+| `parmana-verifier` (Python verifier)                     | 6.0.0                      | PyPI                                                                          |
 | `@parmana/connector-sdk`, `parmana-connector-sdk`        | 4.1.1                      | `packages/connector-sdk`, `python-connector-sdk`                              |
 | API server (`@parmana/api`, run from source or Docker)   | repository 4.1.1           | `packages/api`. Not published to npm. See [Deployment](deployment/README.md). |
 | OpenAPI document                                         | API `1.0.0`, OpenAPI 3.1.0 | `openapi/openapi.yaml`                                                        |

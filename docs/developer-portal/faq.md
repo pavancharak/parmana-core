@@ -54,7 +54,7 @@ Call `trustRecord(businessTransactionId)` (TypeScript) or `trust_record(...)` (P
 
 ### 12. How do I independently verify that evidence?
 
-Pin the public key you trust, by its fingerprint, from a second source. Then run the standalone verifier (`npx @parmana/verifier@2.0.3 record.json trust.json`), or the SDK's offline function (`verifyExecutionTrustRecordOffline`, `verify_execution_trust_record_offline`). Read `valid` and `coverage`. Schema 3 records give full coverage; schema 2 records give legacy coverage, which does not protect every field. See [Evidence verification](security/evidence-verification.md).
+Pin the public key you trust, by its fingerprint, from a second source. Then run the standalone verifier (`npx @parmana/verifier@6.0.0 record.json trust.json --trust-anchor <anchor.pem>`), or the SDK's offline function (`verifyExecutionTrustRecordOffline`, `verify_execution_trust_record_offline`). Read `valid`. The standalone verifier accepts only schema 3 records (decision D24). The SDK's offline function also reports `coverage`: `full` for a schema 3 record, `legacy` for a schema 2 record written by an earlier build, which does not protect every field. See [Evidence verification](security/evidence-verification.md).
 
 ### 13. How do I troubleshoot integration problems?
 
@@ -92,7 +92,7 @@ An approval counts only if Parmana can verify it for this request. The signature
 
 ### What does `coverage: legacy` mean?
 
-The record is schema version 2. Its signatures protect only seven top-level fields. A change to another field, such as `updatedAt`, is not detected. A server in `CRYPTO_MODE=single` produces these records, and so does a server rolled back with `HYBRID_SCHEMA_VERSION=2`. Schema 3 is the default for hybrid signing, and it gives `coverage: full`. See [Security: schema versions](security/README.md#schema-versions-and-coverage).
+The record is schema version 2, written by a build before decision D24. Its signatures protect only seven top-level fields. A change to another field, such as `updatedAt`, is not detected. This build writes only schema version 3, which gives `coverage: full`, and it refuses `HYBRID_SCHEMA_VERSION=2` at start-up. The standalone verifier refuses schema 2 records. See [Security: schema versions](security/README.md#schema-versions-and-coverage).
 
 ### Does `valid: true` mean the business action happened?
 
@@ -104,7 +104,7 @@ No. Memory storage loses every transaction, record and approval on restart. Veri
 
 ### What version of Parmana is this?
 
-The SDK and package versions are 4.1.1. The verifier is 2.0.3. `GET /version` reports the server package version, 4.1.1 on this build (an earlier build reported a hand-typed `0.4.0`, now fixed). See [COVERAGE](COVERAGE.md#known-issues-found-during-this-review).
+The SDK and package versions are 4.1.1. The verifier is 6.0.0. `GET /version` reports the server package version, 4.1.1 on this build (an earlier build reported a hand-typed `0.4.0`, now fixed). See [COVERAGE](COVERAGE.md#known-issues-found-during-this-review).
 
 ### Is there a Java or Go SDK?
 

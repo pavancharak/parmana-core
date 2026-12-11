@@ -53,7 +53,7 @@ Configuration errors stop the server at start-up, with a message that names the 
 | Item                                                                                         | Version                                                                                             |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `@parmana/sdk`, `parmana`, `@parmana/cli`, `@parmana/connector-sdk`, `parmana-connector-sdk` | 4.1.1                                                                                               |
-| `@parmana/verifier`, `parmana-verifier`                                                      | 2.0.3                                                                                               |
+| `@parmana/verifier`, `parmana-verifier`                                                      | 6.0.0                                                                                               |
 | Repository packages (`packages/*`)                                                           | 4.1.1                                                                                               |
 | OpenAPI document                                                                             | API `1.0.0`, OpenAPI 3.1.0                                                                          |
 | `GET /version` on this build                                                                 | `4.1.1`, the `@parmana/api` package version (an earlier build reported a hand-typed `0.4.0`; fixed) |
