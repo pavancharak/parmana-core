@@ -344,7 +344,7 @@
 <tr>
 <td><code>PRIMARY_SIGNATURE_PROVIDER</code></td>
 <td><code>ed25519</code></td>
-<td><code>ed25519</code>, <code>ecdsa-p256</code>, <code>ml-dsa-65</code>, <code>ml-dsa-87</code>, <code>sphincs-plus</code></td>
+<td><code>ed25519</code>, <code>ml-dsa-65</code></td>
 <td>No</td>
 <td>Implemented (<code>ed25519</code> exercised)</td>
 <td>The primary signing algorithm.</td>
@@ -376,7 +376,7 @@
 <tr>
 <td><code>HASH_PROVIDER</code></td>
 <td><code>sha256</code></td>
-<td><code>sha256</code>, <code>sha3-512</code>, <code>blake3</code></td>
+<td><code>sha256</code></td>
 <td>No</td>
 <td>Implemented</td>
 <td>Hash algorithm, per the example file.</td>
@@ -449,6 +449,12 @@
 </tr>
 </thead>
 <tbody><tr>
+<td><code>EXECUTION_AUTHORIZATION_PAYLOAD_VERSION</code></td>
+<td><code>1</code></td>
+<td>Experimental</td>
+<td>Signs new execution authorizations as version 1 (default) or version 2 (<code>2</code>). Version 2 is for the release that also ships the connectors.</td>
+</tr>
+<tr>
 <td><code>PARMANA_POLICY_V2_DECISIONS</code></td>
 <td>off</td>
 <td>Experimental</td>

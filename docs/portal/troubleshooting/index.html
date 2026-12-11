@@ -321,19 +321,19 @@
 <td>The record was altered, or it was signed by another key. Compare the fingerprint.</td>
 </tr>
 <tr>
-<td><code>schemaVersion 2 (or no schemaVersion) covers only seven top-level fields and is refused by default: set allowLegacyV2 …</code></td>
-<td>A schema 2 record, and the trust file does not accept it.</td>
-<td>Set <code>allowLegacyV2</code> knowingly, or verify a schema 3 record. See <a href="../security/index.html#schema-versions-and-coverage">Security</a>.</td>
+<td><code>unsupported schemaVersion 2: only schemaVersion 3 is accepted (decision D24).</code></td>
+<td>A schema 2 record, from a build before D24.</td>
+<td>Verify a schema 3 record. The standalone verifier does not accept schema 2.</td>
 </tr>
 <tr>
-<td><code>record has no hybrid envelope: set hybridRequiredFrom or allowLegacyOnly …</code></td>
-<td>A single-signature record, and the trust file does not accept it.</td>
-<td>Set <code>allowLegacyOnly</code> knowingly, or verify a hybrid record.</td>
+<td><code>read error: trust.json.sig is missing or unreadable</code></td>
+<td>The trust file is not signed.</td>
+<td>Sign the trust file with the trust anchor, as in step 2 of <a href="../security/evidence-verification.html">Evidence verification</a>.</td>
 </tr>
 <tr>
-<td><code>valid: true</code> with <code>coverage: legacy</code></td>
-<td>The record verified, but only its seven covered fields are protected.</td>
-<td>Read the security page before relying on uncovered fields.</td>
+<td><code>trust error: the trust file&#39;s signature does not verify against the trust anchor.</code></td>
+<td>The trust file changed after it was signed, or the anchor is another key.</td>
+<td>Re-sign the trust file, and check that the anchor is the public half of your signing key.</td>
 </tr>
 </tbody></table></div>
 <h2 id="network-and-timeout-failures">Network and timeout failures<a class="anchor" href="#network-and-timeout-failures" aria-label="Link to this section">#</a></h2>

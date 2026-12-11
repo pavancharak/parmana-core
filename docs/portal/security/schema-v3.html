@@ -44,7 +44,7 @@
 <p>The decision record is <a href="https://github.com/pavancharak/parmana-core/blob/main/docs/internal/adr/ADR-0016-Whole-Record-Signature-Schema-V3.md">ADR-0016</a>.</p>
 <h2 id="summary">Summary<a class="anchor" href="#summary" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>Schema 2</strong> signs seven top-level fields with the legacy signature. A change to any other field, such as <code>updatedAt</code>, still verifies. The verifier reports <code>coverage: &quot;legacy&quot;</code>. It was the default until 2026-11-20, and is now the rollback setting.</li>
+<li><strong>Schema 2</strong> signs seven top-level fields with the legacy signature. A change to any other field, such as <code>updatedAt</code>, still verifies. The verifier reports <code>coverage: &quot;legacy&quot;</code>. It was the default until 2026-11-20. The server now refuses <code>HYBRID_SCHEMA_VERSION=2</code> at start-up (decision D24), and the standalone verifier refuses schema 2 records.</li>
 <li><strong>Schema 3</strong> signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports <code>coverage: &quot;full&quot;</code>.</li>
 <li><strong>Schema 3 is the default</strong> (decided 2026-11-20, ADR-0016). An unset <code>HYBRID_SCHEMA_VERSION</code> means 3. The former acknowledgement gate, <code>HYBRID_SCHEMA_V3_ACKNOWLEDGED</code>, is no longer read. The default applies to hybrid signing: a server in <code>CRYPTO_MODE=single</code> issues records with no hybrid envelope, and so no schema 3 record.</li>
 <li><strong>The downgrade gap is decided.</strong> Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is <code>2026-11-20T13:01:38Z</code>.</li>
@@ -102,7 +102,7 @@
 <td>Detected: both signatures fail</td>
 </tr>
 </tbody></table></div>
-<p>With the v3 settings below, a record reported <code>&quot;coverage&quot;:&quot;full&quot;</code> under the verifier&#39;s default trust rules (no legacy flags). The TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>), and a tampered copy was rejected by all three.</p>
+<p>With the v3 settings below, <code>@parmana/verifier</code> 6.0.0 reports <code>valid: true</code> for a hybrid record under a signed trust file with no legacy flags. Earlier, the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>), and a tampered copy was rejected by all three.</p>
 <h2 id="server-configuration">Server configuration<a class="anchor" href="#server-configuration" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
@@ -160,11 +160,10 @@
 <ul>
 <li><strong>The trust file</strong> (<code>trust.json</code> for the standalone verifier):<ul>
 <li><code>hybridRequiredFrom</code>: the cutover. It must be the same instant the server uses.</li>
-<li><code>allowLegacyV2</code>: <code>true</code> to accept schema 2 records. Without it, schema 2 and unversioned records are refused, because they sign seven fields.</li>
-<li><code>allowLegacyOnly</code>: <code>true</code> to accept a record with no hybrid envelope where no cutover is set. Refused by default.</li>
+<li>Schema 2 and unversioned records are refused. The legacy settings <code>allowLegacyV2</code> and <code>allowLegacyOnly</code> were removed (decision D24); a trust file that sets them is a read error.</li>
 </ul>
 </li>
-<li><strong>Coverage in the result.</strong> Every verifier reports <code>coverage</code>. A caller that needs the whole record covered must reject <code>legacy</code>.</li>
+<li><strong>Coverage in the result.</strong> The SDKs report <code>coverage</code>. The standalone verifier does not, because it accepts only schema 3. A caller that uses an SDK and needs the whole record covered must reject <code>legacy</code>.</li>
 <li><strong>SDK option.</strong> The TypeScript SDK takes <code>{ requireFullCoverage: true }</code> as the third argument to <code>verifyExecutionTrustRecordOffline</code>. The Python SDK takes <code>require_full_coverage=True</code> to <code>verify_execution_trust_record_offline</code>. With it, a record that is not <code>full</code> is <code>valid: false</code>, and the error names the option. The default result is unchanged.</li>
 </ul>
 <h2 id="the-decision">The decision<a class="anchor" href="#the-decision" aria-label="Link to this section">#</a></h2>
@@ -199,7 +198,7 @@
 <tr>
 <td>The public verifier and the SDKs read v3 and report <code>coverage</code></td>
 <td>Met</td>
-<td><code>parmana-verifier</code> 2.0.3 on npm and PyPI; <code>@parmana/sdk</code> 4.1.1 on npm; both read v3 and report <code>coverage</code></td>
+<td><code>parmana-verifier</code> 6.0.0 on npm and PyPI reads v3 and refuses v2; <code>@parmana/sdk</code> 4.1.1 on npm reads v3 and reports <code>coverage</code></td>
 </tr>
 <tr>
 <td><code>docs/FORMAT.md</code> describes v3 coverage exactly as the code signs it</td>
@@ -270,10 +269,10 @@
 <h2 id="known-limits-and-open-items">Known limits and open items<a class="anchor" href="#known-limits-and-open-items" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>The default was changed on 2026-11-20</strong> by the owner&#39;s decision, recorded in <a href="../FINDINGS.html#f1-default-record-schema-version-3-since-2026-11-20-was-version-2-signing-7-fields">FINDINGS F1</a>. Changing it again is a new decision.</li>
-<li><strong>Third-party readers are unknown, and the owner reports no active consumer.</strong> Only the TypeScript and Python SDKs and <code>parmana-verifier</code> 2.0.3 have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.</li>
+<li><strong>Third-party readers are unknown, and the owner reports no active consumer.</strong> Only the TypeScript and Python SDKs and <code>parmana-verifier</code> (2.0.3, then 6.0.0 checked on 2026-12-11) have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.</li>
 <li><strong>Size and speed were measured</strong> (see <a href="#cost-size-and-speed">Cost</a>). Re-measure on the deployment&#39;s own hardware before sizing storage or latency budgets.</li>
 <li><strong>The cutover and the default rest on owner statements.</strong> The owner reports that no <code>single</code>-mode record exists and that no consumer is active. The repository cannot confirm either, or that every issuing server is in hybrid mode.</li>
-<li><strong>Verifier-side changes are in another repository.</strong> The <code>hybridRequiredFrom</code> and <code>allowLegacyV2</code> handling lives in <code>parmana-verifier</code>. This portal documents it but does not change it.</li>
+<li><strong>Verifier-side changes are in another repository.</strong> The <code>hybridRequiredFrom</code> handling and the removal of the legacy settings live in <code>parmana-verifier</code>. This portal documents it but does not change it.</li>
 </ul>
 <h2 id="related">Related<a class="anchor" href="#related" aria-label="Link to this section">#</a></h2>
 <ul>
