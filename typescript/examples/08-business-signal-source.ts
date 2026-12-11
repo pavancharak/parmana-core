@@ -163,7 +163,7 @@ export function createSignalSourceHandler(options: SignalSourceHandlerOptions) {
     const fact = await options.lookup(query.claim, query.subject);
 
     const answer = {
-      version: 1,
+      version: 2,
       source: query.source,
       nonce: query.nonce,
       signalKey: query.signalKey,
@@ -185,13 +185,15 @@ export function createSignalSourceHandler(options: SignalSourceHandlerOptions) {
       status: 200,
       body: {
         answer,
-        signature: {
-          algorithm: "ed25519",
-          ...(options.keyId !== undefined && { keyId: options.keyId }),
-          value: crypto
-            .sign(null, canonicalSerialize(answer), privateKey)
-            .toString("base64"),
-        },
+        signatures: [
+          {
+            algorithm: "ed25519",
+            ...(options.keyId !== undefined && { keyId: options.keyId }),
+            signature: crypto
+              .sign(null, canonicalSerialize(answer), privateKey)
+              .toString("base64"),
+          },
+        ],
       },
     };
   };
