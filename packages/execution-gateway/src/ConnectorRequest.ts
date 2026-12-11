@@ -1,6 +1,6 @@
 import type {
+  AnySignedExecutionAuthorization,
   ExecutableContent,
-  SignedExecutionAuthorization,
 } from "@parmana/shared";
 
 import type { GatewayVerificationResult } from "./GatewayVerificationResult.js";
@@ -27,7 +27,7 @@ export interface ConnectorRequest {
    * The Signed Execution Authorization that
    * authorized this exact content.
    */
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
 
   /**
    * The Gateway's full verification result, for

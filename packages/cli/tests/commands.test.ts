@@ -276,12 +276,12 @@ describe("approval sign", () => {
         authorizedAt: string;
         expiresAt: string;
       };
-      keyId: string;
-      signature: string;
+      signatures: { keyId: string; algorithm: string; signature: string }[];
     };
     expect(envelope.payload.pendingPolicyChangeId).toBe(PENDING_ID);
     expect(envelope.payload.action).toBe("approve");
-    expect(envelope.keyId).toBe("mamta-checker");
+    expect(envelope.signatures[0]?.keyId).toBe("mamta-checker");
+    expect(envelope.signatures[0]?.algorithm).toBe("ed25519");
     expect(
       Date.parse(envelope.payload.expiresAt) -
         Date.parse(envelope.payload.authorizedAt),

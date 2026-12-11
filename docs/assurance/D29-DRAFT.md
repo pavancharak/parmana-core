@@ -54,3 +54,7 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 ## Owner decision
 
 _Pending. To be recorded in the owner's words once decided._
+
+_Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to where version 2 verifiers get the public key for each `keyId`. Read as: keys are resolved from the D30 signed trust file (`key-validity.json`), which records each key's algorithm and validity window. Not a separate authorization key registry._
+
+_Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to whether approvals, step-up authorizations and source answers move to the version-2 envelope with authorizations. Read as: yes. Approvals and step-up records move to a version-3 approval envelope with a `signatures` array (the approval payload is already at version 2, so "2" is not reused), and source answers move with them. Approver and source keys are no longer restricted to Ed25519: each signature entry names its algorithm and key, verified through the D30 key validity file, exactly as for authorizations. The Ed25519-only rule in `APPROVAL_ARTIFACT_CRYPTO_PROVIDER` and `ED25519_ONLY_CRYPTO_PROVIDER` is removed when the version-3 envelope ships. Not yet implemented._

@@ -1,13 +1,25 @@
 import type { KeyObject } from "node:crypto";
 
 import {
+  AuthorizationEnvelopeVerifier,
   AuthorizationVerifier,
   CryptoBootstrap,
+  Dilithium3SignatureProvider,
+  Ed25519SignatureProvider,
   type KeyExpiryStore,
   type KeyProvider,
+  type KeyValidityStore,
+  type ResolvedVerificationKey,
+  type SignatureProvider,
 } from "@parmana/crypto";
 
-import type { SignedExecutionAuthorization } from "@parmana/shared";
+import {
+  isVersion2Authorization,
+  type AnySignedExecutionAuthorization,
+  type ExecutionAuthorizationPayloadV2,
+  type SignedExecutionAuthorization,
+  type SignedExecutionAuthorizationV2,
+} from "@parmana/shared";
 
 import type { NonceStore } from "./NonceStore.js";
 
@@ -15,6 +27,15 @@ const DEFAULT_MAX_TTL_SECONDS = 300;
 
 /** Allowed clock drift between the issuer and this verifier. Matches the step-up path. */
 const CLOCK_SKEW_MS = 60_000;
+
+/** The signature provider for each algorithm a version-2 entry may name. */
+function signatureProviderFor(
+  algorithm: string,
+): SignatureProvider | undefined {
+  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
+  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
+  return undefined;
+}
 
 /**
  * Result of the side-effect-free envelope checks:
@@ -34,6 +55,11 @@ export interface EnvelopeChecksResult {
      * unconditionally instead). See EnvelopeVerifierOptions.keyProvider.
      */
     readonly keyValid?: boolean;
+    /**
+     * Version 2 only: the D30 key windows and downgrade guard passed for every
+     * signature entry. Absent for version 1.
+     */
+    readonly keyWindowsValid?: boolean;
     readonly versionSupported: boolean;
     readonly signatureVerified: boolean;
     readonly notExpired: boolean;
@@ -101,6 +127,11 @@ export interface EnvelopeVerifierOptions {
    * long-lived envelopes. Defaults to 300 seconds.
    */
   readonly maxTtlSeconds?: number;
+  /**
+   * D30 key windows. Version-2 envelopes are checked against them; version 1 is not.
+   * Absent, version-2 envelopes skip the window check (the key-provider check still runs).
+   */
+  readonly keyValidity?: KeyValidityStore;
 }
 
 /**
@@ -128,6 +159,8 @@ export class EnvelopeVerifier {
   private readonly maxTtlSeconds: number;
 
   private readonly authorizationVerifier: AuthorizationVerifier;
+  private readonly envelopeVerifier = new AuthorizationEnvelopeVerifier();
+  private readonly keyValidity: KeyValidityStore | undefined;
 
   constructor(options: EnvelopeVerifierOptions) {
     this.publicKey = options.publicKey;
@@ -139,6 +172,7 @@ export class EnvelopeVerifier {
     this.authorizationVerifier = new AuthorizationVerifier(
       CryptoBootstrap.create(),
     );
+    this.keyValidity = options.keyValidity;
   }
 
   /**
@@ -188,8 +222,30 @@ export class EnvelopeVerifier {
    * the nonce is burned.
    */
   async verifyChecks(
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
     now: Date = new Date(),
+  ): Promise<EnvelopeChecksResult> {
+    // A version-2 payload without a signatures array is malformed; it takes
+    // the version-1 path, which reports versionSupported: false as before.
+    if (
+      isVersion2Authorization(authorization) &&
+      Array.isArray(
+        (authorization as SignedExecutionAuthorizationV2).signatures,
+      )
+    ) {
+      return this.verifyChecksVersion2(authorization, now);
+    }
+
+    return this.verifyChecksVersion1(
+      authorization as SignedExecutionAuthorization,
+      now,
+    );
+  }
+
+  /** The unchanged version-1 checks: one key named by keyId, one signature. */
+  private async verifyChecksVersion1(
+    authorization: SignedExecutionAuthorization,
+    now: Date,
   ): Promise<EnvelopeChecksResult> {
     const resolvedKey = await this.resolveKey(authorization, now);
 
@@ -257,6 +313,125 @@ export class EnvelopeVerifier {
   }
 
   /**
+   * The version-2 checks (D29 step 2b). Every signature entry must verify under
+   * the key its keyId resolves to, and under the algorithm that key was
+   * registered for. The D30 windows and downgrade guard apply when a
+   * keyValidity store is supplied. A keyProvider is required: version 2 names
+   * its keys per entry, and without one no entry can resolve, so it fails.
+   */
+  private async verifyChecksVersion2(
+    authorization: SignedExecutionAuthorizationV2,
+    now: Date,
+  ): Promise<EnvelopeChecksResult> {
+    const { payload, signatures } = authorization;
+    const entries = Array.isArray(signatures) ? signatures : [];
+
+    const keyWindowsValid =
+      this.keyValidity === undefined
+        ? true
+        : this.keyValidity.refusalForSignatures(
+            entries,
+            Date.parse(payload.authorizedAt),
+          ) === null;
+
+    const resolved = new Map<string, ResolvedVerificationKey>();
+
+    if (this.keyProvider !== undefined) {
+      for (const entry of entries) {
+        const signature = signatureProviderFor(entry.algorithm);
+        const publicKey = await this.resolveKeyById(entry.keyId, now);
+
+        if (signature !== undefined && publicKey !== undefined) {
+          resolved.set(entry.keyId, { signature, publicKey });
+        }
+      }
+    }
+
+    const keyValid =
+      entries.length > 0 && entries.every((entry) => resolved.has(entry.keyId));
+
+    const envelope = await this.envelopeVerifier.verify(
+      payload,
+      entries,
+      (keyId) => resolved.get(keyId),
+      now,
+    );
+
+    const { versionSupported, allSignaturesVerified, notExpired } =
+      envelope.checks;
+
+    const ttlWithinPolicy = this.ttlWithinPolicy(payload, now);
+
+    return {
+      passed:
+        keyValid &&
+        keyWindowsValid &&
+        versionSupported &&
+        allSignaturesVerified &&
+        notExpired &&
+        ttlWithinPolicy,
+      checks: {
+        keyValid,
+        keyWindowsValid,
+        versionSupported,
+        signatureVerified: allSignaturesVerified,
+        notExpired,
+        ttlWithinPolicy,
+      },
+    };
+  }
+
+  /** Resolves one keyId through the keyProvider and the revocation store. */
+  private async resolveKeyById(
+    keyId: string,
+    now: Date,
+  ): Promise<KeyObject | undefined> {
+    if (this.keyProvider === undefined) {
+      return undefined;
+    }
+
+    if (this.keyExpiryStore !== undefined) {
+      const entry = await this.keyExpiryStore.get(keyId);
+      if (
+        entry?.revoked === true ||
+        (entry?.expiresAt !== undefined && entry.expiresAt <= now)
+      ) {
+        return undefined;
+      }
+    }
+
+    try {
+      return await this.keyProvider.getPublicKey(keyId);
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** The TTL policy of version 1, applied to any payload with these two fields. */
+  private ttlWithinPolicy(
+    payload: Pick<
+      ExecutionAuthorizationPayloadV2,
+      "authorizedAt" | "expiresAt"
+    >,
+    now: Date,
+  ): boolean {
+    const ttlSeconds =
+      (Date.parse(payload.expiresAt) - Date.parse(payload.authorizedAt)) / 1000;
+
+    const authorizedAtMs = Date.parse(payload.authorizedAt);
+    const authorizedAtInPast =
+      Number.isFinite(authorizedAtMs) &&
+      authorizedAtMs <= now.getTime() + CLOCK_SKEW_MS;
+
+    return (
+      Number.isFinite(ttlSeconds) &&
+      ttlSeconds > 0 &&
+      ttlSeconds <= this.maxTtlSeconds &&
+      authorizedAtInPast
+    );
+  }
+
+  /**
    * Consumes the envelope's nonce against this
    * verifier's NonceStore. This is the only check
    * with a side effect, so it is a separate method
@@ -268,7 +443,7 @@ export class EnvelopeVerifier {
    * composition).
    */
   async consumeNonce(
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
   ): Promise<boolean> {
     return this.nonceStore.checkAndRecord(
       authorization.payload.nonce,
@@ -287,7 +462,7 @@ export class EnvelopeVerifier {
    * be rejected.
    */
   async verify(
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
     now: Date = new Date(),
   ): Promise<EnvelopeVerificationResult> {
     const { passed, checks } = await this.verifyChecks(authorization, now);

@@ -24,7 +24,10 @@ import {
   TrustedSignalResolver,
   type BusinessSignalSource,
 } from "@parmana/runtime";
-import { BusinessValidationStatus, type SignedApproval } from "@parmana/shared";
+import {
+  BusinessValidationStatus,
+  type AnySignedApproval,
+} from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -117,7 +120,7 @@ let requestNumber = 0;
 interface RefundRequest {
   readonly target: string;
   readonly amount: number;
-  readonly approval?: SignedApproval;
+  readonly approval?: AnySignedApproval;
 }
 
 function signalsFor(refund: RefundRequest): PolicySignals {
@@ -199,7 +202,7 @@ async function decide(
 async function managerSigns(
   target: string,
   maxAmount: number,
-): Promise<SignedApproval> {
+): Promise<AnySignedApproval> {
   return new ApprovalArtifactSigner().sign(
     {
       ...MANAGER,

@@ -4,10 +4,11 @@ import {
   SignerBootstrap,
 } from "@parmana/crypto";
 
-import type {
-  ExecutableContent,
-  ExecutionAuthorizationPayload,
-  SignedExecutionAuthorization,
+import {
+  loadConfig,
+  type AnySignedExecutionAuthorization,
+  type ExecutableContent,
+  type ExecutionAuthorizationPayload,
 } from "@parmana/shared";
 
 import {
@@ -35,7 +36,17 @@ export class RuntimeAuthorizationSigner {
 
   private readonly keyResolverPromise: Promise<TenantKeyResolver>;
 
-  constructor(keyResolver?: TenantKeyResolver) {
+  /**
+   * The payload version to sign as. Defaults to the configured value
+   * (EXECUTION_AUTHORIZATION_PAYLOAD_VERSION, 1 unless set); tests pass it.
+   */
+  private readonly payloadVersion: 1 | 2;
+
+  constructor(
+    keyResolver?: TenantKeyResolver,
+    payloadVersion: 1 | 2 = loadConfig().authorization.payloadVersion,
+  ) {
+    this.payloadVersion = payloadVersion;
     this.keyResolverPromise = keyResolver
       ? Promise.resolve(keyResolver)
       : this.signerPromise.then((signer) => new FileTenantKeyResolver(signer));
@@ -62,13 +73,22 @@ export class RuntimeAuthorizationSigner {
       readonly executableContent: ExecutableContent;
     },
     ttlSeconds: number,
-  ): Promise<SignedExecutionAuthorization> {
+  ): Promise<AnySignedExecutionAuthorization> {
     const [keyResolver, signer] = await Promise.all([
       this.keyResolverPromise,
       this.signerPromise,
     ]);
 
     const keyId = await keyResolver.resolveKeyId(input.tenantId);
+
+    if (this.payloadVersion === 2) {
+      return this.authorizationSigner.signVersion2WithSigner(
+        input,
+        keyId,
+        signer,
+        ttlSeconds,
+      );
+    }
 
     return this.authorizationSigner.signWithSigner(
       input,

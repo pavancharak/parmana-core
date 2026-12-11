@@ -4,14 +4,25 @@ import type { KeyObject } from "node:crypto";
 import type {
   ExecutableContent,
   ExecutionAuthorizationPayload,
+  ExecutionAuthorizationPayloadV2,
   SignedExecutionAuthorization,
+  SignedExecutionAuthorizationV2,
 } from "@parmana/shared";
 
 import { ArtifactSigner } from "./ArtifactSigner.js";
+import { CanonicalSerializer } from "./CanonicalSerializer.js";
 import { ExecutableContentHasher } from "./ExecutableContentHasher.js";
 
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
+import type { SignatureProvider } from "./providers/SignatureProvider.js";
 import type { Signer } from "./Signer.js";
+
+/** One key that signs a version-2 authorization, with the provider for its algorithm. */
+export interface VersionTwoSigningKey {
+  readonly keyId: string;
+  readonly provider: SignatureProvider;
+  readonly privateKey: KeyObject;
+}
 
 type AuthorizationInput = {
   readonly decisionId: string;
@@ -42,9 +53,23 @@ export class AuthorizationSigner {
   private readonly signer: ArtifactSigner;
   private readonly contentHasher: ExecutableContentHasher;
 
-  constructor(private readonly crypto: CryptoProvider) {
+  private readonly clock: () => Date;
+  private readonly newId: () => string;
+  private readonly serializer = new CanonicalSerializer();
+
+  /**
+   * `ports` injects the issuance clock and the identifier source (D35).
+   * Defaults are the system clock and random UUIDs. Decision content never
+   * reads either port; they only supply issuance evidence.
+   */
+  constructor(
+    private readonly crypto: CryptoProvider,
+    ports: { readonly clock?: () => Date; readonly newId?: () => string } = {},
+  ) {
     this.signer = new ArtifactSigner(crypto);
     this.contentHasher = new ExecutableContentHasher(crypto);
+    this.clock = ports.clock ?? (() => new Date());
+    this.newId = ports.newId ?? randomUUID;
   }
 
   /**
@@ -97,19 +122,92 @@ export class AuthorizationSigner {
   }
 
   /**
-   * Builds the unsigned authorization payload -- identical for both
-   * sign() and signWithSigner(); only how the resulting payload gets
-   * signed differs between them.
+   * Signs a version-2 authorization via a Signer (D29 step 3): the path the
+   * runtime uses in production, where the private key stays inside the
+   * backend. One `signatures` entry, under the configured algorithm and the
+   * key the Signer names by keyId.
    */
+  async signVersion2WithSigner(
+    input: AuthorizationInput,
+    keyId: string,
+    signer: Signer,
+    ttlSeconds: number,
+  ): Promise<SignedExecutionAuthorizationV2> {
+    const payload: ExecutionAuthorizationPayloadV2 = {
+      version: 2,
+      ...(await this.buildFields(input, ttlSeconds)),
+    };
+
+    const bytes = this.serializer.serialize(payload);
+
+    return {
+      payload,
+      signatures: [
+        {
+          algorithm: this.crypto.signature.algorithm,
+          keyId,
+          signature: await signer.sign(keyId, bytes),
+        },
+      ],
+    };
+  }
+
   private async buildPayload(
     input: AuthorizationInput,
     ttlSeconds: number,
   ): Promise<ExecutionAuthorizationPayload> {
+    return { version: 1, ...(await this.buildFields(input, ttlSeconds)) };
+  }
+
+  /**
+   * Signs a version-2 authorization (D29 step 2a). Every key in `keys` signs the
+   * same canonical payload, each with its own algorithm, and the envelope carries
+   * one `signatures` entry per key. Nothing calls this yet; the gateway still
+   * takes version 1 until step 2b.
+   */
+  async signVersion2(
+    input: AuthorizationInput,
+    keys: readonly VersionTwoSigningKey[],
+    ttlSeconds: number,
+  ): Promise<SignedExecutionAuthorizationV2> {
+    if (keys.length === 0) {
+      throw new Error(
+        "A version-2 authorization needs at least one signing key.",
+      );
+    }
+
+    const payload: ExecutionAuthorizationPayloadV2 = {
+      version: 2,
+      ...(await this.buildFields(input, ttlSeconds)),
+    };
+
+    const bytes = this.serializer.serialize(payload);
+
+    const signatures = await Promise.all(
+      keys.map(async (key) => ({
+        algorithm: key.provider.algorithm,
+        keyId: key.keyId,
+        signature: await key.provider.sign(bytes, key.privateKey),
+      })),
+    );
+
+    return { payload, signatures };
+  }
+
+  /**
+   * Builds the unsigned authorization payload -- identical for both
+   * sign() and signWithSigner(); only how the resulting payload gets
+   * signed differs between them.
+   */
+  private async buildFields(
+    input: AuthorizationInput,
+    ttlSeconds: number,
+  ): Promise<Omit<ExecutionAuthorizationPayload, "version">> {
     if (!Number.isFinite(ttlSeconds) || ttlSeconds <= 0) {
       throw new Error(`Invalid authorization TTL: ${ttlSeconds}`);
     }
 
-    const issuedAt = new Date();
+    const issuedAt = this.clock();
 
     const expiresAt = new Date(issuedAt.getTime() + ttlSeconds * 1000);
 
@@ -118,11 +216,9 @@ export class AuthorizationSigner {
     );
 
     return {
-      version: 1,
+      authorizationId: this.newId(),
 
-      authorizationId: randomUUID(),
-
-      nonce: randomUUID(),
+      nonce: this.newId(),
 
       decisionId: input.decisionId,
 

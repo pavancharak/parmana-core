@@ -43,6 +43,12 @@ interface InterfaceSpec {
   kind: "interface";
   name: string;
   fields: FieldSpec[];
+
+  /**
+   * `extends Omit<Base, "k">` (D29 step 3): the fields are Base's minus the
+   * omitted keys, plus this interface's own. Resolved after all files load.
+   */
+  omitFrom?: { base: string; omit: string[] };
 }
 
 interface EnumSpec {
@@ -124,6 +130,17 @@ function mapType(node: ts.TypeNode): MappedType {
       return ALIAS_MAP[typeName];
     }
 
+    // D29 step 3: an authorization is version 1 or version 2 (the union in
+    // execution-authorization.ts). Both classes are referenced.
+    if (typeName === "AnySignedExecutionAuthorization") {
+      const v1 = ref("SignedExecutionAuthorization");
+      const v2 = ref("SignedExecutionAuthorizationV2");
+      return {
+        py: `${v1.py} | ${v2.py}`,
+        refs: new Set([...v1.refs, ...v2.refs]),
+      };
+    }
+
     return ref(typeName);
   }
 
@@ -188,7 +205,26 @@ function parseInterface(stmt: ts.InterfaceDeclaration): InterfaceSpec {
     });
   }
 
-  return { kind: "interface", name: stmt.name.text, fields };
+  const spec: InterfaceSpec = {
+    kind: "interface",
+    name: stmt.name.text,
+    fields,
+  };
+
+  for (const clause of stmt.heritageClauses ?? []) {
+    for (const heritage of clause.types) {
+      if (heritage.expression.getText() !== "Omit") continue;
+      const [base, keys] = heritage.typeArguments ?? [];
+      if (!base || !keys) continue;
+      const omit =
+        ts.isLiteralTypeNode(keys) && ts.isStringLiteral(keys.literal)
+          ? [keys.literal.text]
+          : [];
+      spec.omitFrom = { base: base.getText(), omit };
+    }
+  }
+
+  return spec;
 }
 
 function parseEnum(stmt: ts.EnumDeclaration): EnumSpec {
@@ -340,6 +376,27 @@ for (const file of DOMAIN_FILES) {
   registerDomainFile(file);
 }
 
+for (const spec of registry.values()) {
+  if (spec.kind !== "interface" || spec.omitFrom === undefined) continue;
+
+  const base = registry.get(spec.omitFrom.base);
+
+  if (base === undefined || base.kind !== "interface") {
+    throw new Error(
+      `generate_models: ${spec.name} extends Omit of unknown interface ${spec.omitFrom.base}`,
+    );
+  }
+
+  const inherited = base.fields.filter(
+    (f) => !spec.omitFrom!.omit.includes(f.name),
+  );
+  const own = spec.fields;
+  const ownNames = new Set(own.map((f) => f.name));
+
+  spec.fields = [...inherited.filter((f) => !ownNames.has(f.name)), ...own];
+  spec.omitFrom = undefined;
+}
+
 const cryptoAlgorithmsFile = loadSourceFile(
   path.join(SHARED_CONFIG, "CryptoAlgorithms.ts"),
 );
@@ -473,6 +530,8 @@ const MODULES: ModuleSpec[] = [
       "AuthorizationGrantBound",
       "ExecutionAuthorizationPayload",
       "SignedExecutionAuthorization",
+      "ExecutionAuthorizationPayloadV2",
+      "SignedExecutionAuthorizationV2",
     ],
     docSource: "domain/execution-authorization.ts",
   },

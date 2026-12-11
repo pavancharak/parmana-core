@@ -106,8 +106,28 @@ export class KeyValidityStore {
 
     const entries = trustRecord.signatures ?? [];
 
+    return this.refusalForSignatures(entries, createdAt);
+  }
+
+  /**
+   * The window and downgrade rules of refusalFor, for any signature entries signed at `signedAt`
+   * (milliseconds since the epoch). Used for version-2 authorization envelopes (D29). Returns null when
+   * no file was loaded, so the caller's own checks still apply.
+   */
+  refusalForSignatures(
+    entries: readonly { readonly keyId: string; readonly algorithm: string }[],
+    signedAt: number,
+  ): string | null {
+    if (this.entries === undefined) {
+      return null;
+    }
+
+    if (Number.isNaN(signedAt)) {
+      return "signedAt is not a timestamp.";
+    }
+
     if (entries.length === 0) {
-      return "record has no signatures.";
+      return "no signatures.";
     }
 
     const signedBy = new Set<string>();
@@ -116,7 +136,7 @@ export class KeyValidityStore {
       const reason = this.refusalForEntry(
         entry.keyId,
         entry.algorithm,
-        createdAt,
+        signedAt,
       );
 
       if (reason !== null) {
@@ -127,9 +147,8 @@ export class KeyValidityStore {
     }
 
     // Downgrade guard. The signatures array is not covered by the signatures, so an entry could be
-    // removed without breaking the others. Every key that was valid when the record was created must
-    // therefore have signed it.
-    for (const keyId of this.requiredKeyIds(createdAt)) {
+    // removed without breaking the others. Every key valid at signing time must therefore have signed it.
+    for (const keyId of this.requiredKeyIds(signedAt)) {
       if (!signedBy.has(keyId)) {
         return `record is missing the signature of keyId "${keyId}", which was valid when the record was created.`;
       }

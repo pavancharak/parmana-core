@@ -1,4 +1,4 @@
-import type { SignedExecutionAuthorization } from "@parmana/shared";
+import type { AnySignedExecutionAuthorization } from "@parmana/shared";
 
 /**
  * Canonical request sent by Parmana to an
@@ -46,5 +46,5 @@ export interface ExecutionRequest {
    * Receiving systems MUST verify this signature
    * and its expiry before executing.
    */
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
 }

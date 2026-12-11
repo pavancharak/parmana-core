@@ -723,9 +723,43 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 
 ---
 
-## D35. Policy v2 idempotency key retention: 24 hours (owner decision, 9 December 2026)
+## D35. Determinism boundary: decision identity separated from issuance evidence (owner decision, 10 December 2026)
 
-- **Reference:** D35
+- **Reference:** D35 (decided; implementation open)
+- **Source:** docs/assurance/D35-DRAFT.md; the signing path in `packages/crypto/src/AuthorizationSigner.ts` and the builders in `packages/runtime` and `packages/crypto`
+- **Date recorded:** 2026-12-10
+- **Owner:** Pavan Charak
+
+**Question.** Authorization decisions must be deterministic, but the signed payload mixes issuance data (`issuedAt`, `nonce`, random `authorizationId`) into the decision. Re-signing the same decision gives different bytes. Where does determinism end, and how is the signing path structured so that randomness never decides authorization?
+
+**Options considered.**
+
+1. Document the randomness and keep the payloads as they are. Replay cannot reproduce evidence, and the invariant is untestable.
+2. Split decision identity from issuance evidence. The decision identity is the hash of a canonical payload holding only decision content. Issuance data sits in an envelope that is recorded and verified but never read by the decision. Clock and random source are injected. (Recommended in D35-DRAFT.)
+3. Make every ML-DSA signature deterministic. Not sufficient alone: identifiers and the clock would still vary, and deterministic signing gives up protection against fault and side-channel attacks.
+
+**Owner decision.** Option 2, the permanent fix, with these answers to the open questions in the draft:
+
+- **Q2, `authorizationId`:** stays per issuance. The decision hash is the stable identity compared across re-issues.
+- **Q3, ML-DSA mode:** deterministic only for artifacts that must be byte-reproducible; hedged elsewhere. The per-artifact choice is recorded, and the Node 24 / OpenSSL 3.5 mode check is required before the choice is fixed.
+- **Q4, timing:** the payload version bump is coordinated with D29 option 2, so authorizations, approvals and step-up records move together under one dated transition.
+
+**What this decides.**
+
+- Decision identity is deterministic: the same policy, authority, context and inputs give the same canonical payload bytes and decision hash.
+- Nonces stay random per issuance and remain the replay control.
+- Builders take the clock and random source as injected parameters.
+- Existing records are not re-signed (D32 rule 5). Old payload versions remain verifiable.
+
+**Not decided here.** The payload version number and field layout, which follow from the D29 coordination. The ML-DSA mode for each named artifact, which waits on the Node 24 check. Whether `AuthorizationSigner.ts` joins the frozen-core list.
+
+**Not changed by this decision.** The verdict and policy engine, any existing record, signature, nonce or archived key, D30 validity windows, D34, and the frozen-core manifest.
+
+---
+
+## D36. Policy v2 idempotency key retention: 24 hours (owner decision, 9 December 2026)
+
+- **Reference:** D36
 - **Source:** docs/assurance/OPEN_ITEMS.md V2-1
 - **Date recorded:** 2026-12-09
 - **Owner:** Pavan Charak

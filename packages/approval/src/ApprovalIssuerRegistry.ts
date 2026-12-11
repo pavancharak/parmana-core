@@ -21,6 +21,9 @@ export interface TrustedApprovalIssuer {
   readonly publicKey: KeyObject;
   readonly revoked: boolean;
 
+  /** The key's registered signature algorithm (D29 step 4). Absent means Ed25519. */
+  readonly algorithm?: string;
+
   /**
    * The capabilities this approver may approve (G-50). An approval
    * for any other capability is refused. An empty list grants nothing.
@@ -38,6 +41,14 @@ export interface TrustedApprovalIssuer {
 export interface ResolvedApprovalIssuer {
   readonly publicKey: KeyObject;
   readonly revoked: boolean;
+
+  /**
+   * The signature algorithm this key is registered for (D29 step 4). A
+   * version-3 signature entry must name this algorithm, so a key cannot be
+   * presented under a weaker one. Absent means Ed25519, the only algorithm
+   * approver keys had before version 3.
+   */
+  readonly algorithm?: string;
 
   /**
    * The capabilities this approver may approve (G-50). An approval for
@@ -107,6 +118,9 @@ export class StaticApprovalIssuerRegistry implements ApprovalIssuerRegistry {
       publicKey: issuer.publicKey,
       revoked: issuer.revoked,
       capabilities: issuer.capabilities,
+      ...(issuer.algorithm === undefined
+        ? {}
+        : { algorithm: issuer.algorithm }),
     };
   }
 

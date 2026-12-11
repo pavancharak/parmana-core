@@ -6,6 +6,7 @@ import {
   TrustRecordHasher,
   type KeyExpiryStore,
   type KeyProvider,
+  type KeyValidityStore,
 } from "@parmana/crypto";
 
 import type {
@@ -29,6 +30,7 @@ import type {
 } from "@parmana/execution-system";
 
 import {
+  isVersion2Authorization,
   toExecutableContent,
   AuthorizationNoLongerValidError,
   AuthorizationVerificationFailedError,
@@ -110,6 +112,15 @@ export interface ExecutionGatewayOptions {
    * entirely) is treated as always valid.
    */
   readonly keyExpiryStore?: KeyExpiryStore;
+
+  /**
+   * Optional D30 key-window store (key-validity.json), forwarded to
+   * EnvelopeVerifier. Applies the validity windows, algorithm match,
+   * compromised refusal and downgrade guard to version-2 envelopes. A
+   * version-2 envelope is checked without it only when this is omitted,
+   * so production must supply it.
+   */
+  readonly keyValidity?: KeyValidityStore;
 
   readonly nonceStore: NonceStore;
 
@@ -303,6 +314,9 @@ export class ExecutionGateway implements ExecutionSystem {
       ...(options.keyExpiryStore === undefined
         ? {}
         : { keyExpiryStore: options.keyExpiryStore }),
+      ...(options.keyValidity === undefined
+        ? {}
+        : { keyValidity: options.keyValidity }),
       ...(options.maxTtlSeconds === undefined
         ? {}
         : { maxTtlSeconds: options.maxTtlSeconds }),
@@ -653,10 +667,21 @@ export class ExecutionGateway implements ExecutionSystem {
     //
     // A verification-only key may sign only the read capabilities it is for.
     //
+    // A version-2 envelope names its keys per signature entry, so every entry
+    // is checked, not only one.
+    const verificationOnly = this.verificationOnlyKeys;
+    const signingKeyIds = isVersion2Authorization(request.authorization)
+      ? Array.isArray(request.authorization.signatures)
+        ? request.authorization.signatures.map((entry) => entry.keyId)
+        : []
+      : [request.authorization.keyId];
     const keyScopeOk =
-      this.verificationOnlyKeys === undefined ||
-      !this.verificationOnlyKeys.keyIds.includes(request.authorization.keyId) ||
-      this.verificationOnlyKeys.capabilities.includes(executableContent.action);
+      verificationOnly === undefined ||
+      signingKeyIds.every(
+        (keyId) =>
+          !verificationOnly.keyIds.includes(keyId) ||
+          verificationOnly.capabilities.includes(executableContent.action),
+      );
 
     const priorChecksPassed =
       passed &&

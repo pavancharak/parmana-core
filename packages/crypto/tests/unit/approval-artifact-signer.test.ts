@@ -6,6 +6,8 @@ import {
   APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
   ApprovalArtifactSigner,
 } from "../../src/ApprovalArtifactCrypto.js";
+import { CanonicalSerializer } from "../../src/CanonicalSerializer.js";
+import { Dilithium3SignatureProvider } from "../../src/providers/signature/Dilithium3SignatureProvider.js";
 import { SignatureVerifier } from "../../src/SignatureVerifier.js";
 
 describe("ApprovalArtifactSigner", () => {
@@ -22,7 +24,7 @@ describe("ApprovalArtifactSigner", () => {
     ttlSeconds: 900,
   };
 
-  it("produces a version 2 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
+  it("produces a version 3 approval for exactly what was approved, with a fresh id and nonce and the requested expiry", async () => {
     const { privateKey } = generateKeyPairSync("ed25519");
     const now = new Date("2026-09-27T10:00:00.000Z");
 
@@ -38,7 +40,7 @@ describe("ApprovalArtifactSigner", () => {
     );
 
     expect(approval.payload).toMatchObject({
-      version: 2,
+      version: 3,
       requestDigest: expect.any(String),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
       capability: "paytm:refund",
@@ -47,8 +49,9 @@ describe("ApprovalArtifactSigner", () => {
       issuedAt: "2026-09-27T10:00:00.000Z",
       expiresAt: "2026-09-27T10:15:00.000Z",
     });
-    expect(approval.signature.algorithm).toBe("ed25519");
-    expect(approval.signature.keyId).toBe("manager-priya-key-1");
+    expect(approval.signatures).toHaveLength(1);
+    expect(approval.signatures[0]?.algorithm).toBe("ed25519");
+    expect(approval.signatures[0]?.keyId).toBe("manager-priya-key-1");
     expect(second.payload.nonce).not.toBe(approval.payload.nonce);
     expect(second.payload.approvalId).not.toBe(approval.payload.approvalId);
   });
@@ -63,14 +66,14 @@ describe("ApprovalArtifactSigner", () => {
     expect(
       await verifier.verify(
         approval.payload,
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         publicKey,
       ),
     ).toBe(true);
     expect(
       await verifier.verify(
         approval.payload,
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         other.publicKey,
       ),
     ).toBe(false);
@@ -80,7 +83,7 @@ describe("ApprovalArtifactSigner", () => {
           ...approval.payload,
           scope: { ...input.scope, value: 750_000 },
         },
-        approval.signature.value,
+        approval.signatures[0]!.signature,
         publicKey,
       ),
     ).toBe(false);
@@ -96,4 +99,48 @@ describe("ApprovalArtifactSigner", () => {
       ).rejects.toThrow("Invalid approval TTL");
     },
   );
+});
+
+describe("ApprovalArtifactSigner with an ML-DSA-65 approver key (D29 step 7)", () => {
+  const input = {
+    approverId: "manager-priya",
+    keyId: "manager-priya-pq-1",
+    capability: "paytm:refund",
+    requestFacts: {
+      action: "paytm:refund",
+      intentParameters: { orderId: "order-1", amount: 75_000 },
+    },
+    resourceId: "order-1",
+    scope: { field: "amount", comparator: "lte" as const, value: 75_000 },
+    ttlSeconds: 900,
+  };
+
+  it("signs with ML-DSA-65 when the private key is ML-DSA-65, and the entry verifies under that key", async () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ml-dsa-65");
+    const approval = await new ApprovalArtifactSigner().sign(
+      input,
+      privateKey,
+      new Date("2026-09-27T10:00:00.000Z"),
+    );
+
+    expect(approval.signatures).toHaveLength(1);
+    expect(approval.signatures[0]?.algorithm).toBe("ml-dsa-65");
+
+    const provider = new Dilithium3SignatureProvider();
+    const bytes = new CanonicalSerializer().serialize(approval.payload);
+    expect(
+      await provider.verify(
+        bytes,
+        approval.signatures[0]?.signature ?? "",
+        publicKey,
+      ),
+    ).toBe(true);
+  });
+
+  it("refuses an approver key that is neither Ed25519 nor ML-DSA-65", async () => {
+    const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    await expect(
+      new ApprovalArtifactSigner().sign(input, privateKey),
+    ).rejects.toThrow(/Ed25519 or ML-DSA-65/);
+  });
 });

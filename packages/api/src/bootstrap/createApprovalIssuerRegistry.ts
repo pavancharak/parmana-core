@@ -38,7 +38,7 @@ export function createApprovalIssuerRegistry(
  * cache, so a revocation applies to the next request.
  *
  * Fails closed: a database error, or a stored key that is not a valid
- * Ed25519 public key, makes the issuer unknown, so the approval is
+ * Ed25519 or ML-DSA-65 public key, makes the issuer unknown, so the approval is
  * refused. Logged as approval_issuer_lookup_failed.
  */
 export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
@@ -70,9 +70,14 @@ export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
 
       const publicKey = createPublicKey(record.publicKeyPem);
 
-      if (publicKey.asymmetricKeyType !== "ed25519") {
+      // The algorithm is the key's own type, so a stored key cannot be
+      // presented under a weaker one (D29 step 4). Only the two algorithms
+      // this server verifies are accepted.
+      const algorithm = publicKey.asymmetricKeyType;
+
+      if (algorithm !== "ed25519" && algorithm !== "ml-dsa-65") {
         throw new Error(
-          `the stored key is ${publicKey.asymmetricKeyType}, not Ed25519`,
+          `the stored key is ${algorithm}, not a supported approval key`,
         );
       }
 
@@ -80,6 +85,7 @@ export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
         publicKey,
         revoked: record.revoked,
         capabilities: record.capabilities,
+        algorithm,
       };
     } catch (error) {
       console.error({

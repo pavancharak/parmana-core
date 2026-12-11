@@ -975,15 +975,15 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 
 **Phase status change:** none.
 
-### 2026-12-09: owner decision on policy v2 idempotency key retention (D35)
+### 2026-12-09: owner decision on policy v2 idempotency key retention (D36)
 
-- **Command:** none. Decision recorded in `docs/ASSURANCE_DECISIONS.md` as D35.
+- **Command:** none. Decision recorded in `docs/ASSURANCE_DECISIONS.md` as D36.
 - **Commit tested:** none; no code changed. Records only.
 - **Run by:** session, from the owner's answer in the session.
 
 | Item | Result                                                                     |
 | ---- | -------------------------------------------------------------------------- |
-| V2-1 | Closed by D35. Owner decision: keep 24 hours (`IDEMPOTENCY_RETENTION_MS`). |
+| V2-1 | Closed by D36. Owner decision: keep 24 hours (`IDEMPOTENCY_RETENTION_MS`). |
 
 **What the decision covers.** The retention window only. Options considered were 24 hours, 7 days and 1 hour. The owner chose to keep 24 hours.
 
@@ -1093,7 +1093,7 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 
 **Open items**
 
-None from the lists in the 2026-12-09 entries remain open. The retention decision is D35.
+None from the lists in the 2026-12-09 entries remain open. The retention decision is D36.
 
 **Phase status change:** none.
 

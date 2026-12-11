@@ -25,6 +25,20 @@ type ExecutionIntentDraft = Omit<ExecutionIntent, "intentHash" | "signature">;
 export class ExecutionIntentBuilder {
   private readonly crypto = new ExecutionIntentCrypto();
 
+  private readonly clock: () => Date;
+  private readonly newId: () => string;
+
+  /**
+   * Issuance clock and identifier source (D35). Defaults are the system
+   * clock and random UUIDs; the intent's decision content never reads them.
+   */
+  constructor(
+    ports: { readonly clock?: () => Date; readonly newId?: () => string } = {},
+  ) {
+    this.clock = ports.clock ?? (() => new Date());
+    this.newId = ports.newId ?? (() => crypto.randomUUID());
+  }
+
   async build(context: RuntimeContext): Promise<ExecutionIntent> {
     const authorization = context.authorization;
 
@@ -36,10 +50,10 @@ export class ExecutionIntentBuilder {
 
     const payload = authorization.payload;
 
-    const now = new Date();
+    const now = this.clock();
 
     const draft: ExecutionIntentDraft = {
-      intentId: crypto.randomUUID(),
+      intentId: this.newId(),
 
       businessTransactionId: context.transaction.businessTransactionId,
 

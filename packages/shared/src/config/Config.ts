@@ -31,6 +31,7 @@ import {
   parseSignatureAlgorithm,
   parseKeyProvider,
   parseSecretsProvider,
+  parseAuthorizationPayloadVersion,
   parseTrustProfile,
   parseApiKeys,
 } from "./ConfigValidation.js";
@@ -279,6 +280,13 @@ export interface AuthorizationConfig {
    * not specify one.
    */
   readonly ttlSeconds: number;
+
+  /**
+   * Payload version new authorizations are signed as. 1 (default) keeps
+   * today's single-signature envelope; 2 signs the version-2 envelope
+   * with a signatures array (D29 step 3). Off by default.
+   */
+  readonly payloadVersion: 1 | 2;
 }
 /**
  * Policy configuration.
@@ -501,6 +509,9 @@ export function loadConfig(): Readonly<Config> {
     authorization: Object.freeze({
       ttlSeconds: Number(
         process.env.EXECUTION_AUTHORIZATION_TTL_SECONDS ?? 120,
+      ),
+      payloadVersion: parseAuthorizationPayloadVersion(
+        process.env.EXECUTION_AUTHORIZATION_PAYLOAD_VERSION,
       ),
     }),
     policy: Object.freeze({

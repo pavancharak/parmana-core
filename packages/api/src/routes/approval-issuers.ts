@@ -63,7 +63,7 @@ function isValidStatus(value: unknown): value is PendingPolicyChangeStatus {
  * The key as canonical SPKI PEM, or undefined when it is not an Ed25519
  * public key. Approvals are verified with Ed25519 only.
  */
-function normalizeEd25519PublicKey(value: unknown): string | undefined {
+function normalizeApproverPublicKey(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 4096) {
     return undefined;
   }
@@ -71,7 +71,11 @@ function normalizeEd25519PublicKey(value: unknown): string | undefined {
   try {
     const key = crypto.createPublicKey(value);
 
-    if (key.type !== "public" || key.asymmetricKeyType !== "ed25519") {
+    if (
+      key.type !== "public" ||
+      (key.asymmetricKeyType !== "ed25519" &&
+        key.asymmetricKeyType !== "ml-dsa-65")
+    ) {
       return undefined;
     }
 
@@ -237,12 +241,12 @@ export function createApprovalIssuersRouter(
         let normalizedKey: string | undefined;
 
         if (action === "add") {
-          normalizedKey = normalizeEd25519PublicKey(publicKeyPem);
+          normalizedKey = normalizeApproverPublicKey(publicKeyPem);
 
           if (normalizedKey === undefined) {
             res.status(400).json({
               error:
-                "publicKeyPem must be an Ed25519 public key in PEM, as made by scripts/generate-approver-key.ts.",
+                "publicKeyPem must be an Ed25519 or ML-DSA-65 public key in PEM, as made by scripts/generate-approver-key.ts.",
             });
             return;
           }

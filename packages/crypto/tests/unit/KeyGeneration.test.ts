@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import crypto, { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -45,6 +45,16 @@ describe("approver key helpers", () => {
 
     expect(pair.privateKeyPem).toContain("BEGIN PRIVATE KEY");
     expect(pair.publicKeyPem).toContain("BEGIN PUBLIC KEY");
+  });
+
+  it("generates an ML-DSA-65 pair when asked for one", () => {
+    const pair = generateApproverKeyPair("ml-dsa-65");
+
+    expect(pair.privateKeyPem).toContain("BEGIN PRIVATE KEY");
+    expect(pair.publicKeyPem).toContain("BEGIN PUBLIC KEY");
+    expect(crypto.createPublicKey(pair.publicKeyPem).asymmetricKeyType).toBe(
+      "ml-dsa-65",
+    );
   });
 
   it("names the file stem from the approver and key IDs, and rejects unsafe IDs", () => {

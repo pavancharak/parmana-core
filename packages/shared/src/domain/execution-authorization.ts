@@ -1,3 +1,4 @@
+import type { SignatureEntry } from "./signature-entry.js";
 import type { JsonValue } from "../types/Json.js";
 
 /**
@@ -252,4 +253,55 @@ export interface SignedExecutionAuthorization {
    * Signature algorithm identifier.
    */
   readonly algorithm: string;
+}
+
+/**
+ * Payload of a version-2 authorization (D29). Identical to version 1 except that
+ * the signatures live in the envelope's `signatures` array rather than in
+ * `signature`, `keyId` and `algorithm`.
+ */
+export interface ExecutionAuthorizationPayloadV2 extends Omit<
+  ExecutionAuthorizationPayload,
+  "version"
+> {
+  /**
+   * Payload format version 2. Verifiers MUST reject any other value before
+   * attempting signature verification.
+   */
+  readonly version: 2;
+}
+
+/**
+ * A version-2 signed authorization (D29). Every entry in `signatures` must
+ * verify, each under the algorithm its key was registered for in the D30
+ * trust file.
+ *
+ * Added beside SignedExecutionAuthorization, which is unchanged. Nothing signs
+ * this type yet.
+ */
+export interface SignedExecutionAuthorizationV2 {
+  readonly payload: ExecutionAuthorizationPayloadV2;
+
+  readonly signatures: readonly SignatureEntry[];
+}
+
+/**
+ * Either envelope version. Consumers narrow on `payload.version` before reading
+ * the fields that differ between them.
+ */
+export type AnySignedExecutionAuthorization =
+  SignedExecutionAuthorization | SignedExecutionAuthorizationV2;
+
+/** True for a version-1 authorization. Narrows AnySignedExecutionAuthorization. */
+export function isVersion1Authorization(
+  authorization: AnySignedExecutionAuthorization,
+): authorization is SignedExecutionAuthorization {
+  return authorization.payload.version === 1;
+}
+
+/** True for a version-2 authorization. Narrows AnySignedExecutionAuthorization. */
+export function isVersion2Authorization(
+  authorization: AnySignedExecutionAuthorization,
+): authorization is SignedExecutionAuthorizationV2 {
+  return authorization.payload.version === 2;
 }

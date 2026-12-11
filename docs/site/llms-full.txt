@@ -3946,7 +3946,8 @@ npx tsx scripts/generate-approver-key.ts \
 
 This writes `approver-example__approver-example-key-1.private.pem`, which stays on that machine, and
 `approver-example__approver-example-key-1.public.pem`, which they send to the proposer. Any Ed25519
-key works; `openssl genpkey -algorithm ed25519` makes one too.
+key works; `openssl genpkey -algorithm ed25519` makes one too. An ML-DSA-65 key
+works too (`--algorithm ml-dsa-65` in the key tool, or `openssl genpkey -algorithm ML-DSA-65`).
 
 `approverId` and `keyId` are the names the approver will put in every approval they sign. Use
 letters, digits, `.`, `_` and `-`, at most 128 characters. Put a number in the key id, so a
@@ -4028,7 +4029,7 @@ The response is the change, waiting for a checker:
 }
 ```
 
-The server stores the key in canonical PEM. A key that is not Ed25519 is refused with `400`.
+The server stores the key in canonical PEM. A key that is neither Ed25519 nor ML-DSA-65 is refused with `400`.
 
 ## Step 3: The checker reviews it
 
@@ -4281,15 +4282,15 @@ A rejection changes no key. The change keeps its `rejectionReason`.
 
 ## Errors
 
-| Status | Code                                      | When                                                                                                                          | What to do                                                                  |
-| ------ | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| 400    | none                                      | `action` is not `add` or `revoke`, an id has other characters, `reason` is missing, or `publicKeyPem` is not an Ed25519 key   | Fix the request. The message names the field.                               |
-| 401    | none (`error`: `authentication required`) | No API key, or an unknown one                                                                                                 | Send `Authorization: Bearer <key>`.                                         |
-| 403    | `NON_HUMAN_CALLER_DENIED`                 | The API key is not added as a human                                                                                           | Use a person's key, not an agent's.                                         |
-| 403    | `SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE`    | The checker is the proposer                                                                                                   | A different person approves.                                                |
-| 403    | `STEP_UP_AUTHORIZATION_INVALID`           | No step up, or one that is expired, reused, for another change or action, or signed with a key not registered to this checker | Sign a new one for this change id and action, and send it within 2 minutes. |
-| 404    | `APPROVAL_ISSUER_CHANGE_NOT_FOUND`        | No change has this id                                                                                                         | Check the id from the proposal.                                             |
-| 409    | `CONFLICT`                                | The key is in code, already exists, is not active (revoke), another change for it is pending, or the change is resolved       | Read the message. Use a new key id to add a key again.                      |
+| Status | Code                                      | When                                                                                                                                             | What to do                                                                  |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| 400    | none                                      | `action` is not `add` or `revoke`, an id has other characters, `reason` is missing, or `publicKeyPem` is neither an Ed25519 nor an ML-DSA-65 key | Fix the request. The message names the field.                               |
+| 401    | none (`error`: `authentication required`) | No API key, or an unknown one                                                                                                                    | Send `Authorization: Bearer <key>`.                                         |
+| 403    | `NON_HUMAN_CALLER_DENIED`                 | The API key is not added as a human                                                                                                              | Use a person's key, not an agent's.                                         |
+| 403    | `SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE`    | The checker is the proposer                                                                                                                      | A different person approves.                                                |
+| 403    | `STEP_UP_AUTHORIZATION_INVALID`           | No step up, or one that is expired, reused, for another change or action, or signed with a key not registered to this checker                    | Sign a new one for this change id and action, and send it within 2 minutes. |
+| 404    | `APPROVAL_ISSUER_CHANGE_NOT_FOUND`        | No change has this id                                                                                                                            | Check the id from the proposal.                                             |
+| 409    | `CONFLICT`                                | The key is in code, already exists, is not active (revoke), another change for it is pending, or the change is resolved                          | Read the message. Use a new key id to add a key again.                      |
 
 ## Reference
 
@@ -8839,11 +8840,12 @@ Both write into `PARMANA_KEY_DIR`, or `./keys` if it is unset, and refuse to ove
 
 ## Authorization and receipts
 
-| Variable                              | Required | Default | Values or format           | What it does                                                                                                                                                        |
-| ------------------------------------- | -------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXECUTION_AUTHORIZATION_TTL_SECONDS` | No       | `120`   | Positive number of seconds | How long a signed execution authorization stays valid. The gateway rejects any authorization whose lifetime is more than 300 seconds, so do not set this above 300. |
-| `TRUST_PROFILE`                       | No       | `v1`    | `v1`                       | The trust profile. `v1` is the only value.                                                                                                                          |
-| `RECEIPT_VERSION`                     | No       | `1`     | A string                   | The version stamped on receipts.                                                                                                                                    |
+| Variable                                  | Required | Default | Values or format           | What it does                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------- | -------- | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXECUTION_AUTHORIZATION_TTL_SECONDS`     | No       | `120`   | Positive number of seconds | How long a signed execution authorization stays valid. The gateway rejects any authorization whose lifetime is more than 300 seconds, so do not set this above 300.                                                                                                                                  |
+| `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION` | No       | `1`     | `1` or `2`                 | Which envelope new execution authorizations are signed as. `1` is the single-signature envelope. `2` signs the version-2 envelope with a `signatures` array. The gateway accepts both. Leave it at `1` until the connectors release that reads version 2 is deployed. Any other value stops startup. |
+| `TRUST_PROFILE`                           | No       | `v1`    | `v1`                       | The trust profile. `v1` is the only value.                                                                                                                                                                                                                                                           |
+| `RECEIPT_VERSION`                         | No       | `1`     | A string                   | The version stamped on receipts.                                                                                                                                                                                                                                                                     |
 
 ## Rate limits
 
