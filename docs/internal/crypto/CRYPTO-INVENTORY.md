@@ -90,16 +90,18 @@ Each entry was read from the code on 2026-12-11 (branch `claude/new-session-2pr3
 
 ### 8.1 Signing and verification outside the provider classes
 
-| Site                                                   | Call                                                                 | Key or input                                | Notes                                                                                                                                    | Owner       |
-| ------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `packages/api/src/startServer.ts:172-174`              | `sign(null, bytes, key)` with the primary and secondary private keys | `PARMANA_KEY_MATERIAL_JSON`                 | Inbound decision signing. Bypasses `SignatureProvider`. The algorithm comes from the key type, not from configuration.                   | pavancharak |
-| `packages/api/src/inbound/bypassProbeFromEnv.ts:107`   | `sign(null, bytes, key)`                                             | Key read from the environment               | Signs the inbound bypass probe.                                                                                                          | pavancharak |
-| `packages/policy/src/v2/sourceAnswer.ts:299`           | `verify(null, bytes, key, sig)`                                      | Key chosen by `entry.algorithm`             | Checks business-source answers. Refuses when the algorithm does not match the key type first (line 281-291).                             | pavancharak |
-| `packages/policy/src/v2/approvals.ts:174` and `:257`   | `sign(null, …)` and `verify(null, …)`                                | Approver key from `deps.approvers.keyFor()` | Signs and checks approval payloads. The file has no algorithm allowlist of its own. Safety depends on the approver registry (see 8.8 E). | pavancharak |
-| `packages/execution-control/src/GatewayAttestation.ts` | `sign` and `verify`                                                  | Gateway attestation key                     | Mints and checks Gateway attestations with Ed25519, which the code fixes. Found by the new guard in 8.8 D.                               | pavancharak |
-| `packages/crypto/src/KeyValidityStore.ts`              | `verify`                                                             | Signed `key-validity.json`                  | Inside the crypto package, but not behind a provider.                                                                                    | pavancharak |
+Status after the 2026-12-11 follow-up: the signing sites in `api` and `execution-control` now go through the providers. The verify sites and the sites in `policy` and `crypto` stay direct, for the reasons in the last column.
 
-The provider classes (`Ed25519SignatureProvider.ts`, `Dilithium3SignatureProvider.ts`) are the only places that should call these directly. Section 8.8 D records the decision and the guard.
+| Site                                                                                                           | Call                                                                | Key or input                                                                                         | Status                                                                                                                                                                                   | Owner       |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `packages/api/src/startServer.ts` (`inboundSignersFromKeys`, via `packages/api/src/inbound/inboundSigners.ts`) | `Ed25519SignatureProvider.sign`, `Dilithium3SignatureProvider.sign` | `PARMANA_KEY_MATERIAL_JSON`. Primary must be Ed25519, secondary ML-DSA-65. Other types stop startup. | **Moved to providers.** Byte-identical output for Ed25519 (tested).                                                                                                                      | pavancharak |
+| `packages/api/src/inbound/bypassProbeFromEnv.ts`                                                               | Provider chosen by key type (Ed25519 or ML-DSA-65)                  | `BYPASS_PROBE_SIGNING_KEY_PEM`. Other types are a config error.                                      | **Moved to providers.**                                                                                                                                                                  | pavancharak |
+| `packages/execution-control/src/GatewayAttestation.ts`                                                         | `sign` and `verify` (Ed25519)                                       | Gateway attestation key, Ed25519 only (`createGatewayKeyPair.ts` now refuses other types)            | Still direct. The provider's `sign()` is async, but the attestation interface is synchronous. Changing that needs the frozen provider file (D8).                                         | pavancharak |
+| `packages/policy/src/v2/approvals.ts` (lines 174, 257)                                                         | `sign(null, …)` and `verify(null, …)`                               | Approver key from `deps.approvers.keyFor()`                                                          | Still direct. `@parmana/policy` does not depend on `@parmana/crypto`. Adding that dependency is a package-graph decision.                                                                | pavancharak |
+| `packages/policy/src/v2/sourceAnswer.ts` (line 299)                                                            | `verify(null, …)`                                                   | Key chosen by `entry.algorithm`, checked against the key type first                                  | Still direct. Same package blocker. The provider's `verify()` also accepts commitment signatures for large messages and requires canonical base64, so using it changes what is accepted. | pavancharak |
+| `packages/crypto/src/KeyValidityStore.ts`                                                                      | `verify`                                                            | Signed `key-validity.json`                                                                           | Still direct. Same `verify()` difference as above.                                                                                                                                       | pavancharak |
+
+The provider classes (`Ed25519SignatureProvider.ts`, `Dilithium3SignatureProvider.ts`) are frozen (D8). Callers may use them without changing them.
 
 ### 8.2 Token verification
 
@@ -139,38 +141,46 @@ Random values come from Node's CSPRNG, as section 7 says.
 
 SHA-256 is also used in `packages/policy/src/v2` (`review.ts`, `evidence.ts`, `register.ts`, `approvals.ts`, `decision.ts`), `packages/api/src/policyV2/policyV2Decisions.ts`, `packages/api/src/auth/governanceGuards.ts`, and `packages/api/src/routes/reference.ts`. The grep that found them was truncated, so the list is not complete. Owner: pavancharak.
 
-### 8.7 Traced in this pass, and not traced
+### 8.7 Traced and not traced
 
 Traced on 2026-12-11:
 
-- HMAC secret sources: the three sources are listed in 8.4.
-- API key generator: `generateCallerKey` uses `randomBytes(32)` (8.2).
-- Approval signing and verification: call sites are in 8.1. The approver registry accepts `ed25519` and `ml-dsa-65` keys (`packages/api/src/bootstrap/createApprovalIssuerRegistry.ts:76-78`). The legacy approval issuers accept only `ed25519` (`packages/api/src/bootstrap/codeApprovalIssuers.ts:274`).
-- Searches for application-level encryption: the grep for `cipher` in `packages/` found no matches.
+- HMAC secret sources (8.4). `ALERT_WEBHOOK_SECRET` (`createAlertSink.ts:18`), `PARMANA_POLICY_V2_EVENTS_SECRET` (`createPolicyV2Runtime.ts:125-132`), and for the approval-needed notice, the secret named by `APPROVAL_WEBHOOK_SECRET` (`createApprovalNeededNotifier.ts:12`), resolved through `SecretsProviderBootstrap.create().getSecret(...)`.
+- API key generator. `generateCallerKey` takes 32 bytes from `randomBytes` (`packages/crypto/src/KeyGeneration.ts:91`).
+- Approval signing and verification (8.1). The approver registry accepts `ed25519` and `ml-dsa-65` keys (`createApprovalIssuerRegistry.ts:76-78`). The legacy approval issuers accept only `ed25519` (`codeApprovalIssuers.ts:274`).
+- Gateway key pair. `createGatewayKeyPair.ts` loads an existing keypair from `PARMANA_KEY_DIR` and generates nothing. It now refuses a key that is not Ed25519, and a test covers that.
+- Source-answer nonces. Each query carries a `randomUUID` nonce that the answer must echo. The nonce is single-use, held in a `NonceStore`, and consumed last in the check order (`sourceAnswer.ts:193-216`).
+- Searches for application-level encryption. The grep for `cipher` in `packages/` found no matches.
 
 Not traced:
 
-- `packages/api/src/bootstrap/createGatewayKeyPair.ts`: it loads an existing keypair from `PARMANA_KEY_DIR` and generates nothing. Its key type was not checked.
-- The secrets provider behind `createApprovalNeededNotifier.ts`.
-- The replay checks for the source nonces in `policyV2SourceClient.ts` and `HttpBusinessSignalSource.ts`.
+- The secrets provider behind `SecretsProviderBootstrap`. It is not read here, so how secrets are stored and rotated is not covered.
+- Whether `PARMANA_KEY_MATERIAL_JSON` is the only way private keys reach the process in production. Only the sites in 8.1 were read.
 
-### 8.8 Decisions (2026-12-11)
+### 8.8 Decisions
 
-Owner: pavancharak, per `.github/CODEOWNERS`. These decisions were made at the owner's request in this session. Review them in the pull request.
+Owner: pavancharak, per `.github/CODEOWNERS`. These decisions were made at the owner's request. Review them in the pull request.
 
-**A. Owners.** Every row above is owned by pavancharak. CODEOWNERS says to name second reviewers on crypto, policy, auth and workflow paths when they join.
+**A. Owners.** Every row is owned by pavancharak. CODEOWNERS says to name second reviewers on crypto, policy, auth and workflow paths when they join.
 
-**B. Doctor warning on `sslmode=require` without a CA. Decided: warn, do not fail.** `require` encrypts the connection but does not check the server certificate, so a production database with no CA can be impersonated. A fail would stop existing deployments from starting. A warning keeps them running and makes the gap visible. Implemented in `packages/shared/src/config/Doctor.ts` (`checkDatabaseUrl`). The check passes when a CA is set, and passes `verify-full` without one. Tests added in `packages/shared/tests/unit/doctor.test.ts`; 66 tests pass.
+**B. Doctor warning on `sslmode=require` without a CA. Decided: warn, do not fail.** `require` encrypts but does not check the server certificate, so a database with no CA can be impersonated. A fail would stop existing deployments that have no CA. The warning keeps them running and makes the gap visible. Implemented in `packages/shared/src/config/Doctor.ts` (`checkDatabaseUrl`), with three tests in `doctor.test.ts`.
 
-**C. Gateway session ID as a credential. Decided: it is not one.** The ID is issued inside the process, passed to the connector, and written to the audit log. No API route returns it. `verifyAndConsume` (`InMemoryGatewaySessionAuthority.ts`) and `consume` (`GatewaySessionStore.ts`) also require the connector, authorization, content hash, expiry and single use to match. The comment on `InMemoryGatewaySessionAuthority` said production used mTLS. That was wrong: production uses `InMemoryGatewaySessionStore` in `@parmana/execution-control`. The comment is corrected. Open: both stores keep sessions in process memory, so they do not survive a restart or span several API instances. The owner must confirm the production topology (see open item 1).
+**C. Gateway session ID as a credential. Decided: it is not one.** The ID is issued inside the process, passed to the connector, and written to the audit log. No API route returns it. `verifyAndConsume` and `consume` also require the connector, authorization, content hash, expiry and single use to match. The comment on `InMemoryGatewaySessionAuthority` said production used mTLS. That was wrong. Production uses `InMemoryGatewaySessionStore` in `@parmana/execution-control`. The comment is corrected. Both stores keep sessions in process memory, so they do not survive a restart or span several API instances. Open item 1.
 
-**D. Raw `sign()` and `verify()` outside the provider classes. Decided: do not move them now. Guard them instead.** Moving them is the right end state, but two things block it in this change. First, the provider files are in the frozen-core manifest (`docs/assurance/frozen-core.manifest.json`), and changes there need owner review under D8. Second, the sites are spread across policy, api and execution-control. The guard is `tests/architecture/raw-signing-call-sites.test.ts`. It finds every file under `packages/*/src` that imports `sign` or `verify` from `node:crypto`, and it fails unless the set matches an allowlist of nine files with a reason each. A new site fails the build. A removed site also fails, so the list cannot go stale. The guard was checked against a probe file: it failed as expected, and the probe was removed. The plan is for each allowlisted site to move behind a provider when it is next changed, with the allowlist shrinking as it does.
+**D. Raw `sign()` and `verify()` outside the providers. Decided: move the signing sites that can move now, guard the rest, and record the blockers.** Done: the inbound decision signers, the bypass probe, and the Gateway attestation key check are on the providers or refuse other key types. Their output is unchanged for the supported key types. The guard is `tests/architecture/raw-signing-call-sites.test.ts`. It keeps the set of files that import `sign` or `verify` from `node:crypto` equal to an allowlist with a reason for each, so a new site fails the build and a removed one must be taken off the list. The allowlist now has seven entries. The remaining blockers are in 8.1: the frozen provider file for the synchronous attestation path, a package-graph decision for `policy`, and the `verify()` semantics question in E.
 
-**E. Approval key algorithm.** Open. The approver registry accepts ML-DSA-65 keys, but the legacy approval issuers accept only Ed25519. `approvals.ts` checks no algorithm itself, so the allowed set depends on which registry is in use. Needs a decision before ML-DSA-65 approver keys are offered (see open item 3).
+**E. Provider `verify()` semantics. Open, owner decision.** The Ed25519 provider's `verify()` accepts a commitment signature for messages over 4096 bytes (`SignatureCommitment.ts`), and requires canonical base64. Raw `verify()` does neither. Moving `sourceAnswer.ts` or `KeyValidityStore.ts` onto the provider would change which signatures are accepted. Either the provider's behaviour should be made explicit per caller, or the stricter raw behaviour should be kept.
+
+**F. Key types at load time. Decided: refuse other key types.** Three loaders now refuse keys of the wrong type, instead of signing under the wrong label. The inbound signers refuse a primary that is not Ed25519, or a secondary that is not ML-DSA-65, and stop startup. The bypass probe refuses any key that is not Ed25519 or ML-DSA-65. The gateway key pair loader refuses any key that is not Ed25519. An operator who used another key type for the probe will see a configuration error. Tests cover each refusal.
+
+**G. Approver key algorithm. Open, owner decision.** The approver registry accepts ML-DSA-65 keys, but the legacy issuers accept only Ed25519. `approvals.ts` checks no algorithm itself. Decide which set applies.
 
 ### 8.9 Open items for the owner
 
 1. Confirm the production topology. If the API runs as more than one instance, the in-memory session stores need replacing before go-live (8.8 C).
-2. Confirm that the Doctor warning (8.8 B) is the intended behaviour, and whether production (`CRYPTO_MODE=single`, KMS, no CA) should be failed rather than warned.
-3. Decide the approver key algorithm (8.8 E).
-4. Trace the remaining "not traced" items in 8.7.
+2. Confirm the Doctor warning (8.8 B). Decide whether production, which runs KMS with no CA, should fail rather than warn.
+3. Decide the approver key algorithm (8.8 G).
+4. Decide the provider `verify()` semantics for `sourceAnswer.ts` and `KeyValidityStore.ts` (8.8 E).
+5. Decide whether `@parmana/policy` may depend on `@parmana/crypto`, which `approvals.ts` and `sourceAnswer.ts` need to use the providers (8.1).
+6. Decide how `GatewayAttestation.ts` can use a provider, given the synchronous interface and the frozen provider file (8.1).
+7. Trace the secrets provider and key storage paths listed as not traced in 8.7.

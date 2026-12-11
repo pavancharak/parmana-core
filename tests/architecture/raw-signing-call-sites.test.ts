@@ -29,17 +29,13 @@ const ALLOWED_DIRECT_CALL_SITES: Readonly<Record<string, string>> = {
   "crypto/src/providers/signature/Dilithium3SignatureProvider.ts":
     "Provider class: the place where ML-DSA-65 sign() and verify() live.",
   "crypto/src/KeyValidityStore.ts":
-    "Verifies the signed key-validity file directly. Not yet behind a provider.",
+    "Verifies the signed key-validity file directly. The provider's verify() would also accept large-message commitments, so it needs a decision first.",
   "execution-control/src/GatewayAttestation.ts":
-    "Mints and checks Gateway attestations with Ed25519 directly. Algorithm is fixed in the code.",
+    "Signs and verifies attestations synchronously. The provider's sign() is async by interface, which needs the frozen provider file to change (D8).",
   "policy/src/v2/approvals.ts":
-    "Signs and verifies approval payloads directly. Algorithm comes from the approver key.",
+    "Signs and verifies approval payloads. @parmana/policy does not depend on @parmana/crypto, so the provider cannot be imported without a package-graph decision.",
   "policy/src/v2/sourceAnswer.ts":
-    "Verifies business-source answers directly. Algorithm is checked against the key type first.",
-  "api/src/startServer.ts":
-    "Signs inbound decisions with the primary and ML-DSA-65 secondary keys directly.",
-  "api/src/inbound/bypassProbeFromEnv.ts":
-    "Signs the inbound bypass probe directly with a key from the environment.",
+    "Verifies business-source answers. Same blocker as approvals.ts. The provider's verify() would also change which encodings are accepted.",
   "api/src/auth/GitHubOidcAuthenticator.ts":
     "Verifies GitHub OIDC JWT signatures directly. The algorithm is fixed to RS256 by the authenticator.",
 };

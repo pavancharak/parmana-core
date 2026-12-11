@@ -1,6 +1,7 @@
-import { createPrivateKey, sign } from "node:crypto";
+import { createPrivateKey } from "node:crypto";
 import "dotenv/config";
 
+import { inboundSignersFromKeys } from "./inbound/inboundSigners.js";
 import { parsePolicyChangeCheckers } from "./governance/policyChangeCheckers.js";
 import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
@@ -167,11 +168,10 @@ export async function startServer(
       );
     }
     const secondaryPrivateKey = createPrivateKey(secondaryPem);
+    // Both signatures go through their providers, and a key of the wrong type stops startup.
     return {
       audience,
-      sign: async (bytes) => sign(null, bytes, privateKey).toString("base64"),
-      signSecondary: async (bytes) =>
-        sign(null, bytes, secondaryPrivateKey).toString("base64"),
+      ...inboundSignersFromKeys(privateKey, secondaryPrivateKey),
     };
   }
 

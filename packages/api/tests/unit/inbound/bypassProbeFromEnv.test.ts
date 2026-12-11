@@ -35,6 +35,21 @@ describe("runBypassProbeFromEnv (G-146)", () => {
     expect(result.kind).toBe("config-error");
   });
 
+  it("refuses a signing key of a type the probe does not sign with, rather than signing with it", async () => {
+    const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const rsaPem = rsa.privateKey
+      .export({ type: "pkcs8", format: "pem" })
+      .toString();
+    const result = await runBypassProbeFromEnv({
+      BYPASS_PROBE_TARGET_URL: "https://route.example.com/x",
+      BYPASS_PROBE_SIGNING_KEY_PEM: rsaPem,
+    });
+    expect(result.kind).toBe("config-error");
+    expect(result).toMatchObject({
+      message: expect.stringContaining("Ed25519 or ML-DSA-65"),
+    });
+  });
+
   it("records a refusal, signed so that the signature verifies against the public key", async () => {
     const result = await runBypassProbeFromEnv(
       {
