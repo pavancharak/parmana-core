@@ -68,7 +68,7 @@ Not run: `scripts/tests/run-migrations.test.ts` (needs PostgreSQL; excluded as i
 
 ## Open items
 
-1. Decide the date after which version 1 execution authorizations are refused (D29, question 2). Not decided.
+1. Confirm the version 1 rule in the D29 entry: creation stops at the cutover, and verification continues indefinitely. No refusal date.
 2. Decide whether the code-configured approver list (`codeApprovalIssuers.ts`) moves to ML-DSA-65 keys, or stays Ed25519 only. Maker checker registration already accepts ML-DSA-65.
 3. Decide on merging steps 9, 10 and 12. Step 9 is pushed with no pull request, as the owner asked. Step 12 has no pull request yet.
 4. D35 implementation: separate decision identity from issuance evidence in the authorization payload (`docs/assurance/D35-DRAFT.md`).

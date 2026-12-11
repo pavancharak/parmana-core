@@ -17,7 +17,7 @@ every commit, run `git log` in the repository for the complete record.
 - **Changed: approvals use version 3.** The approval envelope carries one signature per approver key. Version 2 approvals still verify. Approvers registered through maker checker may use Ed25519 or ML-DSA-65 keys. The approver list configured in code still accepts Ed25519 only.
 - **Changed: step-up authorizations accept version 2,** with a `signatures` array. Version 1 still verifies.
 - **Changed: the release verifier, the envelope verifier and the gateway accept version 2 execution authorizations.** Each entry is checked under its own algorithm and key, against the key validity file where one is configured.
-- **Not yet decided:** the date after which version 1 execution authorizations are refused.
+- **Version 1 execution authorizations** still verify. They stop being created when version 2 signing ships on the release path.
 
 ## 2026-11-18 (4.1.1)
 

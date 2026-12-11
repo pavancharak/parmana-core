@@ -41,7 +41,7 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 ## Decisions the owner needs to make
 
 1. Is this the envelope change, option 2, with a payload version bump?
-2. The date after which version 1 envelopes are refused. Not decided here.
+2. The date after which version 1 envelopes are refused. Not decided here. Answered in `ASSURANCE_DECISIONS.md`, D29: creation stops at the cutover; verification continues.
 3. Whether approvals and source answers move in the same change as authorizations or in a second step.
 4. Whether `parmana-connectors` moves in the same release. If not, a release signed under a new algorithm will fail at that endpoint until it does.
 
@@ -79,7 +79,7 @@ Recorded from the code on `main` and on the branches named below. Nothing here c
 
 **Still open:**
 
-1. The date after which version 1 execution authorizations are refused (question 2 above). Not decided.
+1. Version 1 execution authorizations stop being created when version 2 signing ships (the cutover). They stay verifiable indefinitely; no refusal date is set, because issued records must keep verifying. See the decision in `ASSURANCE_DECISIONS.md`, D29.
 2. `AuthorizationVerifier` in `packages/crypto` still checks version 1 only, against one configured `PRIMARY_SIGNATURE_PROVIDER`. The release verifier, the envelope verifier and the gateway accept version 2.
 3. Whether steps 9, 10 and 12 are merged. Step 11 was superseded by step 12 and is not merged.
 4. The approver list configured in code (`packages/api/src/bootstrap/codeApprovalIssuers.ts`) still requires Ed25519 keys. Approvers registered through maker checker accept ML-DSA-65. Whether the code-configured list follows is an owner decision.
