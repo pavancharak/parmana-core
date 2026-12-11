@@ -8,7 +8,7 @@
 
 ## 1. The problem
 
-AI agents are starting to take actions that used to need a person: issuing refunds, paying vendors, changing records, changing infrastructure.
+Organisations want to delegate business tasks to AI agents: issuing refunds, paying vendors, changing records, changing infrastructure. Today there is no guarantee that an agent's actions stayed within the business's policies. A prompt instruction is not a control, and the logs that record what happened were written by the system that acted.
 
 Two questions stand between that and production:
 
@@ -17,7 +17,7 @@ Two questions stand between that and production:
 
 ## 2. What Parmana does
 
-Parmana is an institutional authority layer for AI agents. It sits in front of the actions an agent takes.
+Parmana is an institutional authority layer for AI agents. It checks every action that goes through its gateway against the institution's written policy before it runs. It refuses anything outside that policy, and records each decision in a signed form that anyone can verify offline, with a public key they choose to trust.
 
 1. **Declared.** The institution writes its authority as versioned rules: what each action may do, up to what amount, and when a named person must approve it.
 2. **Authorized.** Each proposed action is checked against those rules. If no rule matches, it is refused. A rule that needs a person waits for a signed approval for that exact action, usable once.
