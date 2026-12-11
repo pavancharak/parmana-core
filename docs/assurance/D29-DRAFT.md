@@ -12,7 +12,7 @@ Execution authorizations, step-up authorizations, approvals and source answers c
 
 ## Current state
 
-- `SignedExecutionAuthorization` (`packages/shared/src/domain/execution-authorization.ts`) holds one `signature: string` and no algorithm or key identifier of its own.
+- `SignedExecutionAuthorization` (`packages/shared/src/domain/execution-authorization.ts`) holds one `signature: string`, with `keyId` and `algorithm` on the envelope. Those two fields are outside the signed payload, so a verifier selects the key by `keyId` and requires it to be trusted for that `algorithm`.
 - `AuthorizationVerifier` (`packages/crypto/src/AuthorizationVerifier.ts`) verifies that one signature with the single public key the caller passes in. It checks the payload `version` (1 only) and expiry.
 - The gateway signs releases with the same signer as authorizations (`GW-2` in `OPEN_ITEMS.md`). The `parmana-connectors` execute endpoint checks an Ed25519 signature over the release, key ID `default`.
 - Step-up authorizations, approvals and source answers use the same single-signature pattern (see D28 option 3).
@@ -82,5 +82,6 @@ Recorded from the code on `main` and on the branches named below. Nothing here c
 1. Version 1 execution authorizations stop being created when version 2 signing ships (the cutover). They stay verifiable indefinitely; no refusal date is set, because issued records must keep verifying. See the decision in `ASSURANCE_DECISIONS.md`, D29.
 2. `AuthorizationVerifier` in `packages/crypto` still checks version 1 only, against one configured `PRIMARY_SIGNATURE_PROVIDER`. The release verifier, the envelope verifier and the gateway accept version 2.
 3. Whether steps 9, 10 and 12 are merged. Step 11 was superseded by step 12 and is not merged.
-4. The approver list configured in code (`packages/api/src/bootstrap/codeApprovalIssuers.ts`) still requires Ed25519 keys. Approvers registered through maker checker accept ML-DSA-65. Whether the code-configured list follows is an owner decision.
-5. Approval signatures are still checked in the policy layer's own format (`packages/policy/src/v2/approvals.ts`, Ed25519 only). Production refuses that path today.
+4. Offline: `parmana-verifier` checks the authorization's own signature (version 1 and version 2) in `verifyAuthorizationSignature`, with a known gap for removed entries. Branch `ccr-56be3a77-ya84iu` in `parmana-verifier`, pushed, not merged. The record verdict is not yet changed.
+5. The approver list configured in code (`packages/api/src/bootstrap/codeApprovalIssuers.ts`) still requires Ed25519 keys. Approvers registered through maker checker accept ML-DSA-65. Whether the code-configured list follows is an owner decision.
+6. Approval signatures are still checked in the policy layer's own format (`packages/policy/src/v2/approvals.ts`, Ed25519 only). Production refuses that path today.
