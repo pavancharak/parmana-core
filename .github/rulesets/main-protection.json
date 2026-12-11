@@ -1,11 +1,5 @@
 {
-  "bypass_actors": [
-    {
-      "actor_id": 5,
-      "actor_type": "RepositoryRole",
-      "bypass_mode": "always"
-    }
-  ],
+  "bypass_actors": [],
   "conditions": {
     "ref_name": {
       "exclude": [],
@@ -68,6 +62,18 @@
           },
           {
             "context": "DCO",
+            "integration_id": 15368
+          },
+          {
+            "context": "production-readiness",
+            "integration_id": 15368
+          },
+          {
+            "context": "Analyze (javascript-typescript)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Analyze (python)",
             "integration_id": 15368
           }
         ],
