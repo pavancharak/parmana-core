@@ -166,6 +166,7 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | D29      | Decided in part: signature envelope for authorizations, step-up, approvals and source answers | 2026-12-10 | Section D29 below                            |
 | D30      | Decided: key validity windows, signed trust file (implemented)                                | 2026-12-03 | Section D30 below                            |
 | D31      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker  | 2026-12-02 | Owner approved (Pavan Charak); see the entry |
+| D37      | Decided in part: verifier policy; phase 1 is hybrid from the first record                     | 2026-12-11 | Section D37 below                            |
 
 ---
 
@@ -794,5 +795,36 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 | docs/ASSURANCE_RESULTS.md    | Dated entry records the decision. Earlier entries not changed. |
 
 **Not changed by this decision.** The retention constant stays `IDEMPOTENCY_RETENTION_MS` (24 hours). The idempotency behaviour, the 422 response, the SDK header and the score policy are unchanged. D24 to D34 stay as decided.
+
+---
+
+## D37. Verifier policy: phase 1 is hybrid from the first record (owner decision in part, 11 December 2026)
+
+- **Reference:** D37 (decided in part; the other questions are open in [docs/assurance/D37-DRAFT.md](assurance/D37-DRAFT.md))
+- **Source:** [docs/assurance/D37-DRAFT.md](assurance/D37-DRAFT.md), owner decision 1; [docs/internal/designs/VERIFIER-POLICY.md](internal/designs/VERIFIER-POLICY.md) section 3
+- **Date recorded:** 2026-12-11
+- **Owner:** Pavan Charak
+
+**Question.** Which signatures must phase 1 of the verifier policy require?
+
+**Options considered.**
+
+1. Ed25519 only, as `VERIFIER-POLICY.md` question 3 proposed, with hybrid added later.
+2. Hybrid from the first record: Ed25519 and ML-DSA-65 both required, as D32 rule 4 says.
+
+**Recommendation.** Option 2. The owner has said no trust records exist yet, so there is no classical-only evidence to protect, and starting hybrid avoids a later migration.
+
+**Owner decision.** Option 2: "Agreed, make phase 1 hybrid from the first record."
+
+**Effect on the documents.**
+
+| Document                                         | Change                                                                 |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| docs/assurance/D37-DRAFT.md                      | Owner decision 1 recorded as decided. Status updated.                  |
+| docs/internal/designs/VERIFIER-POLICY.md         | Phase 1 row, question 3 and section 4 updated to match.                |
+| docs/assurance/OPEN_ITEMS.md                     | D37-POLICY row updated: phase 1 decided, five decisions open.          |
+| docs/assurance/updates/2026-12-11-phase1-hybrid-decision.md | Documentation update record for this decision.              |
+
+**Not changed by this decision.** The code is unchanged: the `CRYPTO_MODE` default (`single`), the runtime signing path and production configuration. Hybrid under `KEY_PROVIDER=aws-kms` is still refused until KM-1 is recorded (D34). Production signs classically only (PROD-1, CRYPTO-D1) until its signing path can produce both signatures. The policy file, the timestamp source and owner decisions 2 to 6 in D37 stay open. D32 rule 4 and CRYPTO-D1 are not changed.
 
 ---

@@ -4,7 +4,7 @@
 - **Source:** owner request for the best long-term permanent fix for signature algorithm agility. The mechanism is designed in [`docs/internal/designs/VERIFIER-POLICY.md`](../internal/designs/VERIFIER-POLICY.md). Builds on D29, D30, D32 and D34.
 - **Date recorded:** 2026-12-11 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed. No code, policy file, key or decision register entry has been created. The crypto core is frozen ([`FROZEN_CORE.md`](FROZEN_CORE.md)), so no implementation starts without owner review.
+- **Status:** Partly decided. Owner decision 1 (phase 1 is hybrid from the first record) is recorded in `ASSURANCE_DECISIONS.md` as D37, decided 11 December 2026. Owner decisions 2 to 6 are open. No code, policy file, key or further decision register entry has been created. The crypto core is frozen ([`FROZEN_CORE.md`](FROZEN_CORE.md)), so no implementation starts without owner review.
 
 ## Question
 
@@ -48,7 +48,7 @@ Adopt option 2 as the permanent mechanism. The points below are part of the reco
 
 These stay open until the owner records them. The first three conflict with or extend existing positions.
 
-1. **Phase 1 starting point.** Is phase 1 hybrid, as D32 rule 4 says, or Ed25519 only, as `VERIFIER-POLICY.md` question 3 says? The two cannot both be the starting state.
+1. **Phase 1 starting point. Decided 2026-12-11: hybrid from the first record**, as D32 rule 4 says. Recorded in `ASSURANCE_DECISIONS.md` as D37.
 2. **Stricter phases and older records.** Should an older record be reported as "signed before phase N, no independent time," as recommended above, or should it fail when a stricter phase starts?
 3. **Timestamp authority.** Which RFC 3161 service, and who holds the pin of its certificate? This is `VERIFIER-POLICY.md` question 2 and CRYPTO_AGILITY_PLAN decision 2.
 4. **Policy key custody.** A dedicated offline key on a hardware token with a named second custodian, as recommended in `VERIFIER-POLICY.md` question 1.
