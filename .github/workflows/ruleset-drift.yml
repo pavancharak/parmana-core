@@ -1,0 +1,49 @@
+name: Ruleset drift
+
+# Compares the live main-protection ruleset with .github/rulesets/main-protection.json.
+# A change made in the web UI, or by API, makes this job fail. Rules change only by
+# merging an edit to the file, and then applying it (see the step summary).
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/rulesets/**"
+      - ".github/workflows/ruleset-drift.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: ruleset-drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare live ruleset with the file
+        env:
+          GH_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}
+          RULESET_ID: "25772005"
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "RULESET_READ_TOKEN is not set. It needs repository administration: read." >&2
+            exit 1
+          fi
+          jq -e . .github/rulesets/main-protection.json > /dev/null
+          gh api "repos/${GITHUB_REPOSITORY}/rulesets/${RULESET_ID}" \
+            | jq -S 'del(.id, .source, .source_type, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass)' \
+            > /tmp/live.json
+          jq -S . .github/rulesets/main-protection.json > /tmp/file.json
+          if diff -u /tmp/file.json /tmp/live.json; then
+            echo "Live ruleset matches .github/rulesets/main-protection.json." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "The live ruleset differs from .github/rulesets/main-protection.json."
+              echo "Edit the file in a reviewed pull request, then apply it. Do not edit the ruleset in the web UI."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
