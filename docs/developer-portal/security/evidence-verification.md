@@ -117,7 +117,7 @@ npx --yes @parmana/verifier@6.0.0 record-tampered.json trust.json --trust-anchor
 
 Verified with `@parmana/verifier@6.0.0` on a schema 3 test record: the tampered copy returned `valid: false`, `trustRecordHash mismatch`, signature failures for both keys, and exit 1.
 
-The repository script [`verify-standalone.sh`](../examples/governed-quickstart/verify-standalone.sh) does steps 2 to 3 and this tamper check in one run. It still pins `@parmana/verifier@2.0.3` and uses the removed legacy settings, so do not use it until it is updated to match this page.
+The repository script [`verify-standalone.sh`](../examples/governed-quickstart/verify-standalone.sh) does steps 2 to 3 and this tamper check in one run.
 
 ## Step 4: verify in code (optional)
 
@@ -192,7 +192,8 @@ A later verification with the same trust file and record gives the same answer. 
 | Symptom                                                   | Cause                                                                           | Fix                                                                                  |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `schemaVersion 2 … refused`                               | The record is schema 2. Only schema 3 is accepted (decision D24).               | Use a schema 3 record.                                                               |
-| `trust error: the trust file must be signed`              | `trust.json.sig` is missing, or `--trust-anchor` was not given.                 | Sign the trust file as in step 2, and pass the anchor with `--trust-anchor`.         |
+| `trust error: the trust file must be signed`              | `--trust-anchor` was not given.                                                 | Pass the anchor with `--trust-anchor`, as in step 3.                                 |
+| `read error: trust.json.sig is missing or unreadable`     | The trust file has no signature next to it.                                     | Sign the trust file as in step 2.                                                    |
 | `trust error: the trust file's signature does not verify` | The trust file changed after it was signed, or the anchor is a different key.   | Re-sign the trust file, and check the anchor is the public half of your signing key. |
 | `signature verification failed for keyId "default"`       | The record was signed by a different key, or it was changed.                    | Check the key's fingerprint, and check the record was not altered.                   |
 | `trustRecordHash mismatch`                                | A covered field was changed, or the record was reformatted with changed values. | Use the original record.                                                             |

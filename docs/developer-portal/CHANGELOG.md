@@ -4,7 +4,15 @@
 
 This changelog records changes to the developer portal in `docs/developer-portal/`. It does not record changes to the Parmana software. For those, see the repository's release notes and the packages' own changelogs (for example `parmana-verifier`'s `CHANGELOG.md`).
 
-Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 2.0.3.
+Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 6.0.0.
+
+## 2026-12-11: offline verifier 6.0.0 across the portal
+
+- The offline verifier pin moves from 2.0.3 to 6.0.0 on npm and PyPI, in the README tables, the SDK pages, the FAQ, the reference table, the getting-started and troubleshooting pages, and the governed quickstart script.
+- The verifier needs a signed trust file: pass `--trust-anchor` and keep `trust.json.sig` next to the trust file (decision D30). The steps are in [Evidence verification](security/evidence-verification.md).
+- The verifier accepts only schema 3 records (decision D24). The legacy trust-file settings `allowLegacyV2` and `allowLegacyOnly` are removed, and no page tells you to set them any more.
+- `verify-standalone.sh` writes and signs a test trust file with a generated anchor, and changes `transaction.status` for its tamper check.
+- Pages that record a 2.0.3 run keep that run as history and say so. The [coverage report](COVERAGE.md) has a note at the top.
 
 ## 2026-12-09: `Idempotency-Key` on policy version 2 decisions
 

@@ -285,7 +285,7 @@ exit 0
 exit 1 (rejected, as expected)
 ```
 
-**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, which signs only seven top-level fields. The default configuration produces that version, and the hybrid configuration with schema version 3 produces `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses it unless you set `allowLegacyV2` and `allowLegacyOnly` in the trust file, and the script does that deliberately. The SDK's offline check reports `valid: true` for it, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
+**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, written by a build before decision D24, which signs only seven top-level fields. This build writes schema version 3, which gives `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses schema 2 records. The SDK's offline check reports `valid: true` for a schema 2 record, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
 
 ## 8. Where to go next
 
