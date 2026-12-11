@@ -76,3 +76,7 @@ The test list is in `VERIFIER-POLICY.md` section 5: missing policy, bad policy s
 - Existing records, signatures, archived keys and the trust file.
 - Production configuration, including PROD-1 and CRYPTO-D1.
 - The score policy, the phase exit criteria and the acceptance principles in `ASSURANCE_TESTING_PLAN.md`.
+
+## Dated note (2026-12-11): KMS supports ML-DSA
+
+The blocker for D34 assumed AWS KMS cannot sign with ML-DSA. AWS announced ML-DSA signing in KMS in June 2025. See [updates/2026-12-11-kms-ml-dsa-finding.md](updates/2026-12-11-kms-ml-dsa-finding.md) for the sources and for what is not yet verified. The revised recommendation is to target KMS for the ML-DSA-65 key, after an interop test. The owner has not decided this. D34 is unchanged.
