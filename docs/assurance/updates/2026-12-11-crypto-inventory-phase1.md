@@ -39,3 +39,7 @@
 3. Review whether the gateway session ID in `InMemoryGatewaySessionAuthority.ts:20` is used as a credential (section 8.5).
 4. Decide whether the raw `sign()` and `verify()` calls outside the provider classes (section 8.1) should move behind the provider interface, which the plan's rule 1 would require.
 5. Trace the items listed in `CRYPTO-INVENTORY.md`, section 8.7.
+
+## Dated note, 2026-12-11 (follow-up)
+
+Open items 1 to 4 above were addressed in `docs/assurance/updates/2026-12-11-crypto-inventory-decisions.md`. Item 1 is answered: every row has an owner, pavancharak, per CODEOWNERS. Item 2 was decided: the Doctor warns and does not fail. Item 3 was decided: the session ID is not a credential, and the comment is corrected. Item 4 was decided: the raw calls are guarded, not moved yet. Item 5 is still open.

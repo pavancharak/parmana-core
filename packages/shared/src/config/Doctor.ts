@@ -362,6 +362,23 @@ function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
     });
     return;
   }
+  // sslmode=require encrypts the connection but does not verify the server
+  // certificate. Only a CA (PARMANA_DATABASE_CA_FILE or PARMANA_DATABASE_CA)
+  // makes the check verify it, so without one the connection is encrypted
+  // but not authenticated.
+  const hasCa = [env.PARMANA_DATABASE_CA_FILE, env.PARMANA_DATABASE_CA].some(
+    (value) => value !== undefined && value.trim() !== "",
+  );
+  if (sslmode === "require" && !hasCa) {
+    add({
+      name: "DATABASE_URL",
+      level: "warn",
+      message:
+        "DATABASE_URL sslmode is require, which encrypts the connection but does not verify the database certificate",
+      fix: "Set PARMANA_DATABASE_CA_FILE to the database's CA certificate, or use sslmode=verify-full with a trusted root",
+    });
+    return;
+  }
   add({
     name: "DATABASE_URL",
     level: "pass",

@@ -443,6 +443,53 @@ describe("configuration doctor, production rules", () => {
     expect(JSON.stringify(checks)).not.toContain("secret-password-value");
   });
 
+  it("warns that sslmode=require does not verify the certificate when no CA is set", () => {
+    const checks = diagnoseConfiguration(env(PROD_ENV), readers(), PRODUCTION);
+    const result = check(checks, "DATABASE_URL");
+    expect(result.level).toBe("warn");
+    expect(result.message).toContain(
+      "does not verify the database certificate",
+    );
+    expect(result.fix).toContain("PARMANA_DATABASE_CA_FILE");
+    expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+  });
+
+  it("passes sslmode=verify-full without a CA, which verifies against the system roots", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        DATABASE_URL:
+          "postgresql://parmana:secret-password-value@db.internal/parmana?sslmode=verify-full",
+      }),
+      readers(),
+      PRODUCTION,
+    );
+    expect(check(checks, "DATABASE_URL").level).toBe("pass");
+  });
+
+  it("does not warn about certificate verification when a CA file is set", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: "/ca.pem",
+      }),
+      readers({
+        files: {
+          "/ca.pem":
+            "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----",
+        },
+      }),
+      PRODUCTION,
+    );
+    expect(
+      checks.some(
+        (item) =>
+          item.name === "DATABASE_URL" &&
+          item.message.includes("does not verify the database certificate"),
+      ),
+    ).toBe(false);
+  });
+
   it("fails aws-kms without AWS_REGION", () => {
     const result = check(
       diagnoseConfiguration(
