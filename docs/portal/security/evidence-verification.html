@@ -60,7 +60,7 @@
 </tr>
 <tr>
 <td>For schema 3: every top-level field except the signatures and the verification and receipt lists is unchanged.</td>
-<td>Anything about the uncovered fields of a schema 2 record. See coverage below.</td>
+<td>Anything the signatures do not cover. Schema 2 records are refused, so there is no legacy coverage.</td>
 </tr>
 <tr>
 <td>The dispatched content matches what was authorized (the correspondence report).</td>
@@ -77,7 +77,7 @@
 <li><p>Get the operator&#39;s public key PEM. For the local run it is <code>keys/default.public.pem</code> in the configuration directory. For a real deployment, the operator publishes it.</p>
 </li>
 <li><p>Compute its fingerprint:</p>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx --yes @parmana/verifier@2.0.3 key-fingerprint default.public.pem
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx --yes @parmana/verifier@6.0.0 key-fingerprint default.public.pem
 # the output for the local run's key looks like: sha256:60fb0c839fc647914f397bcbe35e99c012d582a718bcaa38e6fa0b46349fe1ab</code></pre></div>
 </li>
 <li><p>Compare that value with the fingerprint the operator gave you, through a second channel (a signed message, or a call to a known number). Compare character by character. If they differ, stop.</p>
@@ -99,12 +99,25 @@
   ],
   "hybridRequiredFrom": "2026-11-01T00:00:00Z"
 }</code></pre></div>
-<p>Set <code>hybridRequiredFrom</code> to the time from which your deployment signs with a hybrid envelope (schema 3). Records created at or after that time must carry it, so a stripped record is refused. A trust file for a deployment with only schema 2 records needs the legacy settings described in step 3.</p>
+<p>Set <code>hybridRequiredFrom</code> to the time from which your deployment signs with a hybrid envelope (schema 3). Records created at or after that time must carry it, so a stripped record is refused. The verifier accepts only schema 3 records (decision D24), so there are no legacy settings to set.</p>
 <p>Set <code>compromised: true</code> on a key that has been compromised. Then every signature it made is rejected, whatever the timestamp.</p>
+<p>Sign the trust file. The verifier trusts a trust file only with a detached Ed25519 signature, <code>trust.json.sig</code>, over the file&#39;s exact bytes, made by the key whose public half you pass as <code>--trust-anchor</code> (decision D30). Keep the signing key off the machine that checks records.</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">openssl genpkey -algorithm ed25519 -out trust-signing.private.pem
+openssl pkey -in trust-signing.private.pem -pubout -out trust-signing.public.pem
+node -e 'const c=require("crypto"),fs=require("fs");
+const key=c.createPrivateKey(fs.readFileSync("trust-signing.private.pem"));
+fs.writeFileSync("trust.json.sig", c.sign(null, fs.readFileSync("trust.json"), key));'</code></pre></div>
+<p>Give the verifier <code>trust-signing.public.pem</code> as the anchor. Re-sign the trust file after any change to it.</p>
 <h2 id="step-3-verify-with-the-standalone-verifier">Step 3: verify with the standalone verifier<a class="anchor" href="#step-3-verify-with-the-standalone-verifier" aria-label="Link to this section">#</a></h2>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx --yes @parmana/verifier@2.0.3 record.json trust.json</code></pre></div>
-<p>The output is one line of JSON. Read <code>valid</code>, <code>coverage</code> and <code>errors</code>:</p>
-<div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{"valid":true,"coverage":"full","errors":[],"checks":{"trustRecordHash":true,"signature":true,"hybridSignatures":true},"correspondence":{"status":"passed","executions":[…]}}</code></pre></div>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx --yes @parmana/verifier@6.0.0 record.json trust.json --trust-anchor trust-signing.public.pem</code></pre></div>
+<p>The output is one line of JSON. Read <code>valid</code>, <code>errors</code> and <code>checks</code>:</p>
+<div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{
+  "valid": true,
+  "errors": [],
+  "checks": { "trustRecordHash": true, "signatures": true },
+  "trustSigned": true,
+  "correspondence": { "status": "not_checked", "executions": [] }
+}</code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -113,16 +126,16 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><code>valid: true</code>, <code>coverage: full</code></td>
-<td>A schema 3 record. Every top-level field except the excluded lists is covered, and it verified.</td>
-</tr>
-<tr>
-<td><code>valid: true</code>, <code>coverage: legacy</code></td>
-<td>A schema 2 record. Only the seven covered fields are protected (see below).</td>
+<td><code>valid: true</code></td>
+<td>The record verified: its hash, its signatures and, when present, its signed execution authorization.</td>
 </tr>
 <tr>
 <td><code>valid: false</code></td>
 <td>The record did not verify. <code>errors</code> says why. Do not rely on it.</td>
+</tr>
+<tr>
+<td><code>trustSigned: true</code></td>
+<td>The trust file&#39;s signature verified against the trust anchor.</td>
 </tr>
 <tr>
 <td><code>correspondence.status: passed</code></td>
@@ -137,18 +150,15 @@
 <td>Nothing was compared. This is not a mismatch, and it is never reported as passed.</td>
 </tr>
 </tbody></table></div>
-<p>Exit codes: <code>0</code> valid, <code>1</code> invalid, <code>2</code> usage error.</p>
-<h3 id="schema-2-records-the-defaults-refuse-them-on-purpose">Schema 2 records: the defaults refuse them, on purpose<a class="anchor" href="#schema-2-records-the-defaults-refuse-them-on-purpose" aria-label="Link to this section">#</a></h3>
-<p>The default configuration of this build produces schema 2 records with one signature. The verifier refuses those by default, and names the setting that accepts them. To accept a schema 2 record, you must set both settings in the trust file, knowingly:</p>
-<div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{ "allowLegacyV2": true, "allowLegacyOnly": true, "keys": [ … ] }</code></pre></div>
-<p>With those settings, a schema 2 record is accepted with <code>coverage: legacy</code>. <strong>Know what that means.</strong> The signature covers only <code>trustRecordId</code>, <code>businessTransactionId</code>, <code>transaction</code>, <code>authorization</code>, <code>executions</code> and <code>createdAt</code>. A change to <code>updatedAt</code>, <code>evidenceAnchor</code>, <code>verifications</code> or <code>receipts</code> is not detected. This was reproduced in this portal: changing <code>updatedAt</code> left <code>valid: true</code>.</p>
-<p>Prefer schema 3 for records you must rely on. See <a href="index.html#schema-versions-and-coverage">Security: schema versions and coverage</a>.</p>
+<p>Exit codes: <code>0</code> valid, <code>1</code> invalid, <code>2</code> usage error, a missing or unsigned trust file, or a trust file that sets a removed legacy flag.</p>
+<h3 id="schema-2-records-are-refused">Schema 2 records are refused<a class="anchor" href="#schema-2-records-are-refused" aria-label="Link to this section">#</a></h3>
+<p>The verifier accepts only schema version 3 records (decision D24). A schema 2 record is refused. The legacy trust-file settings <code>allowLegacyV2</code> and <code>allowLegacyOnly</code> were removed, and a trust file that still sets either one is a read error (exit 2). Records that must be relied on are schema 3, signed with a hybrid envelope.</p>
 <h3 id="tamper-check">Tamper check<a class="anchor" href="#tamper-check" aria-label="Link to this section">#</a></h3>
 <p>Run the same check on a copy with one covered field changed. It must fail:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("record.json","utf8"));
-r.transaction.intent.parameters.amount=999999;fs.writeFileSync("record-tampered.json",JSON.stringify(r,null,2));'
-npx --yes @parmana/verifier@2.0.3 record-tampered.json trust.json   # expect valid: false, exit 1</code></pre></div>
-<p>Verified: the tampered copy returned <code>valid: false</code>, <code>trustRecordHash mismatch</code>, and exit 1.</p>
+r.transaction.status="tampered";fs.writeFileSync("record-tampered.json",JSON.stringify(r,null,2));'
+npx --yes @parmana/verifier@6.0.0 record-tampered.json trust.json --trust-anchor trust-signing.public.pem   # expect valid: false, exit 1</code></pre></div>
+<p>Verified with <code>@parmana/verifier@6.0.0</code> on a schema 3 test record: the tampered copy returned <code>valid: false</code>, <code>trustRecordHash mismatch</code>, signature failures for both keys, and exit 1.</p>
 <p>The repository script <a href="https://github.com/pavancharak/parmana-core/blob/main/docs/developer-portal/examples/governed-quickstart/verify-standalone.sh"><code>verify-standalone.sh</code></a> does steps 2 to 3 and this tamper check in one run.</p>
 <h2 id="step-4-verify-in-code-optional">Step 4: verify in code (optional)<a class="anchor" href="#step-4-verify-in-code-optional" aria-label="Link to this section">#</a></h2>
 <p>The SDKs provide the same check. Use them when your code already depends on the SDK.</p>
@@ -174,13 +184,14 @@ result = verify_execution_trust_record_offline(record, {"default": Path("default
 print(result.valid, result.coverage, result.errors)</code></pre></div>
 <p>Both were run in this verification on schema 2 and schema 3 records, and gave the same results as the standalone verifier. The SDK functions report <code>valid: true</code> for a schema 2 record without the legacy settings, because they do not apply the verifier&#39;s refuse-by-default rule. <strong>Check <code>coverage</code> in your code</strong> if you need full coverage.</p>
 <h2 id="step-5-read-the-correspondence-report">Step 5: read the correspondence report<a class="anchor" href="#step-5-read-the-correspondence-report" aria-label="Link to this section">#</a></h2>
-<p>The <code>correspondence</code> field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization&#39;s nonce, business transaction hash, policy content hash and authority grant with the execution&#39;s correspondence fields, and compares the dispatched content hash with the authorized one.</p>
+<p>The <code>correspondence</code> field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization&#39;s nonce, business transaction hash, policy content hash and authority grant with the execution&#39;s correspondence fields, and compares the dispatched content hash with the authorized one. When the authorization signed a context digest, the verifier also requires each execution&#39;s record to carry that same digest. A record that omits it, or names a different one, fails.</p>
 <ul>
 <li><code>passed</code>: every field is present and matches.</li>
 <li><code>failed</code>: a field is missing or differs. A mismatch.</li>
 <li><code>not_checked</code>: nothing to compare, for example because the record does not embed its authorization. Not a mismatch.</li>
 </ul>
 <p>The report does not change <code>valid</code>. Read it together with <code>valid</code>.</p>
+<p>The offline verifier&#39;s own check of an embedded authorization&#39;s signature is not in the published version yet. the check of an embedded execution authorization&#39;s signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier&#39;s unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.</p>
 <h2 id="step-6-server-checks-optional-when-you-have-a-key">Step 6: server checks (optional, when you have a key)<a class="anchor" href="#step-6-server-checks-optional-when-you-have-a-key" aria-label="Link to this section">#</a></h2>
 <p>The server can repeat checks on a record it stores. These are useful for operations, and they are not independent evidence, because the server is the party that holds the record.</p>
 <div class="table-wrap"><table>
@@ -217,7 +228,7 @@ print(result.valid, result.coverage, result.errors)</code></pre></div>
 <ul>
 <li>the record JSON, unchanged,</li>
 <li>the trust file you verified it with, and the fingerprint comparison you made,</li>
-<li>the verification output (<code>valid</code>, <code>coverage</code>, <code>correspondence</code>),</li>
+<li>the verification output (<code>valid</code>, <code>checks</code>, <code>trustSigned</code>, <code>correspondence</code>),</li>
 <li>the date you verified it.</li>
 </ul>
 <p>A later verification with the same trust file and record gives the same answer. That is the point of keeping the inputs.</p>
@@ -231,14 +242,24 @@ print(result.valid, result.coverage, result.errors)</code></pre></div>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>schemaVersion 2 … refused by default</code></td>
-<td>The record is schema 2, and the trust file does not accept it.</td>
-<td>Set <code>allowLegacyV2</code> and <code>allowLegacyOnly</code> knowingly, or use a schema 3 record.</td>
+<td><code>schemaVersion 2 … refused</code></td>
+<td>The record is schema 2. Only schema 3 is accepted (decision D24).</td>
+<td>Use a schema 3 record.</td>
 </tr>
 <tr>
-<td><code>record has no hybrid envelope</code></td>
-<td>Single-signature record, and <code>allowLegacyOnly</code> is not set.</td>
-<td>As above.</td>
+<td><code>trust error: the trust file must be signed</code></td>
+<td><code>--trust-anchor</code> was not given.</td>
+<td>Pass the anchor with <code>--trust-anchor</code>, as in step 3.</td>
+</tr>
+<tr>
+<td><code>read error: trust.json.sig is missing or unreadable</code></td>
+<td>The trust file has no signature next to it.</td>
+<td>Sign the trust file as in step 2.</td>
+</tr>
+<tr>
+<td><code>trust error: the trust file&#39;s signature does not verify</code></td>
+<td>The trust file changed after it was signed, or the anchor is a different key.</td>
+<td>Re-sign the trust file, and check the anchor is the public half of your signing key.</td>
 </tr>
 <tr>
 <td><code>signature verification failed for keyId &quot;default&quot;</code></td>
@@ -268,7 +289,7 @@ print(result.valid, result.coverage, result.errors)</code></pre></div>
     <nav class="pager" aria-label="Pager"><a class="pn prev" href="index.html"><span>Previous</span>Security and cryptographic verification</a><a class="pn next" href="schema-v3.html"><span>Next</span>Schema version 3: whole-record signatures, the cutover and the rollout</a></nav>
     <footer class="foot">Generated from docs/developer-portal. Verified against the repository at the time of writing; see the Project section for coverage and open findings.</footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-verification-proves-and-what-it-does-not">What verification proves, and what it does not</a></li><li class="d2"><a href="#step-1-get-the-record">Step 1: get the record</a></li><li class="d2"><a href="#step-2-pin-the-keys-you-trust">Step 2: pin the keys you trust</a></li><li class="d2"><a href="#step-3-verify-with-the-standalone-verifier">Step 3: verify with the standalone verifier</a></li><li class="d3"><a href="#schema-2-records-the-defaults-refuse-them-on-purpose">Schema 2 records: the defaults refuse them, on purpose</a></li><li class="d3"><a href="#tamper-check">Tamper check</a></li><li class="d2"><a href="#step-4-verify-in-code-optional">Step 4: verify in code (optional)</a></li><li class="d2"><a href="#step-5-read-the-correspondence-report">Step 5: read the correspondence report</a></li><li class="d2"><a href="#step-6-server-checks-optional-when-you-have-a-key">Step 6: server checks (optional, when you have a key)</a></li><li class="d2"><a href="#keep-the-evidence">Keep the evidence</a></li><li class="d2"><a href="#troubleshooting-verification">Troubleshooting verification</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-verification-proves-and-what-it-does-not">What verification proves, and what it does not</a></li><li class="d2"><a href="#step-1-get-the-record">Step 1: get the record</a></li><li class="d2"><a href="#step-2-pin-the-keys-you-trust">Step 2: pin the keys you trust</a></li><li class="d2"><a href="#step-3-verify-with-the-standalone-verifier">Step 3: verify with the standalone verifier</a></li><li class="d3"><a href="#schema-2-records-are-refused">Schema 2 records are refused</a></li><li class="d3"><a href="#tamper-check">Tamper check</a></li><li class="d2"><a href="#step-4-verify-in-code-optional">Step 4: verify in code (optional)</a></li><li class="d2"><a href="#step-5-read-the-correspondence-report">Step 5: read the correspondence report</a></li><li class="d2"><a href="#step-6-server-checks-optional-when-you-have-a-key">Step 6: server checks (optional, when you have a key)</a></li><li class="d2"><a href="#keep-the-evidence">Keep the evidence</a></li><li class="d2"><a href="#troubleshooting-verification">Troubleshooting verification</a></li></ul></nav>
 </div>
 <script>window.PORTAL_ROOT = "../";</script>
 <script src="../search-index.js"></script>

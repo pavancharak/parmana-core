@@ -40,7 +40,7 @@
     <article>
 <h1 id="offline-verifier-parmanaverifier-and-parmana-verifier">Offline verifier: <code>@parmana/verifier</code> and <code>parmana-verifier</code><a class="anchor" href="#offline-verifier-parmanaverifier-and-parmana-verifier" aria-label="Link to this section">#</a></h1>
 <p><a href="index.html">SDKs</a> · <a href="../security/evidence-verification.html">Evidence verification</a> · <a href="typescript.html">TypeScript SDK</a> · <a href="python.html">Python SDK</a></p>
-<p>Use this when you need to check an Execution Trust Record <strong>without trusting the Parmana server and without the Parmana SDK</strong>: an auditor, a regulator, a second team, or a CI job. It needs a record file and a trust file that lists the public keys you accept. It makes no network calls and has no dependencies.</p>
+<p>Use this when you need to check an Execution Trust Record <strong>without trusting the Parmana server and without the Parmana SDK</strong>: an auditor, a regulator, a second team, or a CI job. It needs a record file, a trust file that lists the public keys you accept, and a detached signature on that trust file. It makes no network calls and has no dependencies.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -50,11 +50,11 @@
 </thead>
 <tbody><tr>
 <td>Packages</td>
-<td><code>@parmana/verifier</code> (npm, 2.0.3) · <code>parmana-verifier</code> (PyPI, 2.0.3)</td>
+<td><code>@parmana/verifier</code> (npm, 6.0.0) · <code>parmana-verifier</code> (PyPI, 6.0.0)</td>
 </tr>
 <tr>
 <td>Command</td>
-<td><code>parmana-verify</code> (both packages)</td>
+<td><code>parmana-verify</code> (npm). The Python package runs as <code>python -m parmana_verifier</code>, with the same arguments and output.</td>
 </tr>
 <tr>
 <td>Runtime</td>
@@ -62,40 +62,37 @@
 </tr>
 <tr>
 <td>Status</td>
-<td><strong>Implemented.</strong> Its test suite passed 108 of 108 in this verification.</td>
+<td><strong>Implemented.</strong> Checked against the published 6.0.0 packages with the test records described under <a href="#verified-behaviour">Verified behaviour</a>.</td>
 </tr>
 </tbody></table></div>
 <h2 id="install">Install<a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npm install -g @parmana/verifier@2.0.3     # or run without installing: npx @parmana/verifier@2.0.3 ...
-pip install "parmana-verifier==2.0.3"</code></pre></div>
-<p>Check the command (the npm package&#39;s <code>--help</code> prints its usage and exits with code 2, which is its usage code):</p>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx @parmana/verifier@2.0.3 --help</code></pre></div>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npm install -g @parmana/verifier@6.0.0     # or run without installing: npx @parmana/verifier@6.0.0 ...
+pip install "parmana-verifier==6.0.0"</code></pre></div>
+<p>Running the command with <code>--help</code> prints its usage and exits with code 2, which is its usage code.</p>
 <h2 id="usage">Usage<a class="anchor" href="#usage" aria-label="Link to this section">#</a></h2>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">parmana-verify &lt;proof.json&gt; &lt;trust.json&gt;        # verify a record
-parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerprint to pin</code></pre></div>
-<p><code>proof.json</code> is the Execution Trust Record. <code>trust.json</code> is the trust set.</p>
-<p>Exit codes: <code>0</code> valid, <code>1</code> invalid (the reasons are in the output), <code>2</code> usage error, missing file, or invalid JSON.</p>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">parmana-verify &lt;proof.json&gt; &lt;trust.json&gt; --trust-anchor &lt;public-key.pem&gt;   # verify a record
+parmana-verify key-fingerprint &lt;public-key.pem&gt;                           # print the sha256 fingerprint to pin</code></pre></div>
+<p><code>proof.json</code> is the Execution Trust Record. <code>trust.json</code> is the trust set. <code>--trust-anchor</code> is the Ed25519 public key that signed the trust file. The trust file is trusted only when <code>trust.json.sig</code>, next to it, verifies against that key.</p>
+<p><code>--unsigned-trust</code> skips the trust-file signature check. It is for local tests only, and the output reports <code>trustSigned: false</code>.</p>
+<p>Exit codes: <code>0</code> valid, <code>1</code> invalid (the reasons are in the output), <code>2</code> usage error, a missing or unreadable file, invalid JSON, a trust file that is unsigned or whose signature does not verify, or a trust file that sets a removed legacy flag.</p>
 <p>The output is one line of JSON:</p>
 <div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{
   "valid": true,
-  "coverage": "legacy",
   "errors": [],
-  "checks": { "trustRecordHash": true, "signature": true },
-  "correspondence": {
-    "status": "passed",
-    "executions": [{ "executionId": "…", "result": { "status": "passed" } }]
-  }
+  "checks": { "trustRecordHash": true, "signatures": true },
+  "trustSigned": true,
+  "correspondence": { "status": "not_checked", "executions": [] }
 }</code></pre></div>
 <ul>
-<li><code>valid</code>: the record passes every check that applies.</li>
-<li><code>coverage</code>: <code>&quot;full&quot;</code> when a schema version 3 envelope verifies, otherwise <code>&quot;legacy&quot;</code>.</li>
-<li><code>checks</code>: each check that ran. <code>hybridSignatures</code> appears when the record carries a hybrid envelope.</li>
+<li><code>valid</code>: <code>true</code> only if every check that ran passed.</li>
+<li><code>errors</code>: a list of plain-text reasons, empty when valid.</li>
+<li><code>checks.trustRecordHash</code>: whether the hash matched the six canonical fields.</li>
+<li><code>checks.signatures</code>: whether the record&#39;s signatures passed, including the hybrid rules and the downgrade guard. A hybrid record has two entries; a single-signature record has one.</li>
+<li><code>trustSigned</code>: whether the trust file&#39;s signature verified against the trust anchor.</li>
 <li><code>correspondence</code>: whether what was dispatched matches what was authorized. It does not change <code>valid</code> or the exit code. Read it with <code>valid</code>.</li>
 </ul>
 <h2 id="the-trust-file">The trust file<a class="anchor" href="#the-trust-file" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{
-  "allowLegacyV2": false,
-  "allowLegacyOnly": false,
   "keys": [
     {
       "keyId": "default",
@@ -106,7 +103,8 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
       "validUntil": null,
       "compromised": false
     }
-  ]
+  ],
+  "hybridRequiredFrom": "2026-11-01T00:00:00Z"
 }</code></pre></div>
 <div class="table-wrap"><table>
 <thead>
@@ -140,70 +138,62 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
 <td><code>true</code> rejects every signature this key made, whatever the timestamp.</td>
 </tr>
 <tr>
-<td><code>allowLegacyV2</code></td>
-<td>Accept a schema version 2 or unversioned record. Default <code>false</code>.</td>
-</tr>
-<tr>
-<td><code>allowLegacyOnly</code></td>
-<td>Accept a record with no hybrid envelope. Default <code>false</code>.</td>
-</tr>
-<tr>
 <td><code>hybridRequiredFrom</code></td>
 <td>A UTC instant. Records created at or after it must carry a valid hybrid envelope.</td>
 </tr>
 </tbody></table></div>
+<p>The trust file must be signed. Sign its exact bytes with the Ed25519 key that matches the trust anchor, and save the raw signature as <code>trust.json.sig</code>. The steps are in <a href="../security/evidence-verification.html#step-2-pin-the-keys-you-trust">Evidence verification</a>.</p>
 <p>The full format is in the verifier repository&#39;s <code>docs/FORMAT.md</code>.</p>
 <h3 id="pin-the-key">Pin the key<a class="anchor" href="#pin-the-key" aria-label="Link to this section">#</a></h3>
 <p>A signature proves only that the holder of a key made it. Before you trust a key, get its PEM and its fingerprint from the operator through a second channel, then compare:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">parmana-verify key-fingerprint operator-public-key.pem
 # sha256:…  ← compare character by character with the value the operator gave you</code></pre></div>
 <p>Only add the key to your trust file once the two match.</p>
-<h3 id="default-trust-rules-why-a-record-can-be-refused">Default trust rules: why a record can be refused<a class="anchor" href="#default-trust-rules-why-a-record-can-be-refused" aria-label="Link to this section">#</a></h3>
-<p>With the defaults, the verifier refuses a record that is schema version 2 or unversioned, and refuses a record with no hybrid envelope. The error names the setting that would accept it. <strong>By default, the server produces schema version 2 records with a single signature.</strong> A default trust file therefore refuses them. You must decide to accept them by setting <code>allowLegacyV2</code> and <code>allowLegacyOnly</code>. The verification in this portal did exactly that, and the script comments say so: <a href="https://github.com/pavancharak/parmana-core/blob/main/docs/developer-portal/examples/governed-quickstart/verify-standalone.sh"><code>verify-standalone.sh</code></a>. A schema version 3 hybrid record needs no legacy settings: it verified under the default rules in this portal (see <a href="../security/index.html#schema-versions-and-coverage">Security</a>).</p>
+<h3 id="why-a-record-can-be-refused">Why a record can be refused<a class="anchor" href="#why-a-record-can-be-refused" aria-label="Link to this section">#</a></h3>
+<p>The verifier accepts only schema version 3 records (decision D24). A schema 2 or unversioned record is refused before any signature is read. The legacy trust-file settings <code>allowLegacyV2</code> and <code>allowLegacyOnly</code> were removed, so a trust file that still sets either one is a read error (exit 2).</p>
+<p>A trust file that is not signed, or whose signature does not verify, is refused with exit 2 and a message that names the anchor. Use <code>--unsigned-trust</code> only for local tests.</p>
 <h2 id="verified-behaviour">Verified behaviour<a class="anchor" href="#verified-behaviour" aria-label="Link to this section">#</a></h2>
-<p>These results come from the verification for this portal:</p>
+<p>These results come from running the published <code>@parmana/verifier@6.0.0</code> and <code>parmana-verifier==6.0.0</code> packages on schema 3 test records from the verifier repository. The trust files were signed with a test anchor for the run.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Check</th>
+<th>Input</th>
 <th>Result</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Test suite (<code>npm test</code> in the verifier repository)</td>
-<td>108 of 108 passed</td>
-</tr>
-<tr>
-<td>Governed record, single signature, with the legacy settings</td>
+<td>Hybrid record (ed25519 + ml-dsa-65), signed trust file, anchor given</td>
 <td><code>valid: true</code>, exit 0</td>
 </tr>
 <tr>
-<td>The same record with one covered field changed</td>
-<td><code>valid: false</code>, <code>trustRecordHash mismatch</code>, exit 1</td>
+<td>The same hybrid record with one covered field changed</td>
+<td><code>valid: false</code>, <code>trustRecordHash mismatch</code>, both signature checks fail, exit 1</td>
 </tr>
 <tr>
-<td>Hybrid record (ed25519 + ml-dsa-65), with <code>allowLegacyV2</code></td>
-<td><code>valid: true</code>, <code>hybridSignatures: true</code>, exit 0</td>
+<td>Single-signature schema 3 record, signed trust file, anchor given</td>
+<td><code>valid: true</code>, exit 0</td>
 </tr>
 <tr>
-<td>Hybrid record with a covered field changed</td>
-<td><code>valid: false</code>, hash and both signatures fail, exit 1</td>
+<td>Hybrid record, with the anchor given but no <code>trust.json.sig</code></td>
+<td>exit 2, <code>trust.json.sig is missing or unreadable</code></td>
 </tr>
 <tr>
-<td>Governed record with the default trust rules</td>
-<td><code>valid: false</code>, refused with the reason and the setting that would accept it</td>
+<td><code>key-fingerprint</code> on a PEM public key</td>
+<td>prints <code>sha256:…</code>, exit 0</td>
 </tr>
 </tbody></table></div>
+<p>The Node and Python packages gave the same JSON and exit codes on the same inputs.</p>
 <h2 id="use-it-from-code">Use it from code<a class="anchor" href="#use-it-from-code" aria-label="Link to this section">#</a></h2>
 <p>The SDKs have the same check built in. Use the SDK function when your code already depends on the SDK. Use the standalone verifier when it must not depend on Parmana code.</p>
 <ul>
 <li>TypeScript: <code>verifyExecutionTrustRecordOffline(record, publicKeys)</code> from <code>@parmana/sdk</code>.</li>
 <li>Python: <code>verify_execution_trust_record_offline(record, public_keys)</code> from <code>parmana.crypto</code>.</li>
 </ul>
-<p>The SDK functions report <code>valid</code> and <code>coverage</code>, but they do not apply the standalone verifier&#39;s refuse-by-default rule. Check <code>coverage</code> in your code. See <a href="../security/evidence-verification.html">Evidence verification</a>.</p>
+<p>The SDK functions report <code>valid</code> and <code>coverage</code>, but they do not apply the standalone verifier&#39;s refuse-by-default rule and do not require a signed trust file. Check <code>coverage</code> in your code. See <a href="../security/evidence-verification.html">Evidence verification</a>.</p>
 <h2 id="limits">Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector&#39;s own records for that.</li>
+<li>The check of an embedded execution authorization&#39;s signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier&#39;s unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.</li>
 <li>The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.</li>
 <li>Post-quantum (<code>ml-dsa-65</code>) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.</li>
 </ul>
@@ -213,7 +203,7 @@ parmana-verify key-fingerprint &lt;public-key.pem&gt; # print the sha256 fingerp
     <nav class="pager" aria-label="Pager"><a class="pn prev" href="cli.html"><span>Previous</span>Operator CLI: @parmana/cli (parmana-ops)</a><a class="pn next" href="connector-sdk.html"><span>Next</span>Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></nav>
     <footer class="foot">Generated from docs/developer-portal. Verified against the repository at the time of writing; see the Project section for coverage and open findings.</footer>
   </main>
-  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#install">Install</a></li><li class="d2"><a href="#usage">Usage</a></li><li class="d2"><a href="#the-trust-file">The trust file</a></li><li class="d3"><a href="#pin-the-key">Pin the key</a></li><li class="d3"><a href="#default-trust-rules-why-a-record-can-be-refused">Default trust rules: why a record can be refused</a></li><li class="d2"><a href="#verified-behaviour">Verified behaviour</a></li><li class="d2"><a href="#use-it-from-code">Use it from code</a></li><li class="d2"><a href="#limits">Limits</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#install">Install</a></li><li class="d2"><a href="#usage">Usage</a></li><li class="d2"><a href="#the-trust-file">The trust file</a></li><li class="d3"><a href="#pin-the-key">Pin the key</a></li><li class="d3"><a href="#why-a-record-can-be-refused">Why a record can be refused</a></li><li class="d2"><a href="#verified-behaviour">Verified behaviour</a></li><li class="d2"><a href="#use-it-from-code">Use it from code</a></li><li class="d2"><a href="#limits">Limits</a></li></ul></nav>
 </div>
 <script>window.PORTAL_ROOT = "../";</script>
 <script src="../search-index.js"></script>
