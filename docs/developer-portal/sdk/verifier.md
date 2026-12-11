@@ -129,5 +129,6 @@ The SDK functions report `valid` and `coverage`, but they do not apply the stand
 ## Limits
 
 - The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector's own records for that.
+- The check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.
 - The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.
 - Post-quantum (`ml-dsa-65`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.
