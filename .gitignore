@@ -184,3 +184,7 @@ docs/OPEN-SOURCE-WORK.md
 # Real environment values stay local. Only *.tfvars.example templates are tracked.
 infra/**/*.tfvars
 !infra/**/*.tfvars.example
+
+# Output of scripts/export-v1-policies.ts: contains policy rules. Never commit it.
+*v1-policies*.json
+*policy-export*.json

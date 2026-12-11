@@ -790,8 +790,9 @@ export class ParmanaClient {
    */
   public decidePolicyV2(
     request: PolicyV2DecisionRequest,
+    options: { readonly idempotencyKey?: string } = {},
   ): Promise<PolicyV2Decision> {
-    return this.policyV2Api.decide(request);
+    return this.policyV2Api.decide(request, options);
   }
 
   /**

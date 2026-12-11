@@ -48,7 +48,6 @@ Receipt Generation
 
 | File               | Purpose                             |
 | ------------------ | ----------------------------------- |
-| `policy.json`      | Purchase Order Policy Reference     |
 | `transaction.json` | Purchase Order Business Transaction |
 | `run.ts`           | Executes the complete workflow      |
 
@@ -89,7 +88,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- purchase-order
+npm run examples -- purchase-order
 ```
 
 or

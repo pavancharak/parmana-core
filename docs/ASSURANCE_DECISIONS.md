@@ -756,3 +756,33 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** The verdict and policy engine, any existing record, signature, nonce or archived key, D30 validity windows, D34, and the frozen-core manifest.
 
 ---
+
+## D36. Policy v2 idempotency key retention: 24 hours (owner decision, 9 December 2026)
+
+- **Reference:** D36
+- **Source:** docs/assurance/OPEN_ITEMS.md V2-1
+- **Date recorded:** 2026-12-09
+- **Owner:** Pavan Charak
+
+**Question.** How long is a policy v2 idempotency key kept, so that a retry returns the stored decision instead of making a new one?
+
+**Options considered.**
+
+1. 24 hours (the engineering default, in `IDEMPOTENCY_RETENTION_MS`).
+2. 7 days. Longer protection against late retries; more rows kept in the idempotency table.
+3. 1 hour. Smaller table; a retry after an hour can produce a duplicate decision.
+
+**Recommendation.** Option 1. It covers normal retries and keeps the table small. The engineering default was set on this basis.
+
+**Owner decision.** Option 1: keep 24 hours.
+
+**Effect on the documents.**
+
+| Document                     | Change                                                         |
+| ---------------------------- | -------------------------------------------------------------- |
+| docs/assurance/OPEN_ITEMS.md | V2-1 marked closed by D35 (owner decision).                    |
+| docs/ASSURANCE_RESULTS.md    | Dated entry records the decision. Earlier entries not changed. |
+
+**Not changed by this decision.** The retention constant stays `IDEMPOTENCY_RETENTION_MS` (24 hours). The idempotency behaviour, the 422 response, the SDK header and the score policy are unchanged. D24 to D34 stay as decided.
+
+---

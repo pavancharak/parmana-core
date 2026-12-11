@@ -48,7 +48,7 @@ Policy Router
 File Policy Repository
         │
         ▼
-policy.json
+fixtures/policies/<policyId>/<version>/policy.json
 ```
 
 ---
@@ -56,7 +56,7 @@ policy.json
 ## Run
 
 ```bash
-npm run example -- 04-policy-router
+npm run examples -- 04-policy-router
 ```
 
 or

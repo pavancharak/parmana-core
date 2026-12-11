@@ -52,6 +52,7 @@ def send(
     method: str,
     path: str,
     body: Any | None = None,
+    headers: dict[str, str] | None = None,
     response_model: type[T] | None = None,
     non_throwing_statuses: frozenset[int] = frozenset()
 ) -> T | Any

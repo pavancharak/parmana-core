@@ -27,7 +27,8 @@ def decide(*,
            target: str,
            parameters: dict[str, Any] | None = None,
            signals: dict[str, Any] | None = None,
-           approvals: dict[str, Any] | None = None) -> PolicyV2Decision
+           approvals: dict[str, Any] | None = None,
+           idempotency_key: str | None = None) -> PolicyV2Decision
 ```
 
 Run and record a decision under policy version 2. The caller must be
@@ -39,7 +40,7 @@ Maps to POST /v2/decisions.
 
 capability:
 Namespace and verb, for example `erp:pay-invoice`.
-transaction_id:
+transaction*id:
 The Business Transaction this decision is for.
 target:
 The system the action is for.
@@ -50,6 +51,12 @@ Caller values, by signal name. Untrusted unless a registered source
 signed them.
 approvals:
 Approval artifacts, by approval signal name. The server checks them.
+idempotency_key:
+Send the same key to retry this decision safely: the first decision
+under a key is stored, and a retry with the same key and request
+returns it without recording a second decision. Use a new key for a
+new request. 1 to 200 characters: letters, digits, `.`, `:`,
+``*`or`-``.
 
 #### review
 

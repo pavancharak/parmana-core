@@ -269,7 +269,21 @@ async function main(): Promise<void> {
     for (const entry of appliedDefaults) console.log(`  ${entry}`);
   }
 
-  for (const example of examples) {
+  // Names given on the command line select examples whose path contains them, so
+  // `npm run examples -- expense-approval` runs only that example. No names runs all of them.
+  const requested = process.argv.slice(2);
+  const selected =
+    requested.length === 0
+      ? examples
+      : examples.filter((example) =>
+          requested.some((name) => example.includes(name)),
+        );
+  if (requested.length > 0 && selected.length === 0) {
+    console.error(`No example matches: ${requested.join(", ")}`);
+    process.exit(1);
+  }
+
+  for (const example of selected) {
     await run(example);
   }
 

@@ -5,12 +5,14 @@ import { describe, expect, it } from "vitest";
 import {
   IdempotencyKeyReusedError,
   PolicyV2DecisionService,
+  type PolicyV2StateStore,
 } from "../../src/policyV2/policyV2Decisions.js";
 import { createPolicyV2DecisionsRouter } from "../../src/routes/policy-v2-decisions.js";
 import {
   APPROVED_TARGET,
   CAPABILITY,
   FLAGGED,
+  NOW,
   approvalRegister,
   approvalServiceFor,
   approvedReviewStore,
@@ -186,5 +188,33 @@ describe("POST /v2/decisions with an Idempotency-Key header", () => {
         .send(FLAGGED);
       expect(res.status, `key ${JSON.stringify(key.slice(0, 12))}`).toBe(400);
     }
+  });
+});
+
+describe("idempotency key expiry", () => {
+  it("holds the stored response for the retention window, then frees the key", async () => {
+    const store = await approvedReviewStore();
+    let clock = NOW;
+    const service = new PolicyV2DecisionService({
+      store: store as unknown as PolicyV2StateStore,
+      enabledCapabilities: new Set([CAPABILITY]),
+      sources: async () => {
+        throw new Error("no source");
+      },
+      now: () => clock,
+    });
+    const hour = 60 * 60 * 1000;
+
+    const first = await service.decide(FLAGGED, "partner-a", "expiring");
+
+    clock = new Date(NOW.getTime() + 23 * hour);
+    const within = await service.decide(FLAGGED, "partner-a", "expiring");
+    expect(within).toEqual(first);
+    expect(await store.readEvidence()).toHaveLength(1);
+
+    clock = new Date(NOW.getTime() + 25 * hour);
+    const after = await service.decide(FLAGGED, "partner-a", "expiring");
+    expect(after.recordId).not.toBe(first.recordId);
+    expect(await store.readEvidence()).toHaveLength(2);
   });
 });

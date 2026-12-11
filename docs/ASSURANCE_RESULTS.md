@@ -801,3 +801,456 @@ Five of the eight failing files report `Failed to resolve entry for package "@pa
 4. Full repository `npm test` on pull request #943. V2-4.
 
 **Phase status change:** none.
+
+### 2026-12-09: policy version 2 open items V2-1 to V2-4 closed, full suite, SDK tests
+
+- **Commands:** `npm run build:packages`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on every changed `.ts`, `.md`, `.yaml` and `.json` file; `npm run openapi`; `npm run generate:build-book-reference`; `npx vitest run tests/architecture/build-book-reference-up-to-date.test.ts` (repository root); `npm test` (repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same shell command, against a local Postgres 16 with every migration applied); `python -m pytest -q` in `python/`; `npx vitest run test/PolicyV2Api.test.ts` and `npx tsc --noEmit -p tsconfig.json` in `typescript/`.
+- **Runtime:** full `npm test` 131 s and 134 s wall in the two runs recorded below. Python suite 23 s. TypeScript SDK test file under 5 s.
+- **Commit tested:** `9b5a3a6b` (main, the merge of PR #943) plus the uncommitted working tree of 32 changed paths on branch `ccr-36c9ae6f-4kohic`. The commit that adds this entry is the one that carries the working tree; this entry cannot name its own SHA.
+- **Run by:** session
+
+| Measurement                                 | Value                                                  |
+| ------------------------------------------- | ------------------------------------------------------ |
+| `npm run build:packages`                    | exit 0                                                 |
+| `tsc --noEmit -p tsconfig.json` (root)      | exit 0                                                 |
+| `prettier --check` on changed files         | all matched files formatted                            |
+| `npm test`, first run                       | exit 1: 1 test file failed, 1 test failed              |
+| `npm test`, second run (after regeneration) | exit 0: 545 files passed, 1 skipped (546)              |
+| `npm test` tests, second run                | 4998 passed, 2 expected fail, 1 skipped, 2 todo (5003) |
+| Build-book reference drift test             | 4 passed (4), after regeneration                       |
+| Python `pytest -q`                          | 215 passed                                             |
+| TypeScript `PolicyV2Api.test.ts`            | 7 passed (7)                                           |
+| TypeScript SDK `tsc --noEmit`               | exit 0                                                 |
+
+**First full run failed on a generated document.** `tests/architecture/build-book-reference-up-to-date.test.ts` failed for `docs/site/build-book/reference-sdk.mdx`. The SDK method signatures and the SDK method index changed (the `idempotencyKey` option and the `idempotency_key` argument), so the generated reference no longer matched the code. The test names the fix: `npm run generate:build-book-reference`. It was run, the drift test passed (4/4), and the full suite was run again with exit 0. Both runs are recorded here; the first is not hidden.
+
+**Checks not run**
+
+- Mutation testing: not run for this change. Two manual mutation checks from the earlier entry are not repeated here. In this session the serialisation check was run once: bypassing the capability lock made the ordering test fail (event order `read, read, ...`). The Postgres approval race test still passed with the lock bypassed, so it proves exactly-once nonce spending but not serialisation. This is a recorded limitation, not a score.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+- Python and TypeScript SDK mutation runs: not run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours is an engineering default, not an owner decision. The owner must confirm it or set another value. `docs/assurance/OPEN_ITEMS.md` V2-1.
+2. The Postgres approval race test does not by itself prove serialisation. Serialisation is covered by the ordering assertions in `policy-v2-concurrent-decisions.integration.test.ts`. `docs/assurance/OPEN_ITEMS.md` V2-2.
+3. The changes are committed and pushed to `ccr-36c9ae6f-4kohic` (this entry's commit, pushed as a new branch). PR #943 is already merged, so no new pull request is opened unless asked. V2-3 and V2-4 are closed by the code and documentation in that commit. The commit's signature could not be verified locally: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty.
+
+**Phase status change:** none.
+
+### 2026-12-09: Postgres serialisation proof for policy version 2 decisions
+
+- **Commands:** `npx vitest run tests/integration/policy-v2-concurrent-decisions.integration.test.ts` in `packages/api` (before and after the mutation check); `npm run build:packages`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed test file; `npm test` at the repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same command, against a local Postgres 16.
+- **Runtime:** full `npm test` 124 s wall. The concurrency test file was run twice, and the mutation run is a separate run.
+- **Commit tested:** `c9fd4c80` plus the uncommitted change to `packages/api/tests/integration/policy-v2-concurrent-decisions.integration.test.ts`. This entry's commit carries that change.
+- **Run by:** session
+
+| Measurement                                                    | Value                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------ |
+| Concurrency test file, with the lock                           | 2 passed (2)                                           |
+| Mutation: advisory lock removed from `withCapabilityLock`, run | 1 failed, 1 passed (2); `expected true to be false`    |
+| `packages/policy/src/v2/persistence.ts` after the mutation run | restored byte-for-byte, rebuilt, exit 0                |
+| `tsc --noEmit -p tsconfig.json`                                | exit 0                                                 |
+| `prettier --check` on the changed test file                    | passes                                                 |
+| `npm test`, full repository                                    | exit 0: 545 files passed, 1 skipped (546)              |
+| `npm test` tests                                               | 4999 passed, 2 expected fail, 1 skipped, 2 todo (5004) |
+
+**What the new test covers.** The earlier concurrency test sends both requests through one store, so the in-process queue serialises them and the Postgres advisory lock is never exercised. The new test holds `policy-v2-decision:<capability>` from a second connection, which stands in for another process, and asserts that `withCapabilityLock` waits until that lock is released. It covers only the advisory lock. It does not start two separate Node processes, so cross-process behaviour on real processes is still not run.
+
+**Limitation.** The module-level queue is shared by every store in one Node process, so two stores in one test process cannot isolate the advisory lock. That is why the test holds the lock from a connection directly.
+
+**Checks not run**
+
+- Cross-process test with two Node processes: not run.
+- Mutation runs for the Python and TypeScript SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours still needs the owner's decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
+2. Two-process serialisation test is not written. The advisory lock is now proven by the test above, but not across real processes.
+
+**Phase status change:** none.
+
+### 2026-12-09: cross-process serialisation tests for policy version 2 decisions
+
+- **Commands:** `npx vitest run tests/integration/policy-v2-concurrent-decisions.integration.test.ts` in `packages/api`, before and after the mutation check; `npm run build:packages`; mutation: the `pg_advisory_lock` and `pg_advisory_unlock` calls in `packages/policy/src/v2/persistence.ts` (`withCapabilityLock`) replaced by no-ops, then `npm run build:packages` and the same test file, then the source restored from a backup and rebuilt; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed files; `npm test` at the repository root, with `TEST_DATABASE_URL`, `DATABASE_URL`, `ALLOW_LIVE_SUPABASE=1` and `PARMANA_REQUIRE_DATABASE=1` set in the same command, against a local Postgres 16.
+- **Runtime:** full `npm test` 142 s wall. The concurrency file ran in about the same time as the earlier runs; the mutation run waited the 30-second poll limit in the lock test that failed.
+- **Commit tested:** `45b05f20` plus the uncommitted changes to `packages/api/tests/integration/policy-v2-concurrent-decisions.integration.test.ts`, the new `packages/api/tests/helpers/policy-v2-worker.ts`, and `docs/assurance/OPEN_ITEMS.md`. This entry's commit carries those changes.
+- **Run by:** session
+
+| Measurement                                                      | Value                                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Concurrency file, with the lock                                  | 4 passed (4)                                                                       |
+| Mutation: advisory lock removed; in-process test                 | fails: `expected true to be false`                                                 |
+| Mutation: advisory lock removed; cross-process lock test         | fails: `condition not met within 30000 ms` (no second process queued on the lock)  |
+| Mutation: advisory lock removed; cross-process two-decision test | passes (the end state is still correct, so this test does not prove serialisation) |
+| Source after the mutation run                                    | restored byte-for-byte, rebuilt, exit 0                                            |
+| `tsc --noEmit -p tsconfig.json`                                  | exit 0                                                                             |
+| `prettier --check` on the changed files                          | passes                                                                             |
+| `npm test`, full repository                                      | exit 0: 545 files passed, 1 skipped (546)                                          |
+| `npm test` tests                                                 | 5001 passed, 2 expected fail, 1 skipped, 2 todo (5006)                             |
+
+**What closed.** The open item from the previous entry, "two-process serialisation test not written", is closed. Two tests now run decisions in separate OS processes, using `packages/api/tests/helpers/policy-v2-worker.ts`:
+
+- A worker process waits while this test holds the advisory lock. The test first waits until `pg_locks` shows the worker queued on the lock, so a pass cannot come from the worker not having started. This test proves serialisation across processes.
+- Two worker processes decide the same request at once. Both report no commit conflicts, and the database ends with one review item, one review claim and two evidence records. This test proves correct final state across processes. It does not prove serialisation, because the mutation run passed it.
+
+**Checks not run**
+
+- Mutation runs for the Python and TypeScript SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Idempotency key retention of 24 hours is an engineering default and still needs the owner's decision. `docs/assurance/OPEN_ITEMS.md` V2-1. This is not closed by a test.
+2. The local signature check of the last commits cannot be run here: `gpg.ssh.allowedSignersFile` is not configured and `/home/claude/.ssh/commit_signing_key.pub` is empty. This needs the signing key on the environment, not a code change.
+
+**Phase status change:** none.
+
+### 2026-12-09: SDK mutation checks for the idempotency header, and V2-1 status wording
+
+- **Commands:** mutation of `typescript/src/client/PolicyV2Api.ts`: the `Idempotency-Key` header option replaced by `{}`, then `npx vitest run test/PolicyV2Api.test.ts` in `typescript/`; mutation of `python/parmana/api/policy_v2_api.py`: the header value replaced by `None`, then `python -m pytest -q tests/test_policy_v2_api.py` in `python/`. Each source file was restored from a backup, and the restore was confirmed with `cmp`.
+- **Runtime:** under 30 s for each pair of runs.
+- **Commit tested:** `f2121124` plus the change in this commit, which touches only `docs/assurance/OPEN_ITEMS.md` (V2-1 wording) and the documentation records. No code changed in this entry.
+- **Run by:** session
+
+| Measurement                                 | Value                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| TypeScript mutation (header dropped)        | 1 failed, 6 passed (7): `sends an idempotency key as the Idempotency-Key header` |
+| Python mutation (header value `None`)       | 1 failed, 7 passed: `test_decide_sends_the_idempotency_key_as_a_header`          |
+| Both sources restored, confirmed with `cmp` | yes                                                                              |
+
+**What closed.** The open item "SDK mutation runs not run" from earlier entries is closed for the idempotency header: each SDK's targeted test fails when its header is removed.
+
+**V2-1 wording.** The register said "Closed" for the 24-hour key retention. That overstated it: the window is an engineering default. The row now reads "Closed in engineering; owner sign-off pending." The owner's decision is still needed, and this run did not close it.
+
+**Checks not run**
+
+- Full `npm test` in this step: not run, since no code changed in this entry. The last full run is in the entry dated 2026-12-09 (cross-process serialisation tests).
+- Mutation checks beyond the header for the SDKs: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Owner sign-off on the 24-hour idempotency key retention (V2-1). This is an owner decision.
+2. Local signature verification of commits needs the signing key on the environment.
+
+**Phase status change:** none.
+
+### 2026-12-09: commit signature verification, checked on GitHub
+
+- **Command:** `gh api "repos/pavancharak/parmana-core/commits/<sha>" --jq '.commit.verification | {verified, reason}'`, for `617e6d1e` (the branch head) and for `9b5a3a6b` (the merged PR #943 commit).
+- **Runtime:** under 5 s for both calls.
+- **Commit tested:** `617e6d1e`, and `9b5a3a6b` for comparison.
+- **Run by:** session
+
+| Commit     | GitHub `verified` | GitHub `reason` |
+| ---------- | ----------------- | --------------- |
+| `617e6d1e` | true              | valid           |
+| `9b5a3a6b` | true              | valid           |
+
+**What closed.** The open item "local signature verification of commits needs the signing key" is closed by GitHub's verification. GitHub checks the signature against the account's registered keys, so it does not depend on this machine.
+
+**Still not possible here.** `git log --show-signature` cannot verify locally: `gpg.ssh.allowedSignersFile` is not configured, and `/home/claude/.ssh/commit_signing_key.pub` is empty. The repository holds no trusted signing key, so a local check could only confirm that the signature matches the key embedded in it. That would not prove the key is trusted, so it was not run. The local check is a convenience only; GitHub's result is the record.
+
+**Checks not run**
+
+- A local signature check: not run, for the reason above.
+- No code changed in this entry, so no test run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Owner sign-off on the 24-hour idempotency key retention (V2-1). This is an owner decision. `docs/assurance/OPEN_ITEMS.md` V2-1.
+
+**Phase status change:** none.
+
+### 2026-12-09: owner decision on policy v2 idempotency key retention (D36)
+
+- **Command:** none. Decision recorded in `docs/ASSURANCE_DECISIONS.md` as D36.
+- **Commit tested:** none; no code changed. Records only.
+- **Run by:** session, from the owner's answer in the session.
+
+| Item | Result                                                                     |
+| ---- | -------------------------------------------------------------------------- |
+| V2-1 | Closed by D36. Owner decision: keep 24 hours (`IDEMPOTENCY_RETENTION_MS`). |
+
+**What the decision covers.** The retention window only. Options considered were 24 hours, 7 days and 1 hour. The owner chose to keep 24 hours.
+
+**Checks not run.** No test run: no code or behaviour changed.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items.** None from V2 remain open in `docs/assurance/OPEN_ITEMS.md`.
+
+**Phase status change:** none.
+
+### 2026-12-09: mutation runs on the idempotency logic, and the remaining "not run" items
+
+- **Commands:** for each mutation, the source was changed, the targeted test files were run, and the source was restored from a backup and confirmed with `cmp`. The test files were `packages/api/tests/unit/policy-v2-idempotency.test.ts` and `packages/api/tests/integration/policy-v2-idempotency.integration.test.ts`, run with `npx vitest run` in `packages/api` against a local Postgres 16 with `TEST_DATABASE_URL` and `PARMANA_REQUIRE_DATABASE=1` set. The expiry mutation needed `npm run build:packages`, run before and after.
+- **Runtime:** under 1 minute for each run.
+- **Commit tested:** `d2d2dfca`. No source code changed in this entry; the mutations were reverted.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                                  | Result                                                                             |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| M1: request-hash check removed (`requestHash !== ...` made false)                  | 3 failed, 12 passed (15): the same key with a different request is not refused     |
+| M2: stored-response replay removed (`prior !== undefined` made false)              | 8 failed in the integration file, plus the unit replay tests: retries decide again |
+| M3: expiry filter removed from `findDecision` (`expires_at > $3` made always true) | 1 failed, 14 passed (15): `frees a key once its window has passed` (database test) |
+
+**Why M3 is caught only by the database test.** The unit test uses an in-memory store, which implements expiry itself, so removing the SQL filter does not affect it. The database test changes `expires_at` in Postgres and reads it back through the filter. That is the only test that covers the SQL.
+
+**Sources.** `packages/api/src/policyV2/policyV2Decisions.ts` and `packages/policy/src/v2/persistence.ts` were restored and confirmed identical to their backups, and `npm run build:packages` was rerun after the restore.
+
+**The "not run" items from earlier entries, now answered:**
+
+- _Local signature check._ Still not possible here: no trusted signing key on this machine. GitHub's verification of `617e6d1e` and `9b5a3a6b` (both `valid`) is the record, as in the entry dated 2026-12-09 (commit signature verification).
+- _Mutation runs beyond the SDK header._ Done for the request-hash check, the stored-response replay and the expiry filter (above). Earlier done: the advisory lock (in-process and cross-process), and the SDK header in TypeScript and Python.
+- _Survivor classification._ Still 0 of 0 classified. No mutation tool was run; these were manual single-line mutations, recorded as such and not as a mutation score.
+
+**Checks not run**
+
+- Mutation of the nonce spend ordering (the approval nonce spent before commit, the PR #943 regression): not run in this entry.
+- Mutation of the review-identity unique index: not run.
+- Full `npm test`: not run in this entry; the last full run is in the entry dated 2026-12-09 (cross-process serialisation tests), which passed with 5,001 tests.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Nonce ordering and review-identity mutations, listed above as not run.
+
+**Phase status change:** none.
+
+### 2026-12-09: mutation runs on nonce recording and review identity (closes the open items of the entry above)
+
+- **Commands:** for each mutation, the source was changed, the targeted tests were run with `npx vitest run` in `packages/api` against a local Postgres 16 (`TEST_DATABASE_URL`, `PARMANA_REQUIRE_DATABASE=1`), and the source was restored from a backup and confirmed with `cmp`. The M4 mutation needed `npm run build:packages` before and after, since it changes the policy package.
+- **Test files:** `tests/unit/policy-v2-approval-flow.test.ts`, `tests/unit/policy-v2-decisions.test.ts`, `tests/integration/policy-v2-approval-flow.integration.test.ts`, `tests/integration/policy-v2-concurrent-decisions.integration.test.ts`.
+- **Runtime:** under 2 minutes for each run.
+- **Commit tested:** `a6ec5aa7`. The mutations were reverted; no source code changed in this entry.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                                                     | Result                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| M4: nonces are not recorded at commit (`recordNonces` call in `persistence.ts` made a no-op)          | 4 failed, 19 passed (23): all four Postgres approval tests, including the replay refusal and the race          |
+| M5: review identity reuse removed (`item.identity === identity` made false in `policyV2Decisions.ts`) | 2 failed, 21 passed (23): the two-decision concurrency test and the two-process test check for one review item |
+
+**Why the unit tests pass under M4.** The in-memory store records nonces through its own ledger, not through the commit's nonce list, so removing the Postgres recording does not affect it. The Postgres approval tests are the ones that catch it, which is why they are the only ones that fail.
+
+**Sources.** Both files were restored and confirmed identical to their backups. `npm run build:packages` was rerun after the M4 restore.
+
+**Closed from the entry above.** The two items it listed as not run are now run: nonce recording at commit (M4) and review identity (M5). Both are caught by the tests named above.
+
+**Still not done.** The "approval nonce spent before commit" regression from PR #943 is not a separate mutation here. M4 removes the commit-time recording, which is the path that spends the nonce. A mutation that spends the nonce during the check, before commit, has not been run.
+
+**Survivor classification:** 0 of 0 classified. These are manual single-line mutations, not a mutation score.
+
+**Checks not run**
+
+- The pre-commit nonce spend mutation described above: not run.
+- Full `npm test`: not run in this entry; the last full run is the one dated 2026-12-09 for the cross-process serialisation tests (5,001 tests passing).
+
+**Open items**
+
+1. The pre-commit nonce spend mutation, listed above.
+
+**Phase status change:** none.
+
+### 2026-12-09: mutation run for the pre-commit nonce spend (closes the last open item of the entries above)
+
+- **Commands:** `packages/policy/src/v2/sourceAnswer.ts`: `DeferredNonceStore.consume` changed to also spend the nonce in the ledger at check time, before commit (first unguarded, then guarded so only a ledger that has `consume` spends). `npm run build:packages` before and after. Then `npx vitest run tests/integration/policy-v2-approval-flow.integration.test.ts tests/unit/policy-v2-approval-flow.test.ts` in `packages/api` against a local Postgres 16. The source was restored from a backup, rebuilt, and confirmed with `cmp`.
+- **Runtime:** under 1 minute for each run.
+- **Commit tested:** `a4130832`. The mutation was reverted; no source code changed in this entry.
+- **Run by:** session
+
+| Mutation (reverted after the run)                                      | Result                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M6: nonce spent at check time, before commit (unguarded, then guarded) | 8 failed in both runs (the same list): including `keeps an approval unspent when the first try is refused before it commits` and `keeps the approval unspent when a commit is refused before it writes, so the retry can use it` |
+
+**What the result shows.** The regression is caught. The approval tests that check an unspent approval after a refused commit fail, and so do the approval tests that spend once and refuse a replay.
+
+**Caveat on isolation.** The guard was meant to change only the Postgres path, but the in-memory ledger also has a `consume` method, so it spends at check time as well. Both guarded and unguarded runs fail the same eight tests, so the failures come from the behaviour change in both stores, not from a bug in the guard. The result therefore does not isolate the Postgres path alone; the two approval test files together catch the regression.
+
+**Closed from the entries above.** The "pre-commit nonce spend" mutation is now run. With it, every mutation listed as not run in the 2026-12-09 entries is run.
+
+**Sources.** `packages/policy/src/v2/sourceAnswer.ts` was restored and confirmed identical to its backup; `npm run build:packages` was rerun.
+
+**Survivor classification:** 0 of 0 classified. These are manual single-line mutations, not a mutation score.
+
+**Checks not run**
+
+- Full `npm test`: not run in this entry. No code changed; the last full run is dated 2026-12-09 (cross-process serialisation tests), with 5,001 tests passing.
+
+**Open items**
+
+None from the lists in the 2026-12-09 entries remain open. The retention decision is D36.
+
+**Phase status change:** none.
+
+### 2026-12-09: empty tutorial policy file removed, and a guard for policy files in examples and fixtures
+
+- **Commands:** `npx vitest run tests/unit/example-policy-files.test.ts` in `packages/policy` (before and after a deliberate empty-file check); `npx tsx examples/tutorials/04-policy-router/run.ts`; `npx prettier --check` on the changed files; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 149 s wall.
+- **Commit tested:** `cea7ebcb` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                              | Value                                                                       |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `examples/tutorials/04-policy-router/policy.json` before | 0 bytes; not read by the tutorial (`run.ts` loads from `fixtures/policies`) |
+| Guard test, with the empty file recreated                | 1 failed, 38 passed (39): `policy.json is a non-empty JSON object` fails    |
+| Guard test, after the file is removed                    | 38 passed (38)                                                              |
+| Tutorial 04 run                                          | exit 0                                                                      |
+| `npm test`, full repository                              | exit 0: 546 files passed, 1 skipped (547); 5,039 tests passed (5,044 total) |
+
+**What changed.** The empty stray file is removed. The tutorial's README flow said the router reads `policy.json` from its own folder; it reads `fixtures/policies/<policyId>/<version>/policy.json`, and the README now says so. A new test checks that every `policy.json` under `examples/` and `fixtures/` is a non-empty JSON object, so an empty or broken file now fails the suite.
+
+**Deliberately not changed.**
+
+- `examples/tutorials/01-hello-world/policy.json` uses the older `name`/`version` shape. A path-traversal regression test relies on it being real, valid JSON with that shape, so changing it would weaken that test.
+- `examples/scenarios/expense-approval/policy.json` and `examples/scenarios/purchase-order/policy.json` use the older shape. They are used by the scenario scripts. Their shape is part of the v1 migration (see `docs/internal/design/POLICY-V1-TO-V2-MIGRATION.md`), so they are left for that work.
+
+**Checks not run**
+
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. The two older-shape scenario policies and the three older-shape example policies are handled by the v1 migration plan, not here.
+
+**Phase status change:** none.
+
+### 2026-12-09: example runner selection, example README commands, and a correction to the migration inventory
+
+- **Commands:** `npm run examples -- expense-approval` before and after the runner change; `npm run example -- <name>` (the command the READMEs gave, to show it does not exist); `npx vitest run scripts/tests/example-docs.test.ts` at the repository root; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check` on the changed files; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 130 s wall.
+- **Commit tested:** `4731f006` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                                      | Value                                                                       |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run example -- <name>`                                      | fails: `Missing script: "example"`. The script is `examples`.               |
+| `npm run examples -- expense-approval`, before the runner change | runs all 117 examples, because the runner ignored its arguments             |
+| `npm run examples -- expense-approval`, after the runner change  | runs only `examples/scenarios/expense-approval/run.ts`; exit 0              |
+| README commands using the singular `example`                     | 12 files, all changed to `npm run examples --`                              |
+| `scripts/tests/example-docs.test.ts`                             | 122 passed (122): no singular command, and every named example exists       |
+| `tsc --noEmit -p tsconfig.json`                                  | exit 0                                                                      |
+| `npm test`, full repository                                      | exit 0: 547 files passed, 1 skipped (548); 5,161 tests passed (5,166 total) |
+
+**What changed.**
+
+- `scripts/run-examples.ts` runs only the examples whose path contains a name given on the command line. No names runs all of them, as before. An unmatched name exits 1.
+- Twelve example READMEs used `npm run example --`, which does not exist. They now use `npm run examples --`.
+- `scripts/tests/example-docs.test.ts` fails if a README uses the singular command, or names an example that does not exist.
+
+**Correction to the migration plan (dated; the plan document is corrected too).** The plan said the three older-shape example policies were "not loadable by the v1 schema as written". That was not checked. The two scenario scripts load `fixtures/policies`, not their own `policy.json`, so those copies are not read at all. `examples/tutorials/01-hello-world` does read its own file, and a path-traversal regression test depends on it, so it stays. Whether the older shape loads under the v1 schema is still unchecked.
+
+**Earlier entries.** The entry dated 2026-12-09 for the empty tutorial file says the scenario and older-shape files were "left for the v1 migration" because of their shape. That reason is not supported, as above. The files are left as they are for now, for the reason given in the plan.
+
+**Checks not run**
+
+- Whether the older-shape example files load under the v1 schema: not run.
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. Decide whether the unused `policy.json` copies under `examples/scenarios/` should be removed (see the migration plan, open item 4).
+
+**Phase status change:** none.
+
+### 2026-12-09: unused scenario policy copies removed
+
+- **Commands:** `grep` across the repository for the two scenario `policy.json` paths and for `policy.json` under `examples/scenarios` and `examples/shared`; `npm run examples -- expense-approval` and `npm run examples -- purchase-order` after the deletion; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 147 s wall.
+- **Commit tested:** `f7735cc1` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                                        | Value                                                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| References to the two scenario `policy.json` paths before deletion | none. Scripts and the shared approval helper read `fixtures/policies`.      |
+| `npm run examples -- expense-approval` after deletion              | exit 0                                                                      |
+| `npm run examples -- purchase-order` after deletion                | exit 0                                                                      |
+| `npm test`, full repository                                        | exit 0: 547 files passed, 1 skipped (548); 5,159 tests passed (5,164 total) |
+
+**What changed.** `examples/scenarios/expense-approval/policy.json` and `examples/scenarios/purchase-order/policy.json` are deleted. Their rows in the two scenario READMEs' file tables are removed. The migration plan's open item is marked done.
+
+**Test count.** The count is 2 lower than the entry before this one (5,161). The policy-file guard test has one case per `policy.json`, so deleting two files removes two cases. No test was removed.
+
+**Checks not run**
+
+- Survivor classification: 0 of 0 classified. No mutation tool was run.
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+None from this change. The v1-to-v2 migration remains open, as recorded in `docs/internal/design/POLICY-V1-TO-V2-MIGRATION.md`.
+
+**Phase status change:** none.
+
+### 2026-12-09: read-only export script for v1 policies
+
+- **Commands:** `DATABASE_URL=<test database> npx tsx scripts/export-v1-policies.ts --out <file>` after inserting two rows with a test-only name (`export-check`), then deleting them; a write attempted inside the script's read-only transaction; `npx vitest run scripts/tests/export-v1-policies.test.ts`; `npx tsc --noEmit -p tsconfig.json`; `npx prettier --check`; `npm test` at the repository root, with the database variables set in the same command.
+- **Runtime:** full `npm test` 132 s wall.
+- **Commit tested:** `725969ca` plus the changes in this commit.
+- **Run by:** session
+
+| Measurement                                           | Value                                                                       |
+| ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| Write attempted in the script's read-only transaction | refused: `cannot execute INSERT in a read-only transaction`                 |
+| Export against the test database                      | exit 0; 2 versions for 1 policy name written to the file                    |
+| Test-only rows afterwards                             | deleted (2 rows)                                                            |
+| `summarise` unit tests                                | 2 passed (2)                                                                |
+| `tsc --noEmit -p tsconfig.json`                       | exit 0                                                                      |
+| `npm test`, full repository                           | exit 0: 548 files passed, 1 skipped (549); 5,161 tests passed (5,166 total) |
+
+**What changed.** `scripts/export-v1-policies.ts` reads every row of the `policies` table inside a read-only transaction and writes them to the file given with `--out`. It prints one summary line per policy name, with the version count and the latest update, and no policy content. The migration plan's step 1 now gives the command.
+
+**Not checked.** The script has not been run against production. Only the test database was used, with two test-only rows.
+
+**Survivor classification:** 0 of 0 classified. No mutation tool was run.
+
+**Open items**
+
+1. The production export has not been run. It needs someone with production read access.
+2. The v1-to-v2 switch needs the owner decision under D31.
+
+**Phase status change:** none.
+
+### 2026-12-09: open items register brought up to date for the policy work
+
+- **Command:** `grep` of `docs/assurance/OPEN_ITEMS.md` for the policy v2 and v1-migration sections; read of the file as it stood on disk.
+- **Commit tested:** `39389768` plus the changes in this commit. No code changed.
+- **Run by:** session
+
+| Change                                                                        | Result                                                               |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| V2-4 in section 7 cited the earlier run (545 files, 4,997 tests)              | The later run (548 files, 5,161 tests, 2026-12-09) is now cited too. |
+| Section 8 added, for the v1-to-v2 migration, which the register did not track | POL-1 to POL-5, each open, with its dependency and owner.            |
+
+**What is not closed here.** The rest of the register (sections 1 to 6) belongs to other workstreams. Most of its open items need an owner decision, AWS access, or a production change, and none could be closed from this session. They were not changed.
+
+**Checks not run**
+
+- Full `npm test`: not run for this entry, since no code changed. The last run is the one in the entry above (548 files, 5,161 tests).
+
+**Survivor classification:** 0 of 0 classified.
+
+**Open items**
+
+1. POL-1 to POL-5 in section 8 of `docs/assurance/OPEN_ITEMS.md`.
+
+**Phase status change:** none.

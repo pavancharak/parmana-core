@@ -164,7 +164,7 @@ The maker-checker flow, with the step-up signature, is in the [maker-checker tut
 
 ### Policy v2 (experimental, opt-in)
 
-`decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
+`decidePolicyV2` takes an optional `{ idempotencyKey }`: send the same key to retry a decision safely. The first decision under a key is stored, and a retry with the same key and request returns it without recording a second decision. A key is kept for 24 hours. `decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
 
 ## Governance changes: every method
 

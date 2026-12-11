@@ -55,7 +55,7 @@ Decision
 ## Run
 
 ```bash
-npm run example -- 02-policy-evaluation
+npm run examples -- 02-policy-evaluation
 ```
 
 or

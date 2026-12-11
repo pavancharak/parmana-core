@@ -62,6 +62,10 @@ function memoryStore() {
         }
       }
     },
+    // Sequential tests: nothing else runs for a capability, so the lock passes straight through.
+    async withCapabilityLock<T>(_capability: string, decide: () => Promise<T>) {
+      return decide();
+    },
     async commitDecision(commit: policyV2.persistence.DecisionCommit) {
       const last = evidence.at(-1)?.hash ?? "genesis";
       if (commit.record.prevHash !== last) {

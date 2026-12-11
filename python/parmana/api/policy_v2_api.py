@@ -41,6 +41,7 @@ class PolicyV2Api:
         parameters: dict[str, Any] | None = None,
         signals: dict[str, Any] | None = None,
         approvals: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
     ) -> PolicyV2Decision:
         """
         Run and record a decision under policy version 2. The caller must be
@@ -63,6 +64,12 @@ class PolicyV2Api:
             signed them.
         approvals:
             Approval artifacts, by approval signal name. The server checks them.
+        idempotency_key:
+            Send the same key to retry this decision safely: the first decision
+            under a key is stored, and a retry with the same key and request
+            returns it without recording a second decision. Use a new key for a
+            new request. 1 to 200 characters: letters, digits, ``.``, ``:``,
+            ``_`` or ``-``.
         """
 
         body: dict[str, Any] = {
@@ -75,9 +82,19 @@ class PolicyV2Api:
         if approvals is not None:
             body["approvals"] = approvals
 
+        headers = (
+            {"Idempotency-Key": idempotency_key}
+            if idempotency_key is not None
+            else None
+        )
         payload = cast(
             "dict[str, Any]",
-            self._transport.send(method="POST", path="/v2/decisions", body=body),
+            self._transport.send(
+                method="POST",
+                path="/v2/decisions",
+                body=body,
+                headers=headers,
+            ),
         )
 
         return decode(payload, PolicyV2Decision)

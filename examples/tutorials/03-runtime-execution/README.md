@@ -59,7 +59,7 @@ Execution Trust Record
 ## Run
 
 ```bash
-npm run example -- 03-runtime-execution
+npm run examples -- 03-runtime-execution
 ```
 
 or
