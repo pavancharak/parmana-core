@@ -2,9 +2,9 @@
 
 - **Reference:** D29 (proposed; not decided)
 - **Source:** D28 (`docs/ASSURANCE_DECISIONS.md`, option 3, "recommended as a separate decision, D29"), and D30 (`D30-DRAFT.md`, "Still open")
-- **Date recorded:** 2026-12-03 (draft; not decided)
+- **Date recorded:** 2026-12-03 (draft); decided in part 2026-12-10
 - **Owner:** Pavan Charak
-- **Status:** Proposed. No code is changed for this draft. The wire format is read by other repositories, so the owner decides before anything changes.
+- **Status:** Decided in part on 10 December 2026 (see the owner decision below and `ASSURANCE_DECISIONS.md`, D29). Versions 2 and 3 are on `main`. The open items are listed under Implementation status.
 
 ## Question
 
@@ -58,3 +58,29 @@ _Pending. To be recorded in the owner's words once decided._
 _Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to where version 2 verifiers get the public key for each `keyId`. Read as: keys are resolved from the D30 signed trust file (`key-validity.json`), which records each key's algorithm and validity window. Not a separate authorization key registry._
 
 _Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to whether approvals, step-up authorizations and source answers move to the version-2 envelope with authorizations. Read as: yes. Approvals and step-up records move to a version-3 approval envelope with a `signatures` array (the approval payload is already at version 2, so "2" is not reused), and source answers move with them. Approver and source keys are no longer restricted to Ed25519: each signature entry names its algorithm and key, verified through the D30 key validity file, exactly as for authorizations. The Ed25519-only rule in `APPROVAL_ARTIFACT_CRYPTO_PROVIDER` and `ED25519_ONLY_CRYPTO_PROVIDER` is removed when the version-3 envelope ships. Not yet implemented._
+
+## Implementation status (11 December 2026)
+
+Recorded from the code on `main` and on the branches named below. Nothing here changes the decision above.
+
+| Step       | What it does                                                                                                                                   | State                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1a, 1b     | Version 2 types beside version 1; release verifier accepts version 2 (#950, #951)                                                              | On `main`                                                         |
+| 2a, 2b, 2c | Per-entry signing and verification with the D30 windows (#948, #949, #952); envelope verifier (#953); gateway (#954)                           | On `main`                                                         |
+| 3          | Runtime signs version 2 behind `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION`, default 1 (#955)                                                     | On `main`                                                         |
+| 4          | Approval envelope version 3 with a `signatures` array (#956)                                                                                   | On `main`                                                         |
+| 5          | Step-up authorizations version 2 (#957)                                                                                                        | On `main`                                                         |
+| 6          | Business source answers version 2 (#958)                                                                                                       | On `main`                                                         |
+| 7          | Maker checker approver registration and approver signing accept ML-DSA-65 keys (#959); the code-configured approver list is still Ed25519 only | On `main`                                                         |
+| 8          | Test of the flag-on path, runtime signer to gateway (#960)                                                                                     | On `main`                                                         |
+| 9          | Execution control test for version 2 (`execution-control-v2.test.ts`)                                                                          | Branch `step9-control-v2-test`, pushed, no pull request           |
+| 10         | Source answers checked against the D30 source key validity windows                                                                             | Branch `step10-source-key-validity`, pushed, no pull request      |
+| 12         | One source answer format and one verifier in the policy layer; version 1 HTTP source answers removed                                           | Branch `step12-unify-source-answers`, pushed, no pull request yet |
+
+**Still open:**
+
+1. The date after which version 1 execution authorizations are refused (question 2 above). Not decided.
+2. `AuthorizationVerifier` in `packages/crypto` still checks version 1 only, against one configured `PRIMARY_SIGNATURE_PROVIDER`. The release verifier, the envelope verifier and the gateway accept version 2.
+3. Whether steps 9, 10 and 12 are merged. Step 11 was superseded by step 12 and is not merged.
+4. The approver list configured in code (`packages/api/src/bootstrap/codeApprovalIssuers.ts`) still requires Ed25519 keys. Approvers registered through maker checker accept ML-DSA-65. Whether the code-configured list follows is an owner decision.
+5. Approval signatures are still checked in the policy layer's own format (`packages/policy/src/v2/approvals.ts`, Ed25519 only). Production refuses that path today.

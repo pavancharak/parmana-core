@@ -4,7 +4,7 @@
 - **Source:** review of how the signing path builds payloads, prompted by the question of where determinism ends once post-quantum primitives (FIPS 203, FIPS 204) are in use. Builds on D28, D29, D30, D32 and D34.
 - **Date recorded:** 2026-12-10 (draft; not decided)
 - **Owner:** Pavan Charak
-- **Status:** Proposed. This draft changes no code, no record format and no existing decision.
+- **Status:** Decided on 10 December 2026 (`ASSURANCE_DECISIONS.md`, D35). Implementation is open: the clock and identifiers are injected (#945, #947), but decision identity is not yet separated from issuance evidence.
 
 ## Question
 

@@ -146,7 +146,7 @@ Read: [CallerAuditChainVerifier.ts](https://github.com/pavancharak/parmana-core/
 
 ## F. Cryptography and keys
 
-**Ed25519.** The default signature algorithm. Used for releases, approvals, and records.
+**Ed25519.** The default signature algorithm. Used for releases, approvals, and records. Approvers registered through maker checker, and business source keys, may also use ML-DSA-65.
 
 **ML-DSA-65 (Dilithium3).** A post-quantum signature algorithm. Used for hybrid signing. Needs Node 24 with OpenSSL 3.5 or newer.
 Read: [CURRENT-STATE.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/project/CURRENT-STATE.md) ("What's real and working").
