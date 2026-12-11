@@ -1254,3 +1254,31 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 1. POL-1 to POL-5 in section 8 of `docs/assurance/OPEN_ITEMS.md`.
 
 **Phase status change:** none.
+
+### 2026-12-11: evidence index for the pitch (docs/PITCH_EVIDENCE.md)
+
+- **Commands:** `git fetch origin --prune`; `git cat-file -e <sha>^{commit}` for each SHA named in the 27 entries with a session run-by line; `git merge-base --is-ancestor 9b5a3a6b origin/main`; `gh api repos/pavancharak/parmana-core/commits/9b5a3a6b --jq '.commit.verification | {verified, reason}'`; `gh api repos/pavancharak/parmana-core/commits/617e6d1e --jq '.sha'`; `git -C parmana-verifier cat-file -t 4eb6dff`; `python3 docs/pitch-evidence/index_entries.py`.
+- **Runtime:** under one minute for the checks above. No test suite was run.
+- **Commit tested:** `079d5e9` (the base of this branch). The commit that adds this entry and `docs/PITCH_EVIDENCE.md` cannot name its own SHA.
+- **Run by:** session (Claude Code), at the owner's direction
+
+| Measurement                                                          | Value                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Entries with a session run-by line, before this entry                | 27 (26 runs, 1 decision record). With this entry, the script counts 28 |
+| Entries naming a commit present in this clone (after fetch)          | 8                                                                  |
+| Entries naming a commit not present in this clone (after fetch)      | 14 with no match; 3 (rows 8 to 10) with a partial match only       |
+| Commit on GitHub, not fetchable into this clone                      | `617e6d1e` (GitHub returned the SHA)                               |
+| `9b5a3a6b` on `origin/main` (ancestor check)                         | yes                                                                |
+| `9b5a3a6b` signature on GitHub                                       | `{"reason":"valid","verified":true}`                               |
+| Verifier commit `4eb6dff` in the local `parmana-verifier` clone       | present (`commit`)                                                 |
+
+**What this entry does not do.** It does not reproduce any result in the indexed entries. Re-running the checks named in each entry, at the commit it names, is still needed to confirm those results. The missing commits could not be checked.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Confirm the missing commits (14 with no match, plus the commit named in each of rows 8 to 10) from a clone or branch that holds them, or record that they are gone.
+2. Re-run the entries that name a present commit (rows 1 to 5, 11, 12 and 14 in `docs/PITCH_EVIDENCE.md`) at their named commit, if the pitch needs reproduced results rather than recorded ones.
+
+**Phase status change:** none.
