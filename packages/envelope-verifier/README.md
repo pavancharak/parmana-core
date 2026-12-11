@@ -15,7 +15,14 @@ was approved, that lives in Parmana's own trust record / receipt, not here.
 Concretely, `EnvelopeVerifier.verify()` checks, in this order of concern (not
 necessarily execution order):
 
-1. The envelope's signature is valid for the public key you supplied.
+1. The envelope's signature is valid for the public key you supplied. A
+   version 1 envelope has one signature. A version 2 envelope has a
+   `signatures` array: every entry must verify under the key its `keyId`
+   resolves to, and under the algorithm that key is registered for. A
+   version 2 check needs a `keyProvider`, because each entry names its key.
+   When a `keyValidity` store is supplied, each entry's key must be inside
+   its validity window at `authorizedAt`, and every key that was valid at
+   that time must have signed (the downgrade guard, decision D30).
 2. The envelope has not expired (`now < expiresAt`).
 3. The envelope's TTL (`expiresAt - authorizedAt`) does not exceed the policy
    you configured (`maxTtlSeconds`, default 300s) — this bounds how much
