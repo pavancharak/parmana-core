@@ -1,0 +1,104 @@
+# Parmana: investor pitch (draft)
+
+**Status:** draft for the owner to review. Not for sharing until the items marked **[OWNER]** are completed.
+**Source:** every factual claim below comes from this repository. Where it is linked, the link is the evidence.
+**Companion files:** [company.md](../../company.md) (the company's own limits and open items), [PITCH_EVIDENCE.md](../PITCH_EVIDENCE.md) (which recorded test results can be checked from this clone).
+
+---
+
+## 1. The problem
+
+AI agents are starting to take actions that used to need a person: issuing refunds, paying vendors, changing records, changing infrastructure.
+
+Two questions stand between that and production:
+
+- **Is this action within what we delegated?** A rule written in a prompt ("only refund up to 500") is not a control. The agent, or text injected into it, can ignore it. Access controls answer who can reach a system. They do not answer whether this action, for this amount, is within the authority the institution gave.
+- **Can we prove what happened?** Logs written by the system that acted are a claim, not evidence. ([README](../../README.md))
+
+## 2. What Parmana does
+
+Parmana is an institutional authority layer for AI agents. It sits in front of the actions an agent takes.
+
+1. **Declared.** The institution writes its authority as versioned rules: what each action may do, up to what amount, and when a named person must approve it.
+2. **Authorized.** Each proposed action is checked against those rules. If no rule matches, it is refused. A rule that needs a person waits for a signed approval for that exact action, usable once.
+3. **Executed.** Only permitted actions pass the enforcement boundary. On supported paths, the gateway holds the connector credentials, so the agent never receives them.
+4. **Proven.** A signed record of the decision. Anyone can verify it offline with a public key they choose to trust.
+
+Parmana does not decide what an agent should do. It decides whether the agent was allowed to do it, and records that decision.
+
+**Worked example:** the shipped refund policy refuses a non-refundable payment, releases a refund only with a signed manager approval for that exact amount, and rejects everything else. ([policy](../../policies/payment-refund/1.0.0/policy.json), [end-to-end tutorial](../../examples/tutorials/60-end-to-end-enterprise-execution/run.ts))
+
+## 3. Why now and why this shape
+
+- Agents act through APIs, so authority can be checked at the boundary, without changing the model.
+- The design separates **pre-execution control** (the rules and approvals) from **post-execution evidence** (the signed record). The reasoning is in [The Authority Gap](../../authority-gap.md).
+- Parmana is not an AI model, an agent, an identity system, or a content filter. It sits after identity and access management, and alongside AI governance. ([How Parmana compares](../site/how-parmana-compares.mdx))
+
+## 4. Technology
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| Policy | Deterministic, ordered rules; first match wins; fail closed | `packages/policy` |
+| Enforcement | Releases an approved action once; keeps credentials in the gateway on supported paths | `packages/execution-gateway`, `packages/execution-control` |
+| Signing | Ed25519 by default; ML-DSA-65 (post-quantum) in the Node packages | `packages/crypto` |
+| Approvals | Verifies signed, single-use approvals from trusted approvers | `packages/approval` |
+| Verification | Offline verifier for records | `packages/envelope-verifier`; standalone verifier in its own repository |
+| Governance | Two-person rule for changes to policies, approvers and connectors | `governance/` |
+| Interfaces | HTTP API (OpenAPI 3), TypeScript and Python SDKs, CLI | `openapi/`, `typescript/`, `python/`, `packages/cli` |
+| Storage | Append-only; in memory or PostgreSQL | `packages/storage`, `supabase/` |
+
+Licence: Apache 2.0.
+
+## 5. Evidence, and how to check it
+
+- **Stated tests:** Vitest suites, fuzz tests, Stryker mutation testing, and an evaluation suite of 16 attack scenarios (`tests/`, `evaluations/`).
+- **Recorded runs:** the assurance log lists each run with its command, commit and result. Its open items are kept in the log. ([ASSURANCE_RESULTS.md](../ASSURANCE_RESULTS.md))
+- **What can be checked from this repository:** [PITCH_EVIDENCE.md](../PITCH_EVIDENCE.md) lists the 27 AI-run entries. Eight name commits that the clone holds. Fourteen name commits that could not be found, so their results cannot be checked here. Investors should be shown that split, not a single score.
+- **Internal reviews:** four internal passes are recorded in `docs/dev/STATUS-AND-EVIDENCE.md`. **There has been no independent security audit. [OWNER] State whether one is commissioned or planned.**
+
+## 6. Stage
+
+- **Prototype.** The internal assessment is Technology Readiness Level 6 (prototype demonstrated in a relevant environment).
+- **Not claimed:** sustained volume, high availability, multi-tenant production operation.
+- **Production approval:** one policy, `customer-refund` version 1.1.0, was approved in production on 2026-09-27. The refund connector was a mock service at the time of the local end-to-end run on 2026-09-20. **[OWNER] Confirm whether any real refund system is reached. The repository does not show it. Do not state production traffic until confirmed.**
+
+## 7. Limits (state these before investors ask)
+
+- Parmana checks only actions that leave through its gateway (gap G-129). An agent that calls a system directly is not checked. The planned fix, RFC-0024, is not built.
+- Code on the same host that can read the server's environment can read connector credentials (gap G-128).
+- It limits what an agent does, not what it says.
+- The kill switch stops new execution. It does not recall actions already released.
+- The verifier shows that a record matches a key. It does not prove the key belongs to Parmana.
+- The full numbered claims and gaps are in [docs/internal/CLAIMS.md](../internal/CLAIMS.md) and [VERIFICATION-GAPS.md](../internal/VERIFICATION-GAPS.md).
+
+## 8. Market and customers
+
+- **Ideal customer:** an organisation that runs, or is piloting, AI agents that act in finance, ERP, CRM or infrastructure systems; that has an approval or audit duty for those actions; and that can run a self-hosted service.
+- **Buyers:** finance, operations or process owners (economic); CTO, platform or engineering leads (technical); internal audit, risk and compliance (evidence).
+- **Paying customers:** **[OWNER] number, or "none".**
+- **Design partners and pilots:** **[OWNER] anonymised count and stage only.**
+- **Customers who left, and why:** **[OWNER] "none", or the reasons.** Do not omit.
+- **Market size:** **[OWNER]** no market figure is in the repository, and this draft does not invent one.
+
+## 9. Business model
+
+**[OWNER]** Not in the repository. The licence is Apache 2.0 and the code is open source. State what is sold (hosting, support, the governance UI deployment, or another offer) and at what price.
+
+## 10. Team
+
+**[OWNER]** Founder and team background, roles and time commitment. Not in the repository.
+
+## 11. The ask
+
+**[OWNER]** Amount sought, instrument, use of funds, and milestones the money buys. Not in the repository.
+
+## 12. What we will show in the room
+
+1. The worked refund example, run live: `examples/tutorials/60-end-to-end-enterprise-execution/run.ts`.
+2. One verified signed record, checked offline with the standalone verifier.
+3. The evidence split in section 5, with the commits that can be checked and the ones that cannot.
+4. The limits in section 7, shown before they are asked for.
+
+---
+
+_Draft checked against the repository at commit `079d5e9` on branch `ccr-9dc5e2a9-9teq9n`. No test was rerun for this draft. Figures come from `company.md`, `README.md` and `docs/ASSURANCE_RESULTS.md`._
