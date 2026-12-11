@@ -3,42 +3,53 @@ import { describe, expect, it } from "vitest";
 
 import {
   MemoryNonceStore,
-  signAnswer,
+  signSourceAnswer,
   verifySourceAnswer,
-  type AnswerPayload,
-  type ExpectedQuery,
+  type IssuedSourceQuery,
   type KeyLookup,
+  type SignedSourceAnswer,
+  type SourceAnswerMessage,
+  type SourceKeyWindows,
 } from "../../src/v2/sourceAnswer.js";
 import { PolicyRegister, type Person } from "../../src/v2/register.js";
 
-/** Tests for the source signing contract (design 4.1; plan step 2). */
+/**
+ * The source answer contract (RFC-0023 wire protocol, version 2; D29 step 11).
+ * One format: the answer, one signature entry per key. The verifier checks the
+ * answer against the query Parmana issued.
+ */
 
 const NOW = new Date("2026-11-18T09:00:00.000Z");
 const ISO = (ms: number) => new Date(ms).toISOString();
 
 const ledger = generateKeyPairSync("ed25519");
 const otherKey = generateKeyPairSync("ed25519");
+const mlKeys = generateKeyPairSync("ml-dsa-65");
 
-const query: ExpectedQuery = {
+const issued: IssuedSourceQuery = {
   source: "ledger",
+  signalKey: "funds",
   claim: "funds.available",
   subject: "ACC-1",
   action: "erp:pay-invoice",
   transactionId: "tx-1",
+  nonce: "n-1",
+  expiresAt: ISO(NOW.getTime() + 60_000),
 };
 
-function payload(overrides: Partial<AnswerPayload> = {}): AnswerPayload {
+function message(
+  overrides: Partial<SourceAnswerMessage> = {},
+): SourceAnswerMessage {
   return {
+    version: 2,
     source: "ledger",
-    keyId: "ledger-key-1",
+    nonce: "n-1",
+    signalKey: "funds",
     claim: "funds.available",
     subject: "ACC-1",
+    status: "observed",
     value: true,
-    action: "erp:pay-invoice",
-    transactionId: "tx-1",
-    nonce: "n-" + Math.random().toString(36).slice(2),
     observedAt: ISO(NOW.getTime() - 1_000),
-    expiresAt: ISO(NOW.getTime() + 60_000),
     ...overrides,
   };
 }
@@ -49,90 +60,119 @@ const keyFor: KeyLookup = (source, keyId) =>
     : undefined;
 
 async function verify(
-  answer: unknown,
-  nonces = new MemoryNonceStore(() => NOW),
-  now = NOW,
+  envelope: unknown,
+  opts: {
+    query?: IssuedSourceQuery;
+    nonces?: MemoryNonceStore;
+    now?: Date;
+    keyWindows?: SourceKeyWindows;
+    lookup?: KeyLookup;
+  } = {},
 ) {
-  return await verifySourceAnswer(answer, query, { keyFor, nonces, now });
+  return verifySourceAnswer(envelope, opts.query ?? issued, {
+    keyFor: opts.lookup ?? keyFor,
+    nonces: opts.nonces ?? new MemoryNonceStore(() => NOW),
+    now: opts.now ?? NOW,
+    ...(opts.keyWindows !== undefined && { keyWindows: opts.keyWindows }),
+  });
 }
 
-describe("verifySourceAnswer", () => {
-  it("accepts an answer signed with the registered key", async () => {
-    const answer = signAnswer(payload(), ledger.privateKey);
-    expect(await verify(answer)).toEqual({ ok: true, value: true });
+function signed(
+  answer: SourceAnswerMessage = message(),
+  key = ledger.privateKey,
+): SignedSourceAnswer {
+  return signSourceAnswer(answer, key, "ledger-key-1");
+}
+
+describe("verifySourceAnswer, version 2", () => {
+  it("accepts an observed answer signed with the registered key", async () => {
+    expect(await verify(signed())).toEqual({
+      ok: true,
+      status: "observed",
+      value: true,
+      observedAt: ISO(NOW.getTime() - 1_000),
+    });
   });
 
   it("refuses an unsigned answer", async () => {
-    const result = await verify({ payload: payload() });
-    expect(result).toMatchObject({ ok: false, code: "UNSIGNED" });
+    expect(await verify({ answer: message(), signatures: [] })).toMatchObject({
+      ok: false,
+      code: "UNSIGNED",
+    });
   });
 
   it("refuses an answer signed with another key", async () => {
-    const answer = signAnswer(payload(), otherKey.privateKey);
-    expect(await verify(answer)).toMatchObject({
+    expect(await verify(signed(message(), otherKey.privateKey))).toMatchObject({
       ok: false,
       code: "BAD_SIGNATURE",
     });
   });
 
   it("refuses an answer whose value was changed after signing", async () => {
-    const answer = signAnswer(payload({ value: false }), ledger.privateKey);
-    const tampered = { ...answer, payload: { ...answer.payload, value: true } };
-    expect(await verify(tampered)).toMatchObject({
+    const honest = signed();
+    const altered = { ...honest, answer: { ...honest.answer, value: false } };
+    expect(await verify(altered)).toMatchObject({
       ok: false,
       code: "BAD_SIGNATURE",
     });
   });
 
-  it("refuses an answer whose key id is not registered for the source", async () => {
-    const answer = signAnswer(
-      payload({ keyId: "unknown-key" }),
-      ledger.privateKey,
-    );
-    expect(await verify(answer)).toMatchObject({
+  it("refuses a signature naming a key id not registered for the source", async () => {
+    const honest = signed();
+    const relabelled = {
+      ...honest,
+      signatures: honest.signatures.map((e) => ({ ...e, keyId: "other-key" })),
+    };
+    expect(await verify(relabelled)).toMatchObject({
       ok: false,
       code: "UNKNOWN_KEY",
     });
   });
 
   it("refuses an answer from a revoked source", async () => {
-    const revoked: KeyLookup = () => "revoked";
-    const answer = signAnswer(payload(), ledger.privateKey);
-    const result = await verifySourceAnswer(answer, query, {
-      keyFor: revoked,
-      nonces: new MemoryNonceStore(() => NOW),
-      now: NOW,
+    expect(await verify(signed(), { lookup: () => "revoked" })).toMatchObject({
+      ok: false,
+      code: "KEY_REVOKED",
     });
-    expect(result).toMatchObject({ ok: false, code: "KEY_REVOKED" });
   });
 
   it("refuses an expired answer", async () => {
-    const answer = signAnswer(
-      payload({ expiresAt: ISO(NOW.getTime() - 1) }),
-      ledger.privateKey,
-    );
-    expect(await verify(answer)).toMatchObject({ ok: false, code: "EXPIRED" });
+    expect(
+      await verify(signed(message({ validUntil: ISO(NOW.getTime() - 1) }))),
+    ).toMatchObject({ ok: false, code: "EXPIRED" });
   });
 
   it("refuses an answer observed in the future beyond the clock skew", async () => {
-    const answer = signAnswer(
-      payload({ observedAt: ISO(NOW.getTime() + 120_000) }),
-      ledger.privateKey,
-    );
-    expect(await verify(answer)).toMatchObject({
+    expect(
+      await verify(
+        signed(message({ observedAt: ISO(NOW.getTime() + 300_000) })),
+      ),
+    ).toMatchObject({ ok: false, code: "NOT_YET_VALID" });
+  });
+
+  it("refuses an answer for a different subject, claim, signal or query", async () => {
+    expect(await verify(signed(message({ subject: "ACC-2" })))).toMatchObject({
       ok: false,
-      code: "NOT_YET_VALID",
+      code: "QUERY_MISMATCH",
     });
+    expect(await verify(signed(message({ nonce: "n-other" })))).toMatchObject({
+      ok: false,
+      code: "QUERY_MISMATCH",
+    });
+  });
+
+  it("refuses an answer whose query has expired", async () => {
+    expect(
+      await verify(signed(), {
+        query: { ...issued, expiresAt: ISO(NOW.getTime() - 1) },
+      }),
+    ).toMatchObject({ ok: false, code: "EXPIRED" });
   });
 
   it("refuses a replayed answer, but accepts it the first time", async () => {
     const nonces = new MemoryNonceStore(() => NOW);
-    const answer = signAnswer(
-      payload({ nonce: "fixed-nonce" }),
-      ledger.privateKey,
-    );
-    expect((await verify(answer, nonces)).ok).toBe(true);
-    expect(await verify(answer, nonces)).toMatchObject({
+    expect((await verify(signed(), { nonces })).ok).toBe(true);
+    expect(await verify(signed(), { nonces })).toMatchObject({
       ok: false,
       code: "REPLAYED",
     });
@@ -140,28 +180,93 @@ describe("verifySourceAnswer", () => {
 
   it("does not use up a nonce on an answer refused for another reason", async () => {
     const nonces = new MemoryNonceStore(() => NOW);
-    const expired = signAnswer(
-      payload({ nonce: "shared", expiresAt: ISO(NOW.getTime() - 1) }),
-      ledger.privateKey,
-    );
-    expect(await verify(expired, nonces)).toMatchObject({ code: "EXPIRED" });
-    const fresh = signAnswer(payload({ nonce: "shared" }), ledger.privateKey);
-    expect((await verify(fresh, nonces)).ok).toBe(true);
+    const bad = signed(message({ value: false }), otherKey.privateKey);
+    expect((await verify(bad, { nonces })).ok).toBe(false);
+    expect((await verify(signed(), { nonces })).ok).toBe(true);
   });
 
-  it("refuses an answer for a different subject, claim, action or transaction", async () => {
-    const answer = signAnswer(payload({ subject: "ACC-2" }), ledger.privateKey);
-    expect(await verify(answer)).toMatchObject({
-      ok: false,
-      code: "QUERY_MISMATCH",
+  it("reports a not_found answer as a verified status, without a value", async () => {
+    const result = await verify(
+      signed(
+        message({
+          status: "not_found",
+          value: undefined,
+          observedAt: undefined,
+          reason: "no such account",
+        }),
+      ),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      status: "not_found",
+      reason: "no such account",
     });
   });
 
   it("refuses an incomplete answer", async () => {
-    expect(await verify("not an answer")).toMatchObject({ code: "MALFORMED" });
     expect(
-      await verify({ payload: { source: "ledger" }, signature: "x" }),
+      await verify({
+        answer: { version: 2 },
+        signatures: [
+          { algorithm: "ed25519", keyId: "ledger-key-1", signature: "x" },
+        ],
+      }),
     ).toMatchObject({ code: "MALFORMED" });
+    expect(await verify("not an answer")).toMatchObject({ code: "MALFORMED" });
+  });
+
+  it("refuses a version other than 2", async () => {
+    expect(
+      await verify({
+        answer: { ...message(), version: 1 },
+        signatures: signed().signatures,
+      }),
+    ).toMatchObject({ code: "MALFORMED" });
+  });
+
+  it("refuses a key outside its window, when windows are given", async () => {
+    const windows: SourceKeyWindows = {
+      refusalForKey: () => "keyId is outside its validity window.",
+    };
+    expect(await verify(signed(), { keyWindows: windows })).toMatchObject({
+      ok: false,
+      code: "KEY_OUT_OF_WINDOW",
+    });
+  });
+});
+
+describe("verifySourceAnswer, algorithms (D29 step 11)", () => {
+  const mlLookup: KeyLookup = (source, keyId) =>
+    source === "ledger" && keyId === "ledger-key-1"
+      ? mlKeys.publicKey
+      : undefined;
+
+  it("accepts an answer signed with an ML-DSA-65 source key, under that algorithm", async () => {
+    const answer = signSourceAnswer(
+      message(),
+      mlKeys.privateKey,
+      "ledger-key-1",
+    );
+    expect(answer.signatures[0]?.algorithm).toBe("ml-dsa-65");
+    expect(await verify(answer, { lookup: mlLookup })).toMatchObject({
+      ok: true,
+      value: true,
+    });
+  });
+
+  it("refuses an entry naming another algorithm than the registered key (downgrade)", async () => {
+    const honest = signed();
+    const downgraded = {
+      ...honest,
+      signatures: honest.signatures.map((e) => ({
+        ...e,
+        algorithm: "ml-dsa-65" as const,
+      })),
+    };
+    expect(await verify(downgraded)).toMatchObject({
+      ok: false,
+      code: "WRONG_ALGORITHM",
+    });
   });
 });
 
@@ -187,12 +292,10 @@ describe("the register and the signing contract together", () => {
     );
     register.approveSource("ledger", second);
     const nonces = new MemoryNonceStore(() => NOW);
-    const answer = signAnswer(payload(), ledger.privateKey);
 
-    const beforeRevoke = await verifySourceAnswer(answer, query, {
-      keyFor: (s, k) => register.keyFor(s, k),
+    const beforeRevoke = await verify(signed(), {
       nonces,
-      now: NOW,
+      lookup: (s, k) => register.keyFor(s, k),
     });
     expect(beforeRevoke.ok).toBe(true);
 
@@ -201,15 +304,10 @@ describe("the register and the signing contract together", () => {
       { id: "parmana-1", roles: ["parmana-owner"] },
       "key exposed",
     );
-    const afterRevoke = await verifySourceAnswer(
-      signAnswer(payload(), ledger.privateKey),
-      query,
-      {
-        keyFor: (s, k) => register.keyFor(s, k),
-        nonces,
-        now: NOW,
-      },
-    );
+    const afterRevoke = await verify(signed(), {
+      nonces,
+      lookup: (s, k) => register.keyFor(s, k),
+    });
     expect(afterRevoke).toMatchObject({ ok: false, code: "KEY_REVOKED" });
   });
 });

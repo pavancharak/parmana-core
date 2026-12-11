@@ -25,7 +25,7 @@ import type { ValidationRegister } from "./validatePolicyV2.js";
 import {
   canonicalize,
   MemoryNonceStore,
-  type SignedAnswer,
+  type RecordedSourceAnswer,
 } from "./sourceAnswer.js";
 
 export class EvidenceError extends Error {
@@ -162,8 +162,10 @@ export function snapshotFor(
 ): Snapshot {
   const sources: KeySnapshot[] = [];
   const seen = new Set<string>();
-  for (const answer of Object.values(inputs.answers) as SignedAnswer[]) {
-    const name = answer.payload.source;
+  for (const answer of Object.values(
+    inputs.answers,
+  ) as RecordedSourceAnswer[]) {
+    const name = answer.envelope.answer.source;
     if (seen.has(name)) continue;
     seen.add(name);
     const record = register.getSource(name);
@@ -300,15 +302,15 @@ export async function replay(
     sources: async (query) => {
       const found = answers.find(
         (a) =>
-          a.payload.source === query.source &&
-          a.payload.claim === query.claim &&
-          a.payload.subject === query.subject,
+          a.issued.source === query.source &&
+          a.issued.claim === query.claim &&
+          a.issued.subject === query.subject,
       );
       if (found === undefined)
         throw new EvidenceError(
           `No recorded answer for ${query.source}/${query.claim}.`,
         );
-      return found;
+      return { issued: found.issued, envelope: found.envelope };
     },
     nonces,
     approvals: approvalChecker({ approvers, nonces }),
