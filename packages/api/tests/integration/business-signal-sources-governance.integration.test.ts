@@ -68,8 +68,8 @@ describe("Business signal source changes (HTTP boundary)", () => {
     );
   }
 
-  function governanceApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function governanceApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
 
     const authenticator = new StaticKeyAuthenticator([
       {
@@ -162,7 +162,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
 
   describe("who may propose, approve and reject", () => {
     it("refuses a caller with no credential, and a service credential", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       expect((await request(app).get("/business-signal-sources")).status).toBe(
         401,
@@ -178,7 +178,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("refuses the proposer as checker", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const proposed = await propose(app, registration(uniqueName()));
 
       const response = await request(app)
@@ -198,7 +198,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("refuses a source registered without a key, since its answers could not be trusted", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const response = await propose(
         app,
         withoutKey(registration(uniqueName())),
@@ -207,7 +207,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("refuses an approval with no step up, or a step up for the other action", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const errors = vi.spyOn(console, "error").mockImplementation(() => {});
       const proposed = await propose(app, registration(uniqueName()));
       const url = `/business-signal-sources/changes/${proposed.body.changeId}/approve`;
@@ -234,7 +234,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("answers 404 for an unknown change", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const id = "00000000-0000-0000-0000-000000000000";
 
       const response = await approve(app, id);
@@ -248,7 +248,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
 
   describe("what may be proposed", () => {
     it("refuses malformed fields and a missing reason", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const name = uniqueName();
       const valid = registration(name);
       const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 })
@@ -288,7 +288,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
       ["a private address", "https://internal.example.com/signals"],
       ["a host that does not resolve", "https://nowhere.example.com/s"],
     ])("refuses an endpoint with %s", async (_label, endpointUrl) => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       const response = await propose(app, {
         ...registration(uniqueName()),
@@ -300,7 +300,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("refuses a second pending change for the same name, and revoking one never registered", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const name = uniqueName();
 
       expect((await propose(app, registration(name))).status).toBe(201);
@@ -313,7 +313,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
 
   describe("register, then revoke", () => {
     it("stores the normalized endpoint, the default timeout and the key, applies on approval, and revokes without deleting", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const name = uniqueName();
 
       // A key with its PEM lines rewrapped is stored in canonical form.
@@ -382,7 +382,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
     });
 
     it("checks the endpoint's address again on approval", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const name = uniqueName();
 
       dnsTable.set("moving-orders.example.com", ["203.0.114.20"]);
@@ -403,7 +403,7 @@ describe("Business signal source changes (HTTP boundary)", () => {
 
   describe("reject", () => {
     it("needs a reason, resolves the change once, and registers nothing", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const name = uniqueName();
       const proposed = await propose(app, registration(name));
       const id = proposed.body.changeId;

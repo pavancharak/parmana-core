@@ -230,12 +230,15 @@ resource "aws_iam_role_policy" "api_read_secrets" {
 
 # ---------- Scaling ----------
 
-# Small cap for minimal traffic. Raise max_size when the service needs it.
+# Pinned to one instance. The execution session stores (GatewaySessionStore.ts and
+# InMemoryGatewaySessionAuthority.ts) are in process memory, so a second instance would not
+# see sessions opened by the first, and single-use consumption would break. Raise max_size
+# only after the durable session store (CRYPTO-INVENTORY.md section 8.8 C) is in place.
 resource "aws_apprunner_auto_scaling_configuration_version" "api" {
   auto_scaling_configuration_name = "parmana-${var.environment}"
   max_concurrency                 = 50
   min_size                        = 1
-  max_size                        = 2
+  max_size                        = 1
 }
 
 # ---------- The service (phase 2 only) ----------
@@ -264,6 +267,9 @@ resource "aws_apprunner_service" "api" {
           KEY_PROVIDER       = "local"
           PARMANA_POLICY_DIR = "./policies"
           PARMANA_KEY_DIR    = "./keys"
+          # The RDS CA bundle is copied into the image by the Dockerfile. With it set, the
+          # database certificate is verified (verify-full), not only encrypted.
+          PARMANA_DATABASE_CA_FILE = "/etc/parmana/rds-ca.pem"
         }
 
         runtime_environment_secrets = {

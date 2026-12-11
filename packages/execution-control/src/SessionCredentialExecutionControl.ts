@@ -35,11 +35,11 @@ export class SessionCredentialExecutionControl implements ExecutionControl {
     gatewayAuthentication: unknown,
   ): Promise<ExecutionResult> {
     if (
-      !this.options.authenticator.authenticateGatewayForRequest(
+      !(await this.options.authenticator.authenticateGatewayForRequest(
         this.options.gatewayIdentity,
         gatewayAuthentication,
         release.authorization.payload.authorizationId,
-      )
+      ))
     ) {
       throw new Error(
         "Execution Control rejected a Gateway attestation that does not match this request.",

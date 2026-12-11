@@ -9,7 +9,9 @@
  * Used by the runtime: the decision service checks approvals against the approver keys held in the register.
  */
 
-import { createHash, sign, verify, type KeyObject } from "node:crypto";
+import { createHash, verify, type KeyObject } from "node:crypto";
+
+import { Ed25519SignatureProvider } from "@parmana/crypto";
 
 import {
   canonicalize,
@@ -76,6 +78,7 @@ export type ApprovalRefusalCode =
   | "UNKNOWN_APPROVER"
   | "REVOKED"
   | "BAD_SIGNATURE"
+  | "WRONG_ALGORITHM"
   | "NOT_CONFIRMED"
   | "MISMATCH"
   | "DIGEST_MISMATCH"
@@ -116,11 +119,25 @@ export class ApproverKeys {
 }
 
 /**
+ * The only algorithm an approver key may use. ML-DSA-65 approver keys are not offered: approvals
+ * stay on Ed25519 until the owner decides otherwise (CRYPTO-INVENTORY.md, section 8.8 G). The
+ * approver registries and the verifier all check this one constant.
+ */
+export const APPROVER_KEY_TYPE = "ed25519";
+
+/** True when a key may be used as an approver key. */
+export function isApproverKey(key: KeyObject): boolean {
+  return key.asymmetricKeyType === APPROVER_KEY_TYPE;
+}
+
+/**
  * Signs an approval for one value that the approver was shown. Refuses unless the
  * approver confirmed exactly the view being signed, the value is the one displayed,
  * and the validity is within the cap.
  */
-export function signApproval(input: {
+const approvalSigner = new Ed25519SignatureProvider();
+
+export async function signApproval(input: {
   readonly view: ApprovalView;
   readonly signal: string;
   readonly value: Scalar;
@@ -131,7 +148,12 @@ export function signApproval(input: {
   readonly validityMinutes: number;
   readonly nonce: string;
   readonly now: Date;
-}): SignedApproval {
+}): Promise<SignedApproval> {
+  if (!isApproverKey(input.privateKey)) {
+    throw new Error(
+      `Approval keys must be ${APPROVER_KEY_TYPE}. This key is ${input.privateKey.asymmetricKeyType}.`,
+    );
+  }
   const digest = viewDigest(input.view);
   if (input.confirmation.digest !== digest) {
     throw new Error(
@@ -171,11 +193,10 @@ export function signApproval(input: {
     ).toISOString(),
     nonce: input.nonce,
   };
-  const signature = sign(
-    null,
+  const signature = await approvalSigner.sign(
     Buffer.from(canonicalize(payload)),
     input.privateKey,
-  ).toString("base64");
+  );
   return { payload, signature };
 }
 
@@ -250,6 +271,12 @@ export async function verifyApproval(
     return refuse(
       "REVOKED",
       `Approver "${payload.approverId}" has been revoked.`,
+    );
+
+  if (!isApproverKey(key))
+    return refuse(
+      "WRONG_ALGORITHM",
+      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be ${APPROVER_KEY_TYPE}.`,
     );
 
   let valid: boolean;

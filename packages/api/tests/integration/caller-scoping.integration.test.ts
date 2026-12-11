@@ -32,8 +32,8 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   const CALLER_A_KEY = "scoping-caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "scoping-caller-b-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -78,7 +78,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   }
 
   it("blocks the exact live exploit: caller-b cannot list caller-a's transactions", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -104,7 +104,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from GET /transactions/:id for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -121,7 +121,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from GET /trust-records/:id for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -138,7 +138,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from POST /verify for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -157,7 +157,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from GET /verification/:id for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -168,7 +168,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from POST /replay for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -187,7 +187,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from POST /receipt for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)
@@ -206,7 +206,7 @@ describe("Caller scoping (HTTP boundary, IDOR regression)", () => {
   });
 
   it("blocks caller-b from GET /receipt/latest/:id for caller-a's transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await executeAsCallerA(app);
 
     const asCallerB = await request(app)

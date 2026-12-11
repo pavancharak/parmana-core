@@ -55,8 +55,46 @@ services:
       - ./parmana-local:/app/parmana-local
     restart: "no"
 
+  # Makes a local CA and a server certificate for the database, once. The API runs in
+  # production mode, which refuses Postgres without a verified CA, so the database
+  # serves TLS. The files stay in ./parmana-local/pgtls and are never committed.
+  pg-certs:
+    image: postgres:16
+    user: "0:0"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        mkdir -p /certs
+        if [ ! -f /certs/server.crt ]; then
+          cd /certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=parmana-local-ca" \
+            -keyout ca.key -out ca.crt
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=postgres" -keyout server.key -out server.csr
+          printf "subjectAltName=DNS:postgres,DNS:localhost,IP:127.0.0.1\n" > san.ext
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+            -days 3650 -extfile san.ext -out server.crt
+          rm -f server.csr ca.key
+        fi
+        chown postgres:postgres /certs/server.key && chmod 600 /certs/server.key
+    volumes:
+      - ./parmana-local/pgtls:/certs
+    restart: "no"
+
   postgres:
     image: postgres:16
+    depends_on:
+      pg-certs:
+        condition: service_completed_successfully
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/server.crt
+      - -c
+      - ssl_key_file=/certs/server.key
     environment:
       POSTGRES_USER: parmana
       POSTGRES_PASSWORD: ${PARMANA_DB_PASSWORD:-parmana-local}
@@ -67,6 +105,7 @@ services:
       - "127.0.0.1:55432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./parmana-local/pgtls:/certs:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "parmana", "-d", "parmana"]
       interval: 2s
@@ -108,6 +147,8 @@ services:
         condition: service_completed_successfully
       seed:
         condition: service_completed_successfully
+      pg-certs:
+        condition: service_completed_successfully
     # PARMANA_API_KEYS holds only the API key's hash, made by setup.
     entrypoint:
       - bash
@@ -121,7 +162,9 @@ services:
       # acceptable here. Any deployment reachable over a network must set this
       # to true and terminate TLS in front of the API. See the secure deployment guide.
       PARMANA_REQUIRE_HTTPS: ${PARMANA_REQUIRE_HTTPS:-false}
-      DATABASE_URL: *database-url
+      # The API verifies the database certificate against the local CA (see pg-certs).
+      DATABASE_URL: postgresql://parmana:${PARMANA_DB_PASSWORD:-parmana-local}@postgres:5432/parmana?sslmode=verify-full
+      PARMANA_DATABASE_CA_FILE: /app/parmana-local/pgtls/ca.crt
       PARMANA_KEY_DIR: /app/parmana-local/keys
       # Who may approve a change to each policy (G-50). Empty lists nobody,
       # so approval is refused until the quickstart or an operator sets it.

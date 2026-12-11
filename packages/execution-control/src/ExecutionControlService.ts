@@ -66,10 +66,10 @@ export class ExecutionControlService implements ExecutionControl {
   ) {
     try {
       if (
-        !this.options.authenticator.authenticateGateway(
+        !(await this.options.authenticator.authenticateGateway(
           this.options.gatewayIdentity,
           gatewayAuthentication,
-        )
+        ))
       ) {
         throw new Error("Execution Control rejected unauthenticated Gateway.");
       }

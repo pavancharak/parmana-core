@@ -402,7 +402,7 @@ async function main(): Promise<void> {
 
   console.log("--------------------------------------------------");
 
-  const attestationPreview = attestationSigner.sign(
+  const attestationPreview = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     authorization.payload.authorizationId,
     gatewayPrivateKey,

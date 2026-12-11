@@ -18,10 +18,10 @@ export class DefaultConnectorPolicy implements ConnectorPolicy {
     authentication: unknown,
   ): Promise<void> {
     if (
-      !this.authenticator.authenticateGateway(
+      !(await this.authenticator.authenticateGateway(
         request.gatewayIdentity,
         authentication,
-      )
+      ))
     ) {
       throw new Error("Connector rejected unauthenticated Gateway.");
     }

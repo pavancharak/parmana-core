@@ -34,8 +34,8 @@ const trustedFacts = createTrustedFacts();
 describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
   const VALID_KEY = "structural-audit-valid-caller-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -70,7 +70,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
 
   describe("malformed businessTransactionId (post-auth, UUID-format check)", () => {
     it("POST /execute: rejects with 400 and audits the invalid value, with the authenticated callerId", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const transaction = await createBusinessTransaction();
 
@@ -94,7 +94,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     });
 
     it("POST /transactions: rejects with 400 and audits the same way", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const transaction = await createBusinessTransaction();
 
@@ -114,7 +114,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     });
 
     it("does not record businessTransactionId on the event when the field wasn't even a string", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const transaction = await createBusinessTransaction();
 
@@ -128,7 +128,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     });
 
     it("does not record a structural_rejected event on the valid path", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -142,7 +142,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
 
   describe("structurally invalid Business Transaction (post-auth, inside application.execute())", () => {
     it("POST /execute: a mismatched metadata.businessTransactionId is rejected 400 and audited with the reason and the declared id", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const transaction = await createBusinessTransaction();
       const mismatched = {
@@ -176,7 +176,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
 
   describe("duplicate businessTransactionId (post-auth, inside application.execute())", () => {
     it("POST /execute: the second submission is rejected 409 and audited; the first, accepted submission is not", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const transaction = await createBusinessTransaction();
 
@@ -207,7 +207,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
 
   describe("malformed / oversized request body (pre-auth, express.json() itself)", () => {
     it("malformed JSON: rejects with 400 and audits with no callerId (caller-auth never ran)", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -228,7 +228,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     });
 
     it("oversized body: rejects with 413 and audits with no callerId", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const oversized = JSON.stringify({
         ...(await createBusinessTransaction()),
@@ -253,7 +253,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     });
 
     it("malformed JSON is not audited at all when caller-auth is disabled (no auditSink to write to)", async () => {
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,
@@ -283,7 +283,7 @@ describe("Structural validation audit trail (G-29, HTTP boundary)", () => {
     // then throw and return 500 instead of the 400 below.
     for (const route of ["/execute", "/transactions"]) {
       it(`POST ${route}: rejects with 400 and audits it`, async () => {
-        const { app, callerAuditSink } = buildApp();
+        const { app, callerAuditSink } = await buildApp();
 
         const response = await request(app)
           .post(route)

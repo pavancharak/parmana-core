@@ -25,7 +25,7 @@ import { createExecutionAuditSink } from "./createExecutionAuditSink.js";
  * SessionCredentialExecutionControl so no GatewaySession can be created
  * without first passing a request-bound Gateway attestation check.
  */
-export function createExecutionControl(
+export async function createExecutionControl(
   /**
    * Tests only: the external connector registrations to read and how
    * the adapter reaches an endpoint (createConnectorRegistry).
@@ -40,7 +40,7 @@ export function createExecutionControl(
    */
   releaseKeyProvider: KeyProvider | undefined,
   releaseNonceStore: NonceStore,
-): ExecutionControl {
+): Promise<ExecutionControl> {
   const gatewayIdentity = createGatewayIdentity();
 
   const authenticator = createConnectorAuthenticator();
@@ -62,7 +62,7 @@ export function createExecutionControl(
     new RandomIdGenerator(),
   );
 
-  const registrationAttestation = attestationSigner.sign(
+  const registrationAttestation = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     "registration",
     gatewayPrivateKey,

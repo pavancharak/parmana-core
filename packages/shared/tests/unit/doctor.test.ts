@@ -28,6 +28,8 @@ function readers(
     "/keys/default.private.pem":
       "-----BEGIN PRIVATE KEY-----\nplaceholder\n-----END PRIVATE KEY-----",
     "/keys/default.public.pem": PUBLIC_PEM,
+    "/etc/parmana/rds-ca.pem":
+      "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----",
     ...overrides.files,
   };
   return {
@@ -388,6 +390,7 @@ const PROD_ENV = {
   AWS_REGION: "ap-south-1",
   KILL_SWITCH_ENABLED: "true",
   KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR: "true",
+  PARMANA_DATABASE_CA_FILE: "/etc/parmana/rds-ca.pem",
 };
 
 describe("configuration doctor, production rules", () => {
@@ -441,6 +444,95 @@ describe("configuration doctor, production rules", () => {
     );
     expect(check(checks, "DATABASE_URL").level).toBe("warn");
     expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+  });
+
+  it("fails production with no CA, whatever the sslmode, because the server certificate is not verified", () => {
+    for (const sslmode of ["require", "verify-full", "verify-ca"]) {
+      const checks = diagnoseConfiguration(
+        env({
+          ...PROD_ENV,
+          PARMANA_DATABASE_CA_FILE: undefined,
+          DATABASE_URL: `postgresql://parmana:secret-password-value@db.internal/parmana?sslmode=${sslmode}`,
+        }),
+        readers(),
+        PRODUCTION,
+      );
+      const result = check(checks, "DATABASE_URL");
+      expect(result.level, sslmode).toBe("fail");
+      expect(result.fix).toContain("PARMANA_DATABASE_CA_FILE");
+      expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+    }
+  });
+
+  it("fails production with no CA and no sslmode too", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: undefined,
+        DATABASE_URL:
+          "postgresql://parmana:secret-password-value@db.internal/parmana",
+      }),
+      readers(),
+      PRODUCTION,
+    );
+    expect(check(checks, "DATABASE_URL").level).toBe("fail");
+  });
+
+  it("warns outside production that sslmode=require does not verify the certificate when no CA is set", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        NODE_ENV: "development",
+        PARMANA_DATABASE_CA_FILE: undefined,
+      }),
+      readers(),
+      { production: false },
+    );
+    const result = check(checks, "DATABASE_URL");
+    expect(result.level).toBe("warn");
+    expect(result.message).toContain(
+      "does not verify the database certificate",
+    );
+    expect(result.fix).toContain("PARMANA_DATABASE_CA_FILE");
+    expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+  });
+
+  it("passes outside production with sslmode=verify-full and no CA, which verifies against the system roots", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        NODE_ENV: "development",
+        PARMANA_DATABASE_CA_FILE: undefined,
+        DATABASE_URL:
+          "postgresql://parmana:secret-password-value@db.internal/parmana?sslmode=verify-full",
+      }),
+      readers(),
+      { production: false },
+    );
+    expect(check(checks, "DATABASE_URL").level).toBe("pass");
+  });
+
+  it("does not warn about certificate verification when a CA file is set", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: "/ca.pem",
+      }),
+      readers({
+        files: {
+          "/ca.pem":
+            "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----",
+        },
+      }),
+      PRODUCTION,
+    );
+    expect(
+      checks.some(
+        (item) =>
+          item.name === "DATABASE_URL" &&
+          item.message.includes("does not verify the database certificate"),
+      ),
+    ).toBe(false);
   });
 
   it("fails aws-kms without AWS_REGION", () => {
@@ -661,6 +753,7 @@ describe("configuration doctor, production rules", () => {
     const checks = diagnoseConfiguration(
       env({
         ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: undefined,
         PARMANA_DATABASE_CA:
           "-----BEGIN CERTIFICATE-----\\nx\\n-----END CERTIFICATE-----",
       }),

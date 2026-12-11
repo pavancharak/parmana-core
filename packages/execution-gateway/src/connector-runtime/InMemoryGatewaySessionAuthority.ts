@@ -11,7 +11,20 @@ interface SessionRecord extends GatewaySession {
   consumed: boolean;
 }
 
-/** Reference authority for tests and single-process deployments. Production uses mTLS/workload identity. */
+/**
+ * Reference authority for tests and single-process deployments.
+ *
+ * The session ID is an internal handle, not a credential: it is issued here,
+ * passed to the connector on the request, and written to the audit log. A
+ * caller cannot present it to gain access. verifyAndConsume also requires the
+ * connector identity, authorization, content hash, expiry and single use to
+ * match, so a copied ID fails for any other connector or execution.
+ *
+ * This class is not the production store. Production uses
+ * InMemoryGatewaySessionStore in @parmana/execution-control. Both keep
+ * sessions in process memory, so sessions do not survive a restart or span
+ * several API instances.
+ */
 export class InMemoryGatewaySessionAuthority implements GatewaySessionAuthority {
   private readonly sessions = new Map<string, SessionRecord>();
 

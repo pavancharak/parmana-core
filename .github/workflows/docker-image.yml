@@ -97,7 +97,22 @@ jobs:
 
       - name: Start Postgres and apply every migration
         run: |
-          docker run -d --name pg --network host -e POSTGRES_PASSWORD=postgres postgres:16
+          # A throwaway CA and server certificate for this job only. Production
+          # refuses to start without a verified database CA, so CI uses TLS too.
+          mkdir -p "$RUNNER_TEMP/pgtls"
+          docker run --rm -v "$RUNNER_TEMP/pgtls:/certs" -w /certs postgres:16 sh -c '
+            set -e
+            openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=ci-postgres-ca" \
+              -keyout ca.key -out ca.crt
+            openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout server.key -out server.csr
+            printf "subjectAltName=DNS:localhost,IP:127.0.0.1\n" > san.ext
+            openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+              -days 2 -extfile san.ext -out server.crt
+            chown postgres:postgres server.key && chmod 600 server.key
+          '
+          docker run -d --name pg --network host -e POSTGRES_PASSWORD=postgres \
+            -v "$RUNNER_TEMP/pgtls:/certs:ro" postgres:16 \
+            -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
           for i in $(seq 1 30); do
             docker exec pg pg_isready -U postgres && break
             sleep 2
@@ -125,7 +140,7 @@ jobs:
       - name: Start the container in production mode
         run: |
           KEYHASH=$(printf '%s' "ci-key" | sha256sum | cut -d' ' -f1)
-          docker run -d --name parmana-prod --network host             -e NODE_ENV=production             -e PARMANA_REQUIRE_HTTPS=false             -e PARMANA_STORAGE=supabase             -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres             -e PARMANA_API_KEYS="[{\"callerId\":\"ci\",\"keyHash\":\"$KEYHASH\",\"allowedCapabilities\":[\"paytm:refund\"]}]"             -v "$PWD/keys:/app/keys:ro"             parmana-api
+          docker run -d --name parmana-prod --network host             -e NODE_ENV=production             -e PARMANA_REQUIRE_HTTPS=false             -e PARMANA_STORAGE=supabase             -e DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=verify-full"             -e PARMANA_DATABASE_CA_FILE=/etc/parmana/db-ca.pem             -e PARMANA_API_KEYS="[{\"callerId\":\"ci\",\"keyHash\":\"$KEYHASH\",\"allowedCapabilities\":[\"paytm:refund\"]}]"             -v "$PWD/keys:/app/keys:ro"             -v "$RUNNER_TEMP/pgtls/ca.crt:/etc/parmana/db-ca.pem:ro"             parmana-api
 
       - name: Check production mode answers correctly
         run: |

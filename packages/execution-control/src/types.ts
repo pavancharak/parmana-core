@@ -97,7 +97,7 @@ export interface ConnectorAuthenticator {
   authenticateGateway(
     identity: GatewayIdentity,
     authentication: unknown,
-  ): boolean;
+  ): Promise<boolean>;
   authenticateConnector(identity: ConnectorIdentity): boolean;
 }
 

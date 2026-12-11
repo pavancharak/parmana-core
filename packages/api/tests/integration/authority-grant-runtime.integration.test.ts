@@ -95,8 +95,8 @@ class RefusalRecords implements RefusalRecordRepository {
   }
 }
 
-function governanceApp() {
-  const { executionSystem } = createInspectableExecutionSystem();
+async function governanceApp() {
+  const { executionSystem } = await createInspectableExecutionSystem();
 
   return createApp(
     createApplication(
@@ -215,7 +215,7 @@ afterEach(() => {
 
 describe("A grant made through /authority-grants decides through the runtime (RFC-0023 phase 3)", () => {
   it("refuses before the grant, executes within it, refuses outside its limit, and refuses after the revoke", async () => {
-    const app = governanceApp();
+    const app = await governanceApp();
     const agent = `e2e-agent-${crypto.randomUUID()}`;
     const trust = new TrustRecords();
     const refusals = new RefusalRecords();

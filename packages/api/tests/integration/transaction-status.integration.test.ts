@@ -29,8 +29,8 @@ describe("Transaction status (D23) over HTTP", () => {
   const CALLER_B_KEY = "status-caller-b-raw-key-for-tests-only";
   const OPERATOR_KEY = "status-operator-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
 
     const application = createApplication(
       executionSystem,
@@ -88,7 +88,7 @@ describe("Transaction status (D23) over HTTP", () => {
 
   describe("POST /transactions (declare)", () => {
     it("accepts and records RECEIVED, without releasing anything", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await declare(app);
 
@@ -113,7 +113,7 @@ describe("Transaction status (D23) over HTTP", () => {
 
   describe("POST /transactions/:id/execute", () => {
     it("releases a declared transaction and walks the status to VERIFIED", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
       const id = declared.body.businessTransactionId;
 
@@ -147,7 +147,7 @@ describe("Transaction status (D23) over HTTP", () => {
     });
 
     it("refuses a second execute of a VERIFIED transaction with 409 and does not release again", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
       const id = declared.body.businessTransactionId;
 
@@ -172,7 +172,7 @@ describe("Transaction status (D23) over HTTP", () => {
     });
 
     it("returns 404 for a transaction another caller declared", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
       const id = declared.body.businessTransactionId;
 
@@ -185,7 +185,7 @@ describe("Transaction status (D23) over HTTP", () => {
     });
 
     it("returns 404 for an unknown transaction", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/transactions/00000000-0000-4000-8000-000000000000/execute")
@@ -198,7 +198,7 @@ describe("Transaction status (D23) over HTTP", () => {
 
   describe("GET /transactions/:id/status", () => {
     it("returns 404 for another caller's transaction", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
 
       const response = await request(app)
@@ -232,7 +232,7 @@ describe("Transaction status (D23) over HTTP", () => {
     }
 
     it("refuses a plain execute with 409 outcome pending, and never releases", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
       const id = declared.body.businessTransactionId;
       await setExecuting(id);
@@ -247,7 +247,7 @@ describe("Transaction status (D23) over HTTP", () => {
     });
 
     it("refuses reconciliation with 409 outcome unknown when no release is recorded", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
       const id = declared.body.businessTransactionId;
       await setExecuting(id);
@@ -269,7 +269,7 @@ describe("Transaction status (D23) over HTTP", () => {
 
   describe("POST /transactions/:id/reconcile", () => {
     it("refuses a caller without a human credential", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const declared = await declare(app);
 
       const response = await request(app)
@@ -286,8 +286,8 @@ describe("Transaction status (D23): tenant on execute, and two executes at once"
   const IN_KEY = "tenant-in-raw-key-for-tests-only";
   const OUT_KEY = "tenant-out-raw-key-for-tests-only";
 
-  function buildTenantApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildTenantApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -318,7 +318,7 @@ describe("Transaction status (D23): tenant on execute, and two executes at once"
   }
 
   it("refuses execute with 403 TENANT_NOT_ALLOWED when the key no longer lists the tenant", async () => {
-    const app = buildTenantApp();
+    const app = await buildTenantApp();
     const transaction = await createBusinessTransaction();
     const declared = await request(app)
       .post("/transactions")
@@ -339,7 +339,7 @@ describe("Transaction status (D23): tenant on execute, and two executes at once"
   });
 
   it("serialises two executes of one transaction: one is released, the other is refused with 409", async () => {
-    const app = buildTenantApp();
+    const app = await buildTenantApp();
     const declared = await request(app)
       .post("/transactions")
       .set("Authorization", `Bearer ${IN_KEY}`)

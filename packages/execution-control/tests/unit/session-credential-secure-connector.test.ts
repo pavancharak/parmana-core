@@ -269,7 +269,7 @@ describe("SessionCredentialSecureConnector", () => {
     // authenticator in isolation...
     //
     expect(
-      f.authenticator.authenticateGateway(
+      await f.authenticator.authenticateGateway(
         f.gatewayIdentity,
         f.gatewayAuthentication,
       ),

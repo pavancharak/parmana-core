@@ -69,7 +69,7 @@ console.log(
   "Scenario 1: A tampered payload, still carrying its original (now-mismatched) signature",
 );
 console.log("--------------------------------------------------");
-const genuine = signer.sign(
+const genuine = await signer.sign(
   gatewayIdentity.gatewayId,
   "authorization-1",
   privateKey,
@@ -78,7 +78,7 @@ const tampered = {
   ...genuine,
   payload: { ...genuine.payload, authorizationId: "authorization-2" },
 };
-const tamperedResult = authenticator.authenticateGatewayForRequest(
+const tamperedResult = await authenticator.authenticateGatewayForRequest(
   gatewayIdentity,
   tampered,
   "authorization-2",
@@ -95,12 +95,12 @@ console.log(
   "Scenario 2: No attestation presented at all (today's production default)",
 );
 console.log("--------------------------------------------------");
-const undefinedForRequest = authenticator.authenticateGatewayForRequest(
+const undefinedForRequest = await authenticator.authenticateGatewayForRequest(
   gatewayIdentity,
   undefined,
   "authorization-1",
 );
-const undefinedGeneral = authenticator.authenticateGateway(
+const undefinedGeneral = await authenticator.authenticateGateway(
   gatewayIdentity,
   undefined,
 );
@@ -116,11 +116,11 @@ console.log(
   "Scenario 3: Signature-only check vs. signature-AND-request-binding check",
 );
 console.log("--------------------------------------------------");
-const signatureOnly = authenticator.authenticateGateway(
+const signatureOnly = await authenticator.authenticateGateway(
   gatewayIdentity,
   genuine,
 );
-const wrongBinding = authenticator.authenticateGatewayForRequest(
+const wrongBinding = await authenticator.authenticateGatewayForRequest(
   gatewayIdentity,
   genuine,
   "authorization-999",

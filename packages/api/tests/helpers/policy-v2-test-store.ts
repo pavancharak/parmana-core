@@ -386,7 +386,10 @@ export function accountsSource(): policyV2.decision.SourceClient {
 }
 
 /** An approval, signed by the approver, for the exact amount shown on the target. */
-export function signedApproval(amount: number, nonce: string): unknown {
+export async function signedApproval(
+  amount: number,
+  nonce: string,
+): Promise<unknown> {
   const view = {
     capability: CAPABILITY,
     target: APPROVED_TARGET,

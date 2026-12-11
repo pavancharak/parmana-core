@@ -266,7 +266,7 @@ const toLocalErp: ReleaseTransport = (sent) => {
   });
 };
 
-const executionControl = createExecutionControl(
+const executionControl = await createExecutionControl(
   {
     connectors: externalConnectorRepository,
     adapter: { lookup, transport: toLocalErp },
@@ -319,7 +319,7 @@ async function approvedRelease(content: ExecutableContent) {
         },
       ],
     },
-    attestation: new GatewayAttestationSigner(
+    attestation: await new GatewayAttestationSigner(
       new SystemClock(),
       new RandomIdGenerator(),
     ).sign(
