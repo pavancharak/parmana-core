@@ -213,20 +213,23 @@ The source answers HTTP 200 with `{ answer, signature? }`:
     "observedAt": "...",
     "validUntil": "..."
   },
-  "signature": {
-    "algorithm": "ed25519",
-    "keyId": "erp-2026-10",
-    "value": "..."
-  }
+  "signatures": [
+    {
+      "algorithm": "ed25519",
+      "keyId": "erp-2026-10",
+      "signature": "..."
+    }
+  ]
 }
 ```
 
 `answer` must echo `source`, `nonce`, `signalKey`, `claim` and `subject`, so a signed answer cannot be
 replayed to another query. `status` is `observed` (with `value`, `observedAt`, optionally
-`validUntil`), `not_found` or `conflicting` (with `reason`). With a registered key, `signature` is
-required and is Ed25519 over the canonical JSON of `answer`; a `keyId` that differs from the
-registered one is refused. Anything else (not 200, not JSON, no echo, another version or status, a
-bad signature) throws in `HttpBusinessSignalSource`, which the resolver records as
+`validUntil`), `not_found` or `conflicting` (with `reason`). The answer is version 2 only. With a
+registered key, `signatures` is required and non-empty; each entry is over the canonical JSON of
+`answer`, in the algorithm of the registered key (`ed25519` or `ml-dsa-65`). A `keyId` that differs
+from the registered one is refused. Anything else (not 200, not JSON, no echo, another version or
+status, a bad signature) throws in `HttpBusinessSignalSource`, which the resolver records as
 `SOURCE_UNAVAILABLE`. The resolver then applies the phase 1 checks to an accepted answer (type,
 freshness, the proposed value).
 
@@ -380,7 +383,7 @@ updates.
    assessment on every Decision. No source is registered in the server, so a policy that declares one
    is refused as `SOURCE_UNAVAILABLE`, failing closed. No shipped policy declares one.
 2. **Implemented.** Source registry through maker checker (`/business-signal-sources`), the generic
-   HTTP source with signed queries, and answers verified against the source's registered Ed25519 key.
+   HTTP source with signed queries, and answers verified against the source's registered key (Ed25519 or ML-DSA-65).
    Built in sources (HubSpot, approvals) are not added: a system becomes a source by answering the
    protocol, and the approval stays the signed human approval (2.47). Verified in production on 2026-10-11 with a
    demo source (`examples/live-checks/business-signal-source`, 4 of 4).

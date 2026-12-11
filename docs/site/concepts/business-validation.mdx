@@ -96,7 +96,7 @@ Each answer is recorded as a Trusted Signal, bound to the business object and th
 
 The digest is the SHA-256 of the signal without its proof, and the decision that carries it is
 signed. That proves what Parmana observed. When the source is registered with a key,
-`sourceProof` is the source's own Ed25519 signature over its answer, which Parmana verified before
+`sourceProof` is the source's own signature over its answer, under its registered key (Ed25519 or ML-DSA-65), which Parmana verified before
 trusting it (`sourceProofVerified: true`). That proves the source said it. A source registered with
 a key cannot give an unsigned answer: it is refused as `SOURCE_UNAVAILABLE`. A source registered
 without one has no `sourceProof`; its answer is trusted on the pinned HTTPS connection alone.
