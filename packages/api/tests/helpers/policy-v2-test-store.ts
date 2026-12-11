@@ -354,19 +354,34 @@ export function approvalRegister(): policyV2.register.PolicyRegister {
 /** Answers the decision's source queries with a signed answer from the accounts source. */
 export function accountsSource(): policyV2.decision.SourceClient {
   return async (query) => {
-    const payload: policyV2.sourceAnswer.AnswerPayload = {
-      source: query.source,
-      keyId: SOURCE_KEY,
-      claim: query.claim,
-      subject: query.subject,
-      value: true,
-      action: query.action,
-      transactionId: query.transactionId,
-      nonce: `n-${Math.random().toString(36).slice(2)}`,
-      observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
-      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+    const nonce = `n-${Math.random().toString(36).slice(2)}`;
+    return {
+      issued: {
+        source: query.source,
+        signalKey: query.signalKey,
+        claim: query.claim,
+        subject: query.subject,
+        action: query.action,
+        transactionId: query.transactionId,
+        nonce,
+        expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+      },
+      envelope: policyV2.sourceAnswer.signSourceAnswer(
+        {
+          version: 2,
+          source: query.source,
+          nonce,
+          signalKey: query.signalKey,
+          claim: query.claim,
+          subject: query.subject,
+          status: "observed",
+          value: true,
+          observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
+        },
+        sourcePair.privateKey,
+        SOURCE_KEY,
+      ),
     };
-    return policyV2.sourceAnswer.signAnswer(payload, sourcePair.privateKey);
   };
 }
 

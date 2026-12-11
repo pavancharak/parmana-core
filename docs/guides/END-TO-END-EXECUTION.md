@@ -201,7 +201,7 @@ For each sourced fact, Parmana sends a query signed by Parmana. It contains: the
 
 ### 5.4 The answer the system returns
 
-HTTP 200 with an envelope: `answer` plus `signature` (Ed25519, with the source's key). The answer contains:
+HTTP 200 with an envelope: `answer` (version 2) plus `signatures`, an array of entries (Ed25519 or ML-DSA-65, with the source's key). The answer contains:
 
 | Field        | Meaning                                   |
 | ------------ | ----------------------------------------- |
@@ -258,12 +258,12 @@ A fact declared here is not read from the caller's signals to approve.
 
 ## 6. Keys and signatures
 
-| Item                    | Algorithm | Used for                                         | Where it comes from                                                                      |
-| ----------------------- | --------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| Gateway key             | Ed25519   | Authorizations; `signature` on inbound decisions | `PARMANA_GATEWAY_KEY_ID` in `PARMANA_KEY_MATERIAL_JSON` (or the configured key provider) |
-| `default-secondary` key | ML-DSA-65 | `secondarySignature` on inbound decisions        | Key id `default-secondary` in `PARMANA_KEY_MATERIAL_JSON`                                |
-| Approver keys           | Ed25519   | Approval artifacts                               | Registered approvers, maker checker                                                      |
-| Business source keys    | Ed25519   | Signed answers from business systems             | Registered with the source, maker checker                                                |
+| Item                    | Algorithm            | Used for                                         | Where it comes from                                                                      |
+| ----------------------- | -------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Gateway key             | Ed25519              | Authorizations; `signature` on inbound decisions | `PARMANA_GATEWAY_KEY_ID` in `PARMANA_KEY_MATERIAL_JSON` (or the configured key provider) |
+| `default-secondary` key | ML-DSA-65            | `secondarySignature` on inbound decisions        | Key id `default-secondary` in `PARMANA_KEY_MATERIAL_JSON`                                |
+| Approver keys           | Ed25519              | Approval artifacts                               | Registered approvers, maker checker                                                      |
+| Business source keys    | Ed25519 or ML-DSA-65 | Signed answers from business systems             | Registered with the source, maker checker                                                |
 
 The server refuses to start when `INBOUND_AUDIENCE` is set and either inbound key is missing.
 

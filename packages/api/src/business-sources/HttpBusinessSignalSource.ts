@@ -80,8 +80,8 @@ export interface SignedBusinessSignalQuery {
  * signature in the envelope.
  */
 export interface BusinessSignalAnswerMessage {
-  /** 1: one ed25519 signature object. 2: a signatures array, verified per entry (D29 step 6). */
-  readonly version: 1 | 2;
+  /** The only answer version: a signatures array, each entry verified under the registered key. */
+  readonly version: 2;
   readonly source: string;
   readonly nonce: string;
   readonly signalKey: string;
@@ -100,13 +100,7 @@ export interface BusinessSignalAnswerMessage {
 
 export interface BusinessSignalAnswerEnvelope {
   readonly answer: BusinessSignalAnswerMessage;
-  /** Version 1 answers. */
-  readonly signature?: {
-    readonly algorithm: "ed25519";
-    readonly keyId?: string;
-    readonly value: string;
-  };
-  /** Version 2 answers: each entry verified under the registered key's algorithm. */
+  /** Each entry is verified under the registered key's algorithm and key id. */
   readonly signatures?: readonly SignatureEntry[];
 }
 
@@ -262,8 +256,8 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       }
     }
 
-    if (answer.version !== 1 && answer.version !== 2) {
-      throw new Error("the source's answer is not version 1 or 2");
+    if (answer.version !== 2) {
+      throw new Error("the source's answer is not version 2");
     }
 
     const verified = await this.verifySignature(answer, envelope);
@@ -317,7 +311,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
   /**
    * Anything not signed is untrusted. A source with no registered key cannot sign its answers, so its
    * answers are refused, not accepted as observed facts. A source with a key must sign every answer,
-   * and the signature must verify, or the answer is refused by a throw.
+   * and every signature must verify, or the answer is refused by a throw.
    */
   private async verifySignature(
     answer: BusinessSignalAnswerMessage,
@@ -329,53 +323,13 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       );
     }
 
-    if (answer.version === 2) {
-      return this.verifySignatureEntries(answer, envelope.signatures);
-    }
-
-    const signature = envelope.signature;
-
-    if (
-      typeof signature !== "object" ||
-      signature === null ||
-      signature.algorithm !== "ed25519" ||
-      typeof signature.value !== "string"
-    ) {
-      throw new Error(
-        "the source is registered with a key, but its answer is not signed with ed25519",
-      );
-    }
-
-    if (
-      this.registration.keyId !== undefined &&
-      signature.keyId !== undefined &&
-      signature.keyId !== this.registration.keyId
-    ) {
-      throw new Error(
-        `the source's answer is signed with key "${signature.keyId}", not the registered "${this.registration.keyId}"`,
-      );
-    }
-
-    const valid = crypto.verify(
-      null,
-      Buffer.from(this.serializer.serialize(answer)),
-      this.publicKey,
-      Buffer.from(signature.value, "base64"),
-    );
-
-    if (!valid) {
-      throw new Error(
-        "the source's answer signature does not verify against its registered key",
-      );
-    }
-
-    return { value: signature.value };
+    return this.verifySignatureEntries(answer, envelope.signatures);
   }
 
   /**
-   * Version 2: every entry must name the algorithm of the registered key, the
-   * registered key id (when one is set), and verify over the canonical answer.
-   * A single bad entry refuses the whole answer.
+   * Every entry must name the algorithm of the registered key, the registered
+   * key id (when one is set), and verify over the canonical answer. A single
+   * bad entry refuses the whole answer.
    */
   private async verifySignatureEntries(
     answer: BusinessSignalAnswerMessage,
@@ -395,7 +349,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
 
     if (!Array.isArray(signatures) || signatures.length === 0) {
       throw new Error(
-        "the source is registered with a key, but its version 2 answer carries no signatures",
+        "the source is registered with a key, but its answer carries no signatures",
       );
     }
 

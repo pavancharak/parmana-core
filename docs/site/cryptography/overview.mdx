@@ -109,7 +109,7 @@ make them fetchable by a third party.
 
 ## Algorithm migration and key validity windows
 
-A trust record can be signed under one algorithm and later under another, and records made under the earlier algorithm stay verifiable for as long as their key is trusted. This holds for trust records, on the server and in the offline verifiers. It does not yet hold for authorization envelopes, see "Not yet covered" below. Decision D30 records the choice.
+A trust record can be signed under one algorithm and later under another, and records made under the earlier algorithm stay verifiable for as long as their key is trusted. This holds for trust records, on the server and in the offline verifiers. The same per-entry rule applies to the version 2 and version 3 envelopes of execution authorizations, approvals, step-up authorizations and source answers; see "Envelope versions" below. Decision D30 records the choice for trust records.
 
 ### How verification works
 
@@ -155,9 +155,25 @@ Copy `key-validity.public.pem` to the server and set `PARMANA_KEY_VALIDITY_PUBLI
 
 ### Not yet covered
 
-- **Authorization envelopes** (`AuthorizationVerifier`) still verify against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Migration for them is open (see `docs/assurance/OPEN_ITEMS.md`).
+- **Version 1 execution authorizations** are still the default. `AuthorizationVerifier` in `@parmana/crypto` checks them against one configured `PRIMARY_SIGNATURE_PROVIDER` at a time. Version 1 stops being created at the cutover to version 2 signing and stays verifiable (D29, see `docs/assurance/OPEN_ITEMS.md`).
 - **KMS signing is classical only.** With `KEY_PROVIDER=aws-kms`, the server refuses `PRIMARY_SIGNATURE_PROVIDER=ml-dsa-65` and `CRYPTO_MODE=hybrid` at startup. Production signing through KMS is therefore Ed25519 only, in single mode. This is open item PROD-1 in `docs/assurance/OPEN_ITEMS.md`.
 - **Choosing the signing algorithm** is still a configuration change. `PRIMARY_SIGNATURE_PROVIDER` decides the algorithm new records are signed with. The windows decide which older keys still verify.
+
+## Envelope versions
+
+Each signed record kind has a payload version. Its signature shape depends on the version.
+
+| Record                  | Versions verified | Signature shape                                                 | Notes                                                                                                                                                                                                                                           |
+| ----------------------- | ----------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Execution authorization | 1 and 2           | Version 1: one `signature`. Version 2: a `signatures` array     | New authorizations are signed as version 1 unless `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION=2`. The release verifier, the envelope verifier and the gateway accept both versions and check each version 2 entry under its own algorithm and key. |
+| Approval                | 2 and 3           | Version 2: one signature. Version 3: one entry per approver key | Approvers registered through maker checker may use Ed25519 or ML-DSA-65 keys. Each entry is checked under the algorithm of its key. The approver list configured in code accepts Ed25519 only.                                                  |
+| Step-up authorization   | 1 and 2           | Version 1: one signature. Version 2: a `signatures` array       | Each version 2 entry is checked under the algorithm of its key.                                                                                                                                                                                 |
+| Business source answer  | 2                 | A `signatures` array, one entry per signature                   | Version 1 answers are refused. Each entry must use the algorithm of the source's registered key (`ed25519` or `ml-dsa-65`) and its key id, if one is registered.                                                                                |
+| Trust record            | Schema version 3  | A `signatures` array                                            | See the algorithm migration section above.                                                                                                                                                                                                      |
+
+The key validity file (`key-validity.json`, see above) gives each key's algorithm and window. It is applied to trust records, and to execution authorizations, approvals and step-up authorizations where the verifier is given it. Source answers are not yet checked against the windows.
+
+The decision is D29 in `docs/ASSURANCE_DECISIONS.md`. It is decided in part: version 2 and version 3 envelopes are on `main`. Version 1 execution authorizations stop being created at the cutover and stay verifiable. `AuthorizationVerifier` in `@parmana/crypto` checks version 1 only.
 
 ## Record hash algorithm is named in the record
 

@@ -106,7 +106,7 @@
 <li><strong>Checker step-up keys</strong> are stored in the checker&#39;s caller entry (<code>stepUpPublicKey</code>).</li>
 </ul>
 <h2 id="schema-versions-and-coverage">Schema versions and coverage<a class="anchor" href="#schema-versions-and-coverage" aria-label="Link to this section">#</a></h2>
-<p>The record&#39;s <code>schemaVersion</code> says which fields the signatures cover. The verifier reports this as <code>coverage</code>. The <a href="schema-v3.html">complete schema 3 reference</a> covers the cutover, the configuration, the decision and the rollout.</p>
+<p>The record&#39;s <code>schemaVersion</code> says which fields the signatures cover. The SDKs report this as <code>coverage</code>. The standalone verifier accepts only schema 3. The <a href="schema-v3.html">complete schema 3 reference</a> covers the cutover, the configuration, the decision and the rollout.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -119,8 +119,8 @@
 <tbody><tr>
 <td><strong>2</strong> (or unversioned)</td>
 <td>Seven top-level fields: <code>trustRecordId</code>, <code>businessTransactionId</code>, <code>transaction</code>, <code>authorization</code>, <code>executions</code>, <code>createdAt</code>.</td>
-<td><code>legacy</code></td>
-<td>No. Rollback only (<code>HYBRID_SCHEMA_VERSION=2</code>).</td>
+<td>Refused by the standalone verifier</td>
+<td>No. Discarded (decision D24): <code>HYBRID_SCHEMA_VERSION=2</code> is refused at start-up.</td>
 </tr>
 <tr>
 <td><strong>3</strong> (hybrid)</td>
@@ -129,7 +129,7 @@
 <td><strong>Yes</strong>, since 2026-11-20 (ADR-0016).</td>
 </tr>
 </tbody></table></div>
-<p><strong>Verified in this portal, on records from the same run:</strong></p>
+<p><strong>Verified in this portal with <code>@parmana/verifier</code> 2.0.3, before it refused schema 2, on records from the same run:</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -156,7 +156,7 @@
 PRIMARY_SIGNATURE_PROVIDER=ed25519
 SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.</code></pre></div>
-<p>Verified: with this configuration, a record reported <code>&quot;coverage&quot;:&quot;full&quot;</code> under the verifier&#39;s default trust rules (no legacy flags), and the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>). A tampered copy was rejected by all three. The server&#39;s source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.</p>
+<p>Verified with <code>@parmana/verifier</code> 6.0.0 on a hybrid test record with a signed trust file and no legacy flags: <code>valid: true</code>. Earlier, with 2.0.3, the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>), and a tampered copy was rejected by all three. The server&#39;s source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.</p>
 <p>Configuration notes:</p>
 <ul>
 <li><strong><code>CRYPTO_MODE=hybrid</code> without <code>SECONDARY_SIGNATURE_PROVIDER</code> breaks execution.</strong> The action is released, and the server then fails to produce the record. In a run for this portal the response was <code>500</code> with <code>Secondary signature provider is not configured.</code> See <a href="../troubleshooting/index.html#hybrid-signing-without-a-secondary-provider-now-refused-at-start-up">Troubleshooting</a>.</li>
@@ -172,7 +172,7 @@ SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 </tr>
 </thead>
 <tbody><tr>
-<td>Original record, schema 2, legacy settings</td>
+<td>Original record, schema 2, legacy settings (2.0.3 only; 6.0.0 refuses schema 2)</td>
 <td><code>valid: true</code>, exit 0</td>
 </tr>
 <tr>

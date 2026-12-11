@@ -10,8 +10,9 @@ import {
 import { PolicyRegister, type Person } from "../../src/v2/register.js";
 import {
   MemoryNonceStore,
-  signAnswer,
-  type AnswerPayload,
+  signSourceAnswer,
+  type IssuedSourceQuery,
+  type SignedSourceAnswer,
 } from "../../src/v2/sourceAnswer.js";
 
 /** Tests for the decision flow (design 4.4; plan step 4). */
@@ -232,6 +233,48 @@ interface Scenario {
   readonly tier1Enabled?: boolean;
 }
 
+/** A source's reply to one query: the query as issued, and the source's signed answer. */
+function sourceReply(
+  query: {
+    source: string;
+    signalKey: string;
+    claim: string;
+    subject: string;
+    action: string;
+    transactionId: string;
+  },
+  value: string | number | boolean,
+  key: KeyObject,
+  keyId: string,
+  observedAt: string,
+  ttlMs = 86_400_000,
+): { issued: IssuedSourceQuery; envelope: SignedSourceAnswer } {
+  const nonce = `n-${Math.random().toString(36).slice(2)}`;
+  const issuedQuery: IssuedSourceQuery = {
+    ...query,
+    nonce,
+    expiresAt: new Date(NOW.getTime() + ttlMs).toISOString(),
+  };
+  return {
+    issued: issuedQuery,
+    envelope: signSourceAnswer(
+      {
+        version: 2,
+        source: query.source,
+        nonce,
+        signalKey: query.signalKey,
+        claim: query.claim,
+        subject: query.subject,
+        status: "observed",
+        value,
+        observedAt,
+      },
+      key,
+      keyId,
+    ),
+  };
+}
+
 /** Builds deps and a request. The source client signs each answer with the source's registered key. */
 function setup(
   scenario: Scenario,
@@ -242,24 +285,22 @@ function setup(
   const sourceClient: DecisionDeps["sources"] = async (query) => {
     const mode = scenario.tamper?.[query.source];
     if (mode === "unavailable") throw new Error("down");
-    if (mode === "unsigned") {
-      return { payload: { source: query.source } };
-    }
     const value = scenario.sourceValues[`${query.source}:${query.claim}`];
     const observed = NOW.getTime() - (scenario.observedAgoMs ?? 1_000);
-    const payload: AnswerPayload = {
-      source: query.source,
-      keyId: `${query.source}-key`,
-      claim: query.claim,
-      subject: query.subject,
-      value: value as string | number | boolean,
-      action: query.action,
-      transactionId: query.transactionId,
-      nonce: `n-${Math.random().toString(36).slice(2)}`,
-      observedAt: new Date(observed).toISOString(),
-      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
-    };
-    return signAnswer(payload, keys[query.source]!.privateKey);
+    const reply = sourceReply(
+      query,
+      value as string | number | boolean,
+      keys[query.source]!.privateKey,
+      `${query.source}-key`,
+      new Date(observed).toISOString(),
+    );
+    if (mode === "unsigned") {
+      return {
+        issued: reply.issued,
+        envelope: { ...reply.envelope, signatures: [] },
+      };
+    }
+    return reply;
   };
   const approved: ApprovedPolicy | undefined = {
     policy: scenario.policyOverride ?? policy,

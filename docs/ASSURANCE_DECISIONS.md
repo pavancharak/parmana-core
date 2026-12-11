@@ -149,22 +149,23 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 
 ## Record
 
-| Decision | Owner decision                                                                               | Date       | Recorded by                                  |
-| -------- | -------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------- |
-| D7       | In scope                                                                                     | 2026-11-14 | Recorded in session at owner's direction     |
-| D8       | Define as proposed                                                                           | 2026-11-14 | Recorded in session at owner's direction     |
-| D9       | Reject non-canonical encodings                                                               | 2026-11-14 | Recorded in session at owner's direction     |
-| D10      | Pending                                                                                      |            |                                              |
-| D11      | Pending                                                                                      |            |                                              |
-| D12      | Pending                                                                                      |            |                                              |
-| D13      | Adopted: permanent direction                                                                 | 2026-11-14 | Recorded in session at owner's direction     |
-| D14      | Adopted: razorpay:refund policy version                                                      | 2026-11-14 | Owner confirmed version 1.3.0                |
-| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27                                          | 2026-11-19 | Recorded in session at owner's direction     |
-| D24      | Decided: v3 only, v2 discarded (implementation pending review)                               | 2026-11-21 | Section D24 below                            |
-| D27      | Adopted: new policy, neutral name now (no window), no tier 1                                 | 2026-11-19 | Owner approved all three                     |
-| D28      | Decided: `hashAlgorithm` in the v3 record, v2 removed                                        | 2026-12-03 | Section D28 below                            |
-| D30      | Decided: key validity windows, signed trust file (implemented)                               | 2026-12-03 | Section D30 below                            |
-| D31      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker | 2026-12-02 | Owner approved (Pavan Charak); see the entry |
+| Decision | Owner decision                                                                                | Date       | Recorded by                                  |
+| -------- | --------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------- |
+| D7       | In scope                                                                                      | 2026-11-14 | Recorded in session at owner's direction     |
+| D8       | Define as proposed                                                                            | 2026-11-14 | Recorded in session at owner's direction     |
+| D9       | Reject non-canonical encodings                                                                | 2026-11-14 | Recorded in session at owner's direction     |
+| D10      | Pending                                                                                       |            |                                              |
+| D11      | Pending                                                                                       |            |                                              |
+| D12      | Pending                                                                                       |            |                                              |
+| D13      | Adopted: permanent direction                                                                  | 2026-11-14 | Recorded in session at owner's direction     |
+| D14      | Adopted: razorpay:refund policy version                                                       | 2026-11-14 | Owner confirmed version 1.3.0                |
+| D23      | Adopted: G-77 change; points 1 to 3 resolved by D27                                           | 2026-11-19 | Recorded in session at owner's direction     |
+| D24      | Decided: v3 only, v2 discarded (implementation pending review)                                | 2026-11-21 | Section D24 below                            |
+| D27      | Adopted: new policy, neutral name now (no window), no tier 1                                  | 2026-11-19 | Owner approved all three                     |
+| D28      | Decided: `hashAlgorithm` in the v3 record, v2 removed                                         | 2026-12-03 | Section D28 below                            |
+| D29      | Decided in part: signature envelope for authorizations, step-up, approvals and source answers | 2026-12-10 | Section D29 below                            |
+| D30      | Decided: key validity windows, signed trust file (implemented)                                | 2026-12-03 | Section D30 below                            |
+| D31      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker  | 2026-12-02 | Owner approved (Pavan Charak); see the entry |
 
 ---
 
@@ -524,6 +525,15 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | `parmana-verifier` `test/vectors/README.md` | Done: the vector description names the `hashAlgorithm` field.                                                       |
 
 **Not changed by this decision:** the score policy, the phase exit criteria, the acceptance principles, the frozen-core rule and procedure, and Ed25519 as the default signer.
+
+## D29. Signature envelope for authorizations, step-up, approvals and source answers (owner decision, 10 December 2026)
+
+- **Reference:** D29 (decided; implementation partly merged, see the status in `docs/assurance/D29-DRAFT.md`)
+- **Source:** [docs/assurance/D29-DRAFT.md](assurance/D29-DRAFT.md), option 2, with the payload version bumped
+- **Decision:** execution authorizations, step-up authorizations, approvals and business source answers carry a `signatures` array, as trust records do (D24, D28, D30). Each entry names its `algorithm` and `keyId`. Verification checks each entry under its own algorithm and key, applies the D30 key validity windows, and applies the downgrade guard. The payload version is bumped: execution authorizations and step-up authorizations to version 2, the approval envelope to version 3 (the approval payload was already at version 2), and source answers to version 2.
+- **Owner's words:** "Best long term permanent fix" on the questions recorded in D29-DRAFT.md: where version 2 verifiers get each `keyId`'s public key (the D30 signed trust file, `key-validity.json`), and whether approvals, step-up authorizations and source answers move with authorizations (yes). "Parmana is not live", so no transition windows are kept for the replaced formats. "Drop version 1 completely" for business source answers.
+- **Version 1 execution authorizations:** Version 1 execution authorizations stop being created when version 2 signing ships on the release path (the cutover). They are not refused by date: records already issued, including the production live check of 11 October 2026, must keep verifying. Until the cutover, version 1 is still signed by default, because `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION` defaults to 1.
+- **Not changed by this decision:** trust records (D24, D28, D30), the frozen cryptographic core, and Ed25519 as the default signer.
 
 ## D30. Signature algorithm migration for trust records (3 December 2026)
 

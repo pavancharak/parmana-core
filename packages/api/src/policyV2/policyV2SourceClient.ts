@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
+
 import { policyV2 } from "@parmana/policy";
 
 /**
- * The source client. A policy version 2 decision asks it for each sourced claim; it sends the query
- * to the source adapter and returns the adapter's answer unchanged. The decision service verifies
- * the answer (signature, query match, key, expiry, nonce). This client never reads or changes a value.
+ * The source client. A policy version 2 decision asks it for each sourced claim. This client issues
+ * the query, with a fresh nonce and an expiry, sends it to the source adapter, and returns the query
+ * as issued together with the adapter's envelope, unchanged. The decision verifies the envelope
+ * against the issued query (signature, echo, key, window, expiry, nonce). This client never reads or
+ * changes a value.
  *
  * Any failure throws. The decision then refuses with SOURCE_UNAVAILABLE, so one slow or broken source
  * cannot approve anything.
@@ -21,6 +25,9 @@ export interface PolicyV2SourceClientOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 3000;
+
+/** How long an issued query is valid. The adapter must answer within it. */
+const QUERY_TTL_MS = 60_000;
 
 /** True for a loopback host, the only place plain http is allowed (local fixture adapters). */
 function isLoopback(host: string): boolean {
@@ -62,20 +69,29 @@ export function createPolicyV2SourceClient(
   };
 
   return async (query) => {
+    const issuedAt = Date.now();
+    const issued: policyV2.sourceAnswer.IssuedSourceQuery = {
+      ...query,
+      nonce: randomUUID(),
+      expiresAt: new Date(issuedAt + QUERY_TTL_MS).toISOString(),
+    };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await send(`${base}/answers`, {
         method: "POST",
         headers,
-        body: JSON.stringify(query),
+        body: JSON.stringify(issued),
         signal: controller.signal,
       });
       if (!response.ok) {
         // The status only. The body may echo the query, and is not needed to refuse.
         throw new Error(`The source adapter answered HTTP ${response.status}.`);
       }
-      return (await response.json()) as unknown;
+      return {
+        issued,
+        envelope: (await response.json()) as unknown,
+      };
     } finally {
       clearTimeout(timer);
     }

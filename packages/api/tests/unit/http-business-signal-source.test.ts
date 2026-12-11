@@ -141,7 +141,7 @@ function answerTo(
   overrides: Partial<BusinessSignalAnswerMessage> = {},
 ): BusinessSignalAnswerMessage {
   return {
-    version: 1,
+    version: 2,
     source: query.source,
     nonce: query.nonce,
     signalKey: query.signalKey,
@@ -209,7 +209,9 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: { algorithm: "ed25519", value: signAnswer(answer) },
+            signatures: [
+              { algorithm: "ed25519", signature: signAnswer(answer) },
+            ],
           },
         };
       },
@@ -232,7 +234,9 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: { algorithm: "ed25519", value: signAnswer(answer) },
+            signatures: [
+              { algorithm: "ed25519", signature: signAnswer(answer) },
+            ],
           },
         };
       },
@@ -256,11 +260,13 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: {
-              algorithm: "ed25519",
-              keyId: "erp-2026",
-              value: signAnswer(answer),
-            },
+            signatures: [
+              {
+                algorithm: "ed25519",
+                keyId: "erp-2026",
+                signature: signAnswer(answer),
+              },
+            ],
           },
         };
       },
@@ -281,11 +287,10 @@ describe("HttpBusinessSignalSource", () => {
     );
   });
 
-  it("verifies a version 2 Ed25519 signatures array", async () => {
+  it("verifies an Ed25519 signature entry", async () => {
     const { source: http } = source(
       (query) => {
         const answer = answerTo(query, {
-          version: 2,
           validUntil: new Date(NOW.getTime() + 30_000).toISOString(),
         });
         return {
@@ -314,14 +319,14 @@ describe("HttpBusinessSignalSource", () => {
     });
   });
 
-  it("verifies a version 2 ML-DSA-65 signature from an ML-DSA-65 source key", async () => {
+  it("verifies an ML-DSA-65 signature from an ML-DSA-65 source key", async () => {
     const mlKeys = generateKeyPairSync("ml-dsa-65");
     const mlPem = mlKeys.publicKey
       .export({ format: "pem", type: "spki" })
       .toString();
     const { source: http } = source(
       (query) => {
-        const answer = answerTo(query, { version: 2 });
+        const answer = answerTo(query);
         return {
           body: {
             answer,
@@ -353,10 +358,10 @@ describe("HttpBusinessSignalSource", () => {
     });
   });
 
-  it("refuses a version 2 answer whose entry algorithm is not the registered key's", async () => {
+  it("refuses an answer whose entry algorithm is not the registered key's", async () => {
     const { source: http } = source(
       (query) => {
-        const answer = answerTo(query, { version: 2 });
+        const answer = answerTo(query);
         return {
           body: {
             answer,
@@ -378,10 +383,10 @@ describe("HttpBusinessSignalSource", () => {
     );
   });
 
-  it("refuses a version 2 answer with an empty signatures array", async () => {
+  it("refuses an answer with an empty signatures array", async () => {
     const { source: http } = source(
       (query) => ({
-        body: { answer: answerTo(query, { version: 2 }), signatures: [] },
+        body: { answer: answerTo(query), signatures: [] },
       }),
       { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
     );
@@ -402,7 +407,9 @@ describe("HttpBusinessSignalSource", () => {
           return {
             body: {
               answer,
-              signature: { algorithm: "ed25519", value: signAnswer(answer) },
+              signatures: [
+                { algorithm: "ed25519", signature: signAnswer(answer) },
+              ],
             },
           };
         },
@@ -414,6 +421,26 @@ describe("HttpBusinessSignalSource", () => {
         reason: "no such invoice",
       });
     }
+  });
+
+  it("refuses a version 1 answer, even one correctly signed", async () => {
+    const { source: http } = source(
+      (query) => {
+        const answer = { ...answerTo(query), version: 1 };
+        return {
+          body: {
+            answer,
+            signature: {
+              algorithm: "ed25519",
+              value: signAnswer(answer as never),
+            },
+          },
+        };
+      },
+      { publicKeyPem: sourcePublicKeyPem },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(/not version 2/);
   });
 
   it.each<[string, Respond, Partial<BusinessSignalSourceRegistration>]>([
@@ -480,13 +507,15 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: {
-              algorithm: "ed25519",
-              value: signAnswer(
-                answer,
-                generateKeyPairSync("ed25519").privateKey,
-              ),
-            },
+            signatures: [
+              {
+                algorithm: "ed25519",
+                signature: signAnswer(
+                  answer,
+                  generateKeyPairSync("ed25519").privateKey,
+                ),
+              },
+            ],
           },
         };
       },
@@ -499,7 +528,9 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer: { ...answer, value: false },
-            signature: { algorithm: "ed25519", value: signAnswer(answer) },
+            signatures: [
+              { algorithm: "ed25519", signature: signAnswer(answer) },
+            ],
           },
         };
       },
@@ -512,11 +543,13 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: {
-              algorithm: "ed25519",
-              keyId: "erp-old",
-              value: signAnswer(answer),
-            },
+            signatures: [
+              {
+                algorithm: "ed25519",
+                keyId: "erp-old",
+                signature: signAnswer(answer),
+              },
+            ],
           },
         };
       },
@@ -529,7 +562,7 @@ describe("HttpBusinessSignalSource", () => {
         return {
           body: {
             answer,
-            signature: { algorithm: "hmac", value: signAnswer(answer) },
+            signatures: [{ algorithm: "hmac", signature: signAnswer(answer) }],
           },
         };
       },
@@ -639,11 +672,13 @@ describe("Registered sources through the resolver", () => {
     return {
       body: {
         answer,
-        signature: {
-          algorithm: "ed25519",
-          keyId: "erp-2026",
-          value: signAnswer(answer),
-        },
+        signatures: [
+          {
+            algorithm: "ed25519",
+            keyId: "erp-2026",
+            signature: signAnswer(answer),
+          },
+        ],
       },
     };
   };
@@ -681,10 +716,12 @@ describe("Registered sources through the resolver", () => {
       businessSystem((query) => ({
         body: {
           answer: answerTo(query),
-          signature: {
-            algorithm: "ed25519",
-            value: signAnswer(answerTo(query, { value: false })),
-          },
+          signatures: [
+            {
+              algorithm: "ed25519",
+              signature: signAnswer(answerTo(query, { value: false })),
+            },
+          ],
         },
       })).transport,
     );

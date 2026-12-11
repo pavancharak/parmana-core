@@ -33,8 +33,8 @@ Each feature carries one of these labels:
 | `@parmana/sdk` (TypeScript SDK)                          | 4.1.1                      | `typescript/package.json`, npm                                                |
 | `parmana` (Python SDK)                                   | 4.1.1                      | `python/pyproject.toml`, PyPI                                                 |
 | `@parmana/cli` (`parmana-ops`)                           | 4.1.1                      | `packages/cli/package.json`, npm                                              |
-| `@parmana/verifier` (`parmana-verify`, offline verifier) | 2.0.3                      | `parmana-verifier` repository, npm                                            |
-| `parmana-verifier` (Python verifier)                     | 2.0.3                      | PyPI                                                                          |
+| `@parmana/verifier` (`parmana-verify`, offline verifier) | 6.0.0                      | `parmana-verifier` repository, npm                                            |
+| `parmana-verifier` (Python verifier)                     | 6.0.0                      | PyPI                                                                          |
 | `@parmana/connector-sdk`, `parmana-connector-sdk`        | 4.1.1                      | `packages/connector-sdk`, `python-connector-sdk`                              |
 | API server (`@parmana/api`, run from source or Docker)   | repository 4.1.1           | `packages/api`. Not published to npm. See [Deployment](deployment/README.md). |
 | OpenAPI document                                         | API `1.0.0`, OpenAPI 3.1.0 | `openapi/openapi.yaml`                                                        |
@@ -492,7 +492,7 @@ exit 0
 exit 1 (rejected, as expected)
 ```
 
-**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, which signs only seven top-level fields. The default configuration produces that version, and the hybrid configuration with schema version 3 produces `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses it unless you set `allowLegacyV2` and `allowLegacyOnly` in the trust file, and the script does that deliberately. The SDK's offline check reports `valid: true` for it, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
+**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, written by a build before decision D24, which signs only seven top-level fields. This build writes schema version 3, which gives `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses schema 2 records. The SDK's offline check reports `valid: true` for a schema 2 record, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
 
 ## 8. Where to go next
 
@@ -567,7 +567,7 @@ Call `trustRecord(businessTransactionId)` (TypeScript) or `trust_record(...)` (P
 
 ### 12. How do I independently verify that evidence?
 
-Pin the public key you trust, by its fingerprint, from a second source. Then run the standalone verifier (`npx @parmana/verifier@2.0.3 record.json trust.json`), or the SDK's offline function (`verifyExecutionTrustRecordOffline`, `verify_execution_trust_record_offline`). Read `valid` and `coverage`. Schema 3 records give full coverage; schema 2 records give legacy coverage, which does not protect every field. See [Evidence verification](security/evidence-verification.md).
+Pin the public key you trust, by its fingerprint, from a second source. Then run the standalone verifier (`npx @parmana/verifier@6.0.0 record.json trust.json --trust-anchor <anchor.pem>`), or the SDK's offline function (`verifyExecutionTrustRecordOffline`, `verify_execution_trust_record_offline`). Read `valid`. The standalone verifier accepts only schema 3 records (decision D24). The SDK's offline function also reports `coverage`: `full` for a schema 3 record, `legacy` for a schema 2 record written by an earlier build, which does not protect every field. See [Evidence verification](security/evidence-verification.md).
 
 ### 13. How do I troubleshoot integration problems?
 
@@ -605,7 +605,7 @@ An approval counts only if Parmana can verify it for this request. The signature
 
 ### What does `coverage: legacy` mean?
 
-The record is schema version 2. Its signatures protect only seven top-level fields. A change to another field, such as `updatedAt`, is not detected. A server in `CRYPTO_MODE=single` produces these records, and so does a server rolled back with `HYBRID_SCHEMA_VERSION=2`. Schema 3 is the default for hybrid signing, and it gives `coverage: full`. See [Security: schema versions](security/README.md#schema-versions-and-coverage).
+The record is schema version 2, written by a build before decision D24. Its signatures protect only seven top-level fields. A change to another field, such as `updatedAt`, is not detected. This build writes only schema version 3, which gives `coverage: full`, and it refuses `HYBRID_SCHEMA_VERSION=2` at start-up. The standalone verifier refuses schema 2 records. See [Security: schema versions](security/README.md#schema-versions-and-coverage).
 
 ### Does `valid: true` mean the business action happened?
 
@@ -617,7 +617,7 @@ No. Memory storage loses every transaction, record and approval on restart. Veri
 
 ### What version of Parmana is this?
 
-The SDK and package versions are 4.1.1. The verifier is 2.0.3. `GET /version` reports the server package version, 4.1.1 on this build (an earlier build reported a hand-typed `0.4.0`, now fixed). See [COVERAGE](COVERAGE.md#known-issues-found-during-this-review).
+The SDK and package versions are 4.1.1. The verifier is 6.0.0. `GET /version` reports the server package version, 4.1.1 on this build (an earlier build reported a hand-typed `0.4.0`, now fixed). See [COVERAGE](COVERAGE.md#known-issues-found-during-this-review).
 
 ### Is there a Java or Go SDK?
 
@@ -1002,11 +1002,11 @@ This page describes how the keys that sign Execution Trust Records are held, sta
 
 ## Where each key can live
 
-| Key                                 | Option          | Settings                                                                | Status                                                                                                             |
-| ----------------------------------- | --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Primary (ed25519), single mode      | KMS             | `KEY_PROVIDER=aws-kms`, `AWS_REGION`                                    | Supported. The server signs through `KmsSigner`; the private key never leaves KMS.                                 |
-| Primary (ed25519), hybrid mode      | KMS             | `KEY_PROVIDER=aws-kms`, `CRYPTO_MODE=hybrid`, `PARMANA_HYBRID_KMS=true` | Built, not verified against a real KMS key. Off by default. Without the flag, the server refuses this combination. |
-| Primary (ed25519), any mode         | File            | `KEY_PROVIDER=local`, `PARMANA_KEY_DIR`                                 | Supported.                                                                                                         |
+| Key                                | Option          | Settings                                                                | Status                                                                                                             |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Primary (ed25519), single mode     | KMS             | `KEY_PROVIDER=aws-kms`, `AWS_REGION`                                    | Supported. The server signs through `KmsSigner`; the private key never leaves KMS.                                 |
+| Primary (ed25519), hybrid mode     | KMS             | `KEY_PROVIDER=aws-kms`, `CRYPTO_MODE=hybrid`, `PARMANA_HYBRID_KMS=true` | Built, not verified against a real KMS key. Off by default. Without the flag, the server refuses this combination. |
+| Primary (ed25519), any mode        | File            | `KEY_PROVIDER=local`, `PARMANA_KEY_DIR`                                 | Supported.                                                                                                         |
 | Secondary (ML-DSA-65), hybrid mode | Secrets Manager | `PARMANA_SECONDARY_KEY_SECRET_ID`, `AWS_REGION`                         | Built, not verified against a real Secrets Manager secret. The key is never written to disk.                       |
 | Secondary (ML-DSA-65), hybrid mode | File            | `PARMANA_KEY_DIR` (`default-secondary.private.pem`, `.public.pem`)      | Supported.                                                                                                         |
 
@@ -1378,14 +1378,14 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 
 ## What is signed
 
-| Object                      | Signed by                                                           | Algorithm                                         | Purpose                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Object                      | Signed by                                                           | Algorithm                                        | Purpose                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
-| **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                           | The gateway's statement about a release. Its public half is in the key directory.                         |
-| **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)      | A signed statement that a verified record existed, with its hash.                                         |
-| **Approval artifact**       | the approver's own key                                              | Ed25519                                           | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
-| **Policy step-up envelope** | the checker's own key                                               | Ed25519                                           | A checker's approval of one policy change, valid for 120 seconds.                                         |
-| **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default)  | The stored approval of a policy version, written when the checker's approval succeeds.                    |
+| **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                          | The gateway's statement about a release. Its public half is in the key directory.                         |
+| **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)     | A signed statement that a verified record existed, with its hash.                                         |
+| **Approval artifact**       | the approver's own key                                              | Ed25519                                          | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
+| **Policy step-up envelope** | the checker's own key                                               | Ed25519                                          | A checker's approval of one policy change, valid for 120 seconds.                                         |
+| **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default) | The stored approval of a policy version, written when the checker's approval succeeds.                    |
 
 ## Hashing and canonical JSON
 
@@ -1407,14 +1407,14 @@ A signature proves only that the holder of a key made it. Whether to believe a r
 
 ## Schema versions and coverage
 
-The record's `schemaVersion` says which fields the signatures cover. The verifier reports this as `coverage`. The [complete schema 3 reference](schema-v3.md) covers the cutover, the configuration, the decision and the rollout.
+The record's `schemaVersion` says which fields the signatures cover. The SDKs report this as `coverage`. The standalone verifier accepts only schema 3. The [complete schema 3 reference](schema-v3.md) covers the cutover, the configuration, the decision and the rollout.
 
-| Schema version         | What the signatures cover                                                                                                                                  | Coverage reported | Default on this build                          |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------- |
-| **2** (or unversioned) | Seven top-level fields: `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`.                               | `legacy`          | No. Rollback only (`HYBRID_SCHEMA_VERSION=2`). |
-| **3** (hybrid)         | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is covered by the hybrid message. | `full`            | **Yes**, since 2026-11-20 (ADR-0016).          |
+| Schema version         | What the signatures cover                                                                                                                                  | Coverage reported                  | Default on this build                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| **2** (or unversioned) | Seven top-level fields: `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`.                               | Refused by the standalone verifier | No. Discarded (decision D24): `HYBRID_SCHEMA_VERSION=2` is refused at start-up. |
+| **3** (hybrid)         | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is covered by the hybrid message. | `full`                             | **Yes**, since 2026-11-20 (ADR-0016).                                           |
 
-**Verified in this portal, on records from the same run:**
+**Verified in this portal with `@parmana/verifier` 2.0.3, before it refused schema 2, on records from the same run:**
 
 | Change to the record                               | Schema 2 (`legacy`)                                   | Schema 3 (`full`)              |
 | -------------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
@@ -1434,7 +1434,7 @@ SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.
 ```
 
-Verified: with this configuration, a record reported `"coverage":"full"` under the verifier's default trust rules (no legacy flags), and the TypeScript and Python SDK offline checks agreed (`coverage: "full"`). A tampered copy was rejected by all three. The server's source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.
+Verified with `@parmana/verifier` 6.0.0 on a hybrid test record with a signed trust file and no legacy flags: `valid: true`. Earlier, with 2.0.3, the TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three. The server's source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.
 
 Configuration notes:
 
@@ -1445,13 +1445,13 @@ Configuration notes:
 
 Verified results, using one record and the same pinned keys:
 
-| Test                                               | Result                                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Original record, schema 2, legacy settings         | `valid: true`, exit 0                                                               |
-| Changed covered field                              | `valid: false`, `trustRecordHash mismatch`, `signature verification failed`, exit 1 |
-| Original hybrid record, schema 3, default settings | `valid: true`, `coverage: full`                                                     |
-| Hybrid record, changed field                       | `valid: false`, hash and both signatures fail                                       |
-| Record signed by a different key                   | `signature verification failed for keyId "default"`                                 |
+| Test                                                                            | Result                                                                              |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Original record, schema 2, legacy settings (2.0.3 only; 6.0.0 refuses schema 2) | `valid: true`, exit 0                                                               |
+| Changed covered field                                                           | `valid: false`, `trustRecordHash mismatch`, `signature verification failed`, exit 1 |
+| Original hybrid record, schema 3, default settings                              | `valid: true`, `coverage: full`                                                     |
+| Hybrid record, changed field                                                    | `valid: false`, hash and both signatures fail                                       |
+| Record signed by a different key                                                | `signature verification failed for keyId "default"`                                 |
 
 The verifier's trust rules add more checks: a key whose PEM does not match its fingerprint is not used; a compromised key rejects its signatures whatever their timestamp; a record created outside a key's validity window is not verified with that key.
 
@@ -1541,12 +1541,12 @@ Every command below was run in the verification for this portal, against a recor
 
 ## What verification proves, and what it does not
 
-| Verification proves                                                                                            | Verification does not prove                                                                     |
-| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| The covered fields of the record are unchanged since it was signed.                                            | That the business action happened as recorded. Check the connector's own records for that.      |
-| The record was signed by a key you trust, at a time within that key's validity window.                         | That the key belongs to whom it claims. Pin it through a second channel.                        |
-| For schema 3: every top-level field except the signatures and the verification and receipt lists is unchanged. | Anything about the uncovered fields of a schema 2 record. See coverage below.                   |
-| The dispatched content matches what was authorized (the correspondence report).                                | That the policy was the right policy. Policy review is a human decision, through maker-checker. |
+| Verification proves                                                                                            | Verification does not prove                                                                         |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The covered fields of the record are unchanged since it was signed.                                            | That the business action happened as recorded. Check the connector's own records for that.          |
+| The record was signed by a key you trust, at a time within that key's validity window.                         | That the key belongs to whom it claims. Pin it through a second channel.                            |
+| For schema 3: every top-level field except the signatures and the verification and receipt lists is unchanged. | Anything the signatures do not cover. Schema 2 records are refused, so there is no legacy coverage. |
+| The dispatched content matches what was authorized (the correspondence report).                                | That the policy was the right policy. Policy review is a human decision, through maker-checker.     |
 
 ## Step 1: get the record
 
@@ -1565,7 +1565,7 @@ A trust file lists the public keys you accept. Each key is pinned by its fingerp
 2. Compute its fingerprint:
 
    ```bash
-   npx --yes @parmana/verifier@2.0.3 key-fingerprint default.public.pem
+   npx --yes @parmana/verifier@6.0.0 key-fingerprint default.public.pem
    # the output for the local run's key looks like: sha256:60fb0c839fc647914f397bcbe35e99c012d582a718bcaa38e6fa0b46349fe1ab
    ```
 
@@ -1589,44 +1589,54 @@ A trust file lists the public keys you accept. Each key is pinned by its fingerp
 }
 ```
 
-Set `hybridRequiredFrom` to the time from which your deployment signs with a hybrid envelope (schema 3). Records created at or after that time must carry it, so a stripped record is refused. A trust file for a deployment with only schema 2 records needs the legacy settings described in step 3.
+Set `hybridRequiredFrom` to the time from which your deployment signs with a hybrid envelope (schema 3). Records created at or after that time must carry it, so a stripped record is refused. The verifier accepts only schema 3 records (decision D24), so there are no legacy settings to set.
 
 Set `compromised: true` on a key that has been compromised. Then every signature it made is rejected, whatever the timestamp.
+
+Sign the trust file. The verifier trusts a trust file only with a detached Ed25519 signature, `trust.json.sig`, over the file's exact bytes, made by the key whose public half you pass as `--trust-anchor` (decision D30). Keep the signing key off the machine that checks records.
+
+```bash
+openssl genpkey -algorithm ed25519 -out trust-signing.private.pem
+openssl pkey -in trust-signing.private.pem -pubout -out trust-signing.public.pem
+node -e 'const c=require("crypto"),fs=require("fs");
+const key=c.createPrivateKey(fs.readFileSync("trust-signing.private.pem"));
+fs.writeFileSync("trust.json.sig", c.sign(null, fs.readFileSync("trust.json"), key));'
+```
+
+Give the verifier `trust-signing.public.pem` as the anchor. Re-sign the trust file after any change to it.
 
 ## Step 3: verify with the standalone verifier
 
 ```bash
-npx --yes @parmana/verifier@2.0.3 record.json trust.json
+npx --yes @parmana/verifier@6.0.0 record.json trust.json --trust-anchor trust-signing.public.pem
 ```
 
-The output is one line of JSON. Read `valid`, `coverage` and `errors`:
+The output is one line of JSON. Read `valid`, `errors` and `checks`:
 
 ```json
-{"valid":true,"coverage":"full","errors":[],"checks":{"trustRecordHash":true,"signature":true,"hybridSignatures":true},"correspondence":{"status":"passed","executions":[…]}}
+{
+  "valid": true,
+  "errors": [],
+  "checks": { "trustRecordHash": true, "signatures": true },
+  "trustSigned": true,
+  "correspondence": { "status": "not_checked", "executions": [] }
+}
 ```
 
-| Output                               | Meaning                                                                                         |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `valid: true`, `coverage: full`      | A schema 3 record. Every top-level field except the excluded lists is covered, and it verified. |
-| `valid: true`, `coverage: legacy`    | A schema 2 record. Only the seven covered fields are protected (see below).                     |
-| `valid: false`                       | The record did not verify. `errors` says why. Do not rely on it.                                |
-| `correspondence.status: passed`      | Every execution's dispatched content matches the authorization.                                 |
-| `correspondence.status: failed`      | A field differs or is missing: a mismatch. Act on it.                                           |
-| `correspondence.status: not_checked` | Nothing was compared. This is not a mismatch, and it is never reported as passed.               |
+| Output                               | Meaning                                                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `valid: true`                        | The record verified: its hash, its signatures and, when present, its signed execution authorization. |
+| `valid: false`                       | The record did not verify. `errors` says why. Do not rely on it.                                     |
+| `trustSigned: true`                  | The trust file's signature verified against the trust anchor.                                        |
+| `correspondence.status: passed`      | Every execution's dispatched content matches the authorization.                                      |
+| `correspondence.status: failed`      | A field differs or is missing: a mismatch. Act on it.                                                |
+| `correspondence.status: not_checked` | Nothing was compared. This is not a mismatch, and it is never reported as passed.                    |
 
-Exit codes: `0` valid, `1` invalid, `2` usage error.
+Exit codes: `0` valid, `1` invalid, `2` usage error, a missing or unsigned trust file, or a trust file that sets a removed legacy flag.
 
-### Schema 2 records: the defaults refuse them, on purpose
+### Schema 2 records are refused
 
-The default configuration of this build produces schema 2 records with one signature. The verifier refuses those by default, and names the setting that accepts them. To accept a schema 2 record, you must set both settings in the trust file, knowingly:
-
-```json
-{ "allowLegacyV2": true, "allowLegacyOnly": true, "keys": [ … ] }
-```
-
-With those settings, a schema 2 record is accepted with `coverage: legacy`. **Know what that means.** The signature covers only `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions` and `createdAt`. A change to `updatedAt`, `evidenceAnchor`, `verifications` or `receipts` is not detected. This was reproduced in this portal: changing `updatedAt` left `valid: true`.
-
-Prefer schema 3 for records you must rely on. See [Security: schema versions and coverage](README.md#schema-versions-and-coverage).
+The verifier accepts only schema version 3 records (decision D24). A schema 2 record is refused. The legacy trust-file settings `allowLegacyV2` and `allowLegacyOnly` were removed, and a trust file that still sets either one is a read error (exit 2). Records that must be relied on are schema 3, signed with a hybrid envelope.
 
 ### Tamper check
 
@@ -1634,11 +1644,11 @@ Run the same check on a copy with one covered field changed. It must fail:
 
 ```bash
 node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("record.json","utf8"));
-r.transaction.intent.parameters.amount=999999;fs.writeFileSync("record-tampered.json",JSON.stringify(r,null,2));'
-npx --yes @parmana/verifier@2.0.3 record-tampered.json trust.json   # expect valid: false, exit 1
+r.transaction.status="tampered";fs.writeFileSync("record-tampered.json",JSON.stringify(r,null,2));'
+npx --yes @parmana/verifier@6.0.0 record-tampered.json trust.json --trust-anchor trust-signing.public.pem   # expect valid: false, exit 1
 ```
 
-Verified: the tampered copy returned `valid: false`, `trustRecordHash mismatch`, and exit 1.
+Verified with `@parmana/verifier@6.0.0` on a schema 3 test record: the tampered copy returned `valid: false`, `trustRecordHash mismatch`, signature failures for both keys, and exit 1.
 
 The repository script [`verify-standalone.sh`](../examples/governed-quickstart/verify-standalone.sh) does steps 2 to 3 and this tamper check in one run.
 
@@ -1678,13 +1688,15 @@ Both were run in this verification on schema 2 and schema 3 records, and gave th
 
 ## Step 5: read the correspondence report
 
-The `correspondence` field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization's nonce, business transaction hash, policy content hash and authority grant with the execution's correspondence fields, and compares the dispatched content hash with the authorized one.
+The `correspondence` field answers a different question: did what was dispatched match what was authorized? For each execution, the verifier compares the authorization's nonce, business transaction hash, policy content hash and authority grant with the execution's correspondence fields, and compares the dispatched content hash with the authorized one. When the authorization signed a context digest, the verifier also requires each execution's record to carry that same digest. A record that omits it, or names a different one, fails.
 
 - `passed`: every field is present and matches.
 - `failed`: a field is missing or differs. A mismatch.
 - `not_checked`: nothing to compare, for example because the record does not embed its authorization. Not a mismatch.
 
 The report does not change `valid`. Read it together with `valid`.
+
+The offline verifier's own check of an embedded authorization's signature is not in the published version yet. the check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.
 
 ## Step 6: server checks (optional, when you have a key)
 
@@ -1703,21 +1715,23 @@ For each record you rely on, keep together:
 
 - the record JSON, unchanged,
 - the trust file you verified it with, and the fingerprint comparison you made,
-- the verification output (`valid`, `coverage`, `correspondence`),
+- the verification output (`valid`, `checks`, `trustSigned`, `correspondence`),
 - the date you verified it.
 
 A later verification with the same trust file and record gives the same answer. That is the point of keeping the inputs.
 
 ## Troubleshooting verification
 
-| Symptom                                             | Cause                                                                           | Fix                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `schemaVersion 2 … refused by default`              | The record is schema 2, and the trust file does not accept it.                  | Set `allowLegacyV2` and `allowLegacyOnly` knowingly, or use a schema 3 record. |
-| `record has no hybrid envelope`                     | Single-signature record, and `allowLegacyOnly` is not set.                      | As above.                                                                      |
-| `signature verification failed for keyId "default"` | The record was signed by a different key, or it was changed.                    | Check the key's fingerprint, and check the record was not altered.             |
-| `trustRecordHash mismatch`                          | A covered field was changed, or the record was reformatted with changed values. | Use the original record.                                                       |
-| No key matches the record's signature               | The record names a key id that your trust file does not list.                   | Add the key, pinned by its fingerprint, after you have compared it.            |
-| `ML-DSA … needs Node 24 or later`                   | A hybrid record on an older runtime.                                            | Use Node.js 24 with OpenSSL 3.5 or later.                                      |
+| Symptom                                                   | Cause                                                                           | Fix                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `schemaVersion 2 … refused`                               | The record is schema 2. Only schema 3 is accepted (decision D24).               | Use a schema 3 record.                                                               |
+| `trust error: the trust file must be signed`              | `--trust-anchor` was not given.                                                 | Pass the anchor with `--trust-anchor`, as in step 3.                                 |
+| `read error: trust.json.sig is missing or unreadable`     | The trust file has no signature next to it.                                     | Sign the trust file as in step 2.                                                    |
+| `trust error: the trust file's signature does not verify` | The trust file changed after it was signed, or the anchor is a different key.   | Re-sign the trust file, and check the anchor is the public half of your signing key. |
+| `signature verification failed for keyId "default"`       | The record was signed by a different key, or it was changed.                    | Check the key's fingerprint, and check the record was not altered.                   |
+| `trustRecordHash mismatch`                                | A covered field was changed, or the record was reformatted with changed values. | Use the original record.                                                             |
+| No key matches the record's signature                     | The record names a key id that your trust file does not list.                   | Add the key, pinned by its fingerprint, after you have compared it.                  |
+| `ML-DSA … needs Node 24 or later`                         | A hybrid record on an older runtime.                                            | Use Node.js 24 with OpenSSL 3.5 or later.                                            |
 
 More are in [Troubleshooting](../troubleshooting/README.md).
 
@@ -1736,7 +1750,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 
 ## Summary
 
-- **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20, and is now the rollback setting.
+- **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20. The server now refuses `HYBRID_SCHEMA_VERSION=2` at start-up (decision D24), and the standalone verifier refuses schema 2 records.
 - **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports `coverage: "full"`.
 - **Schema 3 is the default** (decided 2026-11-20, ADR-0016). An unset `HYBRID_SCHEMA_VERSION` means 3. The former acknowledgement gate, `HYBRID_SCHEMA_V3_ACKNOWLEDGED`, is no longer read. The default applies to hybrid signing: a server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and so no schema 3 record.
 - **The downgrade gap is decided.** Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is `2026-11-20T13:01:38Z`.
@@ -1747,7 +1761,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 | Schema version         | Signatures                                                             | Fields covered                                                                                                                                                                                | Coverage reported |
 | ---------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | **2** (or unversioned) | Legacy `signature` (ed25519), plus `signatures` only when hybrid is on | `trustRecordId`, `businessTransactionId`, `transaction`, `authorization`, `executions`, `createdAt`                                                                                           | `legacy`          |
-| **3**                  | Hybrid `signatures`: ed25519 and ml-dsa-65, both required             | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
+| **3**                  | Hybrid `signatures`: ed25519 and ml-dsa-65, both required              | Every top-level field except `signature`, `signatures`, `schemaVersion`, `verifications` and `receipts`. `schemaVersion` is part of the hybrid message, so changing it breaks the signatures. | `full`            |
 
 The exclusion list is the same in the verifier's `docs/FORMAT.md` and in the signing code (`WHOLE_RECORD_EXCLUDED_FIELDS` in `packages/crypto/src/ExecutionTrustRecordCanonicalView.ts`). It was checked against both on 2026-11-20.
 
@@ -1767,7 +1781,7 @@ The following were checked in this portal, on records from the same run (see [Ev
 | A covered field (`executions[0].decision.outcome`) | Detected: `trustRecordHash mismatch`, signature fails | Detected                       |
 | An uncovered field (`updatedAt`)                   | **Not detected: `valid: true`**                       | Detected: both signatures fail |
 
-With the v3 settings below, a record reported `"coverage":"full"` under the verifier's default trust rules (no legacy flags). The TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three.
+With the v3 settings below, `@parmana/verifier` 6.0.0 reports `valid: true` for a hybrid record under a signed trust file with no legacy flags. Earlier, the TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three.
 
 ## Server configuration
 
@@ -1795,9 +1809,8 @@ The verifiers are the parties who rely on the record, so they set the policy for
 
 - **The trust file** (`trust.json` for the standalone verifier):
   - `hybridRequiredFrom`: the cutover. It must be the same instant the server uses.
-  - `allowLegacyV2`: `true` to accept schema 2 records. Without it, schema 2 and unversioned records are refused, because they sign seven fields.
-  - `allowLegacyOnly`: `true` to accept a record with no hybrid envelope where no cutover is set. Refused by default.
-- **Coverage in the result.** Every verifier reports `coverage`. A caller that needs the whole record covered must reject `legacy`.
+  - Schema 2 and unversioned records are refused. The legacy settings `allowLegacyV2` and `allowLegacyOnly` were removed (decision D24); a trust file that sets them is a read error.
+- **Coverage in the result.** The SDKs report `coverage`. The standalone verifier does not, because it accepts only schema 3. A caller that uses an SDK and needs the whole record covered must reject `legacy`.
 - **SDK option.** The TypeScript SDK takes `{ requireFullCoverage: true }` as the third argument to `verifyExecutionTrustRecordOffline`. The Python SDK takes `require_full_coverage=True` to `verify_execution_trust_record_offline`. With it, a record that is not `full` is `valid: false`, and the error names the option. The default result is unchanged.
 
 ## The decision
@@ -1820,12 +1833,12 @@ The owner's decisions on 2026-11-20:
 
 ADR-0016 set four conditions for issuing v3. Each was checked on 2026-11-20:
 
-| Condition                                                                   | Status | Evidence                                                                                                  |
-| --------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| The downgrade gap is closed, or accepted in writing, with the option chosen | Met    | Option 2 recorded in ADR-0016, cutover `2026-11-20T13:01:38Z`                                             |
-| The public verifier and the SDKs read v3 and report `coverage`              | Met    | `parmana-verifier` 2.0.3 on npm and PyPI; `@parmana/sdk` 4.1.1 on npm; both read v3 and report `coverage` |
-| `docs/FORMAT.md` describes v3 coverage exactly as the code signs it         | Met    | Exclusion list matches `WHOLE_RECORD_EXCLUDED_FIELDS` in the signing code                                 |
-| The downgrade decision is recorded in the ADR                               | Met    | ADR-0016, "Decision recorded" and "Issuance gate: status"                                                 |
+| Condition                                                                   | Status | Evidence                                                                                                                      |
+| --------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| The downgrade gap is closed, or accepted in writing, with the option chosen | Met    | Option 2 recorded in ADR-0016, cutover `2026-11-20T13:01:38Z`                                                                 |
+| The public verifier and the SDKs read v3 and report `coverage`              | Met    | `parmana-verifier` 6.0.0 on npm and PyPI reads v3 and refuses v2; `@parmana/sdk` 4.1.1 on npm reads v3 and reports `coverage` |
+| `docs/FORMAT.md` describes v3 coverage exactly as the code signs it         | Met    | Exclusion list matches `WHOLE_RECORD_EXCLUDED_FIELDS` in the signing code                                                     |
+| The downgrade decision is recorded in the ADR                               | Met    | ADR-0016, "Decision recorded" and "Issuance gate: status"                                                                     |
 
 The gate is met, and on 2026-11-20 the owner made schema 3 the default. The acknowledgement that the gate used to require is no longer read.
 
@@ -1865,10 +1878,10 @@ What this means:
 ## Known limits and open items
 
 - **The default was changed on 2026-11-20** by the owner's decision, recorded in [FINDINGS F1](../FINDINGS.md#f1-default-record-schema-version-3-since-2026-11-20-was-version-2-signing-7-fields). Changing it again is a new decision.
-- **Third-party readers are unknown, and the owner reports no active consumer.** Only the TypeScript and Python SDKs and `parmana-verifier` 2.0.3 have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.
+- **Third-party readers are unknown, and the owner reports no active consumer.** Only the TypeScript and Python SDKs and `parmana-verifier` (2.0.3, then 6.0.0 checked on 2026-12-11) have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.
 - **Size and speed were measured** (see [Cost](#cost-size-and-speed)). Re-measure on the deployment's own hardware before sizing storage or latency budgets.
 - **The cutover and the default rest on owner statements.** The owner reports that no `single`-mode record exists and that no consumer is active. The repository cannot confirm either, or that every issuing server is in hybrid mode.
-- **Verifier-side changes are in another repository.** The `hybridRequiredFrom` and `allowLegacyV2` handling lives in `parmana-verifier`. This portal documents it but does not change it.
+- **Verifier-side changes are in another repository.** The `hybridRequiredFrom` handling and the removal of the legacy settings live in `parmana-verifier`. This portal documents it but does not change it.
 
 ## Related
 
@@ -2994,7 +3007,7 @@ Then, in a second terminal, run the examples in this order. Each one notes the p
 | [`governed-quickstart/typescript/limits.ts`](governed-quickstart/typescript/limits.ts)                                   | Three refusals: amount above the approval; risk above the policy limit; a bound amount that differs from the request.                                                                                                                                                                                    | `GOVERNED_POLICY_VERSION`                            | **Yes**, all three refused                        |
 | [`governed-quickstart/typescript/make-transaction.ts`](governed-quickstart/typescript/make-transaction.ts)               | Writes a Business Transaction as JSON, with a signed approval, for curl or for the REST smoke test. `--no-approval` writes one the server refuses.                                                                                                                                                       | `GOVERNED_POLICY_VERSION`                            | Yes (used by `rest-smoke.sh`)                     |
 | [`governed-quickstart/rest-smoke.sh`](governed-quickstart/rest-smoke.sh)                                                 | Sends each REST request in the [endpoint page](../api/endpoints.md) with curl, and checks the status code against the documented one.                                                                                                                                                                    | `GOVERNED_POLICY_VERSION`                            | **Yes, 27 of 27 passed** with `2.1.1`             |
-| [`governed-quickstart/verify-standalone.sh`](governed-quickstart/verify-standalone.sh)                                   | Pins the server's key by fingerprint, writes a trust file, verifies the saved record with the published `@parmana/verifier@2.0.3`, and rejects a copy with one amount changed.                                                                                                                           | n/a (needs a record from `governed-flow.ts`)         | **Yes**, valid then rejected                      |
+| [`governed-quickstart/verify-standalone.sh`](governed-quickstart/verify-standalone.sh)                                   | Pins the server's key by fingerprint, writes a trust file, verifies the saved record with the published `@parmana/verifier@6.0.0` with a signed trust file, and rejects a copy with one covered field changed.                                                                                           | n/a (needs a record from `governed-flow.ts`)         | **Yes**, valid then rejected                      |
 
 ## Policy version
 
@@ -3868,8 +3881,8 @@ This page lists every package in the repository that is marked public, what it i
 | ---------------------------- | -------- | ---------------- | ------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `@parmana/sdk`               | npm      | 4.1.1            | 4.1.1              | **Implemented**                                                                   | TypeScript SDK. The client, builders, errors, approval and step-up signing, offline verification.                                                                                    |
 | `parmana`                    | PyPI     | 4.1.1            | 4.1.1              | **Implemented**                                                                   | Python SDK. The same surface as the TypeScript SDK, synchronous.                                                                                                                     |
-| `@parmana/verifier`          | npm      | 2.0.3            | 2.0.3              | **Implemented**                                                                   | Offline verifier and `parmana-verify` command. No dependencies.                                                                                                                      |
-| `parmana-verifier`           | PyPI     | 2.0.3            | 2.0.3              | **Implemented**                                                                   | Python version of the offline verifier, same results.                                                                                                                                |
+| `@parmana/verifier`          | npm      | 6.0.0            | 6.0.0              | **Implemented**                                                                   | Offline verifier and `parmana-verify` command. No dependencies.                                                                                                                      |
+| `parmana-verifier`           | PyPI     | 6.0.0            | 6.0.0              | **Implemented**                                                                   | Python version of the offline verifier, same results.                                                                                                                                |
 | `@parmana/cli`               | npm      | 4.1.1            | 4.1.1              | **Implemented**, with a known defect in its command launch. See [cli.md](cli.md). | `parmana-ops`: policy, approver, step-up and key commands.                                                                                                                           |
 | `@parmana/connector-sdk`     | npm      | 4.1.1            | 4.1.1              | Documented elsewhere; not exercised here                                          | Connector authoring contracts.                                                                                                                                                       |
 | `parmana-connector-sdk`      | PyPI     | 4.1.1            | 4.1.1              | Documented elsewhere; not exercised here                                          | Python connector authoring contracts.                                                                                                                                                |
@@ -3884,11 +3897,11 @@ Packages marked public in `package.json` but **not on npm** are server building 
 
 ```bash
 npm install @parmana/sdk@4.1.1
-npm install @parmana/verifier@2.0.3
+npm install @parmana/verifier@6.0.0
 npm install -g @parmana/cli@4.1.1          # see cli.md for how to run it
 pip install "parmana==4.1.1"
 pip install "parmana[verify]==4.1.1"       # for parmana.crypto signing and offline checks
-pip install "parmana-verifier==2.0.3"
+pip install "parmana-verifier==6.0.0"
 ```
 
 The install commands were run in fresh directories and confirmed that the packages resolve, the exports exist, and the verifier's `parmana-verify` command runs.
@@ -3913,8 +3926,8 @@ Some OpenAPI operations have no SDK method (for example the kill switch, the han
 ## Versioning and compatibility
 
 - The SDK packages share one version number with the server repository (4.1.1 at the time of writing).
-- The offline verifiers have their own version (2.0.3).
-- A record carries a `schemaVersion`. The verifiers and the SDKs handle schema version 2 (legacy) and 3 (whole-record). See [Evidence verification](../security/evidence-verification.md).
+- The offline verifiers have their own version (6.0.0).
+- A record carries a `schemaVersion`. The verifiers accept only schema version 3 (decision D24). The SDKs still read schema version 2 records written by earlier builds and report them as `coverage: legacy`. See [Evidence verification](../security/evidence-verification.md).
 - The server's `GET /version` reports the `@parmana/api` package version (4.1.1 in this build). An earlier build reported a hand-typed `0.4.0`; that is fixed, and the value now matches the packages.
 
 ## Next
@@ -4719,65 +4732,60 @@ Source: docs/developer-portal/sdk/verifier.md
 
 [SDKs](README.md) · [Evidence verification](../security/evidence-verification.md) · [TypeScript SDK](typescript.md) · [Python SDK](python.md)
 
-Use this when you need to check an Execution Trust Record **without trusting the Parmana server and without the Parmana SDK**: an auditor, a regulator, a second team, or a CI job. It needs a record file and a trust file that lists the public keys you accept. It makes no network calls and has no dependencies.
+Use this when you need to check an Execution Trust Record **without trusting the Parmana server and without the Parmana SDK**: an auditor, a regulator, a second team, or a CI job. It needs a record file, a trust file that lists the public keys you accept, and a detached signature on that trust file. It makes no network calls and has no dependencies.
 
-|          |                                                                                        |
-| -------- | -------------------------------------------------------------------------------------- |
-| Packages | `@parmana/verifier` (npm, 2.0.3) · `parmana-verifier` (PyPI, 2.0.3)                    |
-| Command  | `parmana-verify` (both packages)                                                       |
-| Runtime  | Node.js 24 or later (npm). Python with `cryptography` 48 or later for ML-DSA-65 (PyPI) |
-| Status   | **Implemented.** Its test suite passed 108 of 108 in this verification.                |
+|          |                                                                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Packages | `@parmana/verifier` (npm, 6.0.0) · `parmana-verifier` (PyPI, 6.0.0)                                                                            |
+| Command  | `parmana-verify` (npm). The Python package runs as `python -m parmana_verifier`, with the same arguments and output.                           |
+| Runtime  | Node.js 24 or later (npm). Python with `cryptography` 48 or later for ML-DSA-65 (PyPI)                                                         |
+| Status   | **Implemented.** Checked against the published 6.0.0 packages with the test records described under [Verified behaviour](#verified-behaviour). |
 
 ## Install
 
 ```bash
-npm install -g @parmana/verifier@2.0.3     # or run without installing: npx @parmana/verifier@2.0.3 ...
-pip install "parmana-verifier==2.0.3"
+npm install -g @parmana/verifier@6.0.0     # or run without installing: npx @parmana/verifier@6.0.0 ...
+pip install "parmana-verifier==6.0.0"
 ```
 
-Check the command (the npm package's `--help` prints its usage and exits with code 2, which is its usage code):
-
-```bash
-npx @parmana/verifier@2.0.3 --help
-```
+Running the command with `--help` prints its usage and exits with code 2, which is its usage code.
 
 ## Usage
 
 ```bash
-parmana-verify <proof.json> <trust.json>        # verify a record
-parmana-verify key-fingerprint <public-key.pem> # print the sha256 fingerprint to pin
+parmana-verify <proof.json> <trust.json> --trust-anchor <public-key.pem>   # verify a record
+parmana-verify key-fingerprint <public-key.pem>                           # print the sha256 fingerprint to pin
 ```
 
-`proof.json` is the Execution Trust Record. `trust.json` is the trust set.
+`proof.json` is the Execution Trust Record. `trust.json` is the trust set. `--trust-anchor` is the Ed25519 public key that signed the trust file. The trust file is trusted only when `trust.json.sig`, next to it, verifies against that key.
 
-Exit codes: `0` valid, `1` invalid (the reasons are in the output), `2` usage error, missing file, or invalid JSON.
+`--unsigned-trust` skips the trust-file signature check. It is for local tests only, and the output reports `trustSigned: false`.
+
+Exit codes: `0` valid, `1` invalid (the reasons are in the output), `2` usage error, a missing or unreadable file, invalid JSON, a trust file that is unsigned or whose signature does not verify, or a trust file that sets a removed legacy flag.
 
 The output is one line of JSON:
 
 ```json
 {
   "valid": true,
-  "coverage": "legacy",
   "errors": [],
-  "checks": { "trustRecordHash": true, "signature": true },
-  "correspondence": {
-    "status": "passed",
-    "executions": [{ "executionId": "…", "result": { "status": "passed" } }]
-  }
+  "checks": { "trustRecordHash": true, "signatures": true },
+  "trustSigned": true,
+  "correspondence": { "status": "not_checked", "executions": [] }
 }
 ```
 
-- `valid`: the record passes every check that applies.
-- `coverage`: `"full"` when a schema version 3 envelope verifies, otherwise `"legacy"`.
-- `checks`: each check that ran. `hybridSignatures` appears when the record carries a hybrid envelope.
+- `valid`: `true` only if every check that ran passed.
+- `errors`: a list of plain-text reasons, empty when valid.
+- `checks.trustRecordHash`: whether the hash matched the six canonical fields.
+- `checks.signatures`: whether the record's signatures passed, including the hybrid rules and the downgrade guard. A hybrid record has two entries; a single-signature record has one.
+- `trustSigned`: whether the trust file's signature verified against the trust anchor.
 - `correspondence`: whether what was dispatched matches what was authorized. It does not change `valid` or the exit code. Read it with `valid`.
 
 ## The trust file
 
 ```json
 {
-  "allowLegacyV2": false,
-  "allowLegacyOnly": false,
   "keys": [
     {
       "keyId": "default",
@@ -4788,21 +4796,22 @@ The output is one line of JSON:
       "validUntil": null,
       "compromised": false
     }
-  ]
+  ],
+  "hybridRequiredFrom": "2026-11-01T00:00:00Z"
 }
 ```
 
 | Field                            | Meaning                                                                                                                                     |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keys[].keyId`                   | The key id the record names in its signature.                                                                                               |
-| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                         |
+| `keys[].algorithm`               | `ed25519` or `ml-dsa-65` (ML-DSA-65). Must match the record's signature algorithm.                                                          |
 | `keys[].publicKeyPem`            | The public key.                                                                                                                             |
 | `keys[].fingerprint`             | The SHA-256 of the key's SPKI DER encoding, `sha256:` plus 64 hex digits. The verifier refuses a key whose PEM does not hash to this value. |
 | `keys[].validFrom`, `validUntil` | The key is used only for records created in this window. `validUntil` may be `null`.                                                        |
 | `keys[].compromised`             | `true` rejects every signature this key made, whatever the timestamp.                                                                       |
-| `allowLegacyV2`                  | Accept a schema version 2 or unversioned record. Default `false`.                                                                           |
-| `allowLegacyOnly`                | Accept a record with no hybrid envelope. Default `false`.                                                                                   |
 | `hybridRequiredFrom`             | A UTC instant. Records created at or after it must carry a valid hybrid envelope.                                                           |
+
+The trust file must be signed. Sign its exact bytes with the Ed25519 key that matches the trust anchor, and save the raw signature as `trust.json.sig`. The steps are in [Evidence verification](../security/evidence-verification.md#step-2-pin-the-keys-you-trust).
 
 The full format is in the verifier repository's `docs/FORMAT.md`.
 
@@ -4817,22 +4826,25 @@ parmana-verify key-fingerprint operator-public-key.pem
 
 Only add the key to your trust file once the two match.
 
-### Default trust rules: why a record can be refused
+### Why a record can be refused
 
-With the defaults, the verifier refuses a record that is schema version 2 or unversioned, and refuses a record with no hybrid envelope. The error names the setting that would accept it. **By default, the server produces schema version 2 records with a single signature.** A default trust file therefore refuses them. You must decide to accept them by setting `allowLegacyV2` and `allowLegacyOnly`. The verification in this portal did exactly that, and the script comments say so: [`verify-standalone.sh`](../examples/governed-quickstart/verify-standalone.sh). A schema version 3 hybrid record needs no legacy settings: it verified under the default rules in this portal (see [Security](../security/README.md#schema-versions-and-coverage)).
+The verifier accepts only schema version 3 records (decision D24). A schema 2 or unversioned record is refused before any signature is read. The legacy trust-file settings `allowLegacyV2` and `allowLegacyOnly` were removed, so a trust file that still sets either one is a read error (exit 2).
+
+A trust file that is not signed, or whose signature does not verify, is refused with exit 2 and a message that names the anchor. Use `--unsigned-trust` only for local tests.
 
 ## Verified behaviour
 
-These results come from the verification for this portal:
+These results come from running the published `@parmana/verifier@6.0.0` and `parmana-verifier==6.0.0` packages on schema 3 test records from the verifier repository. The trust files were signed with a test anchor for the run.
 
-| Check                                                       | Result                                                                       |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Test suite (`npm test` in the verifier repository)          | 108 of 108 passed                                                            |
-| Governed record, single signature, with the legacy settings | `valid: true`, exit 0                                                        |
-| The same record with one covered field changed              | `valid: false`, `trustRecordHash mismatch`, exit 1                           |
-| Hybrid record (ed25519 + ml-dsa-65), with `allowLegacyV2`  | `valid: true`, `hybridSignatures: true`, exit 0                              |
-| Hybrid record with a covered field changed                  | `valid: false`, hash and both signatures fail, exit 1                        |
-| Governed record with the default trust rules                | `valid: false`, refused with the reason and the setting that would accept it |
+| Input                                                                | Result                                                                         |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Hybrid record (ed25519 + ml-dsa-65), signed trust file, anchor given | `valid: true`, exit 0                                                          |
+| The same hybrid record with one covered field changed                | `valid: false`, `trustRecordHash mismatch`, both signature checks fail, exit 1 |
+| Single-signature schema 3 record, signed trust file, anchor given    | `valid: true`, exit 0                                                          |
+| Hybrid record, with the anchor given but no `trust.json.sig`         | exit 2, `trust.json.sig is missing or unreadable`                              |
+| `key-fingerprint` on a PEM public key                                | prints `sha256:…`, exit 0                                                      |
+
+The Node and Python packages gave the same JSON and exit codes on the same inputs.
 
 ## Use it from code
 
@@ -4841,11 +4853,12 @@ The SDKs have the same check built in. Use the SDK function when your code alrea
 - TypeScript: `verifyExecutionTrustRecordOffline(record, publicKeys)` from `@parmana/sdk`.
 - Python: `verify_execution_trust_record_offline(record, public_keys)` from `parmana.crypto`.
 
-The SDK functions report `valid` and `coverage`, but they do not apply the standalone verifier's refuse-by-default rule. Check `coverage` in your code. See [Evidence verification](../security/evidence-verification.md).
+The SDK functions report `valid` and `coverage`, but they do not apply the standalone verifier's refuse-by-default rule and do not require a signed trust file. Check `coverage` in your code. See [Evidence verification](../security/evidence-verification.md).
 
 ## Limits
 
 - The verifier checks what the record says and what the keys you trust signed. It does not check that the business action happened, or that the connector did what the record says. Use the correspondence report and the connector's own records for that.
+- The check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.
 - The verifier cannot tell you that a key is authentic. The fingerprint check does that, and only if you compare against a value from a source you trust.
 - Post-quantum (`ml-dsa-65`) verification needs Node.js 24 with OpenSSL 3.5 or later. On an older runtime the record is reported invalid, with the reason, and the command exits 1. It does not crash.
 
@@ -5323,6 +5336,10 @@ The owner decided both packages are public. The owner has agreed to publish in t
 2. Release through the runbook, from the owner's npm account, at `4.1.1`. The runbook's other steps (the version bump PR, provenance, registry checks) apply.
 3. Leave `@parmana/execution-system` out of the release until its API is documented.
 
+### Update, 4 December 2026
+
+The first publish of `@parmana/envelope-verifier` was made in release `6.0.3`, through the release workflow's `publish-npm` job, not at `4.1.1` from the owner's account as the plan above says. Releases `6.0.1` and `6.0.2` failed before anything was published. The package is published at the same version as the other SDK packages, so the registry and the repository agree. Its build cache no longer ships in the tarball (6.0.1). The owner's confirmation of this change of plan is still pending (REL-1 in `OPEN_ITEMS.md`). The API page must still match the source at the release commit.
+
 ## Recommendation
 
 Do not publish until the audience question in step 1 has an answer. If nobody outside the project needs these packages, mark them `private`. That removes the registry mismatch, and it removes the version promise.
@@ -5557,7 +5574,7 @@ Configuration errors stop the server at start-up, with a message that names the 
 | Item                                                                                         | Version                                                                                             |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `@parmana/sdk`, `parmana`, `@parmana/cli`, `@parmana/connector-sdk`, `parmana-connector-sdk` | 4.1.1                                                                                               |
-| `@parmana/verifier`, `parmana-verifier`                                                      | 2.0.3                                                                                               |
+| `@parmana/verifier`, `parmana-verifier`                                                      | 6.0.0                                                                                               |
 | Repository packages (`packages/*`)                                                           | 4.1.1                                                                                               |
 | OpenAPI document                                                                             | API `1.0.0`, OpenAPI 3.1.0                                                                          |
 | `GET /version` on this build                                                                 | `4.1.1`, the `@parmana/api` package version (an earlier build reported a hand-typed `0.4.0`; fixed) |
@@ -5631,12 +5648,12 @@ Parmana is configured through environment variables. The server reads them at st
 | `PARMANA_KEY_MATERIAL_SECRET`           | none                | A secret name or ARN                                                                                    | No                                     | Implemented                                            | The same JSON, held in a secrets manager. Needs `PARMANA_SECRETS_PROVIDER=aws-secrets-manager`.                                          |
 | `PARMANA_SECRETS_PROVIDER`              | none                | `aws-secrets-manager`                                                                                   | No                                     | Implemented                                            | Where to read `PARMANA_KEY_MATERIAL_SECRET`.                                                                                             |
 | `AWS_REGION`, `AWS_ROLE_ARN`            | none                | AWS values                                                                                              | With `aws-kms` or the secrets provider | Implemented, not exercised here                        | The server assumes the role with the platform's OIDC token, per the example file.                                                        |
-| `CRYPTO_MODE`                           | `single`            | `single`, `hybrid`                                                                                      | No                                     | Implemented                                            | `hybrid` also signs with the secondary provider. Verified with `ml-dsa-65`.                                                             |
-| `PRIMARY_SIGNATURE_PROVIDER`            | `ed25519`           | `ed25519`, `ecdsa-p256`, `ml-dsa-65`, `ml-dsa-87`, `sphincs-plus`                                     | No                                     | Implemented (`ed25519` exercised)                      | The primary signing algorithm.                                                                                                           |
-| `SECONDARY_SIGNATURE_PROVIDER`          | none                | Same list, must differ from the primary                                                                 | Yes with `CRYPTO_MODE=hybrid`          | Implemented (`ml-dsa-65` exercised)                   | Without it, hybrid execution releases the action and then fails to record it (observed: `500`).                                          |
+| `CRYPTO_MODE`                           | `single`            | `single`, `hybrid`                                                                                      | No                                     | Implemented                                            | `hybrid` also signs with the secondary provider. Verified with `ml-dsa-65`.                                                              |
+| `PRIMARY_SIGNATURE_PROVIDER`            | `ed25519`           | `ed25519`, `ml-dsa-65`                                                                                  | No                                     | Implemented (`ed25519` exercised)                      | The primary signing algorithm.                                                                                                           |
+| `SECONDARY_SIGNATURE_PROVIDER`          | none                | Same list, must differ from the primary                                                                 | Yes with `CRYPTO_MODE=hybrid`          | Implemented (`ml-dsa-65` exercised)                    | Without it, hybrid execution releases the action and then fails to record it (observed: `500`).                                          |
 | `PARMANA_HYBRID_KMS`                    | `false`             | `true` lets hybrid signing use a KMS primary key                                                        | No                                     | Implemented, not verified against a real KMS key       | Refuses `CRYPTO_MODE=hybrid` with `KEY_PROVIDER=aws-kms` unless set. See F25.                                                            |
 | `PARMANA_SECONDARY_KEY_SECRET_ID`       | none                | AWS Secrets Manager secret (name or ARN) holding the secondary private key as PEM; read in `AWS_REGION` | No                                     | Implemented, not verified against real Secrets Manager | The key is read at startup and cached 5 minutes; it is not written to disk. Its key files are not required. See F26.                     |
-| `HASH_PROVIDER`                         | `sha256`            | `sha256`, `sha3-512`, `blake3`                                                                          | No                                     | Implemented                                            | Hash algorithm, per the example file.                                                                                                    |
+| `HASH_PROVIDER`                         | `sha256`            | `sha256`                                                                                                | No                                     | Implemented                                            | Hash algorithm, per the example file.                                                                                                    |
 | `HYBRID_SIGNATURE_REQUIRED`             | `false`             | `true`                                                                                                  | No                                     | Implemented                                            | Requires a hybrid envelope on records.                                                                                                   |
 | `HYBRID_REQUIRED_FROM`                  | none                | UTC ISO-8601 ending in `Z`                                                                              | No                                     | Implemented                                            | Records created at or after this instant must be hybrid-signed.                                                                          |
 | `HYBRID_SCHEMA_VERSION`                 | `3` (unset)         | `3`                                                                                                     | No                                     | Implemented (`3` exercised)                            | `3` covers the whole record (see [Security](../security/README.md#schema-versions-and-coverage)).                                        |
@@ -5649,6 +5666,7 @@ Parmana is configured through environment variables. The server reads them at st
 
 | Variable                                                          | Default                                     | Status                                   | Notes                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION`                         | `1`                                         | Experimental                             | Signs new execution authorizations as version 1 (default) or version 2 (`2`). Version 2 is for the release that also ships the connectors.                                                                            |
 | `PARMANA_POLICY_V2_DECISIONS`                                     | off                                         | Experimental                             | Mounts the policy v2 decision routes (`/v2/...`). Read with `PARMANA_POLICY_V2_CAPABILITIES`, `PARMANA_POLICY_V2_SOURCE_URL` and `PARMANA_POLICY_V2_SOURCE_TOKEN` (the source token is required when the URL is set). |
 | `PARMANA_POLICY_V2_SNS_EVENTS`, `PARMANA_POLICY_V2_EVENTS_SECRET` | off                                         | Experimental                             | Event channels for the v2 surface.                                                                                                                                                                                    |
 | `EXECUTION_INTENTS_CHECK`                                         | per the example file                        | Experimental                             | Execution intents (ADR-0012). The example file says it is ignored in production, where the gate is always on.                                                                                                         |
@@ -6035,13 +6053,13 @@ Check, in order: the approval's `capability` equals the intent's action; `resour
 
 These are the messages the verifiers print (observed):
 
-| Message                                                                                                                   | Meaning                                                               | What to check                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `trustRecordHash mismatch: expected …`                                                                                    | A covered field of the record differs from what was signed.           | The record was changed, or was reformatted with a changed value. Use the original.                                              |
-| `signature verification failed for keyId "default" (ed25519).`                                                            | The signature does not verify with the key in your trust file.        | The record was altered, or it was signed by another key. Compare the fingerprint.                                               |
-| `schemaVersion 2 (or no schemaVersion) covers only seven top-level fields and is refused by default: set allowLegacyV2 …` | A schema 2 record, and the trust file does not accept it.             | Set `allowLegacyV2` knowingly, or verify a schema 3 record. See [Security](../security/README.md#schema-versions-and-coverage). |
-| `record has no hybrid envelope: set hybridRequiredFrom or allowLegacyOnly …`                                              | A single-signature record, and the trust file does not accept it.     | Set `allowLegacyOnly` knowingly, or verify a hybrid record.                                                                     |
-| `valid: true` with `coverage: legacy`                                                                                     | The record verified, but only its seven covered fields are protected. | Read the security page before relying on uncovered fields.                                                                      |
+| Message                                                                             | Meaning                                                                   | What to check                                                                                                             |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `trustRecordHash mismatch: expected …`                                              | A covered field of the record differs from what was signed.               | The record was changed, or was reformatted with a changed value. Use the original.                                        |
+| `signature verification failed for keyId "default" (ed25519).`                      | The signature does not verify with the key in your trust file.            | The record was altered, or it was signed by another key. Compare the fingerprint.                                         |
+| `unsupported schemaVersion 2: only schemaVersion 3 is accepted (decision D24).`     | A schema 2 record, from a build before D24.                               | Verify a schema 3 record. The standalone verifier does not accept schema 2.                                               |
+| `read error: trust.json.sig is missing or unreadable`                               | The trust file is not signed.                                             | Sign the trust file with the trust anchor, as in step 2 of [Evidence verification](../security/evidence-verification.md). |
+| `trust error: the trust file's signature does not verify against the trust anchor.` | The trust file changed after it was signed, or the anchor is another key. | Re-sign the trust file, and check that the anchor is the public half of your signing key.                                 |
 
 ## Network and timeout failures
 
@@ -6106,7 +6124,21 @@ Source: docs/developer-portal/CHANGELOG.md
 
 This changelog records changes to the developer portal in `docs/developer-portal/`. It does not record changes to the Parmana software. For those, see the repository's release notes and the packages' own changelogs (for example `parmana-verifier`'s `CHANGELOG.md`).
 
-Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 2.0.3.
+Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 6.0.0.
+
+## 2026-12-11: offline verifier 6.0.0 across the portal
+
+- The offline verifier pin moves from 2.0.3 to 6.0.0 on npm and PyPI, in the README tables, the SDK pages, the FAQ, the reference table, the getting-started and troubleshooting pages, and the governed quickstart script.
+- The verifier needs a signed trust file: pass `--trust-anchor` and keep `trust.json.sig` next to the trust file (decision D30). The steps are in [Evidence verification](security/evidence-verification.md).
+- The verifier accepts only schema 3 records (decision D24). The legacy trust-file settings `allowLegacyV2` and `allowLegacyOnly` are removed, and no page tells you to set them any more.
+- `verify-standalone.sh` writes and signs a test trust file with a generated anchor, and changes `transaction.status` for its tamper check.
+- Pages that record a 2.0.3 run keep that run as history and say so. The [coverage report](COVERAGE.md) has a note at the top.
+
+## 2026-12-09: `Idempotency-Key` on policy version 2 decisions
+
+- `POST /v2/decisions` accepts an `Idempotency-Key` header (1 to 200 characters: letters, digits, `.`, `:`, `_`, `-`). The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new. The same key with a different request is refused with `422 idempotency_key_reused`. Keys are scoped to the caller.
+- The OpenAPI description, the bundle, the code samples and the Postman collection are regenerated from `openapi/openapi.yaml`.
+- The SDKs do not yet send the header on `decidePolicyV2` or `decide_policy_v2`. A client that retries through an SDK can record a second decision. Send the header over HTTP until they do.
 
 ## 2026-11-20: execution system defects fixed; publishing decided
 
@@ -6205,6 +6237,8 @@ Source: docs/developer-portal/COVERAGE.md
 
 # Documentation coverage and verification report
 
+> Rows that name `@parmana/verifier` 2.0.3 or `parmana-verifier` 2.0.3 record runs of that version, kept as history. The verifier is now 6.0.0, which accepts only schema 3 records. See the [changelog](CHANGELOG.md) for 2026-12-11.
+
 [Portal home](README.md) · [Changelog](CHANGELOG.md) · [Known issues](#known-issues-found-during-this-review)
 
 This report says what was documented, what was checked, what was run, what failed, and what remains. It was produced on **2026-11-20** from the parmana-core checkout on branch `ccr-ead4b602-t6o6n7`. The checkout's HEAD commit before this work was `1845194`. Every result below was observed in that run. Nothing is reported as passing that was not run.
@@ -6279,7 +6313,7 @@ Each row is a command that was run, its observed result, and the time it took wh
 | Schema 2 record, legacy trust settings, as written                                          | `valid: true`, `coverage: legacy`.                                                                                  |
 | Schema 2 record, a covered field changed (`executions[0].decision.outcome`)                 | `valid: false`, `trustRecordHash mismatch`.                                                                         |
 | Schema 2 record, an **uncovered** field changed (`updatedAt`)                               | **`valid: true`**. Not detected. Reproduced.                                                                        |
-| Schema 3 hybrid record (ed25519 + ml-dsa-65), default trust rules                          | `valid: true`, `coverage: full`, `hybridSignatures: true`.                                                          |
+| Schema 3 hybrid record (ed25519 + ml-dsa-65), default trust rules                           | `valid: true`, `coverage: full`, `hybridSignatures: true`.                                                          |
 | Schema 3 record, uncovered field changed (`updatedAt`)                                      | `valid: false`, both signatures fail.                                                                               |
 | The same schema 3 record through the TypeScript SDK offline function                        | `valid: true`, `coverage: full`. Tampered: `valid: false`.                                                          |
 | The same schema 3 record through the Python SDK offline function                            | `valid: true`, `coverage: full`. Tampered: `valid: false`.                                                          |
@@ -6606,7 +6640,7 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 
 ### F24. Hybrid signing run live; the verifier accepts the production-format record (verified)
 
-- **Evidence.** A quickstart server with `CRYPTO_MODE=hybrid`, `PRIMARY_SIGNATURE_PROVIDER=ed25519` and `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, with its `default-secondary` key generated by `scripts/generate-keypair.ts`. The governed flow produced a record in schema 3 with two signatures, `ed25519` and `ml-dsa-65`. The record was fetched from `GET /trust-records`, because the example stops before saving its file when its own offline check fails (it supplies only the primary key).
+- **Evidence.** A quickstart server with `CRYPTO_MODE=hybrid`, `PRIMARY_SIGNATURE_PROVIDER=ed25519` and `SECONDARY_SIGNATURE_PROVIDER=dilithium3`, with its `default-secondary` key generated by `scripts/generate-keypair.ts`. The governed flow produced a record in schema 3 with two signatures, `ed25519` and `dilithium3`. The record was fetched from `GET /trust-records`, because the example stops before saving its file when its own offline check fails (it supplies only the primary key).
 - **Verifier results.** With both keys pinned, `parmana-verify` (npm) and `python -m parmana_verifier` both report `valid: true`, `coverage: full`, and `hybridSignatures: true`. A copy with its outcome changed is rejected on the hash and the signature. With the dilithium key not pinned, the record is rejected with "no trusted key".
 - **What this does not show.** This was a single server on one machine. It does not show key rotation, the production key store (`PARMANA_KEY_DIR` or KMS), or a multi-server deployment. The governed example's offline step needs the secondary key to be supplied to pass; that is a gap in the example, not in the verifier.
 - **Decision for the owner.** Production keys must be generated, stored and pinned under a key policy before this is used for real records.
@@ -6617,10 +6651,10 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 - **Not verified.** Against a real AWS KMS key. The signer was tested with a fake. The Doctor check still refuses `hybrid` with `aws-kms` unless `PARMANA_HYBRID_KMS=true`, and the flag is off by default.
 - **Decision for the owner.** Whether to lift the refusal after a real KMS run. That needs an AWS sandbox account and a KMS ed25519 key; I have neither here.
 
-### F26. The ml-dsa-65 secondary key can come from AWS Secrets Manager, so it never has to be a file (built, not verified against real Secrets Manager)
+### F26. The dilithium3 secondary key can come from AWS Secrets Manager, so it never has to be a file (built, not verified against real Secrets Manager)
 
 - **Evidence.** `PARMANA_SECONDARY_KEY_SECRET_ID` names a Secrets Manager secret that holds the secondary private key as PEM. `SecretSecondaryKeyProvider` serves only the secondary key from the secret, caches it for five minutes, and passes every other key to the file provider. The secondary key's files are not required when the secret is set. At startup, `assertSecondaryKeySecretReachable` reads and parses the secret, so a bad secret stops the server before the first record. Tests (with an injected reader, no AWS): the key comes from the secret and its public key is derived from it; the secondary key is never asked of the fallback; the secret is read once within the cache window and again after it; a failed read is not cached; a hybrid record signed with it verifies.
-- **Not verified.** Against a real AWS Secrets Manager secret. The startup check now has unit tests (five, with an injected reader): no secret configured, a readable ml-dsa-65 key, an unreadable secret, a value that is not PEM, and an ed25519 key. The check refuses any key that is not ML-DSA-65, and it never puts key material in an error. It has not run against a real secret. The Terraform that sets the read policy is in `infra/parmana-prod-signing/main.tf` (PR #760). It was applied to a test account and read-checked from EC2 on 2026-11-21 (`docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md`). Not applied to production.
+- **Not verified.** Against a real AWS Secrets Manager secret. The startup check now has unit tests (five, with an injected reader): no secret configured, a readable dilithium3 key, an unreadable secret, a value that is not PEM, and an ed25519 key. The check refuses any key that is not ML-DSA-65, and it never puts key material in an error. It has not run against a real secret. The Terraform that sets the read policy is in `infra/parmana-prod-signing/main.tf` (PR #760). It was applied to a test account and read-checked from EC2 on 2026-11-21 (`docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md`). Not applied to production.
 - **Decision for the owner.** Who may read the secret (IAM policy), and whether the same secret store should hold the classical key. This change does not read the classical key from a secret.
 
 ### F27. The first test secret held a key of unknown origin; removed from the test account and replaced (contained; production origin not established)
@@ -6646,7 +6680,7 @@ Items that **were** fixed, and how each was checked, are in [COVERAGE.md](COVERA
 - **Confirmed (2026-11-21).** The public JWKS at `https://parmana-api-real.vercel.app/.well-known/jwks.json` publishes one Ed25519 verification key, with `keyId` `alias/parmana-prod`. Its public key (`MCowBQYDK2VwAyEAMEVLc85qBUiOWQelvmkrHnH243O1j5SE+pkBWE9LL1U=`) is identical to the public key of KMS key `7b0c7156…` shown in the console's Public key tab. Key `2787acce…` is not published. So production publishes the key created on 13 November, through the alias, and the server's key ID is the alias `alias/parmana-prod`, not a raw key ID.
 - **Correction.** An earlier note said the environment variable holds a key ID rather than an alias. The published `keyId` shows the server uses the alias. The variable's exact value is still hidden by Vercel, but the published key confirms what production signs with.
 - **Secondary key source (2026-11-21, Vercel, Production scope).** `PARMANA_KEY_MATERIAL_JSON` is set (added 21 October). `PARMANA_SECONDARY_KEY_SECRET_ID` is not set. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry. The earlier note that it did came from the runbook, not from the variable, and is withdrawn. Where, if anywhere, production's secondary key is stored is open. The runbook's 10 November deadline to move keys out of that variable still applies to any keys that are in it.
-- **Crypto mode (2026-11-21, operator report).** `CRYPTO_MODE` is set for Production (added 11 September) and is `single`. Hybrid signing was never turned on in production. `PARMANA_HYBRID_KMS` is not set. So the secondary (ML-DSA-65) key is not used to sign anything in production. The code paths that use it (the hybrid signer and hybrid receipt signing) run only in hybrid mode. The secondary key is not used to sign in production. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry, so no secondary key is held in Vercel.
+- **Crypto mode (2026-11-21, operator report).** `CRYPTO_MODE` is set for Production (added 11 September) and is `single`. Hybrid signing was never turned on in production. `PARMANA_HYBRID_KMS` is not set. So the secondary (dilithium3) key is not used to sign anything in production. The code paths that use it (the hybrid signer and hybrid receipt signing) run only in hybrid mode. The secondary key is not used to sign in production. The operator reports that `PARMANA_KEY_MATERIAL_JSON` has no `default-secondary` entry, so no secondary key is held in Vercel.
 - **Previously recorded.** Production has a live Ed25519 signing key that predates the Terraform work, and a second key with the alias the Terraform created. Which key the production server signs with has not been confirmed from this record. The state's alias points to the second key.
 - **Not done.** No key was disabled, deleted or re-aliased. Nothing in this record changes production's signing.
 - **Decision for the owner.** Confirm which key the production server uses, and whether `7b0c7156…` is needed. Until then, neither key is to be disabled, deleted or re-aliased.

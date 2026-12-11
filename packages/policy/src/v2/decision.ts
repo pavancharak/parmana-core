@@ -20,8 +20,11 @@ import type { ValidationRegister } from "./validatePolicyV2.js";
 import {
   canonicalize,
   verifySourceAnswer,
+  type IssuedSourceQuery,
   type NonceStore,
-  type SignedAnswer,
+  type RecordedSourceAnswer,
+  type SignedSourceAnswer,
+  type SourceKeyWindows,
 } from "./sourceAnswer.js";
 import {
   validatePolicyV2,
@@ -69,7 +72,7 @@ export interface DecisionRegister {
 /** The signed inputs a decision used. They are stored with the decision so it can be replayed. */
 export interface DecisionInputs {
   /** The signed answer for each sourced signal. */
-  readonly answers: Readonly<Record<string, SignedAnswer>>;
+  readonly answers: Readonly<Record<string, RecordedSourceAnswer>>;
   /** The approval artifact for each approval signal, as presented. */
   readonly approvals: Readonly<Record<string, unknown>>;
 }
@@ -106,13 +109,23 @@ export interface ApprovedPolicy {
 }
 
 /** Asks a registered source for one answer. It may throw if the source is down. */
+/**
+ * What a source client returns for one query: the query as it was issued (with
+ * the nonce it sent), and the envelope the source answered with.
+ */
+export interface SourcedReply {
+  readonly issued: IssuedSourceQuery;
+  readonly envelope: unknown;
+}
+
 export type SourceClient = (query: {
   readonly source: string;
+  readonly signalKey: string;
   readonly claim: string;
   readonly subject: string;
   readonly action: string;
   readonly transactionId: string;
-}) => Promise<unknown>;
+}) => Promise<SourcedReply>;
 
 /** Verifies an approval artifact for the exact value it must match. */
 export type ApprovalChecker = (
@@ -137,6 +150,8 @@ export interface DecisionDeps {
   readonly register: DecisionRegister;
   readonly sources: SourceClient;
   readonly nonces: NonceStore;
+  /** Per-key validity windows for sources (D29 step 10), when the deployment has them. */
+  readonly sourceKeyWindows?: SourceKeyWindows;
   readonly approvals: ApprovalChecker;
   readonly now: () => Date;
 }
@@ -301,7 +316,7 @@ export async function decide(
   deps: DecisionDeps,
 ): Promise<Decision> {
   const inputs: {
-    answers: Record<string, SignedAnswer>;
+    answers: Record<string, RecordedSourceAnswer>;
     approvals: Record<string, unknown>;
   } = { answers: {}, approvals: {} };
   const core = await decideCore(request, deps, inputs);
@@ -318,7 +333,7 @@ async function decideCore(
   request: DecisionRequest,
   deps: DecisionDeps,
   inputs: {
-    answers: Record<string, SignedAnswer>;
+    answers: Record<string, RecordedSourceAnswer>;
     approvals: Record<string, unknown>;
   },
 ): Promise<CoreDecision> {
@@ -368,10 +383,11 @@ async function decideCore(
         undefined,
         values,
       );
-    let answer: unknown;
+    let reply: SourcedReply;
     try {
-      answer = await deps.sources({
+      reply = await deps.sources({
         source: decl.source ?? "",
+        signalKey: name,
         claim: decl.claim ?? "",
         subject,
         action: request.capability,
@@ -386,21 +402,31 @@ async function decideCore(
         values,
       );
     }
-    const verified = await verifySourceAnswer(
-      answer,
-      {
-        source: decl.source ?? "",
-        claim: decl.claim ?? "",
-        subject,
-        action: request.capability,
-        transactionId: request.transactionId,
-      },
-      {
-        keyFor: (s, k) => deps.register.keyFor(s, k),
-        nonces: deps.nonces,
-        now,
-      },
-    );
+    const issued = reply.issued;
+    if (
+      issued.source !== (decl.source ?? "") ||
+      issued.signalKey !== name ||
+      issued.claim !== (decl.claim ?? "") ||
+      issued.subject !== subject ||
+      issued.action !== request.capability ||
+      issued.transactionId !== request.transactionId
+    ) {
+      return refuse(
+        policyRef,
+        "SOURCE_NOT_VERIFIED",
+        `The source answered a different query for "${name}".`,
+        undefined,
+        values,
+      );
+    }
+    const verified = await verifySourceAnswer(reply.envelope, issued, {
+      keyFor: (s, k) => deps.register.keyFor(s, k),
+      nonces: deps.nonces,
+      now,
+      ...(deps.sourceKeyWindows !== undefined && {
+        keyWindows: deps.sourceKeyWindows,
+      }),
+    });
     if (!verified.ok) {
       return refuse(
         policyRef,
@@ -410,9 +436,21 @@ async function decideCore(
         values,
       );
     }
-    const signed = answer as SignedAnswer;
-    inputs.answers[name] = signed;
-    const observed = Date.parse(signed.payload.observedAt);
+    if (verified.status !== "observed" || verified.value === undefined) {
+      return refuse(
+        policyRef,
+        "SOURCE_NOT_VERIFIED",
+        `The source has no observed value for "${name}" (${verified.status}${verified.reason !== undefined ? `: ${verified.reason}` : ""}).`,
+        undefined,
+        values,
+      );
+    }
+    const value = verified.value;
+    inputs.answers[name] = {
+      issued,
+      envelope: reply.envelope as SignedSourceAnswer,
+    };
+    const observed = Date.parse(verified.observedAt ?? "");
     if (
       decl.maxAgeSeconds !== undefined &&
       now.getTime() - observed > decl.maxAgeSeconds * 1000
@@ -425,7 +463,7 @@ async function decideCore(
         values,
       );
     }
-    if (!typeMatches(decl.type, verified.value)) {
+    if (!typeMatches(decl.type, value)) {
       return refuse(
         policyRef,
         "SOURCE_NOT_VERIFIED",
@@ -436,16 +474,16 @@ async function decideCore(
     }
     // 3. The caller's proposed value must agree with the source.
     const proposed = request.signals[name];
-    if (proposed !== undefined && proposed !== verified.value) {
+    if (proposed !== undefined && proposed !== value) {
       return refuse(
         policyRef,
         "INVALID",
-        `The caller proposed ${JSON.stringify(proposed)} for "${name}", but the source reports ${JSON.stringify(verified.value)}.`,
+        `The caller proposed ${JSON.stringify(proposed)} for "${name}", but the source reports ${JSON.stringify(value)}.`,
         undefined,
         values,
       );
     }
-    values[name] = { value: verified.value, provenance: "sourced" };
+    values[name] = { value, provenance: "sourced" };
   }
 
   // Untrusted and AI values come from the caller. An AI value must be in its closed set.

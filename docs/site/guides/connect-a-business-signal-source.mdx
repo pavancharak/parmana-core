@@ -167,7 +167,7 @@ The endpoint answers `200`:
 ```json
 {
   "answer": {
-    "version": 1,
+    "version": 2,
     "source": "erp",
     "nonce": "…",
     "signalKey": "invoicePaid",
@@ -178,13 +178,18 @@ The endpoint answers `200`:
     "observedAt": "2026-10-11T11:59:58.000Z",
     "validUntil": "2026-10-11T12:05:00.000Z"
   },
-  "signature": { "algorithm": "ed25519", "keyId": "erp-2026-10", "value": "…" }
+  "signatures": [
+    { "algorithm": "ed25519", "keyId": "erp-2026-10", "signature": "…" }
+  ]
 }
 ```
 
 `answer` echoes `source`, `nonce`, `signalKey`, `claim` and `subject` from the query, so an answer cannot be replayed to
 another question. `status` is `observed` with `value` and `observedAt` (and optionally `validUntil`), or `not_found` or
-`conflicting` with a `reason`. `signature.value` is the base64 Ed25519 signature over the canonical JSON of `answer`.
+`conflicting` with a `reason`. `signatures` is a non-empty array. Each entry's `signature` is the base64 signature over the
+canonical JSON of `answer`, made with the algorithm of the key registered for the source (`ed25519` or `ml-dsa-65`). Every
+entry must match that algorithm and, when a key id is registered, that `keyId`. Version 1 answers, with a single
+`signature` object, are no longer accepted.
 
 ## What each answer does
 
@@ -195,7 +200,7 @@ another question. `status` is `observed` with `value` and `observedAt` (and opti
 | Answers `not_found`, the request names no business object, or the value has the wrong type                                                                                                                                                         | `MISSING_DATA`       |
 | Answers `conflicting`                                                                                                                                                                                                                              | `CONFLICTING_DATA`   |
 | Answers older than `maxAgeSeconds`, or past its own `validUntil`                                                                                                                                                                                   | `VALIDATION_EXPIRED` |
-| Is not registered or was revoked; times out; answers other than `200`; or answers anything Parmana cannot trust: not JSON, not echoing the query, not version 1, unsigned or wrongly signed when a key is registered, signed under another `keyId` | `SOURCE_UNAVAILABLE` |
+| Is not registered or was revoked; times out; answers other than `200`; or answers anything Parmana cannot trust: not JSON, not echoing the query, not version 2, unsigned or wrongly signed when a key is registered, signed under another `keyId` | `SOURCE_UNAVAILABLE` |
 
 Every status but `VALID` refuses the request; nothing is executed, and the Refusal Record carries the reason.
 

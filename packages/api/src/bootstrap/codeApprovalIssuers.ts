@@ -218,8 +218,9 @@ export function createCodeApprovalIssuerRegistry(): StaticApprovalIssuerRegistry
  * entry's publicKeyPem when present, otherwise from its file under
  * approval-issuers/ in the key directory, which is looked up only when
  * a file is needed. Fails closed at startup: a missing file, an
- * unparseable key, a key that is not Ed25519 (approvals are verified
- * with Ed25519 only, APPROVAL_ARTIFACT_CRYPTO_PROVIDER), or the same
+ * unparseable key, a key that is not Ed25519 (the code-configured list
+ * accepts Ed25519 only; approvers registered through maker checker may
+ * use ML-DSA-65), or the same
  * approver and key id twice stops the server.
  */
 export function buildApprovalIssuerRegistry(

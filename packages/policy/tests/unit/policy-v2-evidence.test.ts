@@ -26,13 +26,54 @@ import {
 import { PolicyRegister, type Person } from "../../src/v2/register.js";
 import {
   MemoryNonceStore,
-  signAnswer,
-  type AnswerPayload,
+  signSourceAnswer,
+  type IssuedSourceQuery,
+  type SignedSourceAnswer,
 } from "../../src/v2/sourceAnswer.js";
 
 /** Tests for evidence and replay (design 4.9; plan step 8). */
 
 const NOW = new Date("2026-11-18T09:00:00.000Z");
+
+/** A source's reply to one query: the query as issued, and the source's signed answer. */
+function sourceReply(
+  query: {
+    source: string;
+    signalKey: string;
+    claim: string;
+    subject: string;
+    action: string;
+    transactionId: string;
+  },
+  value: string | number | boolean,
+  key: KeyObject,
+  keyId: string,
+  observedAt: string,
+): { issued: IssuedSourceQuery; envelope: SignedSourceAnswer } {
+  const nonce = `n-${Math.random().toString(36).slice(2)}`;
+  return {
+    issued: {
+      ...query,
+      nonce,
+      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+    },
+    envelope: signSourceAnswer(
+      {
+        version: 2,
+        source: query.source,
+        nonce,
+        signalKey: query.signalKey,
+        claim: query.claim,
+        subject: query.subject,
+        status: "observed",
+        value,
+        observedAt,
+      },
+      key,
+      keyId,
+    ),
+  };
+}
 const CAPABILITY = "erp:pay-invoice";
 
 const keys: Record<
@@ -276,19 +317,13 @@ async function decideAndRecord(
       "vendor-master:vendor.verified": true,
       "ledger:funds.available": true,
     };
-    const payload: AnswerPayload = {
-      source: query.source,
-      keyId: `${query.source}-key`,
-      claim: query.claim,
-      subject: query.subject,
-      value: values[`${query.source}:${query.claim}`]!,
-      action: query.action,
-      transactionId: query.transactionId,
-      nonce: `n-${Math.random().toString(36).slice(2)}`,
-      observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
-      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
-    };
-    return signAnswer(payload, keys[query.source]!.privateKey);
+    return sourceReply(
+      query,
+      values[`${query.source}:${query.claim}`]!,
+      keys[query.source]!.privateKey,
+      `${query.source}-key`,
+      new Date(NOW.getTime() - 1_000).toISOString(),
+    );
   };
   const request: DecisionRequest = {
     capability: CAPABILITY,

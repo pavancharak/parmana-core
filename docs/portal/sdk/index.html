@@ -106,16 +106,16 @@
 <tr>
 <td><code>@parmana/verifier</code></td>
 <td>npm</td>
-<td>2.0.3</td>
-<td>2.0.3</td>
+<td>6.0.0</td>
+<td>6.0.0</td>
 <td><strong>Implemented</strong></td>
 <td>Offline verifier and <code>parmana-verify</code> command. No dependencies.</td>
 </tr>
 <tr>
 <td><code>parmana-verifier</code></td>
 <td>PyPI</td>
-<td>2.0.3</td>
-<td>2.0.3</td>
+<td>6.0.0</td>
+<td>6.0.0</td>
 <td><strong>Implemented</strong></td>
 <td>Python version of the offline verifier, same results.</td>
 </tr>
@@ -179,11 +179,11 @@
 <p>Packages marked public in <code>package.json</code> but <strong>not on npm</strong> are server building blocks. They are not integration points, and you do not install them. They are the runtime, policy engine, governance, approval, gateway, storage, replay and governance UI: <code>@parmana/api</code>, <code>@parmana/runtime</code>, <code>@parmana/policy</code>, <code>@parmana/approval</code>, <code>@parmana/capability-registry</code>, <code>@parmana/execution-control</code>, <code>@parmana/execution-gateway</code>, <code>@parmana/replay</code>, <code>@parmana/storage</code> and <code>@parmana/governance-ui</code>. They run inside the server built from this repository.</p>
 <h2 id="install-commands-as-checked">Install commands, as checked<a class="anchor" href="#install-commands-as-checked" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npm install @parmana/sdk@4.1.1
-npm install @parmana/verifier@2.0.3
+npm install @parmana/verifier@6.0.0
 npm install -g @parmana/cli@4.1.1          # see cli.md for how to run it
 pip install "parmana==4.1.1"
 pip install "parmana[verify]==4.1.1"       # for parmana.crypto signing and offline checks
-pip install "parmana-verifier==2.0.3"</code></pre></div>
+pip install "parmana-verifier==6.0.0"</code></pre></div>
 <p>The install commands were run in fresh directories and confirmed that the packages resolve, the exports exist, and the verifier&#39;s <code>parmana-verify</code> command runs.</p>
 <h2 id="discover-the-methods">Discover the methods<a class="anchor" href="#discover-the-methods" aria-label="Link to this section">#</a></h2>
 <ul>
@@ -205,8 +205,8 @@ pip install "parmana-verifier==2.0.3"</code></pre></div>
 <h2 id="versioning-and-compatibility">Versioning and compatibility<a class="anchor" href="#versioning-and-compatibility" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>The SDK packages share one version number with the server repository (4.1.1 at the time of writing).</li>
-<li>The offline verifiers have their own version (2.0.3).</li>
-<li>A record carries a <code>schemaVersion</code>. The verifiers and the SDKs handle schema version 2 (legacy) and 3 (whole-record). See <a href="../security/evidence-verification.html">Evidence verification</a>.</li>
+<li>The offline verifiers have their own version (6.0.0).</li>
+<li>A record carries a <code>schemaVersion</code>. The verifiers accept only schema version 3 (decision D24). The SDKs still read schema version 2 records written by earlier builds and report them as <code>coverage: legacy</code>. See <a href="../security/evidence-verification.html">Evidence verification</a>.</li>
 <li>The server&#39;s <code>GET /version</code> reports the <code>@parmana/api</code> package version (4.1.1 in this build). An earlier build reported a hand-typed <code>0.4.0</code>; that is fixed, and the value now matches the packages.</li>
 </ul>
 <h2 id="next">Next<a class="anchor" href="#next" aria-label="Link to this section">#</a></h2>
