@@ -1,5 +1,7 @@
 import { createPublicKey } from "node:crypto";
 
+import { policyV2 } from "@parmana/policy";
+
 import type {
   ApprovalIssuerRegistry,
   ResolvedApprovalIssuer,
@@ -71,13 +73,13 @@ export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
       const publicKey = createPublicKey(record.publicKeyPem);
 
       // The algorithm is the key's own type, so a stored key cannot be
-      // presented under a weaker one (D29 step 4). Only the two algorithms
-      // this server verifies are accepted.
+      // presented under a weaker one (D29 step 4). Approval keys are Ed25519 only
+      // (CRYPTO-INVENTORY.md, section 8.8 G).
       const algorithm = publicKey.asymmetricKeyType;
 
-      if (algorithm !== "ed25519" && algorithm !== "ml-dsa-65") {
+      if (!policyV2.approvals.isApproverKey(publicKey)) {
         throw new Error(
-          `the stored key is ${algorithm}, not a supported approval key`,
+          `the stored key is ${algorithm}, not ${policyV2.approvals.APPROVER_KEY_TYPE}. Approval keys must be ${policyV2.approvals.APPROVER_KEY_TYPE}.`,
         );
       }
 
@@ -85,7 +87,7 @@ export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
         publicKey,
         revoked: record.revoked,
         capabilities: record.capabilities,
-        algorithm,
+        algorithm: policyV2.approvals.APPROVER_KEY_TYPE,
       };
     } catch (error) {
       console.error({

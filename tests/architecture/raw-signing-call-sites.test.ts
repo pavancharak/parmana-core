@@ -30,12 +30,10 @@ const ALLOWED_DIRECT_CALL_SITES: Readonly<Record<string, string>> = {
     "Provider class: the place where ML-DSA-65 sign() and verify() live.",
   "crypto/src/KeyValidityStore.ts":
     "Verifies the signed key-validity file directly. The provider's verify() would also accept large-message commitments, so it needs a decision first.",
-  "execution-control/src/GatewayAttestation.ts":
-    "Signs and verifies attestations synchronously. The provider's sign() is async by interface, which needs the frozen provider file to change (D8).",
   "policy/src/v2/approvals.ts":
-    "Signs and verifies approval payloads. @parmana/policy does not depend on @parmana/crypto, so the provider cannot be imported without a package-graph decision.",
+    "Verifies approval payloads directly. Signing goes through Ed25519SignatureProvider. Verify stays raw until the verify() semantics decision (CRYPTO-INVENTORY 8.8 item 4).",
   "policy/src/v2/sourceAnswer.ts":
-    "Verifies business-source answers. Same blocker as approvals.ts. The provider's verify() would also change which encodings are accepted.",
+    "Verifies business-source answers directly. Blocked on the verify() semantics decision (CRYPTO-INVENTORY 8.8 item 4), not on the package graph.",
   "api/src/auth/GitHubOidcAuthenticator.ts":
     "Verifies GitHub OIDC JWT signatures directly. The algorithm is fixed to RS256 by the authenticator.",
 };

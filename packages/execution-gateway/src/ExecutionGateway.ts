@@ -62,8 +62,9 @@ export interface ExecutionControlOptions {
    * When present, called once per execute() call with the
    * authorizationId of the request being released, to mint a fresh,
    * request-bound gatewayAuthentication value instead of reusing the
-   * static gatewayAuthentication field above. Takes precedence over it
-   * when both are supplied.
+   * static gatewayAuthentication field above. The result may be a Promise
+   * (GatewayAttestationSigner.sign is async); it is awaited. Takes precedence
+   * over the static field when both are supplied.
    */
   readonly mintGatewayAuthentication?: (authorizationId: string) => unknown;
 
@@ -1018,7 +1019,7 @@ export class ExecutionGateway implements ExecutionSystem {
       if (this.executionControl.service !== undefined) {
         const gatewayAuthentication =
           this.executionControl.mintGatewayAuthentication !== undefined
-            ? this.executionControl.mintGatewayAuthentication(
+            ? await this.executionControl.mintGatewayAuthentication(
                 request.authorization.payload.authorizationId,
               )
             : this.executionControl.gatewayAuthentication;

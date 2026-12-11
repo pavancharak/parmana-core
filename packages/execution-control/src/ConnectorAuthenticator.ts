@@ -11,10 +11,10 @@ export class InMemoryConnectorAuthenticator implements ConnectorAuthenticator {
     private readonly connectorIdentities: readonly ConnectorIdentity[],
   ) {}
 
-  authenticateGateway(
+  async authenticateGateway(
     identity: GatewayIdentity,
     authentication: unknown,
-  ): boolean {
+  ): Promise<boolean> {
     return (
       authentication === this.gatewayAuthentication &&
       identity.gatewayId === this.gateway.gatewayId &&

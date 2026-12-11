@@ -30,9 +30,9 @@ import { createTrustedFacts } from "../helpers/trusted-facts.js";
 const OPERATOR_KEY = "v2-kill-switch-operator-raw-key-for-tests-only";
 const AGENT_KEY = "v2-kill-switch-agent-raw-key-for-tests-only";
 
-function buildApp() {
+async function buildApp() {
   const trustedFacts = createTrustedFacts();
-  const { executionSystem } = createInspectableExecutionSystem();
+  const { executionSystem } = await createInspectableExecutionSystem();
   const application = createApplication(
     executionSystem,
     undefined,
@@ -105,7 +105,7 @@ afterAll(() => {
 
 describe("v2 decisions behind the kill switch (ADR-0017)", () => {
   it("refuses a v2 decision with KILL_SWITCH_ACTIVE while the switch is tripped", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
     const tripped = await request(app)
       .post("/kill-switch/trip")
       .set("Authorization", `Bearer ${OPERATOR_KEY}`)
@@ -121,7 +121,7 @@ describe("v2 decisions behind the kill switch (ADR-0017)", () => {
   });
 
   it("does not refuse a v2 decision on the kill switch when the switch is not tripped", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
     const response = await request(app)
       .post("/v2/decisions")
       .set("Authorization", `Bearer ${AGENT_KEY}`)

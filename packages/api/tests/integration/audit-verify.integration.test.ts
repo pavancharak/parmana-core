@@ -22,8 +22,8 @@ const trustedFacts = createTrustedFacts();
  * refusal-record.integration.test.ts already proves for POST /refusal/verify.
  */
 describe("Audit event signature verification (HTTP boundary)", () => {
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -45,7 +45,7 @@ describe("Audit event signature verification (HTTP boundary)", () => {
   };
 
   it("reports a genuinely signed caller audit event as valid", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const crypto = new AuditEventCrypto();
 
     const signature = await crypto.sign(CALLER_EVENT);
@@ -59,7 +59,7 @@ describe("Audit event signature verification (HTTP boundary)", () => {
   });
 
   it("reports a tampered audit event as invalid, not as a crash", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const crypto = new AuditEventCrypto();
 
     const signature = await crypto.sign(CALLER_EVENT);
@@ -80,7 +80,7 @@ describe("Audit event signature verification (HTTP boundary)", () => {
   });
 
   it("rejects a structurally malformed verify request with 400, not a 500", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app)
       .post("/audit/verify")
@@ -90,7 +90,7 @@ describe("Audit event signature verification (HTTP boundary)", () => {
   });
 
   it("requires no caller authentication at all, even when caller-auth is enabled for every other route", async () => {
-    const { executionSystem } = createInspectableExecutionSystem();
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,

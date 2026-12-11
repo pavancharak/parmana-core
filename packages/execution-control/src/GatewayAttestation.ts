@@ -1,11 +1,12 @@
-import { sign, verify, type KeyObject } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 
-import { CanonicalSerializer } from "@parmana/crypto";
+import { CanonicalSerializer, Ed25519SignatureProvider } from "@parmana/crypto";
 
 import type { Clock } from "./Clock.js";
 import type { IdGenerator } from "./IdGenerator.js";
 
 const serializer = new CanonicalSerializer();
+const signatures = new Ed25519SignatureProvider();
 
 /**
  * How long a gateway attestation is accepted after it is issued. An
@@ -56,12 +57,10 @@ export interface GatewayAttestation {
 }
 
 /**
- * Mints signed Gateway attestations using the same Ed25519 sign()
- * primitive as Ed25519SignatureProvider (packages/crypto), called
- * directly rather than through @parmana/crypto's async wrapper because
- * ConnectorAuthenticator.authenticateGateway() is a synchronous
- * interface — binding.ts in this same package calls node:crypto
- * directly for the same reason.
+ * Mints signed Gateway attestations through Ed25519SignatureProvider
+ * (packages/crypto), the single place Ed25519 signing happens for this
+ * kind of value. ConnectorAuthenticator.authenticateGateway() is async,
+ * so the provider's async interface can be used directly.
  */
 export class GatewayAttestationSigner {
   constructor(
@@ -69,11 +68,11 @@ export class GatewayAttestationSigner {
     private readonly idGenerator: IdGenerator,
   ) {}
 
-  sign(
+  async sign(
     gatewayId: string,
     authorizationId: string,
     privateKey: KeyObject,
-  ): GatewayAttestation {
+  ): Promise<GatewayAttestation> {
     const issuedAt = this.clock.now();
     const payload: GatewayAttestationPayload = Object.freeze({
       gatewayId,
@@ -85,11 +84,10 @@ export class GatewayAttestationSigner {
       ).toISOString(),
     });
 
-    const signature = sign(
-      null,
+    const signature = await signatures.sign(
       serializer.serialize(payload),
       privateKey,
-    ).toString("base64");
+    );
 
     return Object.freeze({ payload, signature });
   }
@@ -116,11 +114,10 @@ export function isGatewayAttestation(
 export function verifyGatewayAttestationSignature(
   attestation: GatewayAttestation,
   publicKey: KeyObject,
-): boolean {
-  return verify(
-    null,
+): Promise<boolean> {
+  return signatures.verify(
     serializer.serialize(attestation.payload),
+    attestation.signature,
     publicKey,
-    Buffer.from(attestation.signature, "base64"),
   );
 }

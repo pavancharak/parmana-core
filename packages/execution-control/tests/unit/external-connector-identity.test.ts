@@ -14,7 +14,7 @@ const gateway = {
 };
 
 describe("external connector identity", () => {
-  it("names the capability in both fields", () => {
+  it("names the capability in both fields", async () => {
     expect(externalConnectorIdentity("erp:create-invoice")).toEqual({
       connectorId: "ext-erp:create-invoice",
       publicIdentity: "spiffe://parmana/connectors/external/erp:create-invoice",
@@ -22,7 +22,7 @@ describe("external connector identity", () => {
     });
   });
 
-  it("is trusted by an authenticator scoped to it, and by no other", () => {
+  it("is trusted by an authenticator scoped to it, and by no other", async () => {
     const { publicKey } = generateKeyPairSync("ed25519");
     const invoice = externalConnectorIdentity("erp:create-invoice");
     const voidInvoice = externalConnectorIdentity("erp:void-invoice");
@@ -43,7 +43,7 @@ describe("external connector identity", () => {
     expect(scoped.authenticateConnector(voidInvoice)).toBe(false);
   });
 
-  it("keeps the gateway trust of the authenticator it was scoped from", () => {
+  it("keeps the gateway trust of the authenticator it was scoped from", async () => {
     const { publicKey } = generateKeyPairSync("ed25519");
     const invoice = externalConnectorIdentity("erp:create-invoice");
     const scoped = new SignedTokenConnectorAuthenticator(
@@ -52,6 +52,6 @@ describe("external connector identity", () => {
       [],
     ).scopedTo([invoice]);
 
-    expect(scoped.authenticateGateway(gateway, undefined)).toBe(false);
+    expect(await scoped.authenticateGateway(gateway, undefined)).toBe(false);
   });
 });

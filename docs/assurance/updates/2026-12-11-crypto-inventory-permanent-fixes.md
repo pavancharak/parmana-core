@@ -71,3 +71,7 @@ Listed in `CRYPTO-INVENTORY.md`, section 8.9. Each needs an owner decision:
 5. Whether `@parmana/policy` may depend on `@parmana/crypto`.
 6. How `GatewayAttestation.ts` can use a provider, given the synchronous interface and the frozen provider file.
 7. The secrets provider and key storage paths.
+
+## Dated note, 2026-12-11 (later)
+
+Items 1, 2, 3, 5 and 6 of the list above were decided and implemented, as recorded in `docs/assurance/updates/2026-12-11-crypto-permanent-decisions.md`. Item 4 (provider `verify()` semantics) was not approved and is still open. Item 7 is still open. This record is not rewritten; its open-item list reflects the state at the time it was written.

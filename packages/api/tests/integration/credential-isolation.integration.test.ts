@@ -31,7 +31,7 @@ const trustedFacts = createTrustedFacts();
 describe("Credential Isolation (HTTP boundary)", () => {
   it("issues and destroys exactly one session credential for a successful /execute request", async () => {
     const { executionSystem, auditSink, sessionCredentialVault } =
-      createInspectableExecutionSystem();
+      await createInspectableExecutionSystem();
 
     const application = createApplication(
       executionSystem,
@@ -83,7 +83,7 @@ describe("Credential Isolation (HTTP boundary)", () => {
 
   it("still issues and destroys the session credential when the connector executor fails", async () => {
     const { executionSystem, auditSink, sessionCredentialVault } =
-      createInspectableExecutionSystem({
+      await createInspectableExecutionSystem({
         executor: {
           async execute() {
             throw new Error("simulated downstream connector failure");
@@ -135,9 +135,10 @@ describe("Credential Isolation (HTTP boundary)", () => {
   });
 
   it("issues zero session credentials when the gateway attestation is spoofed", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem({
-      signAttestationWithWrongKey: true,
-    });
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem({
+        signAttestationWithWrongKey: true,
+      });
 
     const application = createApplication(
       executionSystem,

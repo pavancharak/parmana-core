@@ -39,10 +39,10 @@ const DEMO_APPROVER = {
   keyId: "sandbox-demo-approver-key-1",
 };
 
-function buildApp(
+async function buildApp(
   options: { sandbox?: boolean; corsOrigins?: readonly string[] } = {},
 ) {
-  const { executionSystem } = createInspectableExecutionSystem();
+  const { executionSystem } = await createInspectableExecutionSystem();
 
   return createApp(
     createApplication(
@@ -98,7 +98,7 @@ function sandboxVerifier() {
 
 describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   it("answers a preflight from a listed origin before authentication", async () => {
-    const response = await request(buildApp({ corsOrigins: [DOCS] }))
+    const response = await request(await buildApp({ corsOrigins: [DOCS] }))
       .options("/execute")
       .set("Origin", DOCS)
       .set("Access-Control-Request-Method", "POST")
@@ -115,7 +115,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   });
 
   it("names the listed origin on a real request, never *", async () => {
-    const response = await request(buildApp({ corsOrigins: [DOCS] }))
+    const response = await request(await buildApp({ corsOrigins: [DOCS] }))
       .get("/callers/me")
       .set("Origin", DOCS)
       .set("Authorization", `Bearer ${VISITOR_KEY}`);
@@ -126,7 +126,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   });
 
   it("still requires the key on a real request from a listed origin", async () => {
-    const response = await request(buildApp({ corsOrigins: [DOCS] }))
+    const response = await request(await buildApp({ corsOrigins: [DOCS] }))
       .get("/callers/me")
       .set("Origin", DOCS);
 
@@ -134,7 +134,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   });
 
   it("refuses a preflight from another origin, with no CORS header", async () => {
-    const response = await request(buildApp({ corsOrigins: [DOCS] }))
+    const response = await request(await buildApp({ corsOrigins: [DOCS] }))
       .options("/execute")
       .set("Origin", "https://attacker.example")
       .set("Access-Control-Request-Method", "POST");
@@ -144,7 +144,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   });
 
   it("sends no CORS header to another origin on a real request", async () => {
-    const response = await request(buildApp({ corsOrigins: [DOCS] }))
+    const response = await request(await buildApp({ corsOrigins: [DOCS] }))
       .get("/health")
       .set("Origin", "https://attacker.example");
 
@@ -153,7 +153,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
   });
 
   it("sends no CORS header at all when no origin is configured", async () => {
-    const response = await request(buildApp())
+    const response = await request(await buildApp())
       .get("/health")
       .set("Origin", DOCS);
 
@@ -163,7 +163,7 @@ describe("CORS (PARMANA_CORS_ORIGINS)", () => {
 
 describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   it("does not exist outside sandbox mode", async () => {
-    const response = await request(buildApp())
+    const response = await request(await buildApp())
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
       .send({
@@ -176,7 +176,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   });
 
   it("requires the key", async () => {
-    const response = await request(buildApp({ sandbox: true }))
+    const response = await request(await buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
       .send({
         capability: SANDBOX_CAPABILITY,
@@ -190,7 +190,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   it.each(["paytm:refund", "github:pr-merge", undefined])(
     "refuses to sign for capability %s",
     async (capability) => {
-      const response = await request(buildApp({ sandbox: true }))
+      const response = await request(await buildApp({ sandbox: true }))
         .post("/sandbox/approvals")
         .set("Authorization", `Bearer ${VISITOR_KEY}`)
         .send({ capability, resourceId: "demo-1" });
@@ -203,7 +203,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   it.each([undefined, "", "x".repeat(201), 42])(
     "refuses resourceId %s",
     async (resourceId) => {
-      const response = await request(buildApp({ sandbox: true }))
+      const response = await request(await buildApp({ sandbox: true }))
         .post("/sandbox/approvals")
         .set("Authorization", `Bearer ${VISITOR_KEY}`)
         .send({ capability: SANDBOX_CAPABILITY, resourceId });
@@ -214,7 +214,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   );
 
   it("signs an approval the server's verifier accepts once, for that resource only", async () => {
-    const response = await request(buildApp({ sandbox: true }))
+    const response = await request(await buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
       .send({
@@ -264,7 +264,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
   });
 
   it("is refused by a verifier that does not trust the demo approver", async () => {
-    const response = await request(buildApp({ sandbox: true }))
+    const response = await request(await buildApp({ sandbox: true }))
       .post("/sandbox/approvals")
       .set("Authorization", `Bearer ${VISITOR_KEY}`)
       .send({

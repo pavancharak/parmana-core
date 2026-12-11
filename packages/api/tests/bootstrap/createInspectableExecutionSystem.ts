@@ -65,9 +65,9 @@ export interface InspectableExecutionSystemOptions {
   readonly signAttestationWithWrongKey?: boolean;
 }
 
-export function createInspectableExecutionSystem(
+export async function createInspectableExecutionSystem(
   options: InspectableExecutionSystemOptions = {},
-): InspectableExecutionSystem {
+): Promise<InspectableExecutionSystem> {
   const auditSink = new MemoryExecutionAuditSink();
 
   const gatewayIdentity = createGatewayIdentity();
@@ -122,7 +122,7 @@ export function createInspectableExecutionSystem(
     authenticationMetadata: {},
   };
 
-  const registrationAttestation = attestationSigner.sign(
+  const registrationAttestation = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     "registration",
     signingKey,

@@ -26,19 +26,20 @@ describe("Credential non-exposure (HTTP boundary)", () => {
   it("gives the connector the credential, and keeps it out of the response and the audit evidence", async () => {
     let seenByConnector: unknown;
 
-    const { executionSystem, auditSink } = createInspectableExecutionSystem({
-      executor: {
-        async execute(executableContent, credential) {
-          seenByConnector = credential.value;
-          return {
-            ...executableContent,
-            success: true,
-            executedAt: new Date(),
-            metadata: {},
-          };
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem({
+        executor: {
+          async execute(executableContent, credential) {
+            seenByConnector = credential.value;
+            return {
+              ...executableContent,
+              success: true,
+              executedAt: new Date(),
+              metadata: {},
+            };
+          },
         },
-      },
-    });
+      });
 
     const app = createApp(
       createApplication(
@@ -67,13 +68,14 @@ describe("Credential non-exposure (HTTP boundary)", () => {
   });
 
   it("keeps the credential out of the response and the evidence when the connector fails", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem({
-      executor: {
-        async execute() {
-          throw new Error("simulated downstream connector failure");
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem({
+        executor: {
+          async execute() {
+            throw new Error("simulated downstream connector failure");
+          },
         },
-      },
-    });
+      });
 
     const app = createApp(
       createApplication(

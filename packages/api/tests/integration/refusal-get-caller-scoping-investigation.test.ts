@@ -26,8 +26,8 @@ describe("Caller scoping (HTTP boundary): GET /refusal/:id", () => {
   const CALLER_A_KEY = "refusal-scoping-caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "refusal-scoping-caller-b-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -83,7 +83,7 @@ describe("Caller scoping (HTTP boundary): GET /refusal/:id", () => {
   }
 
   it("blocks caller-b from GET /refusal/:id for caller-a's refused transaction", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const businessTransactionId = await rejectAsCallerA(app);
 
     const asCallerB = await request(app)

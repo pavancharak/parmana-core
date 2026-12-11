@@ -220,7 +220,7 @@ function checkStorage(
     }
   } else {
     add({ name, level: "pass", message: `${name} is ${provider}` });
-    checkDatabaseUrl(env, add);
+    checkDatabaseUrl(env, add, production);
     if (
       provider === "supabase" &&
       (env.SUPABASE_URL === undefined || env.SUPABASE_URL === "")
@@ -328,7 +328,11 @@ function checkDatabaseCaFile(
  * DATABASE_URL is required for postgres and supabase storage. Its value is never
  * printed, because it holds a password. The check reads the scheme only.
  */
-function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
+function checkDatabaseUrl(
+  env: Env,
+  add: (check: DoctorCheck) => void,
+  production: boolean,
+): void {
   const url = env.DATABASE_URL;
   if (url === undefined || url.trim() === "") {
     add({
@@ -349,6 +353,24 @@ function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
     });
     return;
   }
+  // Only a CA (PARMANA_DATABASE_CA_FILE or PARMANA_DATABASE_CA) makes the
+  // server certificate verified. Without one, sslmode=require encrypts the
+  // connection but does not authenticate the server. In production the server
+  // refuses to start in that case (assertDatabaseTlsConfigured), so the Doctor
+  // reports it as a failure too.
+  const hasCa = [env.PARMANA_DATABASE_CA_FILE, env.PARMANA_DATABASE_CA].some(
+    (value) => value !== undefined && value.trim() !== "",
+  );
+  if (production && !hasCa) {
+    add({
+      name: "DATABASE_URL",
+      level: "fail",
+      message:
+        "NODE_ENV=production with Postgres storage has no database CA, so the server certificate is not verified",
+      fix: "Set PARMANA_DATABASE_CA_FILE to the database's CA bundle (for RDS, see docker/rds/README.md)",
+    });
+    return;
+  }
   const sslmode = /[?&]sslmode=([a-z-]+)/.exec(url)?.[1];
   if (
     sslmode === undefined ||
@@ -362,13 +384,6 @@ function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
     });
     return;
   }
-  // sslmode=require encrypts the connection but does not verify the server
-  // certificate. Only a CA (PARMANA_DATABASE_CA_FILE or PARMANA_DATABASE_CA)
-  // makes the check verify it, so without one the connection is encrypted
-  // but not authenticated.
-  const hasCa = [env.PARMANA_DATABASE_CA_FILE, env.PARMANA_DATABASE_CA].some(
-    (value) => value !== undefined && value.trim() !== "",
-  );
   if (sslmode === "require" && !hasCa) {
     add({
       name: "DATABASE_URL",

@@ -91,7 +91,7 @@ async function main(): Promise<void> {
 
   console.log("--------------------------------------------------");
 
-  const attestation = attestationSigner.sign(
+  const attestation = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     authorization.payload.authorizationId,
     gatewayPrivateKey,
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
 
   console.log(
     "✓ Authenticates for its own authorizationId:",
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       attestation,
       authorization.payload.authorizationId,
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
 
   const { privateKey: attackerPrivateKey } = generateKeyPairSync("ed25519");
 
-  const spoofed = attestationSigner.sign(
+  const spoofed = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     authorization.payload.authorizationId,
     attackerPrivateKey,
@@ -133,7 +133,7 @@ async function main(): Promise<void> {
 
   console.log(
     "✗ Accepted:",
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       spoofed,
       authorization.payload.authorizationId,
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
 
   console.log(
     '✗ Accepted for "authorization-999":',
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       attestation,
       "authorization-999",

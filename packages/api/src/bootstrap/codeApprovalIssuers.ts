@@ -6,6 +6,7 @@ import {
   StaticApprovalIssuerRegistry,
   type TrustedApprovalIssuer,
 } from "@parmana/approval";
+import { policyV2 } from "@parmana/policy";
 import { loadConfig } from "@parmana/shared";
 
 import { localModeEnabled } from "./localMode.js";
@@ -271,7 +272,7 @@ export function buildApprovalIssuerRegistry(
         );
       }
 
-      if (publicKey.asymmetricKeyType !== "ed25519") {
+      if (!policyV2.approvals.isApproverKey(publicKey)) {
         throw new Error(
           `Approval issuer ${approverId} key ${keyId}: the public key is ${publicKey.asymmetricKeyType}, but approval keys must be Ed25519.`,
         );

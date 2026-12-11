@@ -52,7 +52,7 @@ describe("the approval flow through the decision service", () => {
   it("approves a payment whose exact amount the approver signed, and spends the approval", async () => {
     const store = await storeWithApprovalPolicy();
     const service = approvalServiceFor(store);
-    const approval = signedApproval(9000, "nonce-once");
+    const approval = await signedApproval(9000, "nonce-once");
 
     const first = await service.decide(
       paymentRequest("tx-1", 9000, approval),
@@ -73,7 +73,7 @@ describe("the approval flow through the decision service", () => {
   it("does not approve a different amount from the one signed", async () => {
     const store = await storeWithApprovalPolicy();
     const outcome = await approvalServiceFor(store).decide(
-      paymentRequest("tx-1", 9500, signedApproval(9000, "nonce-other")),
+      paymentRequest("tx-1", 9500, await signedApproval(9000, "nonce-other")),
       "partner-a",
     );
     expect(outcome.outcome).toBe("REJECT");
@@ -95,7 +95,7 @@ describe("the approval flow through the decision service", () => {
         return store.commitDecision(commit);
       },
     };
-    const approval = signedApproval(9000, "nonce-retry");
+    const approval = await signedApproval(9000, "nonce-retry");
 
     const outcome = await approvalServiceFor(racing).decide(
       paymentRequest("tx-1", 9000, approval),

@@ -141,11 +141,11 @@ export function readSourcePublicKey(pem: string): KeyObject {
   return key;
 }
 
-/** Reads a registered approver public key, which must be Ed25519. Throws if it is not. */
+/** Reads a registered approver or source public key, which must be Ed25519. Throws if it is not. */
 export function readEd25519PublicKey(pem: string): KeyObject {
   const key = createPublicKey(pem);
   if (key.asymmetricKeyType !== "ed25519") {
-    throw new Error("The source's public key must be Ed25519.");
+    throw new Error("The public key must be Ed25519.");
   }
   return key;
 }

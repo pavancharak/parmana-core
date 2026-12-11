@@ -174,7 +174,7 @@ async function fixture() {
 describe("SessionCredentialExecutionControl", () => {
   it("creates a session and executes only after the attestation matches the request", async () => {
     const f = await fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       f.authorization.payload.authorizationId,
       f.gatewayKeyPair.privateKey,
@@ -190,7 +190,7 @@ describe("SessionCredentialExecutionControl", () => {
 
   it("rejects a spoofed gateway attestation before any session is created", async () => {
     const f = await fixture();
-    const spoofed = f.signer.sign(
+    const spoofed = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       f.authorization.payload.authorizationId,
       f.wrongPrivateKey,
@@ -217,7 +217,7 @@ describe("SessionCredentialExecutionControl", () => {
 
   it("rejects a tampered attestation before any session is created", async () => {
     const f = await fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       f.authorization.payload.authorizationId,
       f.gatewayKeyPair.privateKey,

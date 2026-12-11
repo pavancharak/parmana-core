@@ -114,7 +114,7 @@ describe.skipIf(!databaseConfigured)(
       // does not clean up. It works in a database that already holds rows from
       // earlier runs: every id it writes is unique to the run, and every assertion
       // reads its own transaction by id.
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,

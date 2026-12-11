@@ -39,9 +39,9 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     "capability-scoping-no-capabilities-caller-raw-key-for-tests-only";
   const TENANT_KEY = "capability-scoping-tenant-caller-raw-key-for-tests-only";
 
-  function buildApp() {
+  async function buildApp() {
     const { executionSystem, auditSink: executionAuditSink } =
-      createInspectableExecutionSystem();
+      await createInspectableExecutionSystem();
 
     const application = createApplication(
       executionSystem,
@@ -104,7 +104,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     }
 
     it("refuses a tenantId the caller's key does not list, so it cannot pick another tenant's signing key", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -116,7 +116,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("treats a null tenantId as no tenant, as the SDKs send it", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const transaction = await createBusinessTransaction();
 
       const response = await request(app)
@@ -131,7 +131,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("allows a tenantId the caller's key lists", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -142,7 +142,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("refuses a tenant-scoped key naming a different tenant", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -154,7 +154,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("allows a caller explicitly scoped to the invoked capability", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -165,7 +165,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("blocks a caller scoped to a different capability, before policy evaluation ever runs", async () => {
-      const { app, executionAuditSink } = buildApp();
+      const { app, executionAuditSink } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -181,7 +181,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("fail-closed default: a caller with no allowedCapabilities configured is denied every capability", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -193,7 +193,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it('honors the explicit "*" wildcard grant', async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -204,7 +204,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("still denies a genuinely-scoped caller even when the transaction would otherwise fail policy too", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const transaction = await createBusinessTransaction();
       // @ts-expect-error -- test fixture's signals are typed loosely
@@ -225,7 +225,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("records a caller.capability_denied audit event with the capability and callerId, never the raw key", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -248,7 +248,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("does not record a caller.capability_denied event on the allowed path", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -265,7 +265,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
 
   describe("POST /transactions", () => {
     it("allows a caller explicitly scoped to the invoked capability", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/transactions")
@@ -276,7 +276,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("blocks a caller scoped to a different capability", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/transactions")
@@ -288,7 +288,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
     });
 
     it("refuses a tenantId the caller's key does not list, so it cannot pick another tenant's signing key", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const transaction = await createBusinessTransaction();
 
       const response = await request(app)
@@ -309,8 +309,8 @@ describe("GET /callers/me (proof artifact)", () => {
   const CALLER_A_KEY = "callers-me-caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "callers-me-caller-b-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -340,7 +340,7 @@ describe("GET /callers/me (proof artifact)", () => {
   }
 
   it("returns the caller's own identity and resolved scope, no key material", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app)
       .get("/callers/me")
@@ -360,7 +360,7 @@ describe("GET /callers/me (proof artifact)", () => {
   });
 
   it("resolves defaults: unset allowedPrincipalIds -> [callerId], unset allowedCapabilities -> []", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app)
       .get("/callers/me")
@@ -376,7 +376,7 @@ describe("GET /callers/me (proof artifact)", () => {
   });
 
   it("each caller sees only its own identity, never another caller's", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const asCallerA = await request(app)
       .get("/callers/me")
@@ -392,7 +392,7 @@ describe("GET /callers/me (proof artifact)", () => {
   });
 
   it("requires a credential", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app).get("/callers/me");
 

@@ -25,7 +25,7 @@ export interface RequestBoundConnectorAuthenticator extends ConnectorAuthenticat
     identity: GatewayIdentity,
     authentication: unknown,
     authorizationId: string,
-  ): boolean;
+  ): Promise<boolean>;
 
   /**
    * An authenticator with the same gateway trust that trusts exactly the
@@ -62,19 +62,24 @@ export class SignedTokenConnectorAuthenticator implements RequestBoundConnectorA
     );
   }
 
-  authenticateGateway(
+  async authenticateGateway(
     identity: GatewayIdentity,
     authentication: unknown,
-  ): boolean {
-    return this.verifiedAttestation(identity, authentication) !== undefined;
+  ): Promise<boolean> {
+    return (
+      (await this.verifiedAttestation(identity, authentication)) !== undefined
+    );
   }
 
-  authenticateGatewayForRequest(
+  async authenticateGatewayForRequest(
     identity: GatewayIdentity,
     authentication: unknown,
     authorizationId: string,
-  ): boolean {
-    const attestation = this.verifiedAttestation(identity, authentication);
+  ): Promise<boolean> {
+    const attestation = await this.verifiedAttestation(
+      identity,
+      authentication,
+    );
     return (
       attestation !== undefined &&
       attestation.payload.authorizationId === authorizationId
@@ -89,10 +94,10 @@ export class SignedTokenConnectorAuthenticator implements RequestBoundConnectorA
     );
   }
 
-  private verifiedAttestation(
+  private async verifiedAttestation(
     identity: GatewayIdentity,
     authentication: unknown,
-  ): GatewayAttestation | undefined {
+  ): Promise<GatewayAttestation | undefined> {
     if (
       identity.gatewayId !== this.gateway.gatewayId ||
       identity.publicIdentity !== this.gateway.publicIdentity
@@ -109,7 +114,10 @@ export class SignedTokenConnectorAuthenticator implements RequestBoundConnectorA
     if (!Number.isFinite(expiresAt) || this.clock.now().getTime() >= expiresAt)
       return undefined;
     if (
-      !verifyGatewayAttestationSignature(authentication, this.gatewayPublicKey)
+      !(await verifyGatewayAttestationSignature(
+        authentication,
+        this.gatewayPublicKey,
+      ))
     )
       return undefined;
     return authentication;

@@ -1,6 +1,6 @@
 # Parmana production API (step 3 of the production build)
 
-App Runner service `parmana-api-prod`, 0.25 vCPU / 0.5 GB, scaling 1 to 2 instances.
+App Runner service `parmana-api-prod`, 0.25 vCPU / 0.5 GB, pinned to one instance (`max_size = 1` in `main.tf`). The execution session stores are in process memory, so a second instance would break them. Raise the cap only after the durable session store is in place (`docs/internal/crypto/CRYPTO-INVENTORY.md`, section 8.8 C).
 Reaches the database only through a VPC connector in the private subnets.
 No NAT gateway. Public HTTPS endpoint provided by App Runner.
 

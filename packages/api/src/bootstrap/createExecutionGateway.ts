@@ -87,7 +87,11 @@ export async function createExecutionGateway(): Promise<ExecutionSystem> {
 
   const nonceStore = createNonceStore();
 
-  const executionControl = createExecutionControl({}, keyProvider, nonceStore);
+  const executionControl = await createExecutionControl(
+    {},
+    keyProvider,
+    nonceStore,
+  );
 
   const route = createConnectorRoute();
 

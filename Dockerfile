@@ -118,6 +118,9 @@ COPY docs/site/parmana-handbook.pdf ./docs/site/parmana-handbook.pdf
 COPY policies ./policies
 COPY scripts ./scripts
 COPY docker/entrypoint.sh ./docker/entrypoint.sh
+# RDS CA bundle (public certificates). Production sets PARMANA_DATABASE_CA_FILE to this path, so
+# the database certificate is verified. See docker/rds/README.md.
+COPY docker/rds/ap-south-1-bundle.pem /etc/parmana/rds-ca.pem
 
 # keys/ is deliberately NOT copied from the build context (see
 # .dockerignore) -- signing key material must never be baked into an
