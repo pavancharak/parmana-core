@@ -117,6 +117,7 @@ function productionLikeGateway(
           });
         },
       },
+      mintGatewayAuthentication: () => "test-attestation",
       route: () => "connector-a",
     },
   });

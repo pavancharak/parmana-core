@@ -128,10 +128,7 @@ async function run(options: {
       : { allowUnverifiedSignals: true }),
     executionControl: {
       service: control,
-      gatewayAuthentication: "test",
-      ...(options.mint !== undefined
-        ? { mintGatewayAuthentication: options.mint }
-        : {}),
+      mintGatewayAuthentication: options.mint ?? (() => "test"),
       route: () => "ext-erp:create-invoice",
     },
   });
@@ -236,7 +233,7 @@ describe("ExecutionGateway release approvals", () => {
     });
   });
 
-  it("presents the static gateway token when none is minted", async () => {
+  it("presents the default minted attestation when none is supplied", async () => {
     const control = new RecordingExecutionControl();
     await run({ signalsHash: "match", control });
     expect(control.authentications).toEqual(["test"]);
