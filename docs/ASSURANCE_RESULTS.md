@@ -1282,3 +1282,41 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. Re-run the entries that name a present commit (rows 1 to 5, 11, 12 and 14 in `docs/PITCH_EVIDENCE.md`) at their named commit, if the pitch needs reproduced results rather than recorded ones.
 
 **Phase status change:** none.
+
+### 2026-12-12: connector attestation, outcome check and idempotency keys
+
+- **Commands:** `npm ci`; `npm run build:packages`; `npx vitest run packages/execution-control packages/execution-gateway packages/api/tests/bootstrap packages/api/tests/unit/bootstrap`; `npx vitest run packages/api`; `npx tsx scripts/run-examples.ts 59-secure-connectors 60-end-to-end-enterprise-execution 81-connector-execution-gateway`; `npx tsc -b`; `npx tsc --noEmit -p tsconfig.json`; `npx tsc --noEmit -p examples/tsconfig.json`; `npx eslint` on the changed files; `git push` to `claude/new-session-7mmv96`, which runs the full preflight (`npm run check && npm run examples`).
+- **Runtime:** Node v24.24.0, Linux. Durations were not recorded. Local PostgreSQL 16.15 for the database check, with 75 migrations applied.
+- **Commit tested:** `d1d6137` (preflight, push and tutorials). `54ba6ec` was tested on the same branch before it.
+- **Branch:** `claude/new-session-7mmv96`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                        | Value                                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Full preflight at `d1d6137` (push)                 | Passed. Test files: 521 passed, 47 skipped (568). Tests: 5096 passed, 2 expected fail, 179 skipped, 2 todo (5279). All examples completed. |
+| `packages/api` vitest run at `54ba6ec`             | 163 files passed, 18 skipped. 1089 tests passed, 2 expected fail, 64 skipped.                                                              |
+| Tutorial 60 at `9ee2772` (parent, change reverted) | Failed: "Connector rejected unauthenticated Gateway."                                                                                      |
+| Tutorial 60 at `54ba6ec`                           | Failed with the same error.                                                                                                                |
+| Tutorial 60 at `d1d6137`                           | Completed. Result: SUCCESS.                                                                                                                |
+| Tutorials 59 and 81 at `d1d6137`                   | Completed.                                                                                                                                 |
+| Attestation TTL check (scratch script)             | A fresh attestation was accepted. One 61 seconds old was refused.                                                                          |
+| Pre-commit (gitleaks, lint, typecheck)             | Clean for `54ba6ec` and `d1d6137`.                                                                                                         |
+
+**Checks not run**
+
+- Mutation testing (Stryker): not run. No mutation run was part of this change.
+- Production server boot: not run. The expiry finding is from the code path in `createExecutionControl.ts` and the reproduction above, not from a running production process.
+- Live connector calls to a real provider: not run. Every connector in this change is in process or a test double.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. G-125-3: no outcome resolver is registered (`docs/assurance/OPEN_ITEMS.md`, section 2).
+2. G-125-E: external connectors (ADR-0013) carry the authorization id in the body, not an `Idempotency-Key` header.
+3. G-125-N: a call without a signed authorization sends no `Idempotency-Key`.
+4. Tighten the connector check to the request-bound attestation method, which binds it to the authorization id. The connector now checks the per-request attestation but does not yet verify it against the authorization id.
+
+**Phase status change:** none.
