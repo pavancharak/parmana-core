@@ -189,3 +189,30 @@ describe("PolicyValidator approvalSignals", () => {
     ).toThrow("'eligible'");
   });
 });
+
+describe("PolicyValidator approvalSignals maxValiditySeconds", () => {
+  const validator = new PolicyValidator();
+
+  function withMax(maxValiditySeconds: unknown) {
+    return policy({
+      approvalSignals: {
+        managerApproved: {
+          resourceId: "parameters.orderId",
+          value: "parameters.amount",
+          maxValiditySeconds,
+        },
+      },
+    } as Partial<Policy>);
+  }
+
+  it("accepts a whole number of seconds up to 86400", () => {
+    expect(() => validator.validate(withMax(3600))).not.toThrow();
+    expect(() => validator.validate(withMax(86_400))).not.toThrow();
+  });
+
+  it.each([0, -1, 1.5, 86_401])("rejects %s", (value) => {
+    expect(() => validator.validate(withMax(value))).toThrow(
+      /maxValiditySeconds must be a whole number from 1 to 86400/,
+    );
+  });
+});

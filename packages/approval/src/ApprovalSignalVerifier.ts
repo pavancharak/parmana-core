@@ -194,6 +194,9 @@ export class ApprovalSignalVerifier implements SignalStateVerifier {
         artifact,
         request: {
           action: request.action,
+          ...(declaration.maxValiditySeconds !== undefined
+            ? { maxValiditySeconds: declaration.maxValiditySeconds }
+            : {}),
           requestFacts: {
             action: request.action,
             intentTarget: request.intentTarget,

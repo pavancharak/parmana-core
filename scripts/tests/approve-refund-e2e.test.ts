@@ -152,4 +152,37 @@ describe("refund approval, end to end", () => {
       ]),
     ).toThrow(/does not match/);
   });
+
+  it("is refused when the policy caps validity below the approval's length", async () => {
+    const { approval, verifier, reviewed } = await signRefund("75000");
+
+    const base = {
+      action: REFUND_APPROVAL_ACTION,
+      requestFacts: reviewed,
+      resourceId: "ORD-1042",
+      requestedValue: 75_000,
+    };
+
+    // The command issues 60-minute approvals, so a 30-minute cap refuses them.
+    expect(
+      (await verifier.verify(approval, { ...base, maxValiditySeconds: 1800 }))
+        .valid,
+    ).toBe(false);
+  });
+
+  it("is accepted when the policy cap covers the approval's length", async () => {
+    const { approval, verifier, reviewed } = await signRefund("75000");
+
+    expect(
+      (
+        await verifier.verify(approval, {
+          action: REFUND_APPROVAL_ACTION,
+          requestFacts: reviewed,
+          resourceId: "ORD-1042",
+          requestedValue: 75_000,
+          maxValiditySeconds: 3600,
+        })
+      ).valid,
+    ).toBe(true);
+  });
 });
