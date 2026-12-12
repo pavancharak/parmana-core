@@ -34,7 +34,6 @@ export interface ConnectorRegistrationOptions {
   readonly connectorIdentity: ConnectorIdentity;
   readonly credentialProvider: CredentialProvider;
   readonly policy: ConnectorPolicy;
-  readonly gatewayAuthentication: unknown;
   readonly crypto: CryptoProvider;
 
   /** See SdkConnectorExecutorOptions.expectedVersion. */
@@ -168,7 +167,6 @@ export function buildSecureConnector(
       identity: options.connectorIdentity,
       capabilities: options.connector.capabilities.declared,
       policy: options.policy,
-      gatewayAuthentication: options.gatewayAuthentication,
       credentialVault,
       executor,
     });
@@ -196,7 +194,6 @@ export function buildSecureConnector(
       identity: options.connectorIdentity,
       capabilities: options.connector.capabilities.declared,
       policy: options.policy,
-      gatewayAuthentication: options.gatewayAuthentication,
       sessionCredentials,
       executor,
       audit: options.audit,

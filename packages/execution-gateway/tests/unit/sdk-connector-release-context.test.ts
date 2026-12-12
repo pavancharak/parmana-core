@@ -60,7 +60,6 @@ function setUp() {
     },
     capabilities: ["erp:create-invoice"],
     policy: { assertAllowed: async () => undefined },
-    gatewayAuthentication: "test",
     credentialVault: {
       getCredential: async () => ({
         value: brandCredentialHandle({

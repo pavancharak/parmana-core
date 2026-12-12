@@ -32,11 +32,11 @@ import { assertConnectorCapabilitiesBound } from "./assertConnectorCapabilitiesB
 /**
  * Creates the production connector registry.
  *
- * gatewayAuthentication is the STATIC, registration-time attestation
- * checked by each connector's own defense-in-depth check (see
- * SessionCredentialSecureConnectorOptions.gatewayAuthentication) — it is
- * NOT request-bound; the request-bound check happens earlier, at
- * SessionCredentialExecutionControl.
+ * Each connector's defense-in-depth check reads the per-execution
+ * attestation carried on the request (GatewayExecutionRequest
+ * .gatewayAuthentication), minted for that execution. No startup
+ * attestation is held here, so a connector never checks a value that
+ * expires after its TTL.
  *
  * Every registration built here is checked by
  * assertConnectorCapabilitiesBound before the registry is returned —
@@ -47,7 +47,6 @@ export function createConnectorRegistry(
   authenticator: RequestBoundConnectorAuthenticator,
   sessions: InMemoryGatewaySessionStore,
   audit: ExecutionAuditSink,
-  gatewayAuthentication: unknown,
   externalConnectors: ExternalConnectorRepository = externalConnectorRepository,
   /**
    * Tests only: how the external connector adapter resolves hosts, sends
@@ -94,8 +93,6 @@ export function createConnectorRegistry(
       }),
 
       policy: new DefaultConnectorPolicy(authenticator, sessions),
-
-      gatewayAuthentication,
 
       crypto,
 
@@ -162,8 +159,6 @@ export function createConnectorRegistry(
             authenticator.scopedTo([identity]),
             sessions,
           ),
-
-          gatewayAuthentication,
 
           crypto,
 

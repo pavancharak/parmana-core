@@ -134,7 +134,6 @@ async function fixture() {
     identity: connectorIdentity,
     capabilities: ["CreateInvoice"],
     policy,
-    gatewayAuthentication,
     sessionCredentials,
     executor,
     audit,
@@ -181,6 +180,7 @@ function connectorRequest(
 ): GatewayExecutionRequest {
   return {
     authorization: f.authorization,
+    gatewayAuthentication: f.gatewayAuthentication,
     executableContent: content,
     verifiedTransaction: f.release.verifiedTransaction,
     executionTimestamp: f.release.executionTimestamp,

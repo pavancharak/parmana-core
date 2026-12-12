@@ -2,10 +2,7 @@ import type { NonceStore } from "@parmana/envelope-verifier";
 import type { KeyProvider } from "@parmana/crypto";
 import {
   ExecutionControlService,
-  GatewayAttestationSigner,
-  RandomIdGenerator,
   SessionCredentialExecutionControl,
-  SystemClock,
   type ExecutionControl,
 } from "@parmana/execution-control";
 import {
@@ -13,7 +10,6 @@ import {
   gatewaySessionIssuanceAuthentication,
 } from "./createSessionStore.js";
 import { createGatewayIdentity } from "./createGatewayIdentity.js";
-import { createGatewayKeyPair } from "./createGatewayKeyPair.js";
 import { createConnectorAuthenticator } from "./createConnectorAuthenticator.js";
 import { createConnectorRegistry } from "./createConnectorRegistry.js";
 import { createReleaseVerifier } from "./createReleaseVerifier.js";
@@ -31,8 +27,8 @@ export async function createExecutionControl(
    * the adapter reaches an endpoint (createConnectorRegistry).
    */
   external: {
-    readonly connectors?: Parameters<typeof createConnectorRegistry>[4];
-    readonly adapter?: Parameters<typeof createConnectorRegistry>[5];
+    readonly connectors?: Parameters<typeof createConnectorRegistry>[3];
+    readonly adapter?: Parameters<typeof createConnectorRegistry>[4];
   } = {},
   /**
    * The key provider the Execution Gateway verifies with, so the release
@@ -49,30 +45,13 @@ export async function createExecutionControl(
 
   const audit = createExecutionAuditSink();
 
-  //
-  // Static, registration-time attestation for each connector's own
-  // defense-in-depth check (see createConnectorRegistry.ts). Not
-  // request-bound — the request-bound check happens below, at
-  // SessionCredentialExecutionControl.
-  //
-  const { privateKey: gatewayPrivateKey } = createGatewayKeyPair();
-
-  const attestationSigner = new GatewayAttestationSigner(
-    new SystemClock(),
-    new RandomIdGenerator(),
-  );
-
-  const registrationAttestation = await attestationSigner.sign(
-    gatewayIdentity.gatewayId,
-    "registration",
-    gatewayPrivateKey,
-  );
-
+  // Each connector checks the per-execution attestation carried on its
+  // request (see createConnectorRegistry.ts). No startup attestation is
+  // minted here.
   const registry = createConnectorRegistry(
     authenticator,
     sessions,
     audit,
-    registrationAttestation,
     external.connectors,
     external.adapter,
   );

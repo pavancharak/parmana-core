@@ -92,6 +92,7 @@ export class ExecutionControlService implements ExecutionControl {
   private async openSession(
     release: ExecutionRelease,
     connector: { readonly connectorId: string },
+    gatewayAuthentication: unknown,
   ) {
     try {
       const session = this.options.sessions.create(
@@ -118,6 +119,7 @@ export class ExecutionControlService implements ExecutionControl {
         executionTimestamp: release.executionTimestamp,
         gatewayIdentity: this.options.gatewayIdentity,
         gatewaySession: session,
+        gatewayAuthentication,
         ...(release.approvals !== undefined
           ? { approvals: release.approvals }
           : {}),
@@ -154,7 +156,11 @@ export class ExecutionControlService implements ExecutionControl {
       throw error;
     }
 
-    const { request, session } = await this.openSession(release, connector);
+    const { request, session } = await this.openSession(
+      release,
+      connector,
+      gatewayAuthentication,
+    );
 
     try {
       const result = await connector.execute(request);

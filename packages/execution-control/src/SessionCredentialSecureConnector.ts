@@ -17,21 +17,6 @@ export interface SessionCredentialSecureConnectorOptions {
   readonly capabilities: readonly string[];
   readonly policy: ConnectorPolicy;
 
-  /**
-   * Proves this connector was configured with material signed by the
-   * Gateway's key at registration time. This is NOT proof that any
-   * individual call originated from the Gateway: a value frozen once, at
-   * construction, is reused for every execution this long-lived connector
-   * instance will ever handle, so it cannot be bound to one specific
-   * request without becoming unusable for every other request. The
-   * request-bound check lives one level up, in
-   * SessionCredentialExecutionControl, before a GatewaySession is ever
-   * created. Replay protection at THIS layer comes from ConnectorPolicy's
-   * single-use GatewaySession check (request-bound, existing,
-   * unmodified), not from this value.
-   */
-  readonly gatewayAuthentication: unknown;
-
   readonly sessionCredentials: SessionCredentialVault;
   readonly executor: ConnectorExecutor;
 
@@ -76,10 +61,12 @@ export class SessionCredentialSecureConnector implements SecureConnector {
     let sessionCredentialId: string | undefined;
 
     try {
+      // The attestation is the one minted for this execution, carried on the
+      // request and verified by ExecutionControlService. Nothing long-lived.
       await this.options.policy.assertAllowed(
         request,
         this,
-        this.options.gatewayAuthentication,
+        request.gatewayAuthentication,
       );
 
       const sessionCredential = await this.options.sessionCredentials.issue(

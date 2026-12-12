@@ -280,16 +280,6 @@ async function main(): Promise<void> {
 
   const audit = new MemoryExecutionAuditSink();
 
-  //
-  // Static, registration-time attestation for the connector's own
-  // defense-in-depth check — mirrors createConnectorRegistry.ts.
-  //
-  const registrationAttestation = await attestationSigner.sign(
-    gatewayIdentity.gatewayId,
-    "registration",
-    gatewayPrivateKey,
-  );
-
   const registry = createGatewayConnectorRegistry([
     {
       connector: new MockConnector({
@@ -311,8 +301,6 @@ async function main(): Promise<void> {
       }),
 
       policy: new DefaultConnectorPolicy(authenticator, sessions),
-
-      gatewayAuthentication: registrationAttestation,
 
       crypto,
 

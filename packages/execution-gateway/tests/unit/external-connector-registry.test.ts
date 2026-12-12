@@ -83,7 +83,6 @@ function fixtureRegistration(connectorId: string, capability = "crm:read") {
     connectorIdentity,
     credentialProvider,
     policy,
-    gatewayAuthentication,
     crypto,
     //
     // This suite tests registry mechanics (registration, duplicates,

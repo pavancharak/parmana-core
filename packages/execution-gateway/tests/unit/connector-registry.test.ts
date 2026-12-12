@@ -65,7 +65,6 @@ function fixtureRegistration(connectorId: string) {
     connectorIdentity,
     credentialProvider,
     policy,
-    gatewayAuthentication,
     crypto,
     //
     // This suite tests registry mechanics (registration, duplicates,

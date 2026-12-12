@@ -74,7 +74,6 @@ async function fixture() {
     identity: connectorIdentity,
     capabilities: ["CreateCharge"],
     policy,
-    gatewayAuthentication,
     credentialVault: vault,
     executor: {
       async execute(executableContent, credential): Promise<ExecutionResult> {
@@ -140,6 +139,7 @@ function connectorRequest(
     executableContent: content,
     verifiedTransaction: f.release.verifiedTransaction,
     executionTimestamp: f.release.executionTimestamp,
+    gatewayAuthentication: f.gatewayAuthentication,
     gatewayIdentity: f.gatewayIdentity,
     gatewaySession: session,
   };

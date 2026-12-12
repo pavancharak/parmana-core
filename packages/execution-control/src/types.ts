@@ -39,6 +39,14 @@ export interface GatewayExecutionRequest {
   readonly gatewaySession: GatewaySession;
 
   /**
+   * The gateway attestation minted for this execution and verified by
+   * ExecutionControlService before the release. A connector's policy checks
+   * this value on every execution. It is request-bound and short-lived, so
+   * it is never a long-lived startup value (see GATEWAY_ATTESTATION_TTL_MS).
+   */
+  readonly gatewayAuthentication: unknown;
+
+  /**
    * The signed approvals behind this release, as the Gateway verified
    * them (ExecutionRelease.approvals).
    */

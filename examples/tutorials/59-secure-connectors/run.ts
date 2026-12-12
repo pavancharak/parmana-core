@@ -205,7 +205,6 @@ async function main(): Promise<void> {
     identity: connectorIdentity,
     capabilities: ["sap:post-invoice"],
     policy,
-    gatewayAuthentication: attestation,
     sessionCredentials,
     executor,
     audit,
@@ -237,6 +236,7 @@ async function main(): Promise<void> {
       verifiedTransaction: release.verifiedTransaction,
       executionTimestamp: release.executionTimestamp,
       gatewayIdentity,
+      gatewayAuthentication: attestation,
       gatewaySession: session,
     };
   }
@@ -255,6 +255,7 @@ async function main(): Promise<void> {
       verifiedTransaction: release.verifiedTransaction,
       executionTimestamp: release.executionTimestamp,
       gatewayIdentity,
+      gatewayAuthentication: attestation,
       gatewaySession: {
         sessionId: "forged",
         createdAt: new Date().toISOString(),

@@ -13,7 +13,6 @@ export interface InMemorySecureConnectorOptions {
   readonly identity: ConnectorIdentity;
   readonly capabilities: readonly string[];
   readonly policy: ConnectorPolicy;
-  readonly gatewayAuthentication: unknown;
   readonly credentialVault: CredentialVault;
   readonly executor: ConnectorExecutor;
 }
@@ -38,7 +37,7 @@ export class InMemorySecureConnector implements SecureConnector {
     await this.options.policy.assertAllowed(
       request,
       this,
-      this.options.gatewayAuthentication,
+      request.gatewayAuthentication,
     );
     const credential = await this.options.credentialVault.getCredential(
       this.connectorId,

@@ -82,7 +82,6 @@ async function fixture(grantedCapability?: string) {
     identity: connectorIdentity,
     capabilities: ["hubspot:deal-update"],
     policy,
-    gatewayAuthentication,
     credentialVault: vault,
     executor: {
       async execute(executableContent): Promise<ExecutionResult> {
@@ -122,6 +121,7 @@ async function fixture(grantedCapability?: string) {
       verifiedTransaction: release.verifiedTransaction,
       executionTimestamp: release.executionTimestamp,
       gatewayIdentity,
+      gatewayAuthentication,
       gatewaySession: session,
     },
   };
