@@ -111,7 +111,31 @@ Parmana checks the signature, the key and its grant, the payment, the amount, th
 
 ---
 
-## 9. Quick reference
+## 9. Approving other actions
+
+The same steps apply to any policy that needs manager approval. Use the general command, `scripts/approve-action.ts`, in place of the refund command.
+
+```bash
+npx tsx scripts/approve-action.ts \
+  --private-key-file ~/.parmana/<your-key>.private.pem \
+  --approver-id <your approver id> \
+  --key-id <your key id> \
+  --capability <the action named in the email> \
+  --resource-id <resource from the email> \
+  --request-file request.json \
+  --policy-file <the policy file> --signal <the approval signal name> \
+  --out approval.json
+```
+
+- **`--capability`** is the action in the email subject. Your key must be granted that action.
+- **`--policy-file` and `--signal`** together let the command apply the policy's validity cap. The approval lasts the smaller of 15 minutes and the policy's cap, and a longer `--ttl-seconds` is refused. Parmana enforces the cap on its own, so this only prevents signing something the server would refuse.
+- **`--max-amount` and `--confirm-amount`**, when the email names an amount, must match, as for refunds.
+
+The refund command is the same with the action fixed to `payments:refund` and validity fixed at 60 minutes.
+
+**To confirm:** the validity cap for each policy, which the policy owner sets.
+
+## 10. Quick reference
 
 - Your key stays on your machine.
 - One refund, one payment, one amount, once, 60 minutes.
