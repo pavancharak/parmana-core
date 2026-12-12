@@ -12,7 +12,10 @@ import {
 import { APPROVAL_ARTIFACT_CRYPTO_PROVIDER } from "@parmana/crypto";
 import { MemoryNonceStore } from "@parmana/envelope-verifier";
 
-import { parseRefundApprovalArguments } from "../approve-refund.js";
+import {
+  REFUND_APPROVAL_ACTION,
+  parseRefundApprovalArguments,
+} from "../approve-refund.js";
 import { generateApproverKey } from "../generate-approver-key.js";
 import { signApproval } from "../sign-approval.js";
 
@@ -33,8 +36,7 @@ afterEach(() => {
 /**
  * End to end: the refund command signs an approval, and the server's
  * verifier accepts it for that payment and amount only, once, for 60 minutes.
- * The capability is erp:invoice-pay, as in the existing approver tests; the
- * refund capability name is still to be confirmed.
+ * The capability is payments:refund, the refund action.
  */
 async function signRefund(amount: string, orderId = "ORD-1042") {
   const dir = tempDir();
@@ -46,7 +48,7 @@ async function signRefund(amount: string, orderId = "ORD-1042") {
 
   const requestPath = join(dir, "request.json");
   const reviewed = {
-    action: "erp:invoice-pay",
+    action: REFUND_APPROVAL_ACTION,
     intentParameters: { orderId, amount: 75_000 },
   };
   writeFileSync(requestPath, JSON.stringify(reviewed));
@@ -59,7 +61,7 @@ async function signRefund(amount: string, orderId = "ORD-1042") {
     "--key-id",
     "manager-priya-key-1",
     "--capability",
-    "erp:invoice-pay",
+    REFUND_APPROVAL_ACTION,
     "--resource-id",
     orderId,
     "--request-file",
@@ -81,7 +83,7 @@ async function signRefund(amount: string, orderId = "ORD-1042") {
         keyId: "manager-priya-key-1",
         publicKey: createPublicKey(readFileSync(files.publicKeyPath, "utf8")),
         revoked: false,
-        capabilities: ["erp:invoice-pay"],
+        capabilities: [REFUND_APPROVAL_ACTION],
       },
     ]),
     nonceStore: new MemoryNonceStore(),
@@ -95,7 +97,7 @@ describe("refund approval, end to end", () => {
     const { approval, verifier, reviewed } = await signRefund("75000");
 
     const request = {
-      action: "erp:invoice-pay",
+      action: REFUND_APPROVAL_ACTION,
       requestFacts: reviewed,
       resourceId: "ORD-1042",
       requestedValue: 75_000,
@@ -109,7 +111,7 @@ describe("refund approval, end to end", () => {
     const { approval, verifier, reviewed } = await signRefund("75000");
 
     const result = await verifier.verify(approval, {
-      action: "erp:invoice-pay",
+      action: REFUND_APPROVAL_ACTION,
       requestFacts: reviewed,
       resourceId: "ORD-1042",
       requestedValue: 76_000,
@@ -122,7 +124,7 @@ describe("refund approval, end to end", () => {
     const { approval, verifier, reviewed } = await signRefund("75000");
 
     const result = await verifier.verify(approval, {
-      action: "erp:invoice-pay",
+      action: REFUND_APPROVAL_ACTION,
       requestFacts: reviewed,
       resourceId: "ORD-9999",
       requestedValue: 75_000,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  REFUND_APPROVAL_ACTION,
   REFUND_APPROVAL_TTL_SECONDS,
   parseRefundApprovalArguments,
 } from "../approve-refund.js";
@@ -13,7 +14,7 @@ const base = [
   "--key-id",
   "manager-priya-key-1",
   "--capability",
-  "erp:invoice-pay",
+  REFUND_APPROVAL_ACTION,
   "--resource-id",
   "ORD-1042",
   "--request-file",
@@ -82,7 +83,21 @@ describe("refund approval command", () => {
     ]);
 
     expect(parsed.resourceId).toBe("ORD-1042");
-    expect(parsed.capability).toBe("erp:invoice-pay");
+    expect(parsed.capability).toBe(REFUND_APPROVAL_ACTION);
     expect(parsed.maxAmount).toBe(75000);
+  });
+
+  it("refuses any capability other than the refund action", () => {
+    expect(() =>
+      parseRefundApprovalArguments([
+        ...base.map((value, index) =>
+          base[index - 1] === "--capability" ? "erp:invoice-pay" : value,
+        ),
+        "--max-amount",
+        "75000",
+        "--confirm-amount",
+        "75000",
+      ]),
+    ).toThrow(/approves only payments:refund/);
   });
 });

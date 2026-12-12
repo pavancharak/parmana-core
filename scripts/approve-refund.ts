@@ -22,6 +22,9 @@ import {
 
 export const REFUND_APPROVAL_TTL_SECONDS = 60 * 60;
 
+/** The one action this command approves. Matches the tutorial and the approver capabilities. */
+export const REFUND_APPROVAL_ACTION = "payments:refund";
+
 function flagValue(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
   return index === -1 || index + 1 >= args.length ? undefined : args[index + 1];
@@ -36,6 +39,14 @@ export function parseRefundApprovalArguments(
   if (args.includes("--ttl-seconds")) {
     throw new Error(
       `Refund approvals last ${REFUND_APPROVAL_TTL_SECONDS} seconds. --ttl-seconds is not accepted.`,
+    );
+  }
+
+  const capability = flagValue(args, "--capability") ?? REFUND_APPROVAL_ACTION;
+
+  if (capability !== REFUND_APPROVAL_ACTION) {
+    throw new Error(
+      `This command approves only ${REFUND_APPROVAL_ACTION}. --capability ${capability} is refused.`,
     );
   }
 
@@ -65,8 +76,12 @@ export function parseRefundApprovalArguments(
     ...args.slice(confirmIndex + 2),
   ];
 
+  const withCapability = withoutConfirm.includes("--capability")
+    ? withoutConfirm
+    : [...withoutConfirm, "--capability", REFUND_APPROVAL_ACTION];
+
   return parseSignApprovalArguments([
-    ...withoutConfirm,
+    ...withCapability,
     "--ttl-seconds",
     String(REFUND_APPROVAL_TTL_SECONDS),
   ]);
