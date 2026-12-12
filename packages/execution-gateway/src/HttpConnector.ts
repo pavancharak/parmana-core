@@ -45,6 +45,13 @@ export class HttpConnector implements Connector {
       headers: {
         "Content-Type": "application/json",
         ...this.options.headers,
+        // One key per signed authorization. A retry sends the same key, so a
+        // receiver that honours Idempotency-Key does not apply the effect
+        // twice. Set after the configured headers so configuration cannot
+        // remove it.
+        ...(request.authorization?.payload?.nonce !== undefined
+          ? { "Idempotency-Key": request.authorization.payload.nonce }
+          : {}),
       },
 
       body,

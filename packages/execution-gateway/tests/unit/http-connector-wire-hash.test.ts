@@ -87,6 +87,36 @@ describe("HttpConnector wire hash", () => {
     expect(result.wireContentHash).toBe(await hasher.hash(CONTENT));
   });
 
+  it("sends the authorization nonce as Idempotency-Key, so a retry cannot apply the effect twice", async () => {
+    const sentHeaders: Record<string, string>[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sentHeaders.push(init.headers as Record<string, string>);
+      return new Response(JSON.stringify(RESULT), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const { privateKey } = generateKeyPairSync("ed25519");
+    const authorization = await signed(privateKey);
+
+    const connector = new HttpConnector({ baseUrl: "http://exec.test" });
+    const request: ConnectorRequest = {
+      transaction: CONTENT,
+      authorization,
+      verification: {} as never,
+    };
+
+    await connector.execute(request);
+    await connector.execute(request);
+
+    expect(sentHeaders[0]?.["Idempotency-Key"]).toBe(
+      authorization.payload.nonce,
+    );
+    expect(sentHeaders[1]?.["Idempotency-Key"]).toBe(
+      authorization.payload.nonce,
+    );
+  });
+
   it("the gateway records the connector-wire source and the check passes", async () => {
     stubFetch();
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");

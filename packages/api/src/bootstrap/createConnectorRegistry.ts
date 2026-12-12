@@ -28,6 +28,8 @@ import { externalConnectorRepository } from "../repositories.js";
 
 import { createTestFixtureConnector } from "./createTestFixtureConnector.js";
 import { assertConnectorCapabilitiesBound } from "./assertConnectorCapabilitiesBound.js";
+import { assertConnectorOutcomesSettled } from "./assertConnectorOutcomesSettled.js";
+import { createOutcomeResolvers } from "./createOutcomeResolvers.js";
 
 /**
  * Creates the production connector registry.
@@ -104,6 +106,10 @@ export function createConnectorRegistry(
   }
 
   assertConnectorCapabilitiesBound(registrations);
+  assertConnectorOutcomesSettled(
+    registrations,
+    createOutcomeResolvers().keys(),
+  );
 
   // ADR-0013: a capability no built in connector serves may be registered
   // as an external connector. Its registration is read at every request
