@@ -114,3 +114,9 @@ At the median the insert costs about 0.44 ms more than a bare round trip.
 - **Stage 1, complete on branch `claude/reconciler-report`.** `ExecutionOutcomeStore.listStuck(now)` returns rows that are still `in_flight` and whose authorization expired at or before `now`. It is read-only, and the in-memory and PostgreSQL stores are both tested, including a check that the listed rows are unchanged afterwards. `scripts/report-stuck-outcomes.ts` (run with `npm run report:stuck-outcomes`) prints the stuck rows as a table or with `--json`. It only reads. It was run against seeded rows: it listed the one expired in-flight row and changed none of the three.
 - **Not yet built:** scheduling the report, and any resolution. Stage 1 is the report only; a person resolves each row.
 - **Read-backs (stage 4)** stay blocked on ADR-0022 step 1.
+
+## Status 2026-12-12
+
+- The reconciler runs on a schedule in the API. `createOutcomeResolvers()` is empty, so every stuck row is reported as unresolved and nothing is settled automatically.
+- `assertConnectorOutcomesSettled` (`packages/api/src/bootstrap/assertConnectorOutcomesSettled.ts`) fails startup for a static connector that has neither a resolver nor an entry in `NO_EXTERNAL_EFFECT_CONNECTORS`. It covers static registrations only. External connectors (ADR-0013) are built per request from storage and are not enumerable at startup.
+- Connectors send the authorization nonce as `Idempotency-Key`, so a receiver that honours the key does not apply the effect twice. The read-back in this design is still needed for a receiver that does not.
