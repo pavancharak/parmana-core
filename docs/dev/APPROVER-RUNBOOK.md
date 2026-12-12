@@ -1,6 +1,6 @@
 # Approver runbook: signing a refund approval
 
-**Status:** draft. **Owner:** to be named. Items marked **To confirm** are not settled and must be decided before the pilot.
+**Status:** draft. **Owner:** Pavan Charak. Items marked **To confirm** are not settled and must be decided before the pilot.
 
 The refund action is `payments:refund`, defined once in `scripts/approve-refund.ts` (`REFUND_APPROVAL_ACTION`).
 
