@@ -73,7 +73,18 @@ Licence: Apache 2.0.
 - The verifier shows that a record matches a key. It does not prove the key belongs to Parmana.
 - The full numbered claims and gaps are in [docs/internal/CLAIMS.md](../internal/CLAIMS.md) and [VERIFICATION-GAPS.md](../internal/VERIFICATION-GAPS.md).
 
-## 8. Market and customers
+## 8. What it will enable
+
+Each item below is labelled by its status in the repository. Nothing here is in production unless it says so.
+
+- **Checking agents that call business systems directly.** Today Parmana checks only actions that leave through its gateway (section 7). The decided design (RFC-0024) is that an inbound agent must not reach a business system without Parmana's check. The check endpoint exists and is tested. **Status: planned.** No business system calls it yet, and the no-bypass probe is not built. ([RFC-0024](../internal/rfcs/RFC-0024-Inbound-Agent-Authorization.md), [OVERVIEW](../dev/OVERVIEW.md))
+- **Records that name the policy version.** A record will show which policy name and version made each decision, so an auditor can read the record without the policy file. **Status: planned** (gap G-143). ([REMAINING-WORK](../internal/REMAINING-WORK.md))
+- **Version 2 signed authorizations, including post-quantum signatures.** The signing path accepts version 2 authorizations and ML-DSA-65 signing behind a flag, and the change is being moved through its steps. **Status: in progress, not the default.** ([REMAINING-WORK](../internal/REMAINING-WORK.md))
+- **Schema v3 records.** The SDKs can verify schema v3. The server still issues schema v2. Turning v3 on is a separate rollout, starting in preview. **Status: SDK verification done; server rollout planned.** ([schema v3](../developer-portal/security/schema-v3.md))
+
+The status lines come from the repository's notes, which are dated. Confirm each one before the meeting.
+
+## 9. Market and customers
 
 - **Ideal customer:** an organisation that runs, or is piloting, AI agents that act in finance, ERP, CRM or infrastructure systems; that has an approval or audit duty for those actions; and that can run a self-hosted service.
 - **Buyers:** finance, operations or process owners (economic); CTO, platform or engineering leads (technical); internal audit, risk and compliance (evidence).
@@ -82,19 +93,19 @@ Licence: Apache 2.0.
 - **Customers who left, and why:** **[OWNER] "none", or the reasons.** Do not omit.
 - **Market size:** **[OWNER]** no market figure is in the repository, and this draft does not invent one.
 
-## 9. Business model
+## 10. Business model
 
 **[OWNER]** Not in the repository. The licence is Apache 2.0 and the code is open source. State what is sold (hosting, support, the governance UI deployment, or another offer) and at what price.
 
-## 10. Team
+## 11. Team
 
 **[OWNER]** Founder and team background, roles and time commitment. Not in the repository.
 
-## 11. The ask
+## 12. The ask
 
 **[OWNER]** Amount sought, instrument, use of funds, and milestones the money buys. Not in the repository.
 
-## 12. What we will show in the room
+## 13. What we will show in the room
 
 1. The worked refund example, run live: `examples/tutorials/60-end-to-end-enterprise-execution/run.ts`.
 2. One verified signed record, checked offline with the standalone verifier.
