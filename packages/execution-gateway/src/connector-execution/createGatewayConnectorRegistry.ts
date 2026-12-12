@@ -31,7 +31,6 @@ export interface GatewayConnectorRegistration {
   readonly connectorIdentity: ConnectorIdentity;
   readonly credentialProvider: CredentialProvider;
   readonly policy: ConnectorPolicy;
-  readonly gatewayAuthentication: unknown;
   readonly crypto: CryptoProvider;
 
   /** See SdkConnectorExecutorOptions.expectedVersion. */
