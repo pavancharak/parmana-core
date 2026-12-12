@@ -133,7 +133,7 @@ npx tsx scripts/approve-action.ts \
 
 The refund command is the same with the action fixed to `payments:refund` and validity fixed at 60 minutes.
 
-**To confirm:** the validity cap for each policy, which the policy owner sets.
+**Decided:** the refund policy's validity cap is 3600 seconds (60 minutes), matching the refund command. The cap takes effect when the policy change that adds it is approved through the two-person process. Other policies' caps are still **to confirm**, set by each policy owner.
 
 ## 10. Quick reference
 
