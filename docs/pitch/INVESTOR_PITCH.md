@@ -8,7 +8,7 @@
 
 ## 1. The problem
 
-Organisations want to delegate business tasks to AI agents: issuing refunds, paying vendors, changing records, changing infrastructure. Two questions stand between that and production:
+Businesses say AI agents are capable of business tasks such as issuing refunds, paying vendors, changing records and changing infrastructure. Yet many are not yet delegating those tasks to agents. The obstacle is not capability. It is authority: a business cannot yet show that an agent's actions stayed within what it allowed. Two questions stand between capable agents and production:
 
 - **Is this action within what we delegated?** A rule written in a prompt ("only refund up to 500") is not a control. The agent, or text injected into it, can ignore it. Access controls answer who can reach a system. They do not answer whether this action, for this amount, is within the authority the institution gave.
 - **Can we prove what happened?** Logs written by the system that acted are a claim, not evidence. ([README](../../README.md))
@@ -26,7 +26,7 @@ Parmana does not decide what an agent should do. It decides whether the agent wa
 
 **Worked example:** the shipped refund policy refuses a non-refundable payment, releases a refund only with a signed manager approval for that exact amount, and rejects everything else. ([policy](../../policies/payment-refund/1.0.0/policy.json), [end-to-end tutorial](../../examples/tutorials/60-end-to-end-enterprise-execution/run.ts))
 
-**The value.** Businesses want to delegate tasks such as issuing refunds to AI agents, but cannot yet do so with full confidence, because nothing reliably stops an agent from acting outside policy. With Parmana, each action that goes through the gateway is checked against written policy before it runs, and the business holds a signed record of every decision that anyone can verify independently. Actions taken outside the gateway are not covered (section 7).
+**The value.** Businesses say agents are capable of tasks such as issuing refunds, but do not hand them over, because nothing reliably stops an agent from acting outside policy and nothing proves afterwards that it did not. With Parmana, each action that goes through the gateway is checked against written policy before it runs, and the business holds a signed record of every decision that anyone can verify independently. Actions taken outside the gateway are not covered (section 7).
 
 ## 3. Why now and why this shape
 
