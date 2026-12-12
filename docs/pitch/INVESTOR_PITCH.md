@@ -28,6 +28,8 @@ Parmana does not decide what an agent should do. It decides whether the agent wa
 
 **Worked example:** the shipped refund policy refuses a non-refundable payment, releases a refund only with a signed manager approval for that exact amount, and rejects everything else. ([policy](../../policies/payment-refund/1.0.0/policy.json), [end-to-end tutorial](../../examples/tutorials/60-end-to-end-enterprise-execution/run.ts))
 
+**The value.** Businesses want to delegate tasks such as issuing refunds to AI agents, but today they cannot do so with full confidence, because nothing reliably stops an agent from acting outside policy. With Parmana, a business can delegate these tasks and check each action that goes through the gateway against its written policies before it runs. The business then holds a signed record of every decision, which anyone can verify independently, offline, with a key they choose to trust. Parmana does not cover actions taken outside the gateway (see section 7).
+
 ## 3. Why now and why this shape
 
 - Agents act through APIs, so authority can be checked at the boundary, without changing the model.
