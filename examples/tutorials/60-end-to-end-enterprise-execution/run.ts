@@ -284,7 +284,7 @@ async function main(): Promise<void> {
   // Static, registration-time attestation for the connector's own
   // defense-in-depth check — mirrors createConnectorRegistry.ts.
   //
-  const registrationAttestation = attestationSigner.sign(
+  const registrationAttestation = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     "registration",
     gatewayPrivateKey,
