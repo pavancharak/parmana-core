@@ -63,6 +63,13 @@ export interface InspectableExecutionSystemOptions {
    * the REAL public key, so this is guaranteed to fail verification.
    */
   readonly signAttestationWithWrongKey?: boolean;
+
+  /**
+   * The capability the test connector serves. Defaults to the generic
+   * test:fixture-execute; a test of a real capability (e.g. payments:refund)
+   * passes its own so the connector accepts that action.
+   */
+  readonly capability?: string;
 }
 
 export async function createInspectableExecutionSystem(
@@ -130,7 +137,7 @@ export async function createInspectableExecutionSystem(
 
   const secureConnector = new SessionCredentialSecureConnector({
     identity: connectorIdentity,
-    capabilities: ["test:fixture-execute"],
+    capabilities: [options.capability ?? "test:fixture-execute"],
     policy: new DefaultConnectorPolicy(authenticator, sessions),
     gatewayAuthentication: registrationAttestation,
     sessionCredentials: sessionCredentialVault,

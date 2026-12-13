@@ -63,7 +63,7 @@ npx tsx scripts/approve-refund.ts \
   --out approval.json
 ```
 
-- **`--request-file`** is the request you reviewed, as JSON: `{ "action": "payments:refund", "intentParameters": { ... } }`. The approval is bound to this exact request, so any change after signing invalidates it.
+- **`--request-file`** is the request you reviewed, as JSON: `{ "action": "payments:refund", "intentTarget": "<payment id>", "intentParameters": { "amount": <amount> } }`. The `intentTarget` must be the payment named in `--resource-id`; the command refuses the file without it, because the server would refuse the approval. The approval is bound to this exact request, so any change after signing invalidates it.
 - **`--confirm-amount`** must equal `--max-amount`. If they differ, nothing is signed.
 - **Validity is fixed at 60 minutes.** The command refuses `--ttl-seconds`.
 - **`--out approval.json`** writes only the signed approval to a file.

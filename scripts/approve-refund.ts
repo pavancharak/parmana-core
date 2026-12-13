@@ -87,10 +87,33 @@ export function parseRefundApprovalArguments(
   ]);
 }
 
+/**
+ * The server checks a refund approval against the request's target (the
+ * payment), so the reviewed request must name that payment and it must be the
+ * one the approval is for. Otherwise the approval is signed and then refused.
+ */
+export function checkRefundRequestTarget(
+  facts: { readonly intentTarget?: string },
+  resourceId: string,
+): void {
+  if (facts.intentTarget === undefined) {
+    throw new Error(
+      'The request file must include "intentTarget": the payment being refunded. Without it the server refuses the approval.',
+    );
+  }
+
+  if (facts.intentTarget !== resourceId) {
+    throw new Error(
+      `The request file's intentTarget (${facts.intentTarget}) does not match --resource-id (${resourceId}).`,
+    );
+  }
+}
+
 async function main(args = process.argv.slice(2)): Promise<void> {
   try {
     const parsed = parseRefundApprovalArguments(args);
     const facts = readRequestFacts(parsed.requestFile, parsed.capability);
+    checkRefundRequestTarget(facts, parsed.resourceId);
     const approval = await signApproval(parsed);
 
     console.log();

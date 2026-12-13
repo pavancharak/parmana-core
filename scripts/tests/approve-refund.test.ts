@@ -3,8 +3,29 @@ import { describe, expect, it } from "vitest";
 import {
   REFUND_APPROVAL_ACTION,
   REFUND_APPROVAL_TTL_SECONDS,
+  checkRefundRequestTarget,
   parseRefundApprovalArguments,
 } from "../approve-refund.js";
+
+describe("checkRefundRequestTarget", () => {
+  it("accepts a request whose intentTarget is the payment being refunded", () => {
+    expect(() =>
+      checkRefundRequestTarget({ intentTarget: "pay_1042" }, "pay_1042"),
+    ).not.toThrow();
+  });
+
+  it("refuses a request file with no intentTarget, which the server would refuse", () => {
+    expect(() => checkRefundRequestTarget({}, "pay_1042")).toThrow(
+      /must include "intentTarget"/,
+    );
+  });
+
+  it("refuses a request whose intentTarget is a different payment", () => {
+    expect(() =>
+      checkRefundRequestTarget({ intentTarget: "pay_9999" }, "pay_1042"),
+    ).toThrow(/does not match --resource-id/);
+  });
+});
 
 const base = [
   "--private-key-file",

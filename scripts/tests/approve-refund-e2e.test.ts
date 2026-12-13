@@ -49,6 +49,7 @@ async function signRefund(amount: string, orderId = "ORD-1042") {
   const requestPath = join(dir, "request.json");
   const reviewed = {
     action: REFUND_APPROVAL_ACTION,
+    intentTarget: orderId,
     intentParameters: { orderId, amount: 75_000 },
   };
   writeFileSync(requestPath, JSON.stringify(reviewed));
