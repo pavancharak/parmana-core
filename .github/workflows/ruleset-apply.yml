@@ -1,0 +1,61 @@
+name: Apply ruleset
+
+# Sets the live main-protection ruleset from .github/rulesets/main-protection.json.
+# The file is the only way rules change: a web-UI or API edit is overwritten the next
+# time this runs, and the ruleset-drift check reports it until then.
+#
+# The job runs in the ruleset-admin environment, which requires approval from a
+# reviewer before it starts, and only on the main branch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/rulesets/**"
+      - ".github/workflows/ruleset-apply.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ruleset-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: apply-main-protection
+    runs-on: ubuntu-latest
+    environment: ruleset-admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # A short-lived token from the "parmana-ruleset-drift" GitHub App. Writing a
+      # ruleset needs Administration: write on the App.
+      - name: Create App token with administration write
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RULESET_APP_ID }}
+          private-key: ${{ secrets.RULESET_APP_PRIVATE_KEY }}
+          permission-administration: write
+
+      - name: Check the file is valid JSON and names the expected ruleset
+        run: |
+          set -euo pipefail
+          jq -e '.name == "main-protection"' .github/rulesets/main-protection.json > /dev/null
+
+      - name: Apply the file to the live ruleset
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          RULESET_ID: "25772005"
+        run: |
+          set -euo pipefail
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/rulesets/${RULESET_ID}" \
+            --input .github/rulesets/main-protection.json > /tmp/applied.json
+          {
+            echo "Applied .github/rulesets/main-protection.json to ruleset ${RULESET_ID}."
+            echo
+            echo "Enforcement: $(jq -r .enforcement /tmp/applied.json)"
+            echo "Bypass actors: $(jq -c '.bypass_actors // "not returned"' /tmp/applied.json)"
+          } >> "$GITHUB_STEP_SUMMARY"
