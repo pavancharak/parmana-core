@@ -35,12 +35,7 @@ import {
   type BusinessSignalQuery,
   type BusinessSignalSource,
 } from "@parmana/runtime";
-import type {
-  BusinessTransaction,
-  ExecutionResult,
-  SignedApproval,
-  SignedExecutionAuthorization,
-} from "@parmana/shared";
+import type { BusinessTransaction, ExecutionResult } from "@parmana/shared";
 import {
   MemoryApprovalNonceLedger,
   MemoryBusinessTransactionRepository,
@@ -119,10 +114,10 @@ const approvalSignalVerifier = new ApprovalSignalVerifier(
   }),
 );
 
-async function managerSigns(
-  target: string,
-  maxAmount: number,
-): Promise<SignedApproval> {
+// The return type is inferred from ApprovalArtifactSigner.sign, not written out:
+// main has widened the approval types (SignedApproval | SignedApprovalV3), and
+// an explicit annotation here breaks the build on the merged tree.
+async function managerSigns(target: string, maxAmount: number) {
   return new ApprovalArtifactSigner().sign(
     {
       ...MANAGER,
@@ -388,8 +383,9 @@ async function main(): Promise<void> {
   if (releasedRequest === undefined) {
     throw new Error("no request was released; the happy path failed");
   }
-  const authorization: SignedExecutionAuthorization =
-    releasedRequest.authorization;
+  // Inferred, not annotated: main widened the authorization union, and an
+  // explicit SignedExecutionAuthorization annotation no longer type-checks there.
+  const authorization = releasedRequest.authorization;
   const wire = { ...releasedRequest.transaction, authorization };
 
   console.log(`connector -> receiving side HTTP ${connector.lastStatus}`);
