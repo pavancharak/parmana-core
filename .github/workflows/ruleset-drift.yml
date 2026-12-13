@@ -23,21 +23,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # A short-lived token from the "parmana-ruleset-drift" GitHub App, which has
+      # Administration: read on this repository only. It is not tied to a person.
+      - name: Create read-only App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RULESET_APP_ID }}
+          private-key: ${{ secrets.RULESET_APP_PRIVATE_KEY }}
+          permission-administration: read
+
       - name: Compare live ruleset with the file
         env:
-          GH_TOKEN: ${{ secrets.RULESET_READ_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           RULESET_ID: "25772005"
         run: |
           set -euo pipefail
           if [ -z "${GH_TOKEN:-}" ]; then
-            echo "RULESET_READ_TOKEN is not set. It needs repository administration: read." >&2
+            echo "The App token was not created. Check RULESET_APP_ID and RULESET_APP_PRIVATE_KEY." >&2
             exit 1
           fi
           jq -e . .github/rulesets/main-protection.json > /dev/null
           gh api "repos/${GITHUB_REPOSITORY}/rulesets/${RULESET_ID}" \
-            | jq -S 'del(.id, .source, .source_type, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass)' \
+            | jq -S 'del(.id, .source, .source_type, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass, .bypass_actors)' \
             > /tmp/live.json
-          jq -S . .github/rulesets/main-protection.json > /tmp/file.json
+          # bypass_actors is not compared: the App token cannot read it from the API. The
+          # bypass is recorded in the file as a decision; see the step summary to verify it.
+          jq -S 'del(.bypass_actors)' .github/rulesets/main-protection.json > /tmp/file.json
           if diff -u /tmp/file.json /tmp/live.json; then
             echo "Live ruleset matches .github/rulesets/main-protection.json." >> "$GITHUB_STEP_SUMMARY"
           else
