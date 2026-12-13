@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -70,7 +70,7 @@ function directCallSitesFound(): string[] {
 
     for (const file of listTsFiles(src)) {
       if (IMPORTS_SIGN_OR_VERIFY.test(readFileSync(file, "utf8"))) {
-        found.push(relative(packagesDir, file));
+        found.push(relative(packagesDir, file).split(sep).join("/"));
       }
     }
   }
