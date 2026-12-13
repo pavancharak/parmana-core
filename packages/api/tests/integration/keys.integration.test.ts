@@ -59,6 +59,23 @@ describe("Public-key discovery (HTTP boundary)", () => {
     expect(response.status).toBe(404);
   });
 
+  it.each([
+    "..%2F..%2F..%2Fetc%2Fpasswd",
+    "..%2F..%2F.env",
+    "default%00.pem",
+    "bad%20id",
+  ])(
+    "GET /keys/:keyId answers 400, not 500, for a malformed keyId (%s)",
+    async (keyId) => {
+      const app = await buildApp();
+
+      const response = await request(app).get(`/keys/${keyId}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe("keyId has an invalid format.");
+    },
+  );
+
   it("GET /.well-known/jwks.json lists every available key, including 'default'", async () => {
     const app = await buildApp();
 
