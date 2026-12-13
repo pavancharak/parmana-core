@@ -45,9 +45,11 @@ jobs:
           fi
           jq -e . .github/rulesets/main-protection.json > /dev/null
           gh api "repos/${GITHUB_REPOSITORY}/rulesets/${RULESET_ID}" \
-            | jq -S 'del(.id, .source, .source_type, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass)' \
+            | jq -S 'del(.id, .source, .source_type, .node_id, .created_at, .updated_at, ._links, .current_user_can_bypass, .bypass_actors)' \
             > /tmp/live.json
-          jq -S . .github/rulesets/main-protection.json > /tmp/file.json
+          # bypass_actors is not compared: the App token cannot read it from the API. The
+          # bypass is recorded in the file as a decision; see the step summary to verify it.
+          jq -S 'del(.bypass_actors)' .github/rulesets/main-protection.json > /tmp/file.json
           if diff -u /tmp/file.json /tmp/live.json; then
             echo "Live ruleset matches .github/rulesets/main-protection.json." >> "$GITHUB_STEP_SUMMARY"
           else
