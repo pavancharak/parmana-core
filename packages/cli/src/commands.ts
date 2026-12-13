@@ -422,6 +422,24 @@ function requireApproverId(value: string | undefined, flag: string): string {
 }
 
 /** Comma-separated capability names, deduplicated, at most MAX_CAPABILITIES. */
+/**
+ * Arguments that may be passed through a Windows shell unchanged: letters,
+ * digits and the few punctuation marks a policy name, version, path or
+ * git ref uses. Anything else (cmd.exe metacharacters, quotes, spaces) is
+ * refused rather than escaped.
+ */
+const SHELL_SAFE_ARG = /^[A-Za-z0-9._\-/\\:=@+]+$/;
+
+export function assertShellSafeArgs(args: readonly string[]): void {
+  for (const arg of args) {
+    if (!SHELL_SAFE_ARG.test(arg)) {
+      throw new CliUsageError(
+        `Argument ${JSON.stringify(arg)} contains characters the Windows shell would interpret. Use only letters, digits and . _ - / \\ : = @ +.`,
+      );
+    }
+  }
+}
+
 export function parseCapabilities(text: string | undefined): string[] {
   if (text === undefined) {
     throw new CliUsageError(
@@ -823,6 +841,10 @@ export function defaultRuntime(): Runtime {
     findLogScript: () =>
       findUpward(process.cwd(), join("scripts", "policy-approval-log.ts")),
     runScript: (script, args) => {
+      // On Windows the command runs through cmd.exe (shell: true), which
+      // reads &, |, <, >, ^, %, ! and quotes in arguments and splits on
+      // spaces. The script path is ours; the arguments may be user input.
+      if (process.platform === "win32") assertShellSafeArgs(args);
       const result = spawnSync("npx", ["tsx", script, ...args], {
         stdio: "inherit",
         shell: process.platform === "win32",
