@@ -1,11 +1,65 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterAll, describe, expect, it } from "vitest";
 
 import {
   REFUND_APPROVAL_ACTION,
   REFUND_APPROVAL_TTL_SECONDS,
   checkRefundRequestTarget,
   parseRefundApprovalArguments,
+  refundValiditySeconds,
 } from "../approve-refund.js";
+
+const REFUND_POLICY_FILE = join(
+  __dirname,
+  "..",
+  "..",
+  "policies",
+  "payment-refund",
+  "1.0.0",
+  "policy.json",
+);
+
+const tmp: string[] = [];
+afterAll(() => {
+  for (const dir of tmp.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function policyWithCap(cap: number | undefined): string {
+  const dir = mkdtempSync(join(tmpdir(), "refund-policy-"));
+  tmp.push(dir);
+  const file = join(dir, "policy.json");
+  const declaration: Record<string, unknown> = {
+    resourceId: "target",
+    value: "parameters.amount",
+  };
+  if (cap !== undefined) {
+    declaration.maxValiditySeconds = cap;
+  }
+  writeFileSync(
+    file,
+    JSON.stringify({ approvalSignals: { managerApproved: declaration } }),
+  );
+  return file;
+}
+
+describe("refundValiditySeconds", () => {
+  it("is 60 minutes for the shipped refund policy, which sets no cap yet", () => {
+    expect(refundValiditySeconds(REFUND_POLICY_FILE)).toBe(3600);
+  });
+
+  it("follows a shorter cap in the policy", () => {
+    expect(refundValiditySeconds(policyWithCap(1800))).toBe(1800);
+  });
+
+  it("never exceeds 60 minutes, even when the policy allows longer", () => {
+    expect(refundValiditySeconds(policyWithCap(7200))).toBe(3600);
+  });
+});
 
 describe("checkRefundRequestTarget", () => {
   it("accepts a request whose intentTarget is the payment being refunded", () => {

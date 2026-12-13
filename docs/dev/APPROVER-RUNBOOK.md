@@ -58,6 +58,7 @@ npx tsx scripts/approve-refund.ts \
   --key-id <your key id> \
   --resource-id <payment ID from the email> \
   --request-file request.json \
+  --policy-file policies/payment-refund/1.0.0/policy.json \
   --max-amount <amount from the email> \
   --confirm-amount <the same amount, typed again> \
   --out approval.json
@@ -65,7 +66,7 @@ npx tsx scripts/approve-refund.ts \
 
 - **`--request-file`** is the request you reviewed, as JSON: `{ "action": "payments:refund", "intentTarget": "<payment id>", "intentParameters": { "amount": <amount> } }`. The `intentTarget` must be the payment named in `--resource-id`; the command refuses the file without it, because the server would refuse the approval. The approval is bound to this exact request, so any change after signing invalidates it.
 - **`--confirm-amount`** must equal `--max-amount`. If they differ, nothing is signed.
-- **Validity is fixed at 60 minutes.** The command refuses `--ttl-seconds`.
+- **`--policy-file`** is the refund policy file. The command reads its validity cap for `managerApproved` from it, so the approval lasts as long as the policy allows, and never more than 60 minutes. A policy with no cap gives 60 minutes. The command refuses `--ttl-seconds`.
 - **`--out approval.json`** writes only the signed approval to a file.
 
 The command does not contact Parmana.
@@ -131,7 +132,7 @@ npx tsx scripts/approve-action.ts \
 - **`--policy-file` and `--signal`** together let the command apply the policy's validity cap. The approval lasts the smaller of 15 minutes and the policy's cap, and a longer `--ttl-seconds` is refused. Parmana enforces the cap on its own, so this only prevents signing something the server would refuse.
 - **`--max-amount` and `--confirm-amount`**, when the email names an amount, must match, as for refunds.
 
-The refund command is the same with the action fixed to `payments:refund` and validity fixed at 60 minutes.
+The refund command is the same with the action fixed to `payments:refund`, `--policy-file` required, and validity taken from that policy's cap (at most 60 minutes).
 
 **Decided:** the refund policy's validity cap is 3600 seconds (60 minutes), matching the refund command. The cap takes effect when the policy change that adds it is approved through the two-person process. Other policies' caps are still **to confirm**, set by each policy owner.
 
