@@ -53,29 +53,40 @@ import type {
   GatewayIdentityProvider,
 } from "./connector-runtime/types.js";
 
-export interface ExecutionControlOptions {
-  /** New package-level control service. */
-  readonly service?: ExecutionControl;
-  readonly gatewayAuthentication?: unknown;
-
-  /**
-   * When present, called once per execute() call with the
-   * authorizationId of the request being released, to mint a fresh,
-   * request-bound gatewayAuthentication value instead of reusing the
-   * static gatewayAuthentication field above. The result may be a Promise
-   * (GatewayAttestationSigner.sign is async); it is awaited. Takes precedence
-   * over the static field when both are supplied.
-   */
-  readonly mintGatewayAuthentication?: (authorizationId: string) => unknown;
+interface ExecutionControlCommon {
+  /** Deterministic deployment routing. It must not inspect credentials. */
+  readonly route: (content: Readonly<ExecutableContent>) => string;
 
   /** @deprecated Embedded prototype retained for backward compatibility. */
   readonly channel?: ExecutionChannel;
-  /** @deprecated Use gatewayAuthentication with service. */
+  /** @deprecated Embedded prototype retained for backward compatibility. */
   readonly gatewayIdentity?: GatewayIdentityProvider;
-
-  /** Deterministic deployment routing. It must not inspect credentials. */
-  readonly route: (content: Readonly<ExecutableContent>) => string;
 }
+
+/**
+ * How the Gateway releases to a connector.
+ *
+ * With `service`, every release mints its own gateway attestation for the
+ * authorization being released and passes it to the service. The mint is
+ * required: there is no static attestation to fall back to, because one
+ * minted at startup expires and cannot be bound to a single execution.
+ */
+export type ExecutionControlOptions =
+  | (ExecutionControlCommon & {
+      /** New package-level control service. */
+      readonly service: ExecutionControl;
+      /**
+       * Called once per execute() call with the authorizationId of the
+       * request being released, returning a fresh, request-bound gateway
+       * attestation. The result may be a Promise (GatewayAttestationSigner
+       * .sign is async); it is awaited.
+       */
+      readonly mintGatewayAuthentication: (authorizationId: string) => unknown;
+    })
+  | (ExecutionControlCommon & {
+      readonly service?: undefined;
+      readonly mintGatewayAuthentication?: undefined;
+    });
 
 /**
  * Answers whether one authorization has been revoked. Checked at release,
@@ -1017,12 +1028,17 @@ export class ExecutionGateway implements ExecutionSystem {
   ): Promise<ExecutionResult> {
     if (this.executionControl !== undefined) {
       if (this.executionControl.service !== undefined) {
-        const gatewayAuthentication =
-          this.executionControl.mintGatewayAuthentication !== undefined
-            ? await this.executionControl.mintGatewayAuthentication(
-                request.authorization.payload.authorizationId,
-              )
-            : this.executionControl.gatewayAuthentication;
+        const mint = this.executionControl.mintGatewayAuthentication;
+        if (mint === undefined) {
+          // Fail closed: a service without a per-execution mint would
+          // release with no attestation at all.
+          throw new Error(
+            "Execution Gateway executionControl.service requires mintGatewayAuthentication.",
+          );
+        }
+        const gatewayAuthentication = await mint(
+          request.authorization.payload.authorizationId,
+        );
 
         return this.executionControl.service.execute(
           {

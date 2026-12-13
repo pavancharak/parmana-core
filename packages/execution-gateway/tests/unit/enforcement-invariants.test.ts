@@ -222,6 +222,7 @@ describe("enforcement invariants: nonce under executionControl", () => {
             };
           },
         },
+        mintGatewayAuthentication: () => "test-attestation",
         route: () => "connector-a",
       },
     });
