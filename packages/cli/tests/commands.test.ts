@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 
 import {
+  assertShellSafeArgs,
   runCommand,
   type ParsedCommand,
   type Runtime,
@@ -456,5 +457,40 @@ describe("findUpward", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("assertShellSafeArgs (Windows shell arguments)", () => {
+  it.each([
+    ["--policy", "payment-refund"],
+    ["--base", "origin/main"],
+    ["--base", "v1.7.0"],
+    ["--policy", "C:\\policies\\payment-refund"],
+    ["--policy", "policy:1.0.0=rc+1@x"],
+  ])("accepts %s %s", (...args) => {
+    expect(() => assertShellSafeArgs(args)).not.toThrow();
+  });
+
+  it.each([
+    "payment-refund & calc",
+    "x&calc",
+    "a|b",
+    "a>out.txt",
+    "a<in.txt",
+    "a^b",
+    "a%PATH%b",
+    "a!b",
+    '"quoted"',
+    "a b",
+    "a\u0000b",
+    "a\nb",
+  ])("refuses the argument %j", (arg) => {
+    expect(() => assertShellSafeArgs(["--policy", arg])).toThrow(CliUsageError);
+  });
+
+  it("refuses the whole call when any one argument is unsafe", () => {
+    expect(() =>
+      assertShellSafeArgs(["log", "--policy", "ok", "--base", "x & y"]),
+    ).toThrow(CliUsageError);
   });
 });
