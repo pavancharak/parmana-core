@@ -3167,7 +3167,6 @@ const registry = createGatewayConnectorRegistry([
       example: { token: "..." },
     }),
     policy, // a ConnectorPolicy, e.g. CapabilityConnectorPolicy(new DefaultConnectorPolicy(...))
-    gatewayAuthentication,
     crypto, // @parmana/crypto CryptoProvider, reused for evidence hashing, not reimplemented
   },
 ]);
@@ -5217,6 +5216,12 @@ Three replay defenses exist at different layers, and none is an `Idempotency-Key
 
 None of them is configurable per request, and there is no way to opt out of the `businessTransactionId` uniqueness
 check from the API.
+
+## Outbound calls to connectors
+
+The API itself still accepts no `Idempotency-Key` header. This section covers the calls the API makes to connectors.
+
+When the gateway calls an HTTP connector (`HttpConnector`, `HttpExecutionSystem`) with a signed authorization, it sends the authorization's nonce as an `Idempotency-Key` header. The same key is sent on every retry of that authorization, so a receiver that honours the header does not apply the effect twice. A receiver that ignores the header is not protected by it. The HTTP adapter sends the key when a governed release is present. Calls without a signed authorization send no key. The signed release sent to an external connector (ADR-0013) carries the authorization id in its body, not in this header.
 
 ---
 
@@ -8974,9 +8979,12 @@ stops a second execution. Parmana also records each execution's result against i
 retry of a completed execution returns that result without calling the connector again. A retry
 while the first attempt is in flight, or after it stopped without recording completion, is
 refused as unknown (`OUTCOME_UNKNOWN`), and the caller must check the external system before
-acting again. Two cases are not yet covered: a failure before the connector runs on the
-external-control path is not recorded as failed, and an attempt whose response never arrives
-stays unknown until a reconciler is built. Provider idempotency keys are not yet used.
+acting again. The gateway sends the authorization's nonce as an `Idempotency-Key` header on its
+HTTP connector calls made with a signed authorization, so a receiver that honours the header does
+not apply the effect twice. Two cases are not yet covered: a failure before the connector runs on
+the external-control path is not recorded as failed, and an attempt whose response never arrives
+stays unknown. A reconciler checks such attempts, but no connector has a read-back yet, so they are
+left for a person to check.
 
 **Durable, third-party-verifiable refusal and audit records (3.11).** Every
 policy rejection produces a signed Refusal Record, independently verifiable at `POST

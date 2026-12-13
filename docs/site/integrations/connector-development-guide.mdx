@@ -83,7 +83,6 @@ const registry = createGatewayConnectorRegistry([
       example: { token: "..." },
     }),
     policy, // a ConnectorPolicy, e.g. CapabilityConnectorPolicy(new DefaultConnectorPolicy(...))
-    gatewayAuthentication,
     crypto, // @parmana/crypto CryptoProvider, reused for evidence hashing, not reimplemented
   },
 ]);

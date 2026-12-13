@@ -35,9 +35,12 @@ stops a second execution. Parmana also records each execution's result against i
 retry of a completed execution returns that result without calling the connector again. A retry
 while the first attempt is in flight, or after it stopped without recording completion, is
 refused as unknown (`OUTCOME_UNKNOWN`), and the caller must check the external system before
-acting again. Two cases are not yet covered: a failure before the connector runs on the
-external-control path is not recorded as failed, and an attempt whose response never arrives
-stays unknown until a reconciler is built. Provider idempotency keys are not yet used.
+acting again. The gateway sends the authorization's nonce as an `Idempotency-Key` header on its
+HTTP connector calls made with a signed authorization, so a receiver that honours the header does
+not apply the effect twice. Two cases are not yet covered: a failure before the connector runs on
+the external-control path is not recorded as failed, and an attempt whose response never arrives
+stays unknown. A reconciler checks such attempts, but no connector has a read-back yet, so they are
+left for a person to check.
 
 **Durable, third-party-verifiable refusal and audit records (3.11).** Every
 policy rejection produces a signed Refusal Record, independently verifiable at `POST

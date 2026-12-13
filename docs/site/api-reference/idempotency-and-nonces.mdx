@@ -76,3 +76,9 @@ Three replay defenses exist at different layers, and none is an `Idempotency-Key
 
 None of them is configurable per request, and there is no way to opt out of the `businessTransactionId` uniqueness
 check from the API.
+
+## Outbound calls to connectors
+
+The API itself still accepts no `Idempotency-Key` header. This section covers the calls the API makes to connectors.
+
+When the gateway calls an HTTP connector (`HttpConnector`, `HttpExecutionSystem`) with a signed authorization, it sends the authorization's nonce as an `Idempotency-Key` header. The same key is sent on every retry of that authorization, so a receiver that honours the header does not apply the effect twice. A receiver that ignores the header is not protected by it. The HTTP adapter sends the key when a governed release is present. Calls without a signed authorization send no key. The signed release sent to an external connector (ADR-0013) carries the authorization id in its body, not in this header.

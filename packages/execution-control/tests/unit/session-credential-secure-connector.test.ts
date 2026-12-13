@@ -134,7 +134,6 @@ async function fixture() {
     identity: connectorIdentity,
     capabilities: ["CreateInvoice"],
     policy,
-    gatewayAuthentication,
     sessionCredentials,
     executor,
     audit,
@@ -194,7 +193,7 @@ describe("SessionCredentialSecureConnector", () => {
     const f = await fixture();
 
     await expect(
-      f.connector.execute(connectorRequest(f)),
+      f.connector.execute(connectorRequest(f), f.gatewayAuthentication),
     ).resolves.toMatchObject({ success: true });
 
     expect(f.executorCalls()).toBe(1);
@@ -205,9 +204,9 @@ describe("SessionCredentialSecureConnector", () => {
     const f = await fixture();
     f.setFailNext(true);
 
-    await expect(f.connector.execute(connectorRequest(f))).rejects.toThrow(
-      "executor failure",
-    );
+    await expect(
+      f.connector.execute(connectorRequest(f), f.gatewayAuthentication),
+    ).rejects.toThrow("executor failure");
 
     expect(f.executorCalls()).toBe(1);
     expect(f.revokedIds).toHaveLength(1);
@@ -217,15 +216,18 @@ describe("SessionCredentialSecureConnector", () => {
     const f = await fixture();
 
     await expect(
-      f.connector.execute({
-        ...connectorRequest(f),
-        gatewaySession: {
-          sessionId: "forged",
-          createdAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30_000).toISOString(),
-          authorizationId: f.authorization.payload.authorizationId,
+      f.connector.execute(
+        {
+          ...connectorRequest(f),
+          gatewaySession: {
+            sessionId: "forged",
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 30_000).toISOString(),
+            authorizationId: f.authorization.payload.authorizationId,
+          },
         },
-      }),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("invalid");
 
     expect(f.executorCalls()).toBe(0);
@@ -243,7 +245,10 @@ describe("SessionCredentialSecureConnector", () => {
     );
 
     await expect(
-      f.connector.execute(connectorRequest(f, session)),
+      f.connector.execute(
+        connectorRequest(f, session),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("invalid");
 
     expect(f.executorCalls()).toBe(0);
@@ -254,8 +259,10 @@ describe("SessionCredentialSecureConnector", () => {
     const f = await fixture();
     const request = connectorRequest(f);
 
-    await f.connector.execute(request);
-    await expect(f.connector.execute(request)).rejects.toThrow("invalid");
+    await f.connector.execute(request, f.gatewayAuthentication);
+    await expect(
+      f.connector.execute(request, f.gatewayAuthentication),
+    ).rejects.toThrow("invalid");
 
     expect(f.executorCalls()).toBe(1);
     expect(f.revokedIds).toHaveLength(1);
@@ -281,15 +288,18 @@ describe("SessionCredentialSecureConnector", () => {
     // sufficient to authorize anything.
     //
     await expect(
-      f.connector.execute({
-        ...connectorRequest(f),
-        gatewaySession: {
-          sessionId: "no-such-session",
-          createdAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30_000).toISOString(),
-          authorizationId: f.authorization.payload.authorizationId,
+      f.connector.execute(
+        {
+          ...connectorRequest(f),
+          gatewaySession: {
+            sessionId: "no-such-session",
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 30_000).toISOString(),
+            authorizationId: f.authorization.payload.authorizationId,
+          },
         },
-      }),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("invalid");
 
     expect(f.executorCalls()).toBe(0);
@@ -299,7 +309,7 @@ describe("SessionCredentialSecureConnector", () => {
   it("records an execution.completed audit event naming connector, credential, gateway, and permit", async () => {
     const f = await fixture();
 
-    await f.connector.execute(connectorRequest(f));
+    await f.connector.execute(connectorRequest(f), f.gatewayAuthentication);
 
     expect(f.audit.events).toHaveLength(1);
     expect(f.audit.events[0]).toMatchObject({
@@ -316,15 +326,18 @@ describe("SessionCredentialSecureConnector", () => {
     const f = await fixture();
 
     await expect(
-      f.connector.execute({
-        ...connectorRequest(f),
-        gatewaySession: {
-          sessionId: "forged",
-          createdAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 30_000).toISOString(),
-          authorizationId: f.authorization.payload.authorizationId,
+      f.connector.execute(
+        {
+          ...connectorRequest(f),
+          gatewaySession: {
+            sessionId: "forged",
+            createdAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 30_000).toISOString(),
+            authorizationId: f.authorization.payload.authorizationId,
+          },
         },
-      }),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("invalid");
 
     expect(f.audit.events).toHaveLength(1);
@@ -341,11 +354,11 @@ describe("SessionCredentialSecureConnector", () => {
   it("never writes the underlying credential secret into an audit record", async () => {
     const f = await fixture();
 
-    await f.connector.execute(connectorRequest(f));
+    await f.connector.execute(connectorRequest(f), f.gatewayAuthentication);
     f.setFailNext(true);
-    await expect(f.connector.execute(connectorRequest(f))).rejects.toThrow(
-      "executor failure",
-    );
+    await expect(
+      f.connector.execute(connectorRequest(f), f.gatewayAuthentication),
+    ).rejects.toThrow("executor failure");
 
     expect(f.audit.events.length).toBeGreaterThan(0);
     expect(JSON.stringify(f.audit.events)).not.toContain("sap-secret");
