@@ -90,6 +90,48 @@ describe("BusinessTransactionValidator shape checks (G-87)", () => {
     );
   });
 
+  it.each([
+    "../../evil",
+    "payment-refund/../../evil",
+    "a/b",
+    "a\\b",
+    "a b",
+    "a\0b",
+    "..",
+    ".",
+  ])("refuses a policy name that is not one safe path segment: %j", (name) => {
+    const body = valid();
+    body.policy = { name, version: "1.0.0" };
+    expect(validate(body)).toThrow(
+      new BusinessTransactionValidationError(
+        "policy.name may contain only letters, digits, dots, underscores and hyphens.",
+      ),
+    );
+  });
+
+  it.each(["../1", "1/0", "..", "1 0"])(
+    "refuses a policy version that is not one safe path segment: %j",
+    (version) => {
+      const body = valid();
+      body.policy = { name: "payment-refund", version };
+      expect(validate(body)).toThrow(
+        new BusinessTransactionValidationError(
+          "policy.version may contain only letters, digits, dots, underscores and hyphens.",
+        ),
+      );
+    },
+  );
+
+  it.each([
+    ["payment-refund", "1.0.0"],
+    ["customer_refund", "1.3.0"],
+    ["vendor-payment", "2.0.0-rc.1"],
+  ])("accepts the policy %s at version %s", (name, version) => {
+    const body = valid();
+    body.policy = { name, version };
+    expect(validate(body)).not.toThrow();
+  });
+
   it("still applies the trust-chain checks after the shape checks", () => {
     const body = valid();
     (body.intent as Record<string, unknown>).authorizationId = "other";

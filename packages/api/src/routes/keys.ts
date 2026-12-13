@@ -4,6 +4,12 @@ import type { NextFunction, Request, Response } from "express";
 import { SignerBootstrap } from "@parmana/crypto";
 
 /**
+ * A key id is a file name in the key directory. Same set as
+ * FileKeyProvider.VALID_KEY_ID in @parmana/crypto; keep them in step.
+ */
+const SAFE_KEY_ID = /^[A-Za-z0-9._-]+$/;
+
+/**
  * Public-key discovery (PQC audit RED-2, docs/internal/VERIFICATION-GAPS.md).
  *
  * Deliberately mounted before this app's caller-auth middleware (see
@@ -84,6 +90,13 @@ export function createKeysRouter(): Router {
 
       if (typeof keyId !== "string") {
         res.status(400).json({ error: "keyId is required." });
+        return;
+      }
+
+      // The key provider refuses any keyId outside this set by throwing,
+      // which the route would answer as a 500. Refuse it here as a 400.
+      if (!SAFE_KEY_ID.test(keyId)) {
+        res.status(400).json({ error: "keyId has an invalid format." });
         return;
       }
 
