@@ -16,6 +16,7 @@ import {
   FileKeyProvider,
 } from "@parmana/crypto";
 import { EnvelopeVerifier, MemoryNonceStore } from "@parmana/envelope-verifier";
+import { createExecuteRateLimiter } from "../../../packages/api/src/middleware/rate-limit.js";
 import { requireParmanaAuthorization } from "@parmana/envelope-verifier/express";
 import {
   ExecutionGateway,
@@ -188,13 +189,22 @@ async function startReceivingSide(): Promise<{
   });
   const app = express();
   app.use(express.json());
-  app.post("/execute", requireParmanaAuthorization(verifier), (req, res) => {
-    res.status(200).json({
-      accepted: true,
-      businessTransactionId: (req.body as { businessTransactionId?: string })
-        .businessTransactionId,
-    });
-  });
+  // Same limiter the production /execute route uses, so the example does not
+  // model an unthrottled endpoint. It is keyed by caller id, which this stand-in
+  // does not set, so every request shares one bucket: correct for a single
+  // local tutorial caller.
+  app.post(
+    "/execute",
+    createExecuteRateLimiter(60),
+    requireParmanaAuthorization(verifier),
+    (req, res) => {
+      res.status(200).json({
+        accepted: true,
+        businessTransactionId: (req.body as { businessTransactionId?: string })
+          .businessTransactionId,
+      });
+    },
+  );
   const server = await new Promise<Server>((resolve) => {
     const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
   });
