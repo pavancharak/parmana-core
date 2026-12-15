@@ -8,13 +8,38 @@ import {
   ExecutionStatusPendingError,
 } from "@parmana/runtime";
 import { BusinessTransactionMapper } from "../mappers/BusinessTransactionMapper.js";
-import { isPrincipalAllowed } from "../auth/isPrincipalAllowed.js";
-import { isCapabilityAllowed } from "../auth/isCapabilityAllowed.js";
+import { enforceTransactionCaller } from "../auth/enforceTransactionCaller.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
 import { recordCallerAuditEvent } from "../auth/recordCallerAuditEvent.js";
 import { parsePagination } from "./pagination.js";
-import { NonHumanCallerDeniedError } from "@parmana/shared";
+import {
+  NonHumanCallerDeniedError,
+  type TransactionStatusEvent,
+} from "@parmana/shared";
 import { isHumanCaller } from "../auth/isHumanCaller.js";
+
+/**
+ * How long a declared transaction may wait for its release, counted from its
+ * RECEIVED event. A declaration that is never released stays RECEIVED, and an
+ * old declaration should not be releasable later with the permissions and
+ * policy it was declared under. One day is the default; changing it is a
+ * decision for the owner, so it is a named constant and not configuration.
+ */
+export const DECLARATION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/** True when the transaction's RECEIVED event is older than DECLARATION_MAX_AGE_MS. */
+export function declarationExpired(
+  history: readonly TransactionStatusEvent[],
+  now: Date,
+): boolean {
+  const received = history.find((event) => event.status === "RECEIVED");
+
+  if (received === undefined) {
+    return false;
+  }
+
+  return now.getTime() - received.occurredAt.getTime() > DECLARATION_MAX_AGE_MS;
+}
 
 export function createTransactionsRouter(
   application: ExecutionTrustApplication,
@@ -157,123 +182,23 @@ export function createTransactionsRouter(
 
         let transaction = BusinessTransactionMapper.fromRequest(req.body);
 
+        if (
+          !(await enforceTransactionCaller(
+            transaction,
+            req,
+            res,
+            next,
+            auditSink,
+          ))
+        ) {
+          return;
+        }
+
+        //
+        // metadata.submittedBy and metadata.grantedCapability are server-set
+        // from the authenticated caller, never trusted from the client.
+        //
         if (req.callerId !== undefined) {
-          const principalId = transaction.authority?.principalId;
-
-          if (
-            !isPrincipalAllowed(
-              principalId,
-              req.callerId,
-              req.callerAllowedPrincipalIds,
-            )
-          ) {
-            if (auditSink) {
-              const recorded = await recordCallerAuditEvent(
-                auditSink,
-                {
-                  type: "caller.principal_denied",
-                  occurredAt: new Date().toISOString(),
-                  route: req.originalUrl,
-                  callerId: req.callerId,
-                  ...(principalId !== undefined ? { principalId } : {}),
-                  reason: "principal not allowed",
-                },
-                req,
-                next,
-              );
-
-              if (!recorded) return;
-            }
-
-            res.status(403).json({
-              error:
-                "Caller is not permitted to assert this authority.principalId.",
-            });
-            return;
-          }
-
-          //
-          // metadata.tenantId selects the signing key (tenant.<tenantId>),
-          // so a caller may only name a tenant its own key lists. See
-          // execute.ts's identical check for the rationale.
-          //
-          const tenantId = transaction.metadata?.tenantId;
-
-          // null and absent both mean "no tenant" (the SDKs send null).
-          if (
-            tenantId !== undefined &&
-            tenantId !== null &&
-            !(req.callerAllowedTenantIds ?? []).includes(tenantId)
-          ) {
-            res.status(403).json({
-              error: "Caller is not permitted to act for this tenantId.",
-              code: "TENANT_NOT_ALLOWED",
-            });
-            return;
-          }
-
-          //
-          // Caller capability binding: see execute.ts's identical check
-          // for the full rationale. Runs before application.execute()
-          // is reached, mirroring the principal check immediately
-          // above.
-          //
-          const action = transaction.intent?.action;
-
-          if (!isCapabilityAllowed(action, req.callerAllowedCapabilities)) {
-            if (auditSink) {
-              const recorded = await recordCallerAuditEvent(
-                auditSink,
-                {
-                  type: "caller.capability_denied",
-                  occurredAt: new Date().toISOString(),
-                  route: req.originalUrl,
-                  callerId: req.callerId,
-                  ...(action !== undefined ? { capability: action } : {}),
-                  reason: "capability not allowed",
-                },
-                req,
-                next,
-              );
-
-              if (!recorded) return;
-            }
-
-            res.status(403).json({
-              error: "Caller is not permitted to invoke this capability.",
-              code: "CAPABILITY_NOT_ALLOWED",
-            });
-            return;
-          }
-
-          //
-          // Mirrors execute.ts's identical "caller.capability_granted"
-          // audit write and metadata.grantedCapability assignment (NF-004):
-          // this route was recording denials but not grants, and was never
-          // carrying the confirmed capability forward into
-          // metadata.grantedCapability, so a transaction submitted via
-          // /transactions signed an authorization missing
-          // ExecutionAuthorizationPayload.grantedCapability that the
-          // equivalent /execute submission would have carried. See
-          // execute.ts's own comment for the full rationale.
-          //
-          if (auditSink) {
-            const recorded = await recordCallerAuditEvent(
-              auditSink,
-              {
-                type: "caller.capability_granted",
-                occurredAt: new Date().toISOString(),
-                route: req.originalUrl,
-                callerId: req.callerId,
-                ...(action !== undefined ? { capability: action } : {}),
-              },
-              req,
-              next,
-            );
-
-            if (!recorded) return;
-          }
-
           transaction = {
             ...transaction,
             metadata: {
@@ -419,50 +344,37 @@ export function createTransactionsRouter(
           return;
         }
 
-        if (req.callerId !== undefined) {
-          const principalId = transaction.authority?.principalId;
+        if (
+          !(await enforceTransactionCaller(
+            transaction,
+            req,
+            res,
+            next,
+            auditSink,
+            // The grant was recorded at declare and carried here, so a
+            // release does not record it again.
+            false,
+          ))
+        ) {
+          return;
+        }
 
-          if (
-            !isPrincipalAllowed(
-              principalId,
-              req.callerId,
-              req.callerAllowedPrincipalIds,
-            )
-          ) {
-            res.status(403).json({
-              error:
-                "Caller is not permitted to assert this authority.principalId.",
-            });
-            return;
-          }
+        //
+        // A declared transaction is released only within its window, counted
+        // from its RECEIVED event. See DECLARATION_MAX_AGE_MS.
+        //
+        const history = await application.getTransactionStatusHistory(
+          businessTransactionId,
+        );
 
-          const action = transaction.intent?.action;
-
-          if (!isCapabilityAllowed(action, req.callerAllowedCapabilities)) {
-            res.status(403).json({
-              error: "Caller is not permitted to invoke this capability.",
-              code: "CAPABILITY_NOT_ALLOWED",
-            });
-            return;
-          }
-
-          //
-          // The same tenant rule as declare: the key must list the tenant the
-          // transaction names. The key may have changed since the declare.
-          //
-          const tenantId = transaction.metadata?.tenantId;
-
-          if (
-            tenantId !== undefined &&
-            tenantId !== null &&
-            !(req.callerAllowedTenantIds ?? []).includes(tenantId)
-          ) {
-            res.status(403).json({
-              error: "Caller is not permitted to act for this tenantId.",
-              code: "TENANT_NOT_ALLOWED",
-            });
-            return;
-          }
+        if (declarationExpired(history, new Date())) {
+          res.status(409).json({
+            businessTransactionId,
+            error:
+              "This declared transaction is too old to release. Declare it again.",
+            code: "DECLARATION_EXPIRED",
+          });
+          return;
         }
 
         let record;
