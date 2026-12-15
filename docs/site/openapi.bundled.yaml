@@ -2479,7 +2479,9 @@ paths:
         status walks
 
         `RECEIVED` → `POLICY_EVALUATED` → `APPROVED` (or `REJECTED`) →
-        `EXECUTING` → `EXECUTED` → `VERIFIED`.
+        `EXECUTING` → `EXECUTED` → `VERIFIED`. A declaration not released within
+        24 hours becomes `EXPIRED`, which is terminal, and can no longer be
+        released.
 
         A transaction that is not `RECEIVED` is never released again by this
         call. One that is `EXECUTING`
@@ -15072,6 +15074,7 @@ components:
             - EXECUTED
             - FAILED
             - VERIFIED
+            - EXPIRED
         createdAt:
           type: string
           format: date-time

@@ -2,14 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 
 import type { BusinessTransaction } from "@parmana/shared";
-import type { TransactionStatusEvent } from "@parmana/shared";
 
 import type { CallerAuditSink } from "../../src/auth/CallerAuditSink.js";
 import { enforceTransactionCaller } from "../../src/auth/enforceTransactionCaller.js";
-import {
-  DECLARATION_MAX_AGE_MS,
-  declarationExpired,
-} from "../../src/routes/transactions.js";
 
 const CALLER = "caller-a";
 
@@ -213,38 +208,5 @@ describe("enforceTransactionCaller", () => {
     );
 
     expect(allowed).toBe(true);
-  });
-});
-
-describe("declarationExpired", () => {
-  const now = new Date("2026-12-15T12:00:00.000Z");
-
-  function received(occurredAt: Date): TransactionStatusEvent[] {
-    return [
-      {
-        status: "RECEIVED",
-        stage: "declare",
-        occurredAt,
-      } as unknown as TransactionStatusEvent,
-    ];
-  }
-
-  it("is false when there is no RECEIVED event", () => {
-    expect(declarationExpired([], now)).toBe(false);
-  });
-
-  it("is false for a declaration inside the window", () => {
-    const fresh = new Date(now.getTime() - DECLARATION_MAX_AGE_MS + 60_000);
-    expect(declarationExpired(received(fresh), now)).toBe(false);
-  });
-
-  it("is false exactly at the window's edge", () => {
-    const edge = new Date(now.getTime() - DECLARATION_MAX_AGE_MS);
-    expect(declarationExpired(received(edge), now)).toBe(false);
-  });
-
-  it("is true for a declaration older than the window", () => {
-    const stale = new Date(now.getTime() - DECLARATION_MAX_AGE_MS - 1);
-    expect(declarationExpired(received(stale), now)).toBe(true);
   });
 });

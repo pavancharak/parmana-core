@@ -12,6 +12,7 @@ export const TRANSACTION_STATUSES = [
   "EXECUTED",
   "FAILED",
   "VERIFIED",
+  "EXPIRED",
 ] as const;
 
 export type TransactionStatus = (typeof TRANSACTION_STATUSES)[number];
@@ -24,6 +25,7 @@ export const TRANSACTION_STATUS_STAGES = [
   "execute",
   "verify",
   "reconcile",
+  "expire",
 ] as const;
 
 export type TransactionStatusStage = (typeof TRANSACTION_STATUS_STAGES)[number];
@@ -31,12 +33,14 @@ export type TransactionStatusStage = (typeof TRANSACTION_STATUS_STAGES)[number];
 /**
  * The statuses a transaction may move to from each status (design section 4).
  * A transaction with no events has no status; its only move is to RECEIVED.
- * REJECTED, FAILED and VERIFIED have no moves.
+ * REJECTED, FAILED, VERIFIED and EXPIRED have no moves.
  */
 const ALLOWED_NEXT: Readonly<
   Record<TransactionStatus, readonly TransactionStatus[]>
 > = {
-  RECEIVED: ["POLICY_EVALUATED"],
+  // EXPIRED: a declaration not released within its window (see
+  // DECLARATION_MAX_AGE_MS in runtime). Written only from RECEIVED.
+  RECEIVED: ["POLICY_EVALUATED", "EXPIRED"],
   POLICY_EVALUATED: ["APPROVED", "REJECTED"],
   // FAILED from APPROVED: a release refused or failed before EXECUTING (for
   // example signing), so nothing reached the connector. The design's section 4
@@ -47,6 +51,7 @@ const ALLOWED_NEXT: Readonly<
   REJECTED: [],
   FAILED: [],
   VERIFIED: [],
+  EXPIRED: [],
 };
 
 /** Whether a transaction whose current status is `from` may move to `to`. */

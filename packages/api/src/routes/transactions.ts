@@ -12,34 +12,8 @@ import { enforceTransactionCaller } from "../auth/enforceTransactionCaller.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
 import { recordCallerAuditEvent } from "../auth/recordCallerAuditEvent.js";
 import { parsePagination } from "./pagination.js";
-import {
-  NonHumanCallerDeniedError,
-  type TransactionStatusEvent,
-} from "@parmana/shared";
+import { NonHumanCallerDeniedError } from "@parmana/shared";
 import { isHumanCaller } from "../auth/isHumanCaller.js";
-
-/**
- * How long a declared transaction may wait for its release, counted from its
- * RECEIVED event. A declaration that is never released stays RECEIVED, and an
- * old declaration should not be releasable later with the permissions and
- * policy it was declared under. One day is the default; changing it is a
- * decision for the owner, so it is a named constant and not configuration.
- */
-export const DECLARATION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
-/** True when the transaction's RECEIVED event is older than DECLARATION_MAX_AGE_MS. */
-export function declarationExpired(
-  history: readonly TransactionStatusEvent[],
-  now: Date,
-): boolean {
-  const received = history.find((event) => event.status === "RECEIVED");
-
-  if (received === undefined) {
-    return false;
-  }
-
-  return now.getTime() - received.occurredAt.getTime() > DECLARATION_MAX_AGE_MS;
-}
 
 export function createTransactionsRouter(
   application: ExecutionTrustApplication,
@@ -360,14 +334,10 @@ export function createTransactionsRouter(
         }
 
         //
-        // A declared transaction is released only within its window, counted
-        // from its RECEIVED event. See DECLARATION_MAX_AGE_MS.
+        // A declared transaction is released only within its window. An old
+        // one is moved to EXPIRED here, and is refused (DECLARATION_MAX_AGE_MS).
         //
-        const history = await application.getTransactionStatusHistory(
-          businessTransactionId,
-        );
-
-        if (declarationExpired(history, new Date())) {
+        if (await application.expireDeclarationIfStale(businessTransactionId)) {
           res.status(409).json({
             businessTransactionId,
             error:
