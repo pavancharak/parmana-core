@@ -21,6 +21,6 @@ Parmana is source-available under the Apache License 2.0 ([LICENSE](LICENSE)). T
 
 ## Contributing
 
-To contribute code or documentation, read [CONTRIBUTING.md](CONTRIBUTING.md). To be recognised for contributions, or to ask for a reference, read [docs/dev/CONTRIBUTOR-PROGRAM.md](docs/dev/CONTRIBUTOR-PROGRAM.md).
+To contribute code or documentation, read [CONTRIBUTING.md](CONTRIBUTING.md). To be recognised for contributions, or to ask for a reference, read the [contributor programme](https://github.com/pavancharak/parmana-community/blob/main/docs/CONTRIBUTOR-PROGRAM.md).
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
