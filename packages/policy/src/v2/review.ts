@@ -365,6 +365,38 @@ export class ReviewQueue {
     return { reminders, expired };
   }
 
+  /**
+   * Closes every item that is not yet final, as expired, with no approval. Used when the operator
+   * kill switch trips (ADR-0017): an open review must not be decided after a reset, because the stop
+   * has to reach pending work as well as new work. Returns one result for each item closed.
+   */
+  expireOpen(reason: string): ReviewResult[] {
+    const closed: ReviewResult[] = [];
+    for (const item of [...this.items.values()]) {
+      if (
+        item.status === "approved" ||
+        item.status === "refused" ||
+        item.status === "expired"
+      )
+        continue;
+      closed.push(
+        this.finish(
+          item,
+          "EXPIRED",
+          item.decisions,
+          item.assignedTo,
+          this.now().toISOString(),
+        ),
+      );
+      this.record(
+        "system",
+        "review.closed_by_kill_switch",
+        `${item.id}: ${reason}`,
+      );
+    }
+    return closed;
+  }
+
   // ---- Reading -------------------------------------------------------------
 
   get(id: string): ReviewItem | undefined {
