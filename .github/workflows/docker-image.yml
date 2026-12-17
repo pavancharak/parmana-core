@@ -125,7 +125,7 @@ jobs:
       - name: Set up Node for the repository tests
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Run the Postgres repository tests against these migrations
@@ -197,7 +197,7 @@ jobs:
       - name: Set up Node for the quickstart's signing step
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Build the scripts the quickstart runs
