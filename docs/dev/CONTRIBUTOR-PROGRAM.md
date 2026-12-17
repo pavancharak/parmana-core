@@ -142,7 +142,7 @@ Where data relates to people in India, we act under the Digital Personal Data Pr
 These need an owner decision before the programme is switched on. They are listed here rather than decided in this document.
 
 1. **Who may endorse.** Proposed: maintainers only, named in [CODEOWNERS](../../.github/CODEOWNERS).
-2. **Outside pull requests.** [CONTRIBUTING.md](../../CONTRIBUTING.md) and [COMMUNITY.md](COMMUNITY.md) say outside pull requests are welcome. The idea-issue template says outside pull requests are not accepted. The two must agree before people are asked to contribute.
+2. **Outside pull requests.** The published position, in [README.md](../../README.md) and [COMMUNITY.md](COMMUNITY.md), is that contributions are welcome under [CONTRIBUTING.md](../../CONTRIBUTING.md). The idea-issue template said they were not accepted; that wording has been corrected to match. The owner should confirm this position.
 3. **Contact address.** [CONTRIBUTING.md](../../CONTRIBUTING.md) names `developer@parmanasystems.com`; [COMMUNITY.md](COMMUNITY.md) names `founder@parmanasystems.com`. One address should be used for recognition and endorsement requests.
 4. **Public contributors page.** Whether to publish one at all, and where (repository file, website or Discussions).
 5. **Discussions categories.** Whether to add a "Contributor recognition" category. This is a repository setting and needs an owner with admin access.

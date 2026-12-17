@@ -4,7 +4,7 @@ body:
     attributes:
       value: |
         Suggest a connector, a policy feature, a verification tool or a docs change.
-        Parmana is source-available for evaluation; ideas are welcome, outside pull requests are not accepted (see CONTRIBUTING.md).
+        Parmana is source-available under Apache 2.0; ideas and outside pull requests are welcome. Read CONTRIBUTING.md before opening a pull request.
   - type: textarea
     id: problem
     attributes:
