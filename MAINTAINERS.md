@@ -8,7 +8,7 @@ This file says who looks after Parmana, what each role does, and how a new maint
 | ----------------------------- | -------------------- | --------------------------------------------- |
 | Pavan Charak (`@pavancharak`) | Owner and maintainer | All paths, until a second maintainer is named |
 
-No second maintainer is named yet. Until one is, the owner approves every pull request, and [CODEOWNERS](.github/CODEOWNERS) lists the owner for every path.
+No second maintainer is named yet. GitHub does not let the author of a pull request approve it, and the main-protection ruleset requires one approval from a code owner. Until a second maintainer is named, a pull request opened from the owner's account can merge only if a second account with write access approves it, or the owner uses an admin bypass in GitHub's settings for that merge. [CODEOWNERS](.github/CODEOWNERS) lists the owner for every path.
 
 ## What a maintainer does
 
