@@ -81,11 +81,11 @@ Contributions are recorded from public GitHub evidence. The private record store
 - Whether a reply that was not marked as accepted still counts (for example, a substantive answer to an unanswered question). The maintainer adds it by hand, with a note.
 - Whether any tracked activity changes a person's standing in the programme. The job does not.
 
-### Known gaps
+### Known gaps and how each is handled
 
-- A question with no accepted answer earns nothing automatically. This is accepted, and maintainers may mark helpful replies.
-- Contributors who have not opted in do not appear, even if their public work is visible.
-- Discussions data is read through GitHub's GraphQL API. The job will need its own token and testing before it is switched on.
+1. **Unanswered or unmarked questions.** The sync records only accepted answers. To close the gap, a maintainer reviews each Q&A Discussion that has a substantive reply but no accepted answer, within 14 days of the last reply. The maintainer either marks the reply as the accepted answer (if the question author agrees) or adds it to the private record by hand, with a note saying why.
+2. **Contributors who have not opted in.** They are not tracked, by design. Their public work stays visible on GitHub, but it is not recorded or shown on the contributors page. The join link is pinned in the Q&A category and in `CONTRIBUTING.md`, so anyone can opt in at any time, and their earlier public work is counted from that point on, with consent.
+3. **Discussions access through GraphQL.** The sync is not switched on until it has passed a dry run. In dry-run mode the job writes a report of what it would record to the private repository, and does not write to any person's record. A maintainer checks the report against the Discussions it names. Only after that check does the job write records. The read-only token is limited to `parmana-core`, and its scope and expiry are recorded in the private repository.
 
 ## Data we hold
 
