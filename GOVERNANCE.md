@@ -13,7 +13,7 @@ This file says who makes decisions about Parmana's code, policies and community,
 - **Code and documentation changes** go through a pull request, with review by a code owner, the Developer Certificate of Origin sign-off, and the checks in CI.
 - **Policy changes** go through the maker-checker approval process, and each approved change is recorded in [governance/policy-approvals.jsonl](governance/policy-approvals.jsonl). See [governance/README.md](governance/README.md).
 - **Security issues** are handled privately, as described in [SECURITY.md](SECURITY.md).
-- **Community programme decisions** (who may endorse, recognition rules, outside contributions) are made by the owner and recorded in the pull request or issue that changes the programme. Until the owner accepts a proposal, it is a draft; see [docs/dev/CONTRIBUTOR-PROGRAM.md](docs/dev/CONTRIBUTOR-PROGRAM.md).
+- **Community programme decisions** (who may endorse, recognition rules, outside contributions) are made by the owner and recorded in the pull request or issue that changes the programme. Until the owner accepts a proposal, it is a draft; see the [contributor programme](https://github.com/pavancharak/parmana-community/blob/main/docs/CONTRIBUTOR-PROGRAM.md).
 
 ## Recording decisions
 
