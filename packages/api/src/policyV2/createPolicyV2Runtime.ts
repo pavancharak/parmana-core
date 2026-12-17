@@ -43,24 +43,51 @@ export function sourceClientFrom(
 const CLOSE_REVIEWS_ATTEMPTS = 3;
 
 /**
- * Closes every open review as expired, written with the version it was read at (as the sweeps do),
- * so a reviewer's decision that lands in between is not overwritten.
+ * Closes every open review as expired, and closes the alert for each one, written with the versions
+ * they were read at (as the sweeps do), so a reviewer's decision that lands in between is not
+ * overwritten. Both snapshots are written together, so a review is never closed without its alert.
  */
-async function closeOpenReviewsIn(
+export async function closeOpenReviewsIn(
   store: policyV2.persistence.PolicyV2Store,
   at: Date,
 ): Promise<number> {
   let lastError: unknown;
   for (let attempt = 0; attempt < CLOSE_REVIEWS_ATTEMPTS; attempt += 1) {
     try {
-      const state = await store.load<policyV2.review.ReviewSnapshot>("review");
-      if (state === undefined) return 0;
+      const reviewState =
+        await store.load<policyV2.review.ReviewSnapshot>("review");
+      if (reviewState === undefined) return 0;
+      const alertState =
+        await store.load<policyV2.alerts.AlertSnapshot>("alerts");
+
       const queue = new policyV2.review.ReviewQueue(() => at);
-      queue.load(state.body);
+      queue.load(reviewState.body);
       const closed = queue.expireOpen("the operator kill switch was tripped");
       if (closed.length === 0) return 0;
+
+      // Closing an alert sends nothing, so the notifier is never called here.
+      const board = new policyV2.alerts.AlertBoard(
+        () => at,
+        () => false,
+      );
+      if (alertState !== undefined) board.load(alertState.body);
+      for (const result of closed) {
+        const alert = board.findByRef(`review-${result.reviewId}`);
+        if (alert !== undefined && alert.status === "open") {
+          board.closeByProcess(
+            alert.id,
+            "The review was closed when the kill switch tripped.",
+            "system",
+          );
+        }
+      }
+
       await store.commitSnapshots({
-        review: { body: queue.snapshot(), readVersion: state.version },
+        review: { body: queue.snapshot(), readVersion: reviewState.version },
+        alerts: {
+          body: board.snapshot(),
+          readVersion: alertState?.version ?? 0,
+        },
       });
       return closed.length;
     } catch (error) {
