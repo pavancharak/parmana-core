@@ -53,7 +53,57 @@ We will not write a reference for work we did not see, for someone we have not w
 - It does not rank contributors, award titles, or publish a leaderboard.
 - It does not promise interviews, jobs, contracts or commercial terms.
 - It does not give any contributor authority over the project, its releases or its policies beyond the normal review process in [CONTRIBUTING.md](../../CONTRIBUTING.md) and [GOVERNANCE](../../governance/README.md).
-- It does not use contributor data for any purpose other than this programme. Personal data is held under the project's privacy approach and is not sold or shared.
+- It does not use contributor data for any purpose other than this programme. Personal data is handled as described in [Data we hold](#data-we-hold).
+
+## Data we hold
+
+This section sets the limits on what we record about people. It applies to the programme and to any community records kept alongside it.
+
+### Principles
+
+- **Record what happened, not what someone is worth.** A record states an activity and its evidence (a link to a merged PR, a review, a Discussion). It never carries a rating, tier, score or ranking, and no tier or score is derived from activity.
+- **Only what the person gives us.** We hold no personal data we have not asked for or that they have not provided. We do not import member lists from other services (newsletters, chat groups, event platforms) without each person's own consent.
+- **Public and private are separate.** Public evidence is what already exists on GitHub. Anything else is private, and stored only where access is limited to the maintainers who need it.
+- **Withdrawal is easy.** A person can withdraw at any time, and their private record is then deleted within 10 working days. Public evidence is removed on request, as described under [Opting in](#opting-in).
+
+### What we store, and where
+
+| Data | Public or private | Purpose | Kept until |
+| --- | --- | --- | --- |
+| GitHub handle | Public if the person opts in to recognition | Identify the contributor | Withdrawal |
+| Links to merged PRs, reviews, accepted issues, Discussions | Public (already public on GitHub) | Evidence for recognition or a reference | As long as the link stays public; removed on request |
+| Opt-in consent record: date, scope chosen, contact route | Private | Show what the person agreed to | Withdrawal, plus 12 months for our own record of consent |
+| Endorsement requests and the reference written | Private, sent to the contributor | Respond to a request | 2 years, or sooner on request |
+| Contact details (email) | Private, only if the person gives them for a request | Reply to the request | Until the request is closed |
+
+We do **not** store: name, email, employer, location, skills or availability in any public file. We do not store attendance, email-open or newsletter-engagement data. We do not record engagement levels.
+
+### Onboarding
+
+A person who wants recognition or a reference fills in one short form, which states:
+
+1. What is recorded, and where it is visible.
+2. That recognition and endorsement are optional and separate.
+3. That they can change their mind at any time.
+4. How long we keep each record (the table above).
+
+No one is added to any private list, board or record until they have completed the form.
+
+### Access
+
+- Private records are visible only to maintainers named in [CODEOWNERS](../../.github/CODEOWNERS), on a need-to-know basis.
+- Private records are not kept in a public repository, a public Project, or a public issue.
+- Access is reviewed when a maintainer leaves the project.
+
+### Retention and deletion
+
+- Private records are deleted when their retention period ends, or within 10 working days of a withdrawal or a deletion request, whichever is sooner.
+- A person can ask for a copy of their private record. We send it within 30 days.
+- Deletion of public evidence is done by removing the recognition entry; the underlying GitHub contributions remain on GitHub, which is outside our control.
+
+### Legal basis
+
+Where data relates to people in India, we act under the Digital Personal Data Protection Act, 2023. Where it relates to people in the EU or UK, we act under the GDPR and UK GDPR. Consent is the basis for all private records, and it can be withdrawn. A maintainer should confirm this section with counsel before the programme starts.
 
 ## Open decisions
 
