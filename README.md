@@ -136,4 +136,4 @@ Every claim about what Parmana does, with its evidence and known gaps, is listed
 
 ## Contributing, security and license
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, follow [SECURITY.md](SECURITY.md), and do not open a public issue. Licensed under [Apache 2.0](LICENSE).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [SUPPORT.md](SUPPORT.md) to find the right place for a question, bug or idea. To report a vulnerability, follow [SECURITY.md](SECURITY.md), and do not open a public issue. New developers: set up Node.js 24 and gitleaks or Docker, run `npm ci`, start the test database, and run `npm test`. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/dev/RUNNING.md](docs/dev/RUNNING.md). To be recognised for contributions, or to ask for a reference, see the [community repository](https://github.com/pavancharak/parmana-community) and the [join form](https://forms.gle/RDzTVSQ8sdu8QNqMA). Joining is optional. Licensed under [Apache 2.0](LICENSE).
