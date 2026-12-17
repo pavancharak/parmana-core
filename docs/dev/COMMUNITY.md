@@ -6,6 +6,7 @@
 
 - **Contributing:** pull requests from outside Parmana Systems are welcome. Read [CONTRIBUTING.md](https://github.com/pavancharak/parmana-core/blob/main/CONTRIBUTING.md) first. Every commit needs a `Signed-off-by` line (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org).
 - **Security:** do not open a public issue for a vulnerability. Report it privately, as [SECURITY.md](https://github.com/pavancharak/parmana-core/blob/main/SECURITY.md) describes.
+- **Join the contributor community:** [join form](https://forms.gle/RDzTVSQ8sdu8QNqMA) to be recognised for your contributions or to ask for a reference. Responses are held by the owner; see [CONTRIBUTOR-PROGRAM.md](CONTRIBUTOR-PROGRAM.md#data-we-hold).
 - **Recognition and endorsement:** how contributors can opt in to recognition, and how maintainers write references, is in [CONTRIBUTOR-PROGRAM.md](CONTRIBUTOR-PROGRAM.md). It is a draft until the owner accepts it.
 - **Conduct:** everyone in issues, pull requests and other project spaces follows the [Code of Conduct](https://github.com/pavancharak/parmana-core/blob/main/CODE_OF_CONDUCT.md).
 - **Questions and ideas:** [GitHub Discussions](https://github.com/pavancharak/parmana-core/discussions). **Bugs:** [GitHub Issues](https://github.com/pavancharak/parmana-core/issues).
