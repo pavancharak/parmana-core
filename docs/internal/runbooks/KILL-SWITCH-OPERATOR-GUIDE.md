@@ -30,7 +30,7 @@ A key without the matching capability gets `403 CAPABILITY_NOT_ALLOWED`. A reque
 1. **Two people, always.** Operator 1 and Operator 2 are different people on different machines.
 2. **Keys stay on your machine.** Store your key in your password manager. Never paste it into chat, email, a ticket or a commit.
 3. **Clear the clipboard after every key copy:** `Set-Clipboard -Value " "`.
-4. **Trip only for a real stop or an agreed drill.** A trip also stops governed approvals. Do not trip while makers, checkers or grants are being created or approved.
+4. **Trip only for a real stop or an agreed drill.** A trip also stops governed approvals, and closes open policy reviews as expired, so they cannot be approved after a reset. Do not trip while makers, checkers or grants are being created or approved.
 5. **Give a real reason every time.** A trip or reset without a reason is refused with `400`.
 6. **Do not reset until the cause is known and written down.**
 7. **Record every action** in the incident log (section 9), with the time and the result.
