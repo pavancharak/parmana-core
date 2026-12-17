@@ -17,14 +17,14 @@ Parmana is source-available and its core is Apache 2.0 licensed. We want to know
 
 ## What counts as contribution
 
-| Area | Examples | Evidence |
-| --- | --- | --- |
-| Code | Merged pull request to `parmana-core` or a connector package | Merged PR link |
-| Review | Substantive review that led to a change | Review link |
-| Issues | Reproduced bug report, accepted feature design | Issue link |
-| Policies and examples | A policy, tutorial or connector example that passes CI | PR link |
-| Support | Answers in Discussions that other people found useful | Discussion link |
-| Verification | Independent check of a signed record or a claim, reported with steps | Issue or Discussion link |
+| Area                  | Examples                                                             | Evidence                 |
+| --------------------- | -------------------------------------------------------------------- | ------------------------ |
+| Code                  | Merged pull request to `parmana-core` or a connector package         | Merged PR link           |
+| Review                | Substantive review that led to a change                              | Review link              |
+| Issues                | Reproduced bug report, accepted feature design                       | Issue link               |
+| Policies and examples | A policy, tutorial or connector example that passes CI               | PR link                  |
+| Support               | Answers in Discussions that other people found useful                | Discussion link          |
+| Verification          | Independent check of a signed record or a claim, reported with steps | Issue or Discussion link |
 
 Volume is not the measure. One careful review of a security-relevant change can count for more than many trivial edits. Reporting a vulnerability privately under [SECURITY.md](../../SECURITY.md) is recognised, but the report and its details stay private unless the reporter agrees otherwise.
 
@@ -61,13 +61,13 @@ Contributions are recorded from public GitHub evidence. The private record store
 
 ### What is tracked
 
-| Source | Counts as | Recorded in |
-| --- | --- | --- |
-| Merged pull request | Code, docs or example contribution | Private record: date, PR number, title, link |
-| Accepted issue or reproduced bug report | Issue contribution | Private record: date, issue number, title, link |
-| Substantive review that led to a change | Review | Private record: date, PR number, link |
-| Accepted answer in Q&A Discussions | Support | Private record: date, Discussion title, link |
-| Verification report with steps | Verification | Private record: date, issue or Discussion link |
+| Source                                  | Counts as                          | Recorded in                                     |
+| --------------------------------------- | ---------------------------------- | ----------------------------------------------- |
+| Merged pull request                     | Code, docs or example contribution | Private record: date, PR number, title, link    |
+| Accepted issue or reproduced bug report | Issue contribution                 | Private record: date, issue number, title, link |
+| Substantive review that led to a change | Review                             | Private record: date, PR number, link           |
+| Accepted answer in Q&A Discussions      | Support                            | Private record: date, Discussion title, link    |
+| Verification report with steps          | Verification                       | Private record: date, issue or Discussion link  |
 
 ### How the sync works
 
@@ -100,13 +100,13 @@ This section sets the limits on what we record about people. It applies to the p
 
 ### What we store, and where
 
-| Data | Public or private | Purpose | Kept until |
-| --- | --- | --- | --- |
-| GitHub handle | Public if the person opts in to recognition | Identify the contributor | Withdrawal |
-| Links to merged PRs, reviews, accepted issues, Discussions | Public (already public on GitHub) | Evidence for recognition or a reference | As long as the link stays public; removed on request |
-| Opt-in consent record: date, scope chosen, contact route | Private | Show what the person agreed to | Withdrawal, plus 12 months for our own record of consent |
-| Endorsement requests and the reference written | Private, sent to the contributor | Respond to a request | 2 years, or sooner on request |
-| Contact details (email) | Private, only if the person gives them for a request | Reply to the request | Until the request is closed |
+| Data                                                       | Public or private                                    | Purpose                                 | Kept until                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------- | -------------------------------------------------------- |
+| GitHub handle                                              | Public if the person opts in to recognition          | Identify the contributor                | Withdrawal                                               |
+| Links to merged PRs, reviews, accepted issues, Discussions | Public (already public on GitHub)                    | Evidence for recognition or a reference | As long as the link stays public; removed on request     |
+| Opt-in consent record: date, scope chosen, contact route   | Private                                              | Show what the person agreed to          | Withdrawal, plus 12 months for our own record of consent |
+| Endorsement requests and the reference written             | Private, sent to the contributor                     | Respond to a request                    | 2 years, or sooner on request                            |
+| Contact details (email)                                    | Private, only if the person gives them for a request | Reply to the request                    | Until the request is closed                              |
 
 We do **not** store: name, email, employer, location, skills or availability in any public file. We do not store attendance, email-open or newsletter-engagement data. We do not record engagement levels.
 

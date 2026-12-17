@@ -4,14 +4,14 @@ Parmana is source-available under the Apache License 2.0 ([LICENSE](LICENSE)). T
 
 ## Where to ask
 
-| You want to | Go to |
-| --- | --- |
-| Ask how Parmana works or how to evaluate it | [GitHub Discussions, Q&A](https://github.com/pavancharak/parmana-core/discussions/categories/q-a) |
+| You want to                                 | Go to                                                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ask how Parmana works or how to evaluate it | [GitHub Discussions, Q&A](https://github.com/pavancharak/parmana-core/discussions/categories/q-a)                                                                                  |
 | Suggest a feature, connector or policy idea | [GitHub Discussions, Ideas](https://github.com/pavancharak/parmana-core/discussions/categories/ideas) or an [issue](https://github.com/pavancharak/parmana-core/issues/new/choose) |
-| Report a bug | An [issue](https://github.com/pavancharak/parmana-core/issues/new/choose), using the bug report form |
-| Report a vulnerability | Privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue. |
-| Read the documentation | [docs.parmanasystems.com](https://docs.parmanasystems.com) and the [developer docs](docs/dev/README.md) |
-| Ask a private question about the project | Email **developer@parmanasystems.com** |
+| Report a bug                                | An [issue](https://github.com/pavancharak/parmana-core/issues/new/choose), using the bug report form                                                                               |
+| Report a vulnerability                      | Privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue.                                                                                                 |
+| Read the documentation                      | [docs.parmanasystems.com](https://docs.parmanasystems.com) and the [developer docs](docs/dev/README.md)                                                                            |
+| Ask a private question about the project    | Email **developer@parmanasystems.com**                                                                                                                                             |
 
 ## Before you ask
 
