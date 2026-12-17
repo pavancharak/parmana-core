@@ -55,6 +55,38 @@ We will not write a reference for work we did not see, for someone we have not w
 - It does not give any contributor authority over the project, its releases or its policies beyond the normal review process in [CONTRIBUTING.md](../../CONTRIBUTING.md) and [GOVERNANCE](../../governance/README.md).
 - It does not use contributor data for any purpose other than this programme. Personal data is handled as described in [Data we hold](#data-we-hold).
 
+## Tracking contributions
+
+Contributions are recorded from public GitHub evidence. The private record stores a link and a date, not a judgement.
+
+### What is tracked
+
+| Source | Counts as | Recorded in |
+| --- | --- | --- |
+| Merged pull request | Code, docs or example contribution | Private record: date, PR number, title, link |
+| Accepted issue or reproduced bug report | Issue contribution | Private record: date, issue number, title, link |
+| Substantive review that led to a change | Review | Private record: date, PR number, link |
+| Accepted answer in Q&A Discussions | Support | Private record: date, Discussion title, link |
+| Verification report with steps | Verification | Private record: date, issue or Discussion link |
+
+### How the sync works
+
+1. A scheduled job in the private community repository reads public `parmana-core` activity through a read-only token.
+2. It matches each author or commenter's GitHub handle against consent records. People who have not opted in are not tracked.
+3. For each match, it adds one line to that person's private record.
+4. The job never scores, ranks or labels anyone. It does not count reactions, upvotes or reply volume.
+
+### What a maintainer decides
+
+- Whether a reply that was not marked as accepted still counts (for example, a substantive answer to an unanswered question). The maintainer adds it by hand, with a note.
+- Whether any tracked activity changes a person's standing in the programme. The job does not.
+
+### Known gaps
+
+- A question with no accepted answer earns nothing automatically. This is accepted, and maintainers may mark helpful replies.
+- Contributors who have not opted in do not appear, even if their public work is visible.
+- Discussions data is read through GitHub's GraphQL API. The job will need its own token and testing before it is switched on.
+
 ## Data we hold
 
 This section sets the limits on what we record about people. It applies to the programme and to any community records kept alongside it.
