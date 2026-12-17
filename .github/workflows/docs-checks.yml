@@ -1,0 +1,29 @@
+name: Docs checks
+
+# On a pull request that changes Markdown, check only the lines the change adds:
+# broken relative links and new unfinished markers. Existing problems in the
+# repo do not fail the check. Not a required check until the owner adds it to the
+# ruleset.
+
+on:
+  pull_request:
+    paths:
+      - "**/*.md"
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check added Markdown lines
+        run: node scripts/check-docs-changes.mjs "origin/${{ github.base_ref }}"
+      - name: Run checker tests
+        run: node --test scripts/tests/check-docs-changes.test.mjs
