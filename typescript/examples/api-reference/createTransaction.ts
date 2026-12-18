@@ -6,7 +6,7 @@ const client = new ParmanaClient({
   apiKey: process.env.PARMANA_API_KEY!,
 });
 
-const inEffect = await client.policyInEffect("paytm:refund");
+const inEffect = await client.policyInEffect("billing:adjust");
 
 // The signed approval the approver sent, for this order and up to this amount.
 const approval = JSON.parse(readFileSync("approval.json", "utf8"));
@@ -14,15 +14,15 @@ const approval = JSON.parse(readFileSync("approval.json", "utf8"));
 const transaction = createBusinessTransaction({
   principalId: (await client.caller()).callerId,
   purpose: "Refund order ORD-1042",
-  action: "paytm:refund",
+  action: "billing:adjust",
   target: "ORD-1042",
   parameters: { orderId: "ORD-1042", transactionId: "TXN-9", amount: 750 },
   policy: inEffect.policy,
   signals: {
-    refundEligible: true,
+    eligible: true,
     fraudCheckPassed: true,
-    refundAmount: 750,
-    managerApproved: true,
+    amount: 750,
+    signedApproval: true,
     approvalArtifact: approval,
   },
 });

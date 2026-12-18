@@ -114,7 +114,7 @@ Used when an external agent (through a partner's system) asks Parmana whether a 
 
 ```json
 {
-  "capability": "payments:refund",
+  "capability": "billing:adjust",
   "audience": "<the audience registered for the partner>",
   "target": "pay_XXXXXXXX",
   "parameters": { "amount": 100000 },

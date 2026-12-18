@@ -57,10 +57,10 @@ from parmana_connector_sdk import MockConnector, MockConnectorOptions, MockConne
 connector = MockConnector(
     MockConnectorOptions(
         connector_id="billing",
-        capabilities=connector_capabilities(["billing:issue-refund"]),
+        capabilities=connector_capabilities(["billing:adjust"]),
         script=MockConnectorScript(
             respond=lambda request, context: ConnectorResponse(
-                success=True, metadata={"refund_id": "r_1"}
+                success=True, metadata={"completion_id": "r_1"}
             )
         ),
     )
@@ -88,7 +88,7 @@ from parmana_connector_sdk import (
 
 class BillingConnector:
     connector_id = "billing"
-    capabilities = connector_capabilities(["billing:issue-refund"])
+    capabilities = connector_capabilities(["billing:adjust"])
 
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url

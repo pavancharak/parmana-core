@@ -54,7 +54,7 @@ check "GET /.well-known/jwks.json" 200 GET /.well-known/jwks.json "${AUTH[@]}"
 check "GET /policies/in-effect without capability" 400 GET "/policies/in-effect" "${AUTH[@]}"
 check "GET /policies/in-effect unbound capability" 404 GET "/policies/in-effect?capability=test:fixture-execute" "${AUTH[@]}"
 check "POST /policies/validate" 200 POST /policies/validate "${AUTH[@]}" "${JSONH[@]}" \
-  -d "{\"policyId\":\"vendor-payment\",\"policyVersion\":\"$VERSION\"}"
+  -d "{\"policyId\":\"disbursement\",\"policyVersion\":\"$VERSION\"}"
 
 # Make transactions with the TypeScript helper (signs the approval with the test approver key).
 TXN_ID="$(cd "$REPO" && npx tsx "$HERE/typescript/make-transaction.ts" "$WORK/txn.json" "$VERSION")"

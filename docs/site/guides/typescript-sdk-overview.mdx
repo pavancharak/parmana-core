@@ -115,7 +115,7 @@ const transaction = createBusinessTransaction({
   action: "test:fixture-execute", // a test capability; registered only when the server runs with NODE_ENV=test
   target: "vendor://payments",
   parameters: { amount: 100, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {
     // No agent action is authorized without a signed human approval: a trusted
     // approver signs one for this target up to this amount (signApproval), and
@@ -124,9 +124,9 @@ const transaction = createBusinessTransaction({
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 100,
+    amount: 100,
     riskScore: 5,
     vendorId: "vendor://payments", // must exactly equal `target`, see Core concepts above
   },
@@ -159,14 +159,18 @@ const refund = createBusinessTransaction({
     orderId: "order-8842",
     amount: 500,
   },
-  policy: { name: "customer-refund", version: "1.2.0", schemaVersion: "1.0.0" },
+  policy: {
+    name: "release-with-approval",
+    version: "1.2.0",
+    schemaVersion: "1.0.0",
+  },
   signals: {
-    refundEligible: true,
+    eligible: true,
     fraudCheckPassed: true,
-    refundAmount: 500,
+    amount: 500,
     // Every refund needs the manager's signed approval for this order and
     // amount (signApproval on the manager's machine). Without it: refused.
-    managerApproved: true,
+    signedApproval: true,
     approvalArtifact: approval,
   },
 });

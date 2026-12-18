@@ -43,7 +43,7 @@ describe("Runtime Engine", () => {
     const intent: Intent = {
       intentId: "intent-001",
       authorizationId: authorization.authorizationId,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       parameters: {},
       createdAt: new Date(),

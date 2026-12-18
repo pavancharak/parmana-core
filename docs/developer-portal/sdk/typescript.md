@@ -201,10 +201,10 @@ import {
 const options: CreateBusinessTransactionOptions = {
   principalId: "alice@example.com", // the person or service the action is for
   purpose: "Vendor payment approval", // why the authority exists
-  action: "payments:refund", // the capability, format namespace:name
+  action: "billing:adjust", // the capability, format namespace:name
   target: "vendor/V-100", // the resource the action acts on
   parameters: { amount: 4500, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {/* facts the policy reads; see Policy management */},
   // optional:
   businessTransactionId: undefined, // a UUID; generated when omitted
@@ -240,7 +240,7 @@ const approval = signApproval({
   privateKeyPem: readFileSync("approver.private.pem", "utf8"), // stays with the approver
   approverId: "finance-approver-1", // as registered on the server
   keyId: "finance-approver-key-1", // as registered on the server
-  capability: "payments:refund", // must match intent.action
+  capability: "billing:adjust", // must match intent.action
   resourceId: "vendor/V-100", // must match the target the policy names
   maxAmount: 5000, // optional: the largest amount approved
   ttlSeconds: 900, // optional: default 900, at most 86400

@@ -190,7 +190,7 @@ hash of a **tampered** copy of the same content (payment amount changed) using t
 const originalHash = context.authorization.payload.businessTransactionHash;
 const tampered = {
   ...content,
-  parameters: { ...content.parameters, paymentAmount: 500000 },
+  parameters: { ...content.parameters, amount: 500000 },
 };
 const tamperedHash = await hasher.hash(tampered);
 // originalHash !== tamperedHash

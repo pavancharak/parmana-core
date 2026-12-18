@@ -391,7 +391,7 @@ For the actions with a connector, the approval signal and the resource it names 
 
 | `ACTION`                         | Policy in effect (step 3 confirms) | Approval signal   | Resource the approval names                                   | Other signals the policy reads                                                                           |
 | -------------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `erp:invoice-pay`                | `customer-refund` 1.2.0            | `managerApproved` | `intent.parameters.orderId`, up to `intent.parameters.amount` | `refundEligible`, `fraudCheckPassed`, `refundAmount` (equal to `intent.parameters.amount`)               |
+| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `signedApproval`  | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
 | `github:pr-merge`                | `github-pr-approval` 1.1.0         | `mergeApproved`   | `intent.target`                                               | `branchProtected`, `repositoryAuthorized`, `requiredReviewsCompleted`, `riskScore`, `statusChecksPassed` |
 | `github:pr-fetch`                | `github-pr-read` 1.1.0             | `readApproved`    | `intent.target`                                               | none                                                                                                     |
 | `sandbox:receipt` (sandbox only) | `sandbox-receipt` 1.0.0            | `receiptApproved` | `intent.target`                                               | none; `note` equal to `intent.parameters.note`, at most 200 characters                                   |
@@ -457,27 +457,22 @@ Keep `callerId`. Your `authority.principalId` in step 4 must be one of `allowedP
 {
   "capability": "erp:invoice-pay",
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount....",
   "signals": {
-    "facts": [
-      "fraudCheckPassed",
-      "managerApproved",
-      "refundAmount",
-      "refundEligible"
-    ],
+    "facts": ["fraudCheckPassed", "signedApproval", "amount", "eligible"],
     "schema": {
-      "refundEligible": "boolean",
-      "managerApproved": "boolean",
+      "eligible": "boolean",
+      "signedApproval": "boolean",
       "fraudCheckPassed": "boolean",
-      "refundAmount": "number"
+      "amount": "number"
     },
-    "bound": { "refundAmount": "parameters.amount" },
+    "bound": { "amount": "parameters.amount" },
     "approval": {
-      "managerApproved": {
+      "signedApproval": {
         "resourceId": "parameters.orderId",
         "value": "parameters.amount"
       }
@@ -492,7 +487,7 @@ Use it like this in step 4:
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `policy`            | Send it, exactly as returned, as the request's `policy`.                                                                                                                                                                                                                                                                                              |
 | `signals.facts`     | Send one entry in `signals` for **every** name in this list, with the type `signals.schema` gives it. A condition on a missing fact is always false, so leaving one out never helps.                                                                                                                                                                  |
-| `signals.bound`     | For each entry, the signal must equal the value at that path of your `intent` (for example `signals.refundAmount` equal to `intent.parameters.amount`). Set both from the same variable.                                                                                                                                                              |
+| `signals.bound`     | For each entry, the signal must equal the value at that path of your `intent` (for example `signals.amount` equal to `intent.parameters.amount`). Set both from the same variable.                                                                                                                                                                    |
 | `signals.approval`  | Each key is an approval signal. Send it `false` until you hold a signed approval; with one, send it `true` and put the approval in `signals.approvalArtifact`. `resourceId` (and `value`) say where in your request the resource (and amount) the approval must name are: `target` means `intent.target`, `parameters.x` means `intent.parameters.x`. |
 | `description`       | For people. Do not parse it.                                                                                                                                                                                                                                                                                                                          |
 
@@ -547,12 +542,12 @@ The server rejects a request that breaks rules 1 to 5 with HTTP `400` and a mess
 4. `policy.name`, `policy.version` and `intent.action` are not empty.
 5. Every `businessTransactionId` is a valid UUID.
 6. Where the policy binds a signal to an intent value (a `boundSignals` entry), the signal must equal that value
-   exactly. For example the refund policy binds `signals.refundAmount` to `intent.parameters.amount`, so both must be
+   exactly. For example the refund policy binds `signals.amount` to `intent.parameters.amount`, so both must be
    the same number.
 
 ### A complete example
 
-This is a real request shape for the `customer-refund` policy. Replace every UUID with a new one, and the timestamps
+This is a real request shape for the `release-with-approval` policy. Replace every UUID with a new one, and the timestamps
 with the current time.
 
 ```json
@@ -586,20 +581,20 @@ with the current time.
     "createdAt": "2026-09-20T10:00:00.000Z"
   },
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "signals": {
-    "refundEligible": true,
-    "managerApproved": false,
+    "eligible": true,
+    "signedApproval": false,
     "fraudCheckPassed": true,
-    "refundAmount": 5
+    "amount": 5
   }
 }
 ```
 
-Sent as it is, this example is refused with `403 POLICY_DENIED`, because `managerApproved` is `false` and every refund
+Sent as it is, this example is refused with `403 POLICY_DENIED`, because `signedApproval` is `false` and every refund
 needs a signed manager approval. That refusal is the normal first step: it is what tells a person to approve. The
 version with the approval is below.
 
@@ -615,10 +610,10 @@ With a signed approval, send the signal as `true` and put the approval, exactly 
 
 ```json
 "signals": {
-  "refundEligible": true,
+  "eligible": true,
   "fraudCheckPassed": true,
-  "refundAmount": 5,
-  "managerApproved": true,
+  "amount": 5,
+  "signedApproval": true,
   "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
 }
 ```
@@ -995,8 +990,8 @@ real `intent` field the policy binds it to, exactly.
 
 **Cause:** the referenced `policy.version` doesn't match a real
 `policies/<name>/<version>/policy.json` on disk. Check `PARMANA_POLICY_DIR` and the exact
-version folder, for example `policies/vendor-payment/` currently only has a `2.0.0/`
-folder, not `1.0.0/`.
+version folder, for example `policies/release-with-approval/` currently only has a `1.0.0/`
+folder, not `1.2.0/`.
 
 ## Execution is rejected with "Execution Gateway rejected request: failed checks [policyStillCurrent]" or "policy approval check failed"
 
@@ -1494,7 +1489,7 @@ Source: https://docs.parmanasystems.com/quickstart
 <Note>
   This walkthrough uses `test:fixture-execute`, a generic, credential-free
   capability built for local testing. It's evaluated against a policy named
-  `vendor-payment`. That policy name is unrelated to any connector; it's simply
+  `disbursement`. That policy name is unrelated to any connector; it's simply
   the example policy this transaction runs against. `SignalIntentBinder` rejects
   a transaction whose declared `vendorId` signal doesn't exactly match its
   `intent.target` (see [Policies and the
@@ -1597,12 +1592,12 @@ key, see [Self hosted](/self-hosted/overview).
     other `NODE_ENV` the server refuses to start while it is set.
 
     Two settings are required in every environment, and the server refuses to start without them:
-    `PARMANA_POLICY_DIR` (the policy files; `vendor-payment` is in `./fixtures/policies`) and
+    `PARMANA_POLICY_DIR` (the policy files; `disbursement` is in `./fixtures/policies`) and
     `PARMANA_KEY_DIR` (the signing keys from the previous step, in `./keys`). Generate the keys first,
     as the earlier step shows.
 
     <Warning>
-      `vendor-payment@2.1.0` has no approval record on a fresh server, so the first execution in the next
+      `disbursement@2.1.0` has no approval record on a fresh server, so the first execution in the next
       step is refused with `has no PolicyChangeApprovalRecord`. This quickstart server does not approve
       policies for you. A policy version is approved through maker-checker: one caller proposes it, and a
       different caller, listed in `POLICY_CHANGE_CHECKERS` and holding a step-up key, approves it. The
@@ -1724,15 +1719,15 @@ key, see [Self hosted](/self-hosted/overview).
           action="test:fixture-execute",
           target="vendor://payments",
           parameters={"amount": 1000, "currency": "USD"},
-          policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+          policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
           signals={
               "humanApproved": True,
               "approvalArtifact": approval,
               "vendorVerified": True,
               "invoiceVerified": True,
-              "paymentApproved": True,
+              "approved": True,
               "sufficientFunds": True,
-              "paymentAmount": 1000,
+              "amount": 1000,
               "riskScore": 5,
               "vendorId": "vendor://payments",
           },
@@ -1783,15 +1778,15 @@ key, see [Self hosted](/self-hosted/overview).
         action: "test:fixture-execute",
         target: "vendor://payments",
         parameters: { amount: 1000, currency: "USD" },
-        policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+        policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
         signals: {
           humanApproved: true,
           approvalArtifact: approval,
           vendorVerified: true,
           invoiceVerified: true,
-          paymentApproved: true,
+          approved: true,
           sufficientFunds: true,
-          paymentAmount: 1000,
+          amount: 1000,
           riskScore: 5,
           vendorId: "vendor://payments", // must exactly equal `target`
         },
@@ -1839,7 +1834,7 @@ key, see [Self hosted](/self-hosted/overview).
     ```
 
     The full `ExecutionTrustRecord` includes the `signature` block, `executions[0].decision`
-    (`outcome: "APPROVED"`, evaluated by the `vendor-payment` policy), `executions[0].evidence`
+    (`outcome: "APPROVED"`, evaluated by the `disbursement` policy), `executions[0].evidence`
     (what the connector actually did, including a `connectorEvidenceHash`), and an initial
     `verifications` / `receipts` history. See [Trust Record](/concepts/execution-trust-records) for the
     complete shape, or `python/examples/quickstart/README.md` for the full captured JSON. For
@@ -2049,7 +2044,7 @@ Payload Version  : 1
 Authorization ID : 30c915ca-4516-459f-aae3-b501b40cd2f1
 Decision ID      : 8e04698b-d56c-4974-a8be-57903907058f
 Transaction ID   : txn-000001
-Policy           : vendor-payment@2.1.0
+Policy           : disbursement@2.1.0
 Algorithm        : ed25519
 Key ID           : default
 Authorized At    : 2026-10-02T10:35:53.219Z
@@ -2159,7 +2154,7 @@ refund, the rule itself, a read, a message and a record update.
 Each capability is bound to one policy name, and the approval covers the resource that the request names. For example, a refund's approval covers the order and up to the amount.
 
 The reference policies with no connector need one too, for the Intent's `target`:
-`vendor-payment` 2.1.0, `access-control` 1.1.0, `agent-vendor-payment` 1.1.0,
+`disbursement` 2.1.0, `access-control` 1.1.0, `agent-disbursement` 1.1.0,
 `api-key-issuance` 1.1.0, `connector-capability` 1.1.0, `database-change` 3.1.0,
 `expense-reimbursement` 1.1.0, `production-deployment` 1.1.0, `rag-document-access` 1.1.0 and
 `llm-tool-call` 1.1.0. The payment and expense policies also cover the amount. Older versions
@@ -2180,7 +2175,7 @@ process, with commands, is in [Policy lifecycle and approvals](/guides/policy-li
 
 ## Approve a refund
 
-The `customer-refund` 1.2.0 policy authorizes a refund only with a signed approval from a
+The `release-with-approval` 1.2.0 policy authorizes a refund only with a signed approval from a
 manager:
 
 | Refund amount     | What it needs                    |
@@ -2189,22 +2184,23 @@ manager:
 | Above 0 to 100000 | A signed approval from a manager |
 | Above 100000      | Refused, even with an approval   |
 
-Why every refund: the agent declares `refundEligible` and `fraudCheckPassed` itself, and
+Why every refund: the agent declares `eligible` and `fraudCheckPassed` itself, and
 nothing checks them. In 1.1.0 a refund up to 10000 was authorized on those two claims alone, so
 an agent manipulated by prompt injection could approve its own refunds. In 1.2.0 they can
 only refuse a refund.
 
 <Note>
-  `customer-refund` 1.2.0 has been in effect in production since 2026-09-28. A
-  refund of any amount without a signed manager approval is refused with `403
-  POLICY_DENIED`. There is no amount below which a refund runs on its own.
+  `release-with-approval` 1.2.0 has been in effect in production since
+  2026-09-28. A refund of any amount without a signed manager approval is
+  refused with `403 POLICY_DENIED`. There is no amount below which a refund runs
+  on its own.
 </Note>
 
 The flow for a refund of 75000 on order `INV-1042`:
 
 <Steps>
   <Step title="The agent's request is refused">
-    The agent sends the refund with `managerApproved: false`. Parmana refuses it with `403
+    The agent sends the refund with `signedApproval: false`. Parmana refuses it with `403
     POLICY_DENIED`: the refund needs a signed manager approval. Nothing is
     executed, and a signed [Refusal Record](/concepts/refusal-records) is stored.
   </Step>
@@ -2267,15 +2263,15 @@ The flow for a refund of 75000 on order `INV-1042`:
 
   </Step>
   <Step title="The agent sends a new request with the approval">
-    A new `businessTransactionId`, the same order and amount, `managerApproved: true`, and the
+    A new `businessTransactionId`, the same order and amount, `signedApproval: true`, and the
     contents of `approval.json` in `signals.approvalArtifact`:
 
     ```json
     "signals": {
-      "refundEligible": true,
+      "eligible": true,
       "fraudCheckPassed": true,
-      "refundAmount": 75000,
-      "managerApproved": true,
+      "amount": 75000,
+      "signedApproval": true,
       "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
     }
     ```
@@ -2291,10 +2287,10 @@ The flow for a refund of 75000 on order `INV-1042`:
   </Step>
 </Steps>
 
-`managerApproved: true` without a valid approval is refused, at any amount:
+`signedApproval: true` without a valid approval is refused, at any amount:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 The same happens for an approval for another order, a smaller amount, another action, a
@@ -2397,7 +2393,7 @@ select
   decision_json ->> 'reason'                   as reason,
   evaluated_intent_json -> 'parameters'        as parameters
 from refusal_records
-where decision_json -> 'policy' ->> 'name' = 'customer-refund'
+where decision_json -> 'policy' ->> 'name' = 'release-with-approval'
 order by created_at desc
 limit 50;
 ```
@@ -2446,11 +2442,11 @@ refund refused for a failed fraud check, or above the maximum, sends nothing.
   "decisionId": "a91e...",
   "action": "erp:invoice-pay",
   "target": "erp://invoices/INV-1042",
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "reason": "...",
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -2493,7 +2489,7 @@ requests query above stays the complete list.
 **A refused request cannot be approved afterwards.** A policy decision is approve or refuse.
 Nothing waits for a person. After a manager signs an approval, the agent sends a new request.
 
-**Eligibility and fraud signals are still the caller's word.** `refundEligible` and
+**Eligibility and fraud signals are still the caller's word.** `eligible` and
 `fraudCheckPassed` are not checked against another system. They can only refuse; the signed approval authorizes.
 
 **An approval covers the full request.** The approver's signature is bound to a digest of the action, the
@@ -2516,7 +2512,7 @@ erp:invoice-pay  ->  example-invoice-pay   (a capability registered as an extern
 For a built in connector the name is fixed in code; for an external connector it is the
 policy its active registration names (in the sandbox, `sandbox:receipt -> sandbox-receipt`).
 The version is not fixed: in production it is the version most recently
-approved through policy governance. Approving `customer-refund` 1.2.0 makes 1.2.0 the version
+approved through policy governance. Approving `release-with-approval` 1.2.0 makes 1.2.0 the version
 refunds must use, with no deploy, and approving 1.1.0 again rolls back. A request that names a
 different policy, or any other version, is refused before any policy runs, with a message that
 names the version in effect. Agents must then send that version.
@@ -2568,7 +2564,7 @@ an approval flag, a fraud-check result, a policy name, the model is broken, even
 
 ## Step by step
 
-**1. Read the policy file directly.** `cat policies/customer-refund/1.2.0/policy.json`; don't guess
+**1. Read the policy file directly.** `cat policies/release-with-approval/1.0.0/policy.json`; don't guess
 field names from a description. Ask the server which version is in effect:
 `GET /policies/in-effect?capability=erp:invoice-pay`.
 
@@ -2649,15 +2645,15 @@ placeholder to fix later, from day one.
     "createdAt": "<iso8601>"
   },
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "signals": {
-    "refundEligible": true,
-    "managerApproved": true,
+    "eligible": true,
+    "signedApproval": true,
     "fraudCheckPassed": true,
-    "refundAmount": 500,
+    "amount": 500,
     "approvalArtifact": {
       "...": "the signed manager approval for this order and amount"
     }
@@ -2667,7 +2663,7 @@ placeholder to fix later, from day one.
 ```
 
 `policy.name`/`policy.version` is never inferred from `intent.action`: name it explicitly, or a
-caller could pair a real capability with an unrelated policy. Under `customer-refund` 1.2.0 every
+caller could pair a real capability with an unrelated policy. Under `release-with-approval` 1.2.0 every
 refund needs a signed manager approval; without one the request is refused with `403
 POLICY_DENIED`, whatever your agent declares about eligibility and fraud.
 
@@ -3138,7 +3134,7 @@ class ExampleConnector implements Connector {
 ## Capabilities are namespaced verbs
 
 `ConnectorCapability` is a plain string, validated eagerly by `connectorCapabilities()`
-against `namespace:verb` (e.g. `http:get`, `crm:read`, `payments:refund`), a malformed
+against `namespace:verb` (e.g. `http:get`, `crm:read`, `billing:adjust`), a malformed
 capability throws at connector construction, not at execution time. By convention,
 `ExecutableContent.action` _is_ the capability string; this is what
 `execution-control`'s `DefaultConnectorPolicy` already checks unchanged.
@@ -3276,7 +3272,7 @@ Source: https://docs.parmanasystems.com/guides/write-your-first-policy
 
 ## Goal
 
-Write a new Policy from scratch, distinct from the shipped `vendor-payment` one, and confirm
+Write a new Policy from scratch, distinct from the shipped `disbursement` one, and confirm
 it approves and rejects correctly.
 
 ## Prerequisites
@@ -3303,19 +3299,19 @@ rules this walkthrough exercises:
   "signalsSchema": {
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number",
     "financeDirectorApproved": "boolean"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {
     "vendorVerified": "Independently attested by upstream vendor verification; no Intent-side equivalent field exists to bind against.",
     "invoiceVerified": "Result of an independent invoice-verification check; not a value the Intent itself declares.",
-    "paymentApproved": "Attested by a separate payment-approval step; the Intent carries no approval-status field to bind against.",
+    "approved": "Attested by a separate payment-approval step; the Intent carries no approval-status field to bind against.",
     "sufficientFunds": "Result of an independent funds-availability check against account state; not expressible via the Intent's target/parameters.",
     "riskScore": "A computed payment-risk score, not a value the caller's Intent declares or could be checked against."
   },
@@ -3332,9 +3328,9 @@ rules this walkthrough exercises:
         "all": [
           { "fact": "vendorVerified", "operator": "eq", "value": true },
           { "fact": "invoiceVerified", "operator": "eq", "value": true },
-          { "fact": "paymentApproved", "operator": "eq", "value": true },
+          { "fact": "approved", "operator": "eq", "value": true },
           { "fact": "sufficientFunds", "operator": "eq", "value": true },
-          { "fact": "paymentAmount", "operator": "gt", "value": 10000 },
+          { "fact": "amount", "operator": "gt", "value": 10000 },
           { "fact": "financeDirectorApproved", "operator": "is_true" },
           { "fact": "riskScore", "operator": "lte", "value": 20 }
         ]
@@ -3348,7 +3344,7 @@ rules this walkthrough exercises:
       "id": "reject-high-value-without-director-approval",
       "condition": {
         "all": [
-          { "fact": "paymentAmount", "operator": "gt", "value": 10000 },
+          { "fact": "amount", "operator": "gt", "value": 10000 },
           {
             "fact": "financeDirectorApproved",
             "operator": "eq",
@@ -3379,7 +3375,7 @@ Every approve rule must require such a signal with `is_true` at its top level: n
 authorized without a signed human approval, and `PolicyValidator` refuses to load a policy that
 breaks this ([Human approval](/concepts/human-approval)).
 
-The real file has more rules than shown above: a lower-value approve path (`paymentAmount`
+The real file has more rules than shown above: a lower-value approve path (`amount`
 at or below 10000, still with the director's signed approval), and individual rejection rules for an
 unverified vendor, unverified invoice, unapproved payment, insufficient funds, an invalid
 amount, and high risk score, each with its own specific reason string, plus the trailing
@@ -3393,18 +3389,17 @@ the policy file itself.
   neither in `boundSignals` nor `unboundSignalReasons`, an uncovered,
   unacknowledged fact throws `PolicyValidationError` and the policy never loads
   at all, it does not merely warn. This policy has one fact with a genuine
-  Intent-side equivalent, `paymentAmount` (an amount, bound to
-  `parameters.amount` above), so it belongs in `boundSignals`, where
-  `SignalIntentBinder` checks it before evaluation runs rather than trusting a
-  caller's declaration unchecked. `financeDirectorApproved` is covered by its
-  `approvalSignals` entry. Every other fact here (`vendorVerified`,
-  `invoiceVerified`, `paymentApproved`, `sufficientFunds`, `riskScore`) is an
-  independently attested boolean or score with no Intent-side equivalent, so
-  each needs its own `unboundSignalReasons` entry explaining why, not silence.
-  See [Policies and the decision](/concepts/policies-and-the-decision) for the
-  mechanism and why it exists: failing closed here, instead of an easily-missed
-  load-time warning, is what makes an uncovered fact impossible to ship by
-  accident.
+  Intent-side equivalent, `amount` (an amount, bound to `parameters.amount`
+  above), so it belongs in `boundSignals`, where `SignalIntentBinder` checks it
+  before evaluation runs rather than trusting a caller's declaration unchecked.
+  `financeDirectorApproved` is covered by its `approvalSignals` entry. Every
+  other fact here (`vendorVerified`, `invoiceVerified`, `approved`,
+  `sufficientFunds`, `riskScore`) is an independently attested boolean or score
+  with no Intent-side equivalent, so each needs its own `unboundSignalReasons`
+  entry explaining why, not silence. See [Policies and the
+  decision](/concepts/policies-and-the-decision) for the mechanism and why it
+  exists: failing closed here, instead of an easily-missed load-time warning, is
+  what makes an uncovered fact impossible to ship by accident.
 </Note>
 
 ### 2. Reference it from a Business Transaction
@@ -3419,9 +3414,9 @@ the policy file itself.
   "signals": {
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 25000,
+    "amount": 25000,
     "riskScore": 10,
     "financeDirectorApproved": true,
     "approvalArtifact": {
@@ -3606,11 +3601,11 @@ sequenceDiagram
 
 A policy is a JSON file at `policies/<name>/<version>/policy.json`: `policyId`, `policyVersion`, `schemaVersion`, and ordered `rules`, where the first matching rule decides. See [Write your first policy](/guides/write-your-first-policy) for rules and operators. Three optional sections tie signals to reality:
 
-- `boundSignals`: a signal must equal a field of the request, such as `"refundAmount": "parameters.amount"`.
+- `boundSignals`: a signal must equal a field of the request, such as `"amount": "parameters.amount"`.
 - `unboundSignalReasons`: why a signal the rules read is not bound. Every fact a rule reads must be bound, declared as an approval signal, or given a reason here, or the policy is refused.
 - `approvalSignals`: signals that count as `true` only with a person's signed approval (Part 2).
 
-A new version of a live policy is a new folder, such as `customer-refund/1.2.0`, never an edit of an approved one. Check it before proposing: `npx vitest run packages/policy/tests/unit/ReferencePolicies.test.ts` validates every policy file under `policies/`.
+A new version of a live policy is a new folder, such as `release-with-approval/1.2.0`, never an edit of an approved one. Check it before proposing: `npx vitest run packages/policy/tests/unit/ReferencePolicies.test.ts` validates every policy file under `policies/`.
 
 ### 2. Set up the people, once
 
@@ -3635,9 +3630,9 @@ export PARMANA_ENDPOINT=https://your-parmana-host
 export PROPOSER_KEY=<the proposer's API key>
 
 printf '{"reason":"Why this should take effect.","proposedContent":%s}' \
-  "$(cat policies/customer-refund/1.2.0/policy.json)" > proposal.json
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 
-curl -s -X POST $PARMANA_ENDPOINT/policies/customer-refund/1.2.0/pending-changes \
+curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $PROPOSER_KEY" -H "Content-Type: application/json" \
   --data @proposal.json
 ```
@@ -3646,9 +3641,9 @@ curl -s -X POST $PARMANA_ENDPOINT/policies/customer-refund/1.2.0/pending-changes
 $url = "https://your-parmana-host"
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "Proposer API key" -AsSecureString)))
 # Read as UTF-8: Windows PowerShell 5.1 Get-Content uses the local codepage and changes characters such as an em dash.
-$policy = [System.IO.File]::ReadAllText("$PWD\policies\customer-refund\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
+$policy = [System.IO.File]::ReadAllText("$PWD\policies\release-with-approval\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
 $body = '{"reason":"Why this should take effect.","proposedContent":' + $policy + '}'
-$r = Invoke-RestMethod -Method Post -Uri "$url/policies/customer-refund/1.2.0/pending-changes" `
+$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.0.0/pending-changes" `
   -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" `
   -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 $r.pendingPolicyChangeId
@@ -3714,7 +3709,7 @@ On approve, the server does this, in order, and stops at the first failure:
 
 ### 6. It takes effect
 
-For an action bound to a policy (such as `erp:invoice-pay` to `customer-refund`), the version in effect is the one with the most recent approval, so the approval is the release: no deploy. From then on:
+For an action bound to a policy (such as `erp:invoice-pay` to `release-with-approval`), the version in effect is the one with the most recent approval, so the approval is the release: no deploy. From then on:
 
 - Agents must name that version. A request naming any other version, including an older one that was approved before, is refused before any rule runs, with a message naming the version in effect.
 - To roll back, approve the older version again. The newest approval wins.
@@ -3757,11 +3752,11 @@ Always pass `--private-key-file`, `--key-id` and `--api-base`: the defaults name
 
 ## Part 2: a person signs off on one action
 
-Some actions need a person each time. Under `customer-refund` 1.2.0, every refund needs one. The policy declares which signal needs a signed approval, and where the request says what the approval is for:
+Some actions need a person each time. Under `release-with-approval` 1.2.0, every refund needs one. The policy declares which signal needs a signed approval, and where the request says what the approval is for:
 
 ```json
 "approvalSignals": {
-  "managerApproved": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
+  "signedApproval": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
 }
 ```
 
@@ -3772,12 +3767,12 @@ sequenceDiagram
     participant G as Agent
     participant S as Parmana
     participant M as Manager
-    G->>S: Refund 75000, managerApproved false
+    G->>S: Refund 75000, signedApproval false
     S-->>G: 403, every refund needs a signed manager approval for this order and amount
     M->>S: Finds the refusal (Refusal Records)
     M->>M: sign-approval.ts: this order, up to 75000, 15 min, once
     M-->>G: approval.json
-    G->>S: New request, managerApproved true, approvalArtifact
+    G->>S: New request, signedApproval true, approvalArtifact
     S->>S: Verify before authorizing, use it once
     S->>S: Gateway verifies again before release
     S-->>G: 200, refund executed, signed record
@@ -3804,12 +3799,12 @@ npx tsx scripts/sign-approval.ts \
 The agent sends a new request with the approval signal set to `true` and the contents of `approval.json` in `signals.approvalArtifact`. Parmana checks the approver is trusted and not revoked, the Ed25519 signature, the expiry, the action, the resource and the amount taken from the request, never from the agent's signals, and that the approval was not used before. It checks again at the gateway just before release. Without a valid approval the request is refused:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 To find refusals waiting for a manager, query the Refusal Records for `matchedRuleId = 'reject-manager-approval-required'` (see [Human approval](/concepts/human-approval#review-refused-requests)).
 
-To see the whole flow run, without a server or AWS, run tutorial 119: `npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts`. It uses the real `customer-refund` 1.2.0 policy and shows a small refund refused without a manager, a refusal, a refused unsigned claim, a signed approval accepted and checked again before release, and an approval refused when reused, stretched to a larger amount or moved to another order.
+To see the whole flow run, without a server or AWS, run tutorial 119: `npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts`. It uses the real `release-with-approval` 1.2.0 policy and shows a small refund refused without a manager, a refusal, a refused unsigned claim, a signed approval accepted and checked again before release, and an approval refused when reused, stretched to a larger amount or moved to another order.
 
 ## Where it is recorded
 
@@ -4397,7 +4392,7 @@ A request was refused because it needs a signed approval.
 
 Action:       erp:invoice-pay
 Target:       erp://invoices/INV-1042
-Policy:       customer-refund 1.2.0
+Policy:       release-with-approval 1.2.0
 Transaction:  5f0c2a7e-3d7b-4d0e-9a55-2f6d8b1c4e90
 Refused at:   2026-09-29T10:15:02.114Z
 Sent by:      refund-agent
@@ -4406,7 +4401,7 @@ To approve, sign on your own machine:
   capability  erp:invoice-pay
   resourceId  INV-1042
   maxAmount   75000
-  signal      managerApproved
+  signal      signedApproval
 
 Then send the approval to the agent, which resends the request with it.
 If you do not approve, do nothing: the request stays refused.
@@ -4446,7 +4441,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Step>
   <Step title="Send a test request">
     Send a request the policy refuses only for want of an approval, for example a refund with
-    `managerApproved: false` and every other fact true. Your endpoint receives an event.
+    `signedApproval: false` and every other fact true. Your endpoint receives an event.
   </Step>
 </Steps>
 
@@ -4460,7 +4455,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   "decisionId": "a91e6c1d-0b8f-4f3a-8e57-6f2d1c9b7a44",
   "action": "erp:invoice-pay",
   "target": "erp://invoices/INV-1042",
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "reason": "No rule matched.",
   "submittedBy": "refund-agent",
@@ -4470,7 +4465,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
     "intentParameters": { "amount": 75000, "currency": "INR" }
   },
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -4528,7 +4523,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
 
   <Expandable title="properties">
     <ResponseField name="signal" type="string" required>
-      The approval signal, such as `managerApproved`. The agent sets it to `true` on the new
+      The approval signal, such as `signedApproval`. The agent sets it to `true` on the new
       request.
     </ResponseField>
     <ResponseField name="resourceId" type="string">
@@ -5452,13 +5447,13 @@ sent as `Authorization: Bearer <key>`. Nothing about the request was read.
 
 `POLICY_DENIED` covers every refusal by the decision, each with its own message:
 
-| Message starts with                                                                                                                | Cause and fix                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                      | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
-| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                           | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
-| `Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
-| `Rejected: declared signal(s) do not match the executed intent (refundAmount=900 != intent.parameters.amount=750).`                | A bound signal does not equal its request field. Copy the value from the request.                                       |
-| `Rejected: no version of policy "p"... has been approved through policy governance`                                                | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
+| Message starts with                                                                                                              | Cause and fix                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                    | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
+| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                         | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
+| `Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
+| `Rejected: declared signal(s) do not match the executed intent (amount=900 != intent.parameters.amount=750).`                    | A bound signal does not equal its request field. Copy the value from the request.                                       |
+| `Rejected: no version of policy "p"... has been approved through policy governance`                                              | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
 
 ### 404: not found
 
@@ -5792,10 +5787,10 @@ const approval = pendingApprovals.get("vendor/vendor-123");
 const transaction = createBusinessTransaction({
   principalId: "alice@example.com", // must match your key's allowedPrincipalIds
   purpose: "Vendor payment approval",
-  action: "vendor-payment",
+  action: "disbursement",
   target: "vendor/vendor-123",
   parameters: { amount: 100, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {
     // No agent action is authorized without a signed human approval: a trusted
     // approver signs one for this target up to this amount (signApproval), and
@@ -5804,9 +5799,9 @@ const transaction = createBusinessTransaction({
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 100,
+    amount: 100,
     riskScore: 5,
     vendorId: "vendor/vendor-123", // boundSignals: SignalIntentBinder rejects this
     // request unless this exactly equals `target` above
@@ -5908,9 +5903,9 @@ resource and amount are in the request (`signals.approval`). It never returns th
 ```typescript
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
-inEffect.policy; // { name: "customer-refund", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 Call it before every request and send `policy` exactly as returned. It throws `AuthorizationError` (403,
@@ -6132,12 +6127,16 @@ const proposer = new ParmanaClient({
 });
 const approver = new ParmanaClient({ endpoint, apiKey: "pk_local_... (bob)" });
 
-const change = await proposer.proposePolicyChange("customer-refund", "1.2.0", {
-  proposedContent: JSON.parse(
-    readFileSync("policies/customer-refund/1.2.0/policy.json", "utf8"),
-  ),
-  reason: "Adopt the shipped customer-refund policy.",
-});
+const change = await proposer.proposePolicyChange(
+  "release-with-approval",
+  "1.2.0",
+  {
+    proposedContent: JSON.parse(
+      readFileSync("policies/release-with-approval/1.0.0/policy.json", "utf8"),
+    ),
+    reason: "Adopt the shipped release-with-approval policy.",
+  },
+);
 
 const open = await approver.policyChanges("PENDING_APPROVAL");
 // each entry has diff.current and diff.proposed
@@ -6228,7 +6227,7 @@ retry behavior), per-route unit suites (`test/AuditApi.test.ts`, `test/HealthApi
 `test/RuntimeApi.test.ts`, `test/VerificationApi.test.ts`), and two integration suites that
 boot the actual `@parmana/api` Express application: real `StaticKeyAuthenticator`, real
 `PolicyEngine`, real Ed25519 signing, the real, `NODE_ENV=test`-only generic test-fixture
-connector (`createTestFixtureConnector.ts`, successor to the now-removed `vendor-payment`), on
+connector (`createTestFixtureConnector.ts`, successor to the now-removed `disbursement`), on
 a real OS-assigned TCP port, driven by the real `ParmanaClient` over real HTTP:
 `test/integration/parmana-client.integration.test.ts` (a real `401`, a real `403`, a real `400`,
 a real policy rejection, a real `404`, a real `409` duplicate, plus `version()`, `verify()`, and
@@ -6463,11 +6462,11 @@ Source: https://docs.parmanasystems.com/guides/typescript-sdk-quickstart
 <Note>
   This walkthrough uses `test:fixture-execute`, a generic, credential-free
   capability built for local testing, evaluated against a policy named
-  `vendor-payment`. That policy name is unrelated to any connector, it's just
-  the example policy this transaction runs against. See
-  [Quickstart](/quickstart) for the same flow driven from the repository
-  directly rather than an installed package; this page installs `@parmana/sdk`
-  as a real dependency the way you would in your own project.
+  `disbursement`. That policy name is unrelated to any connector, it's just the
+  example policy this transaction runs against. See [Quickstart](/quickstart)
+  for the same flow driven from the repository directly rather than an installed
+  package; this page installs `@parmana/sdk` as a real dependency the way you
+  would in your own project.
 </Note>
 
 <Tip>
@@ -6604,15 +6603,15 @@ Source: https://docs.parmanasystems.com/guides/typescript-sdk-quickstart
       action: "test:fixture-execute",
       target: "vendor://payments",
       parameters: { amount: 1000, currency: "USD" },
-      policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+      policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
       signals: {
         humanApproved: true, // counts only with the signed approval below
         approvalArtifact: approval,
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 1000,
+        amount: 1000,
         riskScore: 5,
         vendorId: "vendor://payments", // must exactly equal `target`
       },
@@ -6675,7 +6674,7 @@ proves it stays runnable):
       }
     },
     "policy": {
-      "name": "vendor-payment",
+      "name": "disbursement",
       "version": "2.1.0",
       "schemaVersion": "1.0.0",
       "contentHash": "18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d",
@@ -6709,7 +6708,7 @@ doesn't have `PARMANA_AUTH_DISABLED=true` set, or the key is wrong. The demo key
 
 **`ExecutionRejectedError: Execution rejected:...`**: the policy evaluated your signals
 and declined. The message names which rule failed; check
-[Write your first policy](/guides/write-your-first-policy) for how `vendor-payment@2.1.0`
+[Write your first policy](/guides/write-your-first-policy) for how `disbursement@2.1.0`
 reads its signals. A message naming `humanApproved` means the approval is missing, expired,
 already used, for another target, below the amount, or from a key the server does not trust:
 sign a fresh one.
@@ -7014,7 +7013,7 @@ transaction = create_business_transaction(
     action="test:fixture-execute",  # a test capability, registered only with NODE_ENV=test
     target="vendor/vendor-123",
     parameters={"amount": 100, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
     signals={
         # The approver's signed approval for this target, up to this amount
         # (parmana.crypto.sign_approval). Without it the request is refused.
@@ -7022,9 +7021,9 @@ transaction = create_business_transaction(
         "approvalArtifact": approval,
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 100,
+        "amount": 100,
         "riskScore": 5,
         "vendorId": "vendor/vendor-123",  # boundSignals: SignalIntentBinder rejects this
         # request unless this exactly equals `target` above
@@ -7145,9 +7144,9 @@ in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version          # "1.2.0"
 in_effect.policy.schema_version   # "1.0.0"
-in_effect.signals.facts           # ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-in_effect.signals.bound           # {"refundAmount": "parameters.amount"}
-in_effect.signals.approval        # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
+in_effect.signals.facts           # ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+in_effect.signals.bound           # {"amount": "parameters.amount"}
+in_effect.signals.approval        # {"signedApproval": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
 Call it before every request and declare `name`, `version` and `schemaVersion` exactly as returned. It raises
@@ -7364,10 +7363,10 @@ proposer = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (alice)")
 approver = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (bob)")
 
 change = proposer.propose_policy_change(
-    "customer-refund",
+    "release-with-approval",
     "1.0.0",
-    proposed_content=json.loads(Path("policies/customer-refund/1.2.0/policy.json").read_text()),
-    reason="Adopt the shipped customer-refund policy.",
+    proposed_content=json.loads(Path("policies/release-with-approval/1.0.0/policy.json").read_text()),
+    reason="Adopt the shipped release-with-approval policy.",
 )
 
 open_changes = approver.policy_changes("PENDING_APPROVAL")
@@ -7768,18 +7767,18 @@ Source: https://docs.parmanasystems.com/guides/python-sdk-quickstart
         action="test:fixture-execute",
         target="vendor://payments",
         parameters={"amount": 1000, "currency": "USD"},
-        policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+        policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
         signals={
             # The signed approval. Without it the request is refused.
             "humanApproved": True,
             "approvalArtifact": approval,
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 1000,
+            "amount": 1000,
             "riskScore": 5,
-            # vendor-payment@2.1.0 declares boundSignals: { "vendorId": "target" }.
+            # disbursement@2.1.0 declares boundSignals: { "vendorId": "target" }.
             # This must exactly equal `target` above, checked before policy evaluation
             # ever runs, or the request is rejected as a binding-tamper attempt.
             "vendorId": "vendor://payments",
@@ -7867,15 +7866,15 @@ transaction = create_business_transaction(
     action="test:fixture-execute",
     target="vendor://payments",
     parameters={"amount": 1000, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
     signals={
         "humanApproved": True,
         "approvalArtifact": approval,
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 1000,
+        "amount": 1000,
         "riskScore": 5,
         "vendorId": "vendor://payments",
     },
@@ -8825,23 +8824,23 @@ Both write into `PARMANA_KEY_DIR`, or `./keys` if it is unset, and refuse to ove
 
 ## Cryptography
 
-| Variable                                  | Required                             | Default                    | Values or format                                                                                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------- | ------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PRIMARY_SIGNATURE_PROVIDER`              | No                                   | `ed25519`                  | `ed25519`, `ml-dsa-65`                                                                                 | The signature algorithm. Only these two are implemented. The values `ecdsa-p256`, `ml-dsa-87` and `slh-dsa-sha2-128s` have no implementation, so the server refuses to start with them. `ml-dsa-65` needs Node 24 or later and produces randomized signatures.                                                                                                                                                                                                               |
-| `SECONDARY_SIGNATURE_PROVIDER`            | If `CRYPTO_MODE` is `hybrid`         | None                       | Same values as above                                                                                   | The second algorithm for hybrid signing.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `CRYPTO_MODE`                             | No                                   | `single`                   | `single`, `hybrid`                                                                                     | `hybrid` adds a second signature from `SECONDARY_SIGNATURE_PROVIDER`. `hybrid` needs `KEY_PROVIDER=local` and both key pairs (`default` and `default-secondary`) in `PARMANA_KEY_DIR`; the server refuses to start otherwise, and refuses `hybrid` with `KEY_PROVIDER=aws-kms`.                                                                                                                                                                                              |
-| `PARMANA_HYBRID_KMS`                      | No                                   | `false`                    | `true`                                                                                                 | Lets `CRYPTO_MODE=hybrid` run with `KEY_PROVIDER=aws-kms`, with the primary ed25519 signature made by the KMS key. Not yet verified against a real KMS key; off by default.                                                                                                                                                                                                                                                                                                  |
-| `PARMANA_SECONDARY_KEY_SECRET_ID`         | No                                   | None                       | Name or ARN of an AWS Secrets Manager secret                                                           | Holds the secondary (post-quantum) private key as PEM, so it is never written to disk. Read in `AWS_REGION`. Not yet verified against a real Secrets Manager secret.                                                                                                                                                                                                                                                                                                         |
-| `HASH_PROVIDER`                           | No                                   | `sha256`                   | `sha256`                                                                                               | The hash algorithm. The values `sha3-512` and `blake3` have no implementation, so the server refuses to start with them.                                                                                                                                                                                                                                                                                                                                                     |
-| `HYBRID_SIGNATURE_REQUIRED`               | No                                   | Off                        | Only the exact string `true` turns it on                                                               | When on, a record without a valid hybrid signature is rejected instead of passing on its classical signature alone.                                                                                                                                                                                                                                                                                                                                                          |
-| `HYBRID_SCHEMA_VERSION`                   | No                                   | `3` (unset)                | `3`                                                                                                    | The schema version that hybrid signatures are made under (ADR-0016). `3` is the default, decided 2026-11-20: it signs every top-level field except the signature envelope, `verifications` and `receipts`. Schema version 2 is discarded (decision D24): `2` and any other value are refused at start-up.                                                                                                                                                                    |
-| `POLICY_CHANGE_CHECKERS`                  | No                                   | Unset (no one may approve) | A JSON object of policy name to an array of caller ids, for example `{"vendor-payment":["checker-1"]}` | Which callers may approve a change to each policy. A caller not listed for a policy gets `403 CHECKER_NOT_IN_SCOPE`. Unset lists no one, so policy changes cannot be approved until this is set.                                                                                                                                                                                                                                                                             |
-| `KILL_SWITCH_ENABLED`                     | No                                   | Unset (switch off)         | `true` or `false`                                                                                      | Turns on the operator kill switch. Off means no kill switch routes or guards are mounted. On needs a database (`DATABASE_URL`) and `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR`. Any other value stops startup.                                                                                                                                                                                                                                                                 |
-| `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR` | Yes, when `KILL_SWITCH_ENABLED=true` | None                       | `true` or `false`                                                                                      | `true` in production: a reset takes two different operators. `false` only for test or non-production use. Nothing defaults it.                                                                                                                                                                                                                                                                                                                                               |
-| `ALERT_WEBHOOK_URL`                       | No                                   | Unset (alerts off)         | An `https://` URL (`http://` only for localhost)                                                       | Sends a JSON alert for each decision (approved or refused) and each kill switch trip. Delivery is best effort and never blocks a decision. An unsafe URL stops startup. See `docs/internal/runbooks/ALERTS.md`.                                                                                                                                                                                                                                                              |
-| `ALERT_WEBHOOK_SECRET`                    | No                                   | Unset (bodies unsigned)    | Any non-empty string                                                                                   | When set, each alert body is signed with HMAC-SHA256 in the `X-Parmana-Signature` header (`sha256=<hex>`).                                                                                                                                                                                                                                                                                                                                                                   |
-| `HYBRID_REQUIRED_FROM`                    | No                                   | Unset (no cutover)         | An ISO-8601 UTC timestamp ending in `Z`                                                                | The cutover. A record created at or after this instant must carry a valid hybrid envelope, or it fails verification. Set it only once every record created from that instant on is hybrid-signed (`CRYPTO_MODE=hybrid`). Otherwise the server rejects its own new records. Use the same instant in the offline verifier's trust file. With no cutover, the offline verifier refuses a record with no hybrid envelope unless its trust file sets `allowLegacyOnly` to `true`. |
-| `HYBRID_SCHEMA_V3_ACKNOWLEDGED`           | No                                   | Unset (not read)           | Ignored                                                                                                | Retired. The acknowledgement gate was removed when schema 3 became the default. Remove it from environment files.                                                                                                                                                                                                                                                                                                                                                            |
+| Variable                                  | Required                             | Default                    | Values or format                                                                                     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PRIMARY_SIGNATURE_PROVIDER`              | No                                   | `ed25519`                  | `ed25519`, `ml-dsa-65`                                                                               | The signature algorithm. Only these two are implemented. The values `ecdsa-p256`, `ml-dsa-87` and `slh-dsa-sha2-128s` have no implementation, so the server refuses to start with them. `ml-dsa-65` needs Node 24 or later and produces randomized signatures.                                                                                                                                                                                                               |
+| `SECONDARY_SIGNATURE_PROVIDER`            | If `CRYPTO_MODE` is `hybrid`         | None                       | Same values as above                                                                                 | The second algorithm for hybrid signing.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `CRYPTO_MODE`                             | No                                   | `single`                   | `single`, `hybrid`                                                                                   | `hybrid` adds a second signature from `SECONDARY_SIGNATURE_PROVIDER`. `hybrid` needs `KEY_PROVIDER=local` and both key pairs (`default` and `default-secondary`) in `PARMANA_KEY_DIR`; the server refuses to start otherwise, and refuses `hybrid` with `KEY_PROVIDER=aws-kms`.                                                                                                                                                                                              |
+| `PARMANA_HYBRID_KMS`                      | No                                   | `false`                    | `true`                                                                                               | Lets `CRYPTO_MODE=hybrid` run with `KEY_PROVIDER=aws-kms`, with the primary ed25519 signature made by the KMS key. Not yet verified against a real KMS key; off by default.                                                                                                                                                                                                                                                                                                  |
+| `PARMANA_SECONDARY_KEY_SECRET_ID`         | No                                   | None                       | Name or ARN of an AWS Secrets Manager secret                                                         | Holds the secondary (post-quantum) private key as PEM, so it is never written to disk. Read in `AWS_REGION`. Not yet verified against a real Secrets Manager secret.                                                                                                                                                                                                                                                                                                         |
+| `HASH_PROVIDER`                           | No                                   | `sha256`                   | `sha256`                                                                                             | The hash algorithm. The values `sha3-512` and `blake3` have no implementation, so the server refuses to start with them.                                                                                                                                                                                                                                                                                                                                                     |
+| `HYBRID_SIGNATURE_REQUIRED`               | No                                   | Off                        | Only the exact string `true` turns it on                                                             | When on, a record without a valid hybrid signature is rejected instead of passing on its classical signature alone.                                                                                                                                                                                                                                                                                                                                                          |
+| `HYBRID_SCHEMA_VERSION`                   | No                                   | `3` (unset)                | `3`                                                                                                  | The schema version that hybrid signatures are made under (ADR-0016). `3` is the default, decided 2026-11-20: it signs every top-level field except the signature envelope, `verifications` and `receipts`. Schema version 2 is discarded (decision D24): `2` and any other value are refused at start-up.                                                                                                                                                                    |
+| `POLICY_CHANGE_CHECKERS`                  | No                                   | Unset (no one may approve) | A JSON object of policy name to an array of caller ids, for example `{"disbursement":["checker-1"]}` | Which callers may approve a change to each policy. A caller not listed for a policy gets `403 CHECKER_NOT_IN_SCOPE`. Unset lists no one, so policy changes cannot be approved until this is set.                                                                                                                                                                                                                                                                             |
+| `KILL_SWITCH_ENABLED`                     | No                                   | Unset (switch off)         | `true` or `false`                                                                                    | Turns on the operator kill switch. Off means no kill switch routes or guards are mounted. On needs a database (`DATABASE_URL`) and `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR`. Any other value stops startup.                                                                                                                                                                                                                                                                 |
+| `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR` | Yes, when `KILL_SWITCH_ENABLED=true` | None                       | `true` or `false`                                                                                    | `true` in production: a reset takes two different operators. `false` only for test or non-production use. Nothing defaults it.                                                                                                                                                                                                                                                                                                                                               |
+| `ALERT_WEBHOOK_URL`                       | No                                   | Unset (alerts off)         | An `https://` URL (`http://` only for localhost)                                                     | Sends a JSON alert for each decision (approved or refused) and each kill switch trip. Delivery is best effort and never blocks a decision. An unsafe URL stops startup. See `docs/internal/runbooks/ALERTS.md`.                                                                                                                                                                                                                                                              |
+| `ALERT_WEBHOOK_SECRET`                    | No                                   | Unset (bodies unsigned)    | Any non-empty string                                                                                 | When set, each alert body is signed with HMAC-SHA256 in the `X-Parmana-Signature` header (`sha256=<hex>`).                                                                                                                                                                                                                                                                                                                                                                   |
+| `HYBRID_REQUIRED_FROM`                    | No                                   | Unset (no cutover)         | An ISO-8601 UTC timestamp ending in `Z`                                                              | The cutover. A record created at or after this instant must carry a valid hybrid envelope, or it fails verification. Set it only once every record created from that instant on is hybrid-signed (`CRYPTO_MODE=hybrid`). Otherwise the server rejects its own new records. Use the same instant in the offline verifier's trust file. With no cutover, the offline verifier refuses a record with no hybrid envelope unless its trust file sets `allowLegacyOnly` to `true`. |
+| `HYBRID_SCHEMA_V3_ACKNOWLEDGED`           | No                                   | Unset (not read)           | Ignored                                                                                              | Retired. The acknowledgement gate was removed when schema 3 became the default. Remove it from environment files.                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Authorization and receipts
 
@@ -9243,8 +9242,8 @@ real `intent` field the policy binds it to, exactly.
 
 **Cause:** the referenced `policy.version` doesn't match a real
 `policies/<name>/<version>/policy.json` on disk. Check `PARMANA_POLICY_DIR` and the exact
-version folder, for example `policies/vendor-payment/` currently only has a `2.0.0/`
-folder, not `1.0.0/`.
+version folder, for example `policies/release-with-approval/` currently only has a `1.0.0/`
+folder, not `1.2.0/`.
 
 ## Execution is rejected with "Execution Gateway rejected request: failed checks [policyStillCurrent]" or "policy approval check failed"
 

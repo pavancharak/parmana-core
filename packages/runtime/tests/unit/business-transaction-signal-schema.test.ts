@@ -35,7 +35,7 @@ function transaction(
       authorityId: "authority-1",
       authorizationId: "authorization-1",
     },
-    intent: { authorizationId: "authorization-1", action: "payments:refund" },
+    intent: { authorizationId: "authorization-1", action: "billing:adjust" },
     policy: { name: "refund", version: "1.0.0", schemaVersion: "1.0.0" },
     ...(signals !== undefined ? { signals } : {}),
   } as unknown as BusinessTransaction;

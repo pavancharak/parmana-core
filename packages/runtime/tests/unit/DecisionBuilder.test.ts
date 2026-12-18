@@ -9,11 +9,11 @@ function transaction(): BusinessTransaction {
   return {
     intent: { intentId: "intent-001" },
     policy: {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.0.0",
       schemaVersion: "1.0.0",
     },
-    signals: { refundEligible: true },
+    signals: { eligible: true },
   } as unknown as BusinessTransaction;
 }
 
@@ -21,7 +21,7 @@ function policyDecision(
   overrides: Partial<PolicyDecision> = {},
 ): PolicyDecision {
   return {
-    policyId: "customer-refund",
+    policyId: "release-with-approval",
     policyVersion: "1.0.0",
     outcome: PolicyOutcome.APPROVE,
     reason: "Refund authorized.",
@@ -80,7 +80,7 @@ describe("DecisionBuilder", () => {
         matchedRuleId: "missing-fact",
         evidence: {
           status: "insufficient",
-          missingFacts: ["refundEligible"],
+          missingFacts: ["eligible"],
         },
       }),
     );
@@ -88,7 +88,7 @@ describe("DecisionBuilder", () => {
     expect(decision.outcome).toBe("REJECTED");
     expect(decision.evidence).toEqual({
       status: "insufficient",
-      missingFacts: ["refundEligible"],
+      missingFacts: ["eligible"],
     });
   });
 
@@ -136,7 +136,7 @@ describe("DecisionBuilder", () => {
 
     expect(decision.outcome).toBe("APPROVED");
     expect(decision.reason).toBe("Refund authorized.");
-    expect(decision.signals).toEqual({ refundEligible: true });
+    expect(decision.signals).toEqual({ eligible: true });
     expect(decision.intentId).toBe("intent-001");
   });
 });

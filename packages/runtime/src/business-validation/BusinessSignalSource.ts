@@ -4,10 +4,10 @@ import type { JsonValue } from "@parmana/shared";
  * What the runtime asks a business system about one fact (RFC-0023).
  */
 export interface BusinessSignalQuery {
-  /** The policy signal the answer will supply, such as "refundEligible". */
+  /** The policy signal the answer will supply, such as "eligible". */
   readonly signalKey: string;
 
-  /** What to establish, as the policy declares it, such as "refund.eligible". */
+  /** What to establish, as the policy declares it, such as "subject.eligible". */
   readonly claim: string;
 
   /** The business object, read from the Intent, such as "ORD-1001". */

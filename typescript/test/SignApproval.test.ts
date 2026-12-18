@@ -20,8 +20,8 @@ describe("signApproval", () => {
       privateKeyPem,
       approverId: "manager-priya",
       keyId: "manager-priya-key-1",
-      capability: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      capability: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-1042",
       maxAmount: 75000,
     });
@@ -30,7 +30,7 @@ describe("signApproval", () => {
       version: 2,
       requestDigest: expect.stringMatching(/^[0-9a-f]{64}$/),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
-      capability: "paytm:refund",
+      capability: "billing:adjust",
       resourceId: "ORD-1042",
       scope: { field: "value", comparator: "lte", value: 75000 },
     });
@@ -75,8 +75,8 @@ describe("signApproval", () => {
       privateKeyPem: approverKey().privateKeyPem,
       approverId: "a",
       keyId: "k",
-      capability: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      capability: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-1",
       maxAmount: 10,
     };
@@ -92,8 +92,8 @@ describe("signApproval", () => {
       privateKeyPem: approverKey().privateKeyPem,
       approverId: "a",
       keyId: "k",
-      capability: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      capability: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-1",
     };
 

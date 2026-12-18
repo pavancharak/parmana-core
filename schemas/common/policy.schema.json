@@ -51,12 +51,12 @@
   },
   "examples": [
     {
-      "name": "vendor-payment",
+      "name": "disbursement",
       "version": "2.0.0",
       "schemaVersion": "1.0.0"
     },
     {
-      "name": "vendor-payment",
+      "name": "disbursement",
       "version": "2.0.0",
       "schemaVersion": "1.0.0",
       "contentHash": "3f2504e04f8964e7ad0dbb0cf7fea1b4e0e1e0a3a1e1a4b6c8e0d5f6a7b8c9d0",

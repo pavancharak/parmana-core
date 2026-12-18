@@ -6,10 +6,10 @@
   "signalsSchema": {
     "humanApproved": "boolean",
     "capability": "string",
-    "paymentAmount": "number"
+    "amount": "number"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {},
   "approvalSignals": {
@@ -49,10 +49,10 @@
           {
             "fact": "capability",
             "operator": "eq",
-            "value": "payments:refund"
+            "value": "billing:adjust"
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "lte",
             "value": 5000
           }
@@ -60,7 +60,7 @@
       },
       "outcome": {
         "action": "approve",
-        "reason": "ALLOW: payments:refund is authorized because the requested amount does not exceed the configured refund threshold of 5000, with a verified human approval."
+        "reason": "ALLOW: billing:adjust is authorized because the requested amount does not exceed the configured refund threshold of 5000, with a verified human approval."
       }
     },
     {
@@ -82,10 +82,10 @@
           {
             "fact": "capability",
             "operator": "eq",
-            "value": "payments:refund"
+            "value": "billing:adjust"
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 5000
           }
@@ -93,7 +93,7 @@
       },
       "outcome": {
         "action": "reject",
-        "reason": "BLOCK: payments:refund is rejected because the requested amount exceeds the configured refund threshold of 5000."
+        "reason": "BLOCK: billing:adjust is rejected because the requested amount exceeds the configured refund threshold of 5000."
       }
     },
     {

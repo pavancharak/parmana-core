@@ -23,7 +23,7 @@ Each item is a gate. Do not move a real business action through Parmana until th
 
 | Gap                                           | Issue | Why it blocks live use                                                                  | State                                                                                                                      |
 | --------------------------------------------- | ----- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| G-51: most signals are caller-declared        | #368  | A caller can declare a fact that a policy trusts                                        | Partly closed. `managerApproved` is verified. Other signals are not                                                        |
+| G-51: most signals are caller-declared        | #368  | A caller can declare a fact that a policy trusts                                        | Partly closed. `signedApproval` is verified. Other signals are not                                                         |
 | G-93: grants are opt-in, limits per request   | #366  | An agent's total spend is not capped across requests                                    | Partly closed. A `cumulativeMax` cap is built; it is live once the cumulative-cap migrations are applied (see the runbook) |
 | G-118: attestation key in the calling process | #385  | Code in the API process can sign a release without going through the gateway            | Open. Needs a separate process or hardware-backed signer                                                                   |
 | G-121: external verifiers read only schema v2 | #387  | Outside verifiers cannot check schema v3 records                                        | Open. Needs releases in the external verifier                                                                              |
@@ -97,15 +97,15 @@ Parmana sits between an agent or application and the business system. The applic
 
 ### C1. The pieces
 
-| Piece         | What you provide                                                         | Where it lives                                                                 |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Policy        | Rules: which capability, which signals, which approvals                  | `policies/<name>/<version>/policy.json`, approved through maker-checker        |
-| Capability    | A name (for example `payments:refund`) bound to an endpoint and a policy | Registered through maker-checker                                               |
-| Connector     | The code that performs the action                                        | A separate service (for example `parmana-connectors`), with its own credential |
-| Signal source | An outside system that establishes facts a policy needs                  | Registered through maker-checker                                               |
-| Caller        | The application or agent, with its API key                               | `PARMANA_API_KEYS`, one entry per caller                                       |
-| Grant         | Permission for a caller to use a capability, with a limit and an expiry  | Proposed and approved through maker-checker                                    |
-| Approver      | A human whose signature covers one action                                | `TRUSTED_APPROVAL_ISSUERS`                                                     |
+| Piece         | What you provide                                                        | Where it lives                                                                 |
+| ------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Policy        | Rules: which capability, which signals, which approvals                 | `policies/<name>/<version>/policy.json`, approved through maker-checker        |
+| Capability    | A name (for example `billing:adjust`) bound to an endpoint and a policy | Registered through maker-checker                                               |
+| Connector     | The code that performs the action                                       | A separate service (for example `parmana-connectors`), with its own credential |
+| Signal source | An outside system that establishes facts a policy needs                 | Registered through maker-checker                                               |
+| Caller        | The application or agent, with its API key                              | `PARMANA_API_KEYS`, one entry per caller                                       |
+| Grant         | Permission for a caller to use a capability, with a limit and an expiry | Proposed and approved through maker-checker                                    |
+| Approver      | A human whose signature covers one action                               | `TRUSTED_APPROVAL_ISSUERS`                                                     |
 
 ### C2. Integration steps, in order
 

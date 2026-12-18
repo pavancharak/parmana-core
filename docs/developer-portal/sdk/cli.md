@@ -25,7 +25,7 @@ In `@parmana/cli` 4.1.1 on npm, running the installed `parmana-ops` printed noth
 ```bash
 CLI="$(npm root -g)/@parmana/cli/dist/index.js"
 node "$CLI" --help
-node "$CLI" policy status vendor-payment 2.1.1
+node "$CLI" policy status disbursement 2.1.1
 ```
 
 From a repository checkout, `node packages/cli/dist/index.js` works, and so does `parmana-ops` through a symlink once the package is built.
@@ -70,8 +70,8 @@ export PARMANA_API_URL=http://localhost:3000
 CLI=packages/cli/dist/index.js
 
 # 1. The maker proposes a version from a file.
-PARMANA_TOKEN="$MAKER_KEY" node $CLI policy propose vendor-payment-2.1.1.json \
-  --name vendor-payment --version 2.1.1 --reason "Limit change"
+PARMANA_TOKEN="$MAKER_KEY" node $CLI policy propose disbursement-2.1.1.json \
+  --name disbursement --version 2.1.1 --reason "Limit change"
 # -> pendingPolicyChangeId: <id>
 
 # 2. The maker tries to approve (refused, as it must be).

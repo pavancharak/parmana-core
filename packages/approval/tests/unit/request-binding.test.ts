@@ -148,8 +148,8 @@ describe("full-request binding", () => {
 
   it("the SDK and the server compute the same digest", async () => {
     const samples = [
-      { action: "paytm:refund" },
-      { action: "paytm:refund", intentTarget: "acme/api#42" },
+      { action: "billing:adjust" },
+      { action: "billing:adjust", intentTarget: "acme/api#42" },
       REVIEWED,
       {
         action: "erp:invoice-pay",

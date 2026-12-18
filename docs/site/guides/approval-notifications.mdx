@@ -92,7 +92,7 @@ A request was refused because it needs a signed approval.
 
 Action:       erp:invoice-pay
 Target:       erp://invoices/INV-1042
-Policy:       customer-refund 1.2.0
+Policy:       release-with-approval 1.2.0
 Transaction:  5f0c2a7e-3d7b-4d0e-9a55-2f6d8b1c4e90
 Refused at:   2026-09-29T10:15:02.114Z
 Sent by:      refund-agent
@@ -101,7 +101,7 @@ To approve, sign on your own machine:
   capability  erp:invoice-pay
   resourceId  INV-1042
   maxAmount   75000
-  signal      managerApproved
+  signal      signedApproval
 
 Then send the approval to the agent, which resends the request with it.
 If you do not approve, do nothing: the request stays refused.
@@ -141,7 +141,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Step>
   <Step title="Send a test request">
     Send a request the policy refuses only for want of an approval, for example a refund with
-    `managerApproved: false` and every other fact true. Your endpoint receives an event.
+    `signedApproval: false` and every other fact true. Your endpoint receives an event.
   </Step>
 </Steps>
 
@@ -155,7 +155,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   "decisionId": "a91e6c1d-0b8f-4f3a-8e57-6f2d1c9b7a44",
   "action": "erp:invoice-pay",
   "target": "erp://invoices/INV-1042",
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "reason": "No rule matched.",
   "submittedBy": "refund-agent",
@@ -165,7 +165,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
     "intentParameters": { "amount": 75000, "currency": "INR" }
   },
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -223,7 +223,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
 
   <Expandable title="properties">
     <ResponseField name="signal" type="string" required>
-      The approval signal, such as `managerApproved`. The agent sets it to `true` on the new
+      The approval signal, such as `signedApproval`. The agent sets it to `true` on the new
       request.
     </ResponseField>
     <ResponseField name="resourceId" type="string">

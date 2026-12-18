@@ -44,7 +44,7 @@ export function createBusinessTransaction(): Promise<BusinessTransaction> {
       intentId,
       authorizationId,
 
-      // test:fixture-execute (not payments:execute/payment-limit, removed
+      // test:fixture-execute (not workflow:execute/payment-limit, removed
       // per docs/internal/VERIFICATION-GAPS.md G-27) -- a generic, test-only
       // capability with no production implication, unbound in
       // CANONICAL_CAPABILITY_POLICY_BINDINGS, existing solely so this
@@ -57,7 +57,7 @@ export function createBusinessTransaction(): Promise<BusinessTransaction> {
       target: "vendor://payments",
 
       parameters: Object.freeze({
-        paymentId: "payment-001",
+        subjectId: "payment-001",
         amount: 1000,
       }),
 
@@ -67,9 +67,9 @@ export function createBusinessTransaction(): Promise<BusinessTransaction> {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 1000,
+      amount: 1000,
       riskScore: 10,
       // Must match intent.target exactly: payment-limit/1.0.0 declares
       // boundSignals requiring vendorId === intent.target.

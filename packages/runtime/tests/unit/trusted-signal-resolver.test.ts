@@ -17,11 +17,11 @@ const POLICY: Policy = {
   policyId: "refund",
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
-  signalsSchema: { refundEligible: "boolean", eligibleAmount: "number" },
+  signalsSchema: { eligible: "boolean", eligibleAmount: "number" },
   signalSources: {
-    refundEligible: {
+    eligible: {
       source: "orders-system",
-      claim: "refund.eligible",
+      claim: "subject.eligible",
       subject: "parameters.orderId",
       maxAgeSeconds: 60,
     },
@@ -29,7 +29,7 @@ const POLICY: Policy = {
   rules: [
     {
       id: "reject-ineligible",
-      condition: { fact: "refundEligible", operator: "eq", value: false },
+      condition: { fact: "eligible", operator: "eq", value: false },
       outcome: { action: PolicyAction.REJECT, reason: "not eligible" },
     },
   ],
@@ -91,7 +91,7 @@ function request(
 ) {
   return {
     policy: overrides.policy ?? POLICY,
-    action: "paytm:refund",
+    action: "billing:adjust",
     businessTransactionId: "txn-1",
     intent: {
       target: "paytm://orders/ORD-1",
@@ -118,16 +118,16 @@ describe("TrustedSignalResolver", () => {
 
     expect(orders.calls).toEqual([
       {
-        signalKey: "refundEligible",
-        claim: "refund.eligible",
+        signalKey: "eligible",
+        claim: "subject.eligible",
         subject: "ORD-1",
         subjectPath: "parameters.orderId",
-        action: "paytm:refund",
+        action: "billing:adjust",
         businessTransactionId: "txn-1",
       },
     ]);
     expect(result.assessment.status).toBe(BusinessValidationStatus.VALID);
-    expect(result.trustedValues).toEqual({ refundEligible: true });
+    expect(result.trustedValues).toEqual({ eligible: true });
   });
 
   it("sends a source only the parameters its declaration names, never the rest of the Intent", async () => {
@@ -135,8 +135,8 @@ describe("TrustedSignalResolver", () => {
     const declared: Policy = {
       ...POLICY,
       signalSources: {
-        refundEligible: {
-          ...POLICY.signalSources!.refundEligible!,
+        eligible: {
+          ...POLICY.signalSources!.eligible!,
           parameters: ["amount"],
         },
       },
@@ -171,13 +171,13 @@ describe("TrustedSignalResolver", () => {
 
     const [signal] = result.assessment.signals ?? [];
     expect(signal).toMatchObject({
-      signalKey: "refundEligible",
+      signalKey: "eligible",
       source: "orders-system",
       sourceIdentity: "orders.example.internal",
-      claim: "refund.eligible",
+      claim: "subject.eligible",
       subject: "ORD-1",
       observedValue: true,
-      action: "paytm:refund",
+      action: "billing:adjust",
       businessTransactionId: "txn-1",
       verificationStatus: "VERIFIED",
     });
@@ -193,7 +193,7 @@ describe("TrustedSignalResolver", () => {
 
   it("is INVALID when the caller proposed a different value than the source reports", async () => {
     const result = await resolver([source(observed(false))]).resolve(
-      request({ proposed: { refundEligible: true } as never }),
+      request({ proposed: { eligible: true } as never }),
     );
 
     expect(result.assessment.status).toBe(BusinessValidationStatus.INVALID);
@@ -206,7 +206,7 @@ describe("TrustedSignalResolver", () => {
 
   it("accepts a proposal that matches the source", async () => {
     const result = await resolver([source(observed(true))]).resolve(
-      request({ proposed: { refundEligible: true } as never }),
+      request({ proposed: { eligible: true } as never }),
     );
 
     expect(result.assessment.status).toBe(BusinessValidationStatus.VALID);
@@ -358,7 +358,7 @@ describe("TrustedSignalResolver", () => {
       "eligibleAmount",
     ]);
     expect(result.assessment.signals?.map((s) => s.signalKey)).toEqual([
-      "refundEligible",
+      "eligible",
     ]);
     expect(result.trustedValues).toEqual({});
   });

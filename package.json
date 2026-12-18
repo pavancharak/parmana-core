@@ -64,7 +64,8 @@
     "doctor:production": "tsx scripts/doctor.ts --production --online",
     "generate:python-models": "tsx python/scripts/generate_models.ts",
     "check:python-models": "tsx python/scripts/generate_models.ts --check",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:python-models && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:python-models && npm run check:policy-paths && npm run test && npm run build",
+    "check:policy-paths": "tsx scripts/check-policy-paths.ts",
     "preflight": "npm run check && npm run examples",
     "generate:paper-pdf": "tsx scripts/generate-paper-pdf.ts"
   },

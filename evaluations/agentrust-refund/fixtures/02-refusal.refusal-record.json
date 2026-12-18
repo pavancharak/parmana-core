@@ -5,15 +5,15 @@
     "decisionId": "699e7f3e-fc06-46a2-8a0b-3879ea3dba12",
     "intentId": "091e547f-280b-4dbd-b228-4c9b185db266",
     "policy": {
-      "name": "customer-refund",
+      "name": "release-with-approval",
       "version": "1.2.0",
       "schemaVersion": "1.0.0"
     },
     "signals": {
-      "refundEligible": true,
+      "eligible": true,
       "managerApproved": true,
       "fraudCheckPassed": true,
-      "refundAmount": 500
+      "amount": 500
     },
     "outcome": "REJECTED",
     "reason": "Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).",

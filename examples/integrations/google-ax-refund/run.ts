@@ -18,7 +18,7 @@ import {
  * Google AX refund, end to end through the Parmana gate.
  *
  * An agent (running in Google AX in production; here a plain function) proposes
- * a refund of a payment. The gate runs the live payment-refund policy: the
+ * a refund of a payment. The gate runs the live release-with-approval policy: the
  * payment source must confirm the payment is refundable, the policy must
  * approve, and a signed manager approval must cover the payment and amount.
  * The approval is checked again at release, just before the connector would
@@ -40,7 +40,7 @@ const PAYMENTS: Record<string, boolean> = {
 };
 const now = new Date();
 const paymentSource: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query) => {
     if (!(query.subject in PAYMENTS)) {
       return { kind: "not_found", reason: "no such payment" };

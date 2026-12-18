@@ -46,13 +46,13 @@ import { governedPolicyDirectory } from "../../shared/helpers/demo-policy-govern
 import { withRequiredFields } from "../../shared/helpers/business-transaction.js";
 
 //
-// Tutorial 129, end to end: the razorpay-refund 1.1.0 policy, decided by the
+// Tutorial 129, end to end: the eligibility-release 1.1.0 policy, decided by the
 // runtime, released through the ExecutionGateway to a receiving side, then
 // receipted and verified. Every refund below goes through RuntimeFactory's
 // execute(), the same path a production request takes.
 //
 // Still stand-ins, and labelled as such in the output:
-//   * the "razorpay" signal source (an in-process table, not Razorpay's API);
+//   * the "eligibility-source" signal source (an in-process table, not Razorpay's API);
 //   * the manager's key (generated in memory, not a real approver);
 //   * the release-time signal check (NothingChanged, as in example 04).
 // Nothing here calls Razorpay. The receiving side is a local Express server.
@@ -60,22 +60,22 @@ import { withRequiredFields } from "../../shared/helpers/business-transaction.js
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
-const POLICY_NAME = "razorpay-refund";
+const POLICY_NAME = "eligibility-release";
 const POLICY_VERSION = "1.1.0";
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 const MANAGER = { approverId: "manager-priya", keyId: "manager-priya-key-1" };
 
 // ---------------------------------------------------------------------------
-// Stand-in payment source (claim payment.refundable, source "razorpay").
+// Stand-in payment source (claim subject.eligible, source "eligibility-source").
 // ---------------------------------------------------------------------------
-const PAYMENTS: Record<string, { refundable: boolean }> = {
-  "payments/pay_ABC123": { refundable: true },
-  "payments/pay_DEF456": { refundable: false },
+const PAYMENTS: Record<string, { eligible: boolean }> = {
+  "payments/pay_ABC123": { eligible: true },
+  "payments/pay_DEF456": { eligible: false },
 };
 const OFFLINE_TARGET = "payments/pay_OFFLINE";
 
 const razorpayStandIn: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query: BusinessSignalQuery) => {
     if (query.subject === OFFLINE_TARGET) {
       throw new Error("payment provider timed out");
@@ -87,7 +87,7 @@ const razorpayStandIn: BusinessSignalSource = {
     const now = new Date();
     return {
       kind: "observed",
-      value: payment.refundable,
+      value: payment.eligible,
       sourceIdentity: "razorpay:stand-in",
       observedAt: now,
       validUntil: new Date(now.getTime() + 60_000),
@@ -318,14 +318,14 @@ async function main(): Promise<void> {
   }
 
   // ---- Authorization and execution -------------------------------------
-  heading("1. Refund on a refundable payment, with manager approval");
+  heading("1. Refund on a eligible payment, with manager approval");
   const approval = await managerSigns("payments/pay_ABC123", 5_000);
   const happyTx = refundTransaction(
     "refund-001",
     "payments/pay_ABC123",
     5_000,
     {
-      signals: { managerApproved: true, approvalArtifact: approval },
+      signals: { signedApproval: true, approvalArtifact: approval },
     },
   );
   const happy = await run("refund-001 (5000, approved)", happyTx);
@@ -334,14 +334,14 @@ async function main(): Promise<void> {
   await run(
     "2a. Same approval sent again (must be refused: single use)",
     refundTransaction("refund-002", "payments/pay_ABC123", 5_000, {
-      signals: { managerApproved: true, approvalArtifact: approval },
+      signals: { signedApproval: true, approvalArtifact: approval },
     }),
   );
   await run(
     "2b. Approval for 5000 used for 6000 (must be refused)",
     refundTransaction("refund-003", "payments/pay_ABC123", 6_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_ABC123", 5_000),
       },
     }),
@@ -350,17 +350,17 @@ async function main(): Promise<void> {
     "2c. Payment already fully refunded, approval present (must be refused)",
     refundTransaction("refund-004", "payments/pay_DEF456", 5_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_DEF456", 5_000),
       },
     }),
   );
   await run(
-    "2d. Caller declares paymentRefundable=true on a non-refundable payment (must be refused)",
+    "2d. Caller declares eligible=true on a non-eligible payment (must be refused)",
     refundTransaction("refund-005", "payments/pay_DEF456", 5_000, {
       signals: {
-        paymentRefundable: true,
-        managerApproved: true,
+        eligible: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_DEF456", 5_000),
       },
     }),
@@ -369,7 +369,7 @@ async function main(): Promise<void> {
     "2e. Payment provider unreachable (must be refused, fails closed)",
     refundTransaction("refund-006", OFFLINE_TARGET, 5_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns(OFFLINE_TARGET, 5_000),
       },
     }),

@@ -35,9 +35,9 @@ function argument(args: string[], name: string, fallback?: string): string {
  * Exists to correct the 2026-08-19 backfill proposals' drift: those
  * were snapshotted before this codebase added `unboundSignalReasons`
  * documentation (harmless) and, for connector-capability and
- * customer-refund specifically, before `boundSignals` was added
+ * release-with-approval specifically, before `boundSignals` was added
  * (functional -- SignalIntentBinder needs it to derive
- * paymentAmount/refundAmount from the request's own parameters rather
+ * amount/amount from the request's own parameters rather
  * than treating them as needing independent verification). Approving
  * those stale proposals persisted the old content; this re-proposes
  * and re-approves the current, correct file content so the live
@@ -48,7 +48,7 @@ function argument(args: string[], name: string, fallback?: string): string {
  *   $env:PROPOSER_KEY = "<charak1987 bearer key>"
  *   $env:REVIEWER_KEY = "<policy-reviewer-1 bearer key>"
  *   npx tsx scripts/refresh-approved-policy-content.ts \
- *     --policy-name customer-refund --policy-version 1.0.0
+ *     --policy-name release-with-approval --policy-version 1.0.0
  */
 async function main(args = process.argv.slice(2)): Promise<void> {
   const policyName = argument(args, "--policy-name");

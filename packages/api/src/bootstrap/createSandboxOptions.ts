@@ -11,11 +11,7 @@ import type { SandboxApprover } from "../routes/sandbox-approvals.js";
  * createConnectorRegistry and the connector and credential provider
  * factories it calls.
  */
-export const BUILT_IN_CONNECTOR_VARIABLES = [
-  "PAYTM_CONNECTOR_URL",
-  "PAYTM_CONNECTOR_SHARED_SECRET",
-  "PAYTM_CONNECTOR_TIMEOUT_MS",
-] as const;
+export const BUILT_IN_CONNECTOR_VARIABLES = [] as const;
 
 const APPROVER_VARIABLES = [
   "PARMANA_SANDBOX_APPROVER_ID",

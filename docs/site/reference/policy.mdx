@@ -91,7 +91,7 @@ Not published to npm. This is an internal package of this repository, used from 
 import { FilePolicyRepository, PolicyEngine } from "@parmana/policy";
 
 const repository = new FilePolicyRepository("policies");
-const policy = await repository.load("vendor-payment", "2.1.0");
+const policy = await repository.load("disbursement", "2.1.0");
 
 const engine = new PolicyEngine();
 const decision = engine.evaluate(policy, {
@@ -100,9 +100,9 @@ const decision = engine.evaluate(policy, {
   humanApproved: true,
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
-  paymentAmount: 1000,
+  amount: 1000,
   riskScore: 5,
 });
 // decision.outcome === "APPROVE"

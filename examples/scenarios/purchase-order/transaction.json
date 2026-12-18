@@ -40,7 +40,7 @@
   "signals": {
     "supplierVerified": true,
     "budgetApproved": true,
-    "managerApproved": true,
+    "signedApproval": true,
     "procurementApproved": true,
     "purchaseAmount": 25000,
     "currency": "USD",

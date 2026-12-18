@@ -93,7 +93,7 @@ export interface SignApprovalInput {
   readonly keyId: string;
 
   /**
-   * The action approved, such as paytm:refund or github:pr-merge.
+   * The action approved, such as billing:adjust or github:pr-merge.
    */
   readonly capability: string;
 
@@ -141,7 +141,7 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
 
   if (!CAPABILITY.test(input.capability)) {
     throw new Error(
-      `capability must be an action such as paytm:refund or github:pr-merge: ${input.capability}`,
+      `capability must be an action such as billing:adjust or github:pr-merge: ${input.capability}`,
     );
   }
 

@@ -54,9 +54,9 @@ function vendorPaymentTransaction(overrides: {
     intent: {
       intentId,
       authorizationId,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
-      parameters: Object.freeze({ paymentId: "payment-001", amount: 1000 }),
+      parameters: Object.freeze({ subjectId: "payment-001", amount: 1000 }),
       createdAt: now,
     },
     policy: {
@@ -67,9 +67,9 @@ function vendorPaymentTransaction(overrides: {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 1000,
+      amount: 1000,
       riskScore: overrides.riskScore,
       vendorId: "vendor://payments",
     },

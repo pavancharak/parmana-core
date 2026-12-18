@@ -12,19 +12,19 @@ Policies are JSON files in a **policy directory**. The server reads that directo
 
 ```text
 <PARMANA_POLICY_DIR>/
-  vendor-payment/
+  disbursement/
     2.1.0/
       policy.json
     2.1.1/
       policy.json
-  payment-refund/
+  release-with-approval/
     1.0.0/
       policy.json
 ```
 
 - The folder name is the policy **name**. The folder beneath it is the **version**.
 - Each `policy.json` has a `policyId` that must equal the name, and a `policyVersion` that must equal the version folder.
-- The repository's `policies/` directory holds the policies the project ships (for example `payment-refund/1.0.0`). The `fixtures/policies/` directory holds the policies the tests and tutorials use (for example `vendor-payment/2.1.0`). Your organization keeps its own directory.
+- The repository's `policies/` directory holds the policies the project ships (for example `release-with-approval/1.0.0`). The `fixtures/policies/` directory holds the policies the tests and tutorials use (for example `disbursement/2.1.0`). Your organization keeps its own directory.
 
 Approving a change through maker-checker writes its `policy.json` into this directory. Do not edit the directory by hand in production: a file that does not match its approval record is refused (see [Troubleshooting](../troubleshooting/README.md#a-policy-file-does-not-match-its-approval-record)).
 
@@ -32,22 +32,22 @@ Approving a change through maker-checker writes its `policy.json` into this dire
 
 The fields, as the policy-writing guide defines them:
 
-| Field                   | Required                           | Meaning                                                                                            |
-| ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `policyId`              | yes                                | The policy name, for example `vendor-payment`.                                                     |
-| `policyVersion`         | yes                                | The version, for example `2.1.0`.                                                                  |
-| `schemaVersion`         | yes                                | The policy language version, `1.0.0`.                                                              |
-| `description`           | no                                 | Plain words for a checker: what the policy approves, and why.                                      |
-| `signalsSchema`         | recommended                        | Each fact the rules read, with its type: `boolean`, `number` or `string`.                          |
-| `boundSignals`          | when a fact equals a request field | A fact that must equal a field of the request, such as `paymentAmount` equals `parameters.amount`. |
-| `signalSources`         | when a fact comes from outside     | A fact a registered source answers, with a freshness limit (`maxAgeSeconds`).                      |
-| `approvalSignals`       | when a person must approve         | A fact that is true only when a signed human approval covers the request.                          |
-| `requireAuthorityGrant` | no                                 | `true` or `false`.                                                                                 |
-| `rules`                 | yes                                | The ordered rules. The first matching rule decides.                                                |
+| Field                   | Required                           | Meaning                                                                                     |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `policyId`              | yes                                | The policy name, for example `disbursement`.                                                |
+| `policyVersion`         | yes                                | The version, for example `2.1.0`.                                                           |
+| `schemaVersion`         | yes                                | The policy language version, `1.0.0`.                                                       |
+| `description`           | no                                 | Plain words for a checker: what the policy approves, and why.                               |
+| `signalsSchema`         | recommended                        | Each fact the rules read, with its type: `boolean`, `number` or `string`.                   |
+| `boundSignals`          | when a fact equals a request field | A fact that must equal a field of the request, such as `amount` equals `parameters.amount`. |
+| `signalSources`         | when a fact comes from outside     | A fact a registered source answers, with a freshness limit (`maxAgeSeconds`).               |
+| `approvalSignals`       | when a person must approve         | A fact that is true only when a signed human approval covers the request.                   |
+| `requireAuthorityGrant` | no                                 | `true` or `false`.                                                                          |
+| `rules`                 | yes                                | The ordered rules. The first matching rule decides.                                         |
 
 A rule has an `id`, a `condition`, and an `outcome` with an `action` (`approve` or `reject`) and a `reason`. A condition is a single test, an `all` list, an `any` list, or `always: true`. Operators include `is_true`, `is_false`, `eq`, `neq`, `gt`, `gte`, `lt`, `lte` and `between`.
 
-The repository's `vendor-payment@2.1.0` policy is the example used throughout this portal. Its approve rule reads:
+The repository's `disbursement@2.1.0` policy is the example used throughout this portal. Its approve rule reads:
 
 ```json
 {
@@ -56,7 +56,7 @@ The repository's `vendor-payment@2.1.0` policy is the example used throughout th
     "all": [
       { "fact": "humanApproved", "operator": "is_true" },
       { "fact": "vendorVerified", "operator": "eq", "value": true },
-      { "fact": "paymentAmount", "operator": "gt", "value": 0 },
+      { "fact": "amount", "operator": "gt", "value": 0 },
       { "fact": "riskScore", "operator": "lte", "value": 20 }
     ]
   },
@@ -64,22 +64,22 @@ The repository's `vendor-payment@2.1.0` policy is the example used throughout th
 }
 ```
 
-The complete file is `fixtures/policies/vendor-payment/2.1.0/policy.json`. This snippet is an excerpt, shown for its structure.
+The complete file is `fixtures/policies/disbursement/2.1.0/policy.json`. This snippet is an excerpt, shown for its structure.
 
 ## Signals
 
 Every fact a rule reads comes from one of four places. The place decides whether the caller can make the fact true.
 
-| Kind         | Who provides it                               | Can the caller make it true?                                 | Example                                      |
-| ------------ | --------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- |
-| **Bound**    | The request. Must equal a request field.      | Only by sending the matching value, which is then checked.   | `paymentAmount` equals `parameters.amount`   |
-| **Sourced**  | A registered source, asked by Parmana.        | **No.** The caller's value is ignored.                       | `paymentRefundable`, from a payment provider |
-| **Approved** | A signed human approval, verified by Parmana. | **No.** The caller's `true` is checked against the approval. | `humanApproved`, `managerApproved`           |
-| **Declared** | The caller.                                   | Yes.                                                         | `vendorVerified` in `vendor-payment@2.1.0`   |
+| Kind         | Who provides it                               | Can the caller make it true?                                 | Example                                  |
+| ------------ | --------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
+| **Bound**    | The request. Must equal a request field.      | Only by sending the matching value, which is then checked.   | `amount` equals `parameters.amount`      |
+| **Sourced**  | A registered source, asked by Parmana.        | **No.** The caller's value is ignored.                       | `eligible`, from a payment provider      |
+| **Approved** | A signed human approval, verified by Parmana. | **No.** The caller's `true` is checked against the approval. | `humanApproved`, `signedApproval`        |
+| **Declared** | The caller.                                   | Yes.                                                         | `vendorVerified` in `disbursement@2.1.0` |
 
 The validator enforces the consequence that matters most: **a declared fact can never be the only fact that approves.** An approve rule must require an approval signal, as tutorial 120 Part 1 shows. Verified: five variants of an approve rule were refused at validation, including one that approved on declared facts alone.
 
-The declared facts in `vendor-payment@2.1.0` (`vendorVerified`, `invoiceVerified`, `paymentApproved`, `sufficientFunds`) are conditions the caller states. Parmana does not verify them, because that policy has no `signalSources`. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.
+The declared facts in `disbursement@2.1.0` (`vendorVerified`, `invoiceVerified`, `approved`, `sufficientFunds`) are conditions the caller states. Parmana does not verify them, because that policy has no `signalSources`. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.
 
 ## Rules are checked in order
 
@@ -97,10 +97,10 @@ The evaluation is a pure function of the policy and the signals. It does no I/O 
 - For each policy name, **the version in effect is the one most recently approved.** Earlier versions are superseded.
 - A request names the version it runs under (`policy.version`). If that version is not the one in effect, the server refuses it.
 
-Verified: after `vendor-payment@2.1.1` was approved through the CLI, a request naming `2.1.0` was refused:
+Verified: after `disbursement@2.1.1` was approved through the CLI, a request naming `2.1.0` was refused:
 
 ```text
-Execution rejected: Rejected: policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.
+Execution rejected: Rejected: policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.
 ```
 
 Choose the version your application names deliberately. A version rollout is an approval of the new version, followed by requests that name it. A superseded version is refused for new requests.
@@ -110,7 +110,7 @@ Choose the version your application names deliberately. A version rollout is an 
 ```bash
 curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'
 # {"valid":true,"errors":[]}
 ```
 
@@ -137,7 +137,7 @@ Every execution produces a decision, inside the record. An approved request's re
     "decisionId": "59b9c769-…",
     "evaluationMethod": { "id": "deterministic-rules", "version": "2" },
     "intentId": "i-1",
-    "policy": { "name": "vendor-payment", "version": "…" }
+    "policy": { "name": "disbursement", "version": "…" }
   }
 }
 ```

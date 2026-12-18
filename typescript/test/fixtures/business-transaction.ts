@@ -37,7 +37,7 @@ export const businessTransaction: BusinessTransaction = {
   intent: {
     intentId: "intent-001",
 
-    // test:fixture-execute (not payments:execute/payment-limit, removed
+    // test:fixture-execute (not workflow:execute/payment-limit, removed
     // per docs/internal/VERIFICATION-GAPS.md G-27) -- a generic, test-only
     // capability with no production implication, registered only when
     // NODE_ENV=test (packages/api/src/bootstrap/createTestFixtureConnector.ts).
@@ -57,9 +57,9 @@ export const businessTransaction: BusinessTransaction = {
   signals: {
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 100,
+    amount: 100,
     riskScore: 10,
   },
 

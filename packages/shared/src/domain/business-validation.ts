@@ -96,7 +96,7 @@ export interface TrustedSignalIntegrityProof {
 export interface TrustedSignal {
   readonly signalId: string;
 
-  /** The policy signal this fact supplies, such as "refundEligible". */
+  /** The policy signal this fact supplies, such as "eligible". */
   readonly signalKey: string;
 
   /** The registered source that answered, such as "orders-system". */
@@ -105,7 +105,7 @@ export interface TrustedSignal {
   /** Who answered, as the source reports it (an endpoint, an account). */
   readonly sourceIdentity: string;
 
-  /** What was asked, such as "refund.eligible". */
+  /** What was asked, such as "subject.eligible". */
   readonly claim: string;
 
   /** The business object the fact is about, read from the Intent. */

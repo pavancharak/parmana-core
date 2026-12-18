@@ -6,7 +6,7 @@ import { createInboundCheckRouter } from "../../../src/routes/inbound-checks.js"
 import type { AuthorityGrant } from "@parmana/shared";
 
 const AUDIENCE = "erp.example";
-const CAPABILITY = "payments:refund";
+const CAPABILITY = "billing:adjust";
 const POLICY = { name: "refund", version: "1.0.0" };
 const parmana = generateKeyPairSync("ed25519");
 

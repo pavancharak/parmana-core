@@ -90,8 +90,8 @@ const TRUSTED_APPROVAL_ISSUERS: readonly ConfiguredApprovalIssuer[] = [
  * when PARMANA_SANDBOX=true. The sandbox has no production traffic.
  */
 const SANDBOX_APPROVER_CAPABILITIES: readonly string[] = [
-  "paytm:refund",
-  "payments:refund",
+  "billing:adjust",
+  "billing:adjust",
   "hubspot:deal-update",
   "github:pr-merge",
   "erp:invoice-pay",

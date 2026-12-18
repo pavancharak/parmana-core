@@ -65,13 +65,13 @@ sent as `Authorization: Bearer <key>`. Nothing about the request was read.
 
 `POLICY_DENIED` covers every refusal by the decision, each with its own message:
 
-| Message starts with                                                                                                                | Cause and fix                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                      | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
-| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                           | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
-| `Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
-| `Rejected: declared signal(s) do not match the executed intent (refundAmount=900 != intent.parameters.amount=750).`                | A bound signal does not equal its request field. Copy the value from the request.                                       |
-| `Rejected: no version of policy "p"... has been approved through policy governance`                                                | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
+| Message starts with                                                                                                              | Cause and fix                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                    | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
+| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                         | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
+| `Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
+| `Rejected: declared signal(s) do not match the executed intent (amount=900 != intent.parameters.amount=750).`                    | A bound signal does not equal its request field. Copy the value from the request.                                       |
+| `Rejected: no version of policy "p"... has been approved through policy governance`                                              | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
 
 ### 404: not found
 

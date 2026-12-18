@@ -34,7 +34,7 @@ import type { GatewayVerificationResult } from "../../src/GatewayVerificationRes
 
 const TRANSACTION: ExecutableContent = {
   businessTransactionId: "txn-1",
-  action: "payments:refund",
+  action: "billing:adjust",
   target: "orders/42",
   parameters: { amount: 100, lines: [{ sku: "a" }] },
 };
@@ -181,7 +181,7 @@ describe("InMemoryGatewaySessionAuthority", () => {
 describe("CapabilityConnectorPolicy", () => {
   const policy = new CapabilityConnectorPolicy();
   const capabilities = {
-    actions: ["payments:refund"],
+    actions: ["billing:adjust"],
     targetPrefixes: ["customers/", "orders/"],
   };
 

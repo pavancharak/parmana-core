@@ -671,8 +671,8 @@ approved in production through maker checker the same day, so they are in effect
   changes is no longer used.
 - **Every Slack post needs an approval** for the channel (`slack-post-message` 1.1.0,
   `postApproved`), in addition to the channel allowlist.
-- **Reference policies** have approval backed versions: `vendor-payment` 2.1.0,
-  `access-control` 1.1.0, `agent-vendor-payment` 1.1.0, `api-key-issuance` 1.1.0,
+- **Reference policies** have approval backed versions: `disbursement` 2.1.0,
+  `access-control` 1.1.0, `agent-disbursement` 1.1.0, `api-key-issuance` 1.1.0,
   `connector-capability` 1.1.0, `database-change` 3.1.0, `expense-reimbursement` 1.1.0,
   `production-deployment` 1.1.0, `rag-document-access` 1.1.0. Older versions stay as history and
   are refused at load.
@@ -707,14 +707,14 @@ approved in production through maker checker the same day, so they are in effect
 
 **Security**
 
-**Approved in production the same day:** `customer-refund` 1.2.0, `github-pr-approval` 1.1.0, `github-pr-read` 1.0.0 and `llm-tool-call` 1.1.0. Every refund now needs a signed manager approval.
+**Approved in production the same day:** `release-with-approval` 1.2.0, `github-pr-approval` 1.1.0, `github-pr-read` 1.0.0 and `llm-tool-call` 1.1.0. Every refund now needs a signed manager approval.
 
 An AI attack review (an agent manipulated by prompt injection calling the API) found facts that an agent declares, and nothing checks, could authorize real actions. See G-73 to G-78.
 
 - **A pull request merge needs a signed approval** for that pull request (`github-pr-approval` 1.1.0, G-73). The review, check, branch and risk signals come from the caller and can only refuse a merge now. Reading a pull request (`github:pr-fetch`) has its own policy, `github-pr-read` 1.0.0 (superseded on 2026-09-30 by 1.1.0, which needs an approval). Both were approved in production the same day.
 - **An older approved policy version is refused once a newer one is approved**, for every policy, not only connector actions. Send the version in effect; approving an older version again rolls back.
-- **Self hosted quickstart uses `customer-refund` 1.2.0**: its demo refund is refused without a manager approval. The offline check keeps 1.1.0 to prove the authorized path end to end.
-- **Every refund needs a signed manager approval** (`customer-refund` 1.2.0, G-75). Under 1.1.0 a refund up to 10000 was authorized on the agent's own claim that the order was eligible and passed the fraud check. 1.2.0 also refuses a refund of 0 or less. Approved in production the same day, so it is in effect. Read the version with `GET /policies/in-effect?capability=paytm:refund`.
+- **Self hosted quickstart uses `release-with-approval` 1.2.0**: its demo refund is refused without a manager approval. The offline check keeps 1.1.0 to prove the authorized path end to end.
+- **Every refund needs a signed manager approval** (`release-with-approval` 1.2.0, G-75). Under 1.1.0 a refund up to 10000 was authorized on the agent's own claim that the order was eligible and passed the fraud check. 1.2.0 also refuses a refund of 0 or less. Approved in production the same day, so it is in effect. Read the version with `GET /policies/in-effect?capability=billing:adjust`.
 - **Slack posts go only to channels on the server's allowlist**. Set `SLACK_ALLOWED_CHANNEL_IDS` (comma separated channel ids); unset refuses every post. The caller's `channelAuthorized` is no longer trusted, and `parameters.channel` must equal the Intent's `target`. Applies on deploy.
 - **A connector policy cannot let caller facts alone authorize a write**. A test requires every approve rule of a bound write capability to need a signed approval or a fact the server checks. If you add a connector, classify its capabilities in `connector-policies-not-self-authorizing.test.ts`.
 - **Rate limit on the public routes that do work**: `POST /refusal/verify`, `POST /execution-intents/verify`, `POST /audit/verify` and `/handbook` share a per IP limit, `RATE_LIMIT_PUBLIC_PER_MINUTE` (default 60). Over it they return `429` with `Retry-After`.
@@ -722,26 +722,26 @@ An AI attack review (an agent manipulated by prompt injection calling the API) f
 
 **Added**
 
-- **`GET /policies/in-effect?capability=paytm:refund`** returns the policy a request for a capability must declare right now: the bound name and the version most recently approved through policy governance. Agents can read it before sending instead of writing a version into their code, so approving a new version needs no change to the agent. See [Get the policy in effect](/api-reference/endpoints/get-policy-in-effect).
+- **`GET /policies/in-effect?capability=billing:adjust`** returns the policy a request for a capability must declare right now: the bound name and the version most recently approved through policy governance. Agents can read it before sending instead of writing a version into their code, so approving a new version needs no change to the agent. See [Get the policy in effect](/api-reference/endpoints/get-policy-in-effect).
 
 **Fixed**
 
 - On the hosted API, a malformed JSON body returned `500`; it now returns `400 Malformed JSON body.`.
 - **Paytm refund agent (`parmana-paytm-agent`, a separate service): an approved refund could be paid twice**. Its `/agent/refunds` endpoint asked Parmana to execute the refund and then called Paytm itself as well, while Parmana had already sent the refund to Paytm through its connector. The agent no longer calls Paytm; it returns Paytm's result from the Trust Record. It also reads the policy version from `GET /policies/in-effect` instead of sending 1.0.0, and can forward a signed manager approval (`approvalArtifact`). Deployed 2026-09-28; a refused refund was verified in production, and an approved one has not been observed live yet.
 
-- **Paytm refunds: more than one refund per transaction, and the reason reaches Paytm**. A `paytm:refund` Intent may carry `refundReference`, the caller's own id for one refund: the Paytm refId is then derived from the order, the transaction and that reference, so separate partial refunds of one transaction get separate refIds while retries of one refund keep the same one. Without it, the refId is exactly what it was. `refundReason` is now passed to the connector service, which sends it to Paytm as the refund comment. Both are optional (at most 128 and 256 characters). The refund agent (`parmana-paytm-agent`) sends both since its release of the same day: its `refId` as `refundReference`, its `reason` as `refundReason`.
+- **Paytm refunds: more than one refund per transaction, and the reason reaches Paytm**. A `billing:adjust` Intent may carry `refundReference`, the caller's own id for one refund: the Paytm refId is then derived from the order, the transaction and that reference, so separate partial refunds of one transaction get separate refIds while retries of one refund keep the same one. Without it, the refId is exactly what it was. `refundReason` is now passed to the connector service, which sends it to Paytm as the refund comment. Both are optional (at most 128 and 256 characters). The refund agent (`parmana-paytm-agent`) sends both since its release of the same day: its `refId` as `refundReference`, its `reason` as `refundReason`.
 
 ## 2026-09-27
 
 **Added**
 
 - **Signed human approval, declared in the policy, for any action.** A policy lists in `approvalSignals` which of its signals need a signed approval and where the resource (and optionally an amount) is in the request. `ApprovalSignalVerifier` enforces it for every action, before authorization and again at the gateway, and each approval is used once. Adding an approval to an action is a policy change. See [Human approval](/concepts/human-approval#add-an-approval-to-any-action).
-- **Large refunds use it first.** A `paytm:refund` above 10000 runs only with a signed approval from a trusted approver, for that order and covering that amount. `managerApproved: true` without one is refused. Approvers create a key with `scripts/generate-approver-key.ts` and sign with `scripts/sign-approval.ts`. No approver is configured by default.
+- **Large refunds use it first.** A `billing:adjust` above 10000 runs only with a signed approval from a trusted approver, for that order and covering that amount. `signedApproval: true` without one is refused. Approvers create a key with `scripts/generate-approver-key.ts` and sign with `scripts/sign-approval.ts`. No approver is configured by default.
 
 **Changed**
 
 - **A live action's policy version is decided by policy governance.** The policy name for each action stays fixed in code; the version is the one most recently approved for that name. A new version takes effect when it is approved, with no deploy, and approving an older version again rolls back. A request naming any other version is refused with a message naming the version in effect, so agents must send that version. See [Human approval](/concepts/human-approval#why-each-action-is-bound-to-one-policy).
-- **`paytm:refund` now uses `customer-refund` 1.1.0.** Up to 10000 is automatic, with no `managerApproved` needed; above 10000 and up to 100000 needs a signed manager approval; above 100000 is refused. In production, refunds move to 1.1.0 when it is approved through policy governance.
+- **`billing:adjust` now uses `release-with-approval` 1.1.0.** Up to 10000 is automatic, with no `signedApproval` needed; above 10000 and up to 100000 needs a signed manager approval; above 100000 is refused. In production, refunds move to 1.1.0 when it is approved through policy governance.
 - Approval signatures are verified with Ed25519 only, whatever the server's own signing algorithm is.
 
 **Fixed**

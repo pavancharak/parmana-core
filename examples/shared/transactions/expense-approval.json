@@ -46,7 +46,7 @@
     "expenseCategory": "Travel",
 
     "receiptAttached": true,
-    "managerApproved": true,
+    "signedApproval": true,
     "withinPolicyLimit": true,
     "employeeVerified": true,
 

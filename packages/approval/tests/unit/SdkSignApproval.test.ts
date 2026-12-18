@@ -28,7 +28,7 @@ describe("SDK signApproval() accepted by the server", () => {
           keyId: "manager-a-key-1",
           publicKey,
           revoked: false,
-          capabilities: ["paytm:refund"],
+          capabilities: ["billing:adjust"],
         },
       ]),
       nonceStore: new MemoryNonceStore(),
@@ -41,8 +41,8 @@ describe("SDK signApproval() accepted by the server", () => {
       ),
       approverId: "manager-a",
       keyId: "manager-a-key-1",
-      capability: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      capability: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-7",
       ...(maxAmount !== undefined ? { maxAmount } : {}),
     });
@@ -52,8 +52,8 @@ describe("SDK signApproval() accepted by the server", () => {
 
   it("verifies within the approved amount", async () => {
     const result = await verifier().verify(sign(50000), {
-      action: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      action: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-7",
       requestedValue: 40000,
     });
@@ -63,8 +63,8 @@ describe("SDK signApproval() accepted by the server", () => {
 
   it("refuses above the approved amount", async () => {
     const result = await verifier().verify(sign(50000), {
-      action: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      action: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-7",
       requestedValue: 60000,
     });
@@ -82,8 +82,8 @@ describe("SDK signApproval() accepted by the server", () => {
     };
 
     const result = await verifier().verify(tampered, {
-      action: "paytm:refund",
-      requestFacts: { action: "paytm:refund" },
+      action: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
       resourceId: "ORD-8",
       requestedValue: 1,
     });
