@@ -23,19 +23,19 @@ const OUTCOMES_PATH = "/v1/inbound/outcomes";
 async function issueDecision(
   url: string,
   partnerId: string,
-  paymentId: string,
+  subjectId: string,
   amountInr: number,
 ): Promise<IssuedDecision> {
   const response = await postJson(
     url,
     DECISIONS_PATH,
-    { paymentId, amountInr, audience: AUDIENCE },
+    { subjectId, amountInr, audience: AUDIENCE },
     partnerId,
   );
 
   if (response.status !== 201 || response.body.outcome !== "approved") {
     throw new Error(
-      `Setup failed: decision for ${paymentId} was not approved (HTTP ${response.status}).`,
+      `Setup failed: decision for ${subjectId} was not approved (HTTP ${response.status}).`,
     );
   }
 
@@ -83,10 +83,10 @@ async function main(): Promise<void> {
     {
       decisionId: decision.decisionId,
       orderId: "ORD-2001",
-      paymentId: "pay_2001",
+      subjectId: "pay_2001",
       amountInr: 500,
       status: "refunded",
-      refundId: "rfnd_example_2001",
+      completionId: "rfnd_example_2001",
     },
     "partner-a",
   );
@@ -109,10 +109,10 @@ async function main(): Promise<void> {
     {
       decisionId: decision.decisionId,
       orderId: "ORD-2001",
-      paymentId: "pay_2001",
+      subjectId: "pay_2001",
       amountInr: 500,
       status: "refunded",
-      refundId: "rfnd_example_2001",
+      completionId: "rfnd_example_2001",
     },
     "partner-a",
   );
@@ -138,10 +138,10 @@ async function main(): Promise<void> {
     {
       decisionId: "dec-does-not-exist",
       orderId: "ORD-2002",
-      paymentId: "pay_2002",
+      subjectId: "pay_2002",
       amountInr: 500,
       status: "refunded",
-      refundId: "rfnd_example_2002",
+      completionId: "rfnd_example_2002",
     },
     "partner-a",
   );
@@ -166,10 +166,10 @@ async function main(): Promise<void> {
     {
       decisionId: decision.decisionId,
       orderId: "ORD-2003",
-      paymentId: "pay_2001",
+      subjectId: "pay_2001",
       amountInr: 500,
       status: "refunded",
-      refundId: "rfnd_example_2003",
+      completionId: "rfnd_example_2003",
     },
     "partner-b",
   );
@@ -201,10 +201,10 @@ async function main(): Promise<void> {
     {
       decisionId: second.decisionId,
       orderId: "ORD-2004",
-      paymentId: "pay_9999",
+      subjectId: "pay_9999",
       amountInr: 500,
       status: "refunded",
-      refundId: "rfnd_example_2004",
+      completionId: "rfnd_example_2004",
     },
     "partner-a",
   );
@@ -230,10 +230,10 @@ async function main(): Promise<void> {
     {
       decisionId: second.decisionId,
       orderId: "ORD-2005",
-      paymentId: "pay_2002",
+      subjectId: "pay_2002",
       amountInr: 1500,
       status: "refunded",
-      refundId: "rfnd_example_2005",
+      completionId: "rfnd_example_2005",
     },
     "partner-a",
   );

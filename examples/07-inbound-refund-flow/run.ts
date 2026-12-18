@@ -31,14 +31,14 @@ const AMOUNT_INR = 800;
 
 /** Stands in for the partner's refund system. No money moves. */
 function simulateRefund(
-  paymentId: string,
+  subjectId: string,
   amountInr: number,
-): { refundId: string } {
+): { completionId: string } {
   console.log(
-    `[simulated refund system] refund of INR ${amountInr} on ${paymentId}`,
+    `[simulated refund system] refund of INR ${amountInr} on ${subjectId}`,
   );
 
-  return { refundId: `rfnd_sim_${Date.now()}` };
+  return { completionId: `rfnd_sim_${Date.now()}` };
 }
 
 async function main(): Promise<void> {
@@ -67,7 +67,7 @@ async function main(): Promise<void> {
   const asked = await postJson(
     server.url,
     DECISIONS_PATH,
-    { paymentId: PAYMENT_ID, amountInr: AMOUNT_INR, audience: AUDIENCE },
+    { subjectId: PAYMENT_ID, amountInr: AMOUNT_INR, audience: AUDIENCE },
     "partner-a",
   );
 
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
     audienceMatches: decision.audience === AUDIENCE,
     notExpired: new Date(decision.expiresAt).getTime() > Date.now(),
     withinLimit: AMOUNT_INR <= decision.limitInr,
-    paymentMatches: decision.paymentId === PAYMENT_ID,
+    paymentMatches: decision.subjectId === PAYMENT_ID,
   };
 
   print("Checks", checks);
@@ -113,7 +113,9 @@ async function main(): Promise<void> {
     : undefined;
 
   if (refund) {
-    console.log(`Refund ${refund.refundId} returned by the simulated system.`);
+    console.log(
+      `Refund ${refund.completionId} returned by the simulated system.`,
+    );
   } else {
     console.log("No refund made: a check failed.");
   }
@@ -130,10 +132,10 @@ async function main(): Promise<void> {
         {
           decisionId: decision.decisionId,
           orderId: ORDER_ID,
-          paymentId: PAYMENT_ID,
+          subjectId: PAYMENT_ID,
           amountInr: AMOUNT_INR,
           status: "refunded",
-          refundId: refund.refundId,
+          completionId: refund.completionId,
         },
         "partner-a",
       )
@@ -162,10 +164,10 @@ async function main(): Promise<void> {
         {
           decisionId: decision.decisionId,
           orderId: ORDER_ID,
-          paymentId: PAYMENT_ID,
+          subjectId: PAYMENT_ID,
           amountInr: AMOUNT_INR,
           status: "refunded",
-          refundId: refund.refundId,
+          completionId: refund.completionId,
         },
         "partner-a",
       )
@@ -188,7 +190,7 @@ async function main(): Promise<void> {
   console.log(
     [
       `Decision:  ${decision.decisionId} (${String(decision.outcome)}, limit INR ${decision.limitInr})`,
-      `Refund:    ${refund ? refund.refundId + " (simulated)" : "none"}`,
+      `Refund:    ${refund ? refund.completionId + " (simulated)" : "none"}`,
       `Outcome:   ${reported ? `HTTP ${reported.status}, recorded` : "none"}`,
       `Repeat:    ${repeated ? `HTTP ${repeated.status}, ${String(repeated.body.error)}` : "none"}`,
       `Recorded outcomes held by Parmana: ${server.outcomes.size}`,

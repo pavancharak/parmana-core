@@ -1,5 +1,5 @@
 {
-  "policyId": "agent-vendor-payment",
+  "policyId": "agent-disbursement",
   "policyVersion": "1.0.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes an autonomous agent's payment to a vendor after validating the vendor is on the agent's allowlist, the payment stays within the agent's credential limit, and the agent has not exceeded its payment velocity limit.",
@@ -7,11 +7,11 @@
     "vendorAllowed": "boolean",
     "withinCredentialLimit": "boolean",
     "withinVelocityLimit": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "vendorId": "string"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount",
+    "amount": "parameters.amount",
     "vendorId": "target"
   },
   "unboundSignalReasons": {},
@@ -36,7 +36,7 @@
             "value": true
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 0
           }
@@ -86,7 +86,7 @@
     {
       "id": "reject-invalid-payment-amount",
       "condition": {
-        "fact": "paymentAmount",
+        "fact": "amount",
         "operator": "lte",
         "value": 0
       },

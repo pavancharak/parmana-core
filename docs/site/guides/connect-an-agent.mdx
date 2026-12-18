@@ -44,7 +44,7 @@ an approval flag, a fraud-check result, a policy name, the model is broken, even
 
 ## Step by step
 
-**1. Read the policy file directly.** `cat policies/customer-refund/1.2.0/policy.json`; don't guess
+**1. Read the policy file directly.** `cat policies/release-with-approval/1.2.0/policy.json`; don't guess
 field names from a description. Ask the server which version is in effect:
 `GET /policies/in-effect?capability=erp:invoice-pay`.
 
@@ -125,15 +125,15 @@ placeholder to fix later, from day one.
     "createdAt": "<iso8601>"
   },
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "signals": {
-    "refundEligible": true,
+    "eligible": true,
     "managerApproved": true,
     "fraudCheckPassed": true,
-    "refundAmount": 500,
+    "amount": 500,
     "approvalArtifact": {
       "...": "the signed manager approval for this order and amount"
     }
@@ -143,7 +143,7 @@ placeholder to fix later, from day one.
 ```
 
 `policy.name`/`policy.version` is never inferred from `intent.action`: name it explicitly, or a
-caller could pair a real capability with an unrelated policy. Under `customer-refund` 1.2.0 every
+caller could pair a real capability with an unrelated policy. Under `release-with-approval` 1.2.0 every
 refund needs a signed manager approval; without one the request is refused with `403
 POLICY_DENIED`, whatever your agent declares about eligibility and fraud.
 

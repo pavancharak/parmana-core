@@ -70,7 +70,7 @@ export async function runExecuteExample(
 
       authorizationId: "authorization-001",
 
-      // test:fixture-execute, not TransferFunds/payments:execute: the
+      // test:fixture-execute, not TransferFunds/workflow:execute: the
       // capability this example originally targeted was never
       // registered by any connector in this repository (a NODE_ENV=test
       // -only generic fixture connector plays that zero-external
@@ -93,7 +93,7 @@ export async function runExecuteExample(
     },
 
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
 
       version: "2.1.0",
 
@@ -109,11 +109,11 @@ export async function runExecuteExample(
       approvalArtifact: approvalArtifact as never,
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 100,
+      amount: 100,
       riskScore: 5,
-      // vendor-payment@2.1.0 declares boundSignals: vendorId -> target;
+      // disbursement@2.1.0 declares boundSignals: vendorId -> target;
       // SignalIntentBinder rejects this transaction unless this signal
       // exactly equals intent.target, checked before policy evaluation
       // ever runs (docs/internal/VERIFICATION-GAPS.md G-24).

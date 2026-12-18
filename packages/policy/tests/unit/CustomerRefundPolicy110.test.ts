@@ -10,19 +10,19 @@ import type { Policy } from "../../src/types/Policy.js";
 import type { PolicySignals } from "../../src/types/PolicySignals.js";
 
 /**
- * customer-refund 1.1.0 (G-65): refunds up to 10000 are automatic,
+ * release-with-approval 1.1.0 (G-65): refunds up to 10000 are automatic,
  * refunds above 10000 and up to 100000 need a manager approval, refunds
  * above 100000 are refused. managerApproved is only a policy fact here;
  * that it is backed by a signed approval is declared in approvalSignals
  * and enforced by @parmana/approval's ApprovalSignalVerifier, tested
  * there and in the payment refund integration test.
  */
-describe("customer-refund 1.1.0", () => {
+describe("release-with-approval 1.1.0", () => {
   const policy = JSON.parse(
     readFileSync(
       path.resolve(
         import.meta.dirname,
-        "../../../../fixtures/refused/customer-refund/1.1.0/policy.json",
+        "../../../../fixtures/refused/release-with-approval/1.1.0/policy.json",
       ),
       "utf8",
     ),
@@ -32,10 +32,10 @@ describe("customer-refund 1.1.0", () => {
 
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
-      refundEligible: true,
+      eligible: true,
       managerApproved: false,
       fraudCheckPassed: true,
-      refundAmount: 500,
+      amount: 500,
       ...overrides,
     };
   }
@@ -60,27 +60,27 @@ describe("customer-refund 1.1.0", () => {
     ["a small refund, no manager", {}, "approve-refund-automatic"],
     [
       "exactly the automatic limit",
-      { refundAmount: 10_000 },
+      { amount: 10_000 },
       "approve-refund-automatic",
     ],
     [
       "just above the automatic limit, no manager",
-      { refundAmount: 10_001 },
+      { amount: 10_001 },
       "reject-manager-approval-required",
     ],
     [
       "above the automatic limit, with manager approval",
-      { refundAmount: 75_000, managerApproved: true },
+      { amount: 75_000, managerApproved: true },
       "approve-refund-with-manager-approval",
     ],
     [
       "exactly the maximum, with manager approval",
-      { refundAmount: 100_000, managerApproved: true },
+      { amount: 100_000, managerApproved: true },
       "approve-refund-with-manager-approval",
     ],
     [
       "above the maximum, with manager approval",
-      { refundAmount: 100_001, managerApproved: true },
+      { amount: 100_001, managerApproved: true },
       "reject-above-maximum",
     ],
     [
@@ -90,7 +90,7 @@ describe("customer-refund 1.1.0", () => {
     ],
     [
       "not eligible, with manager approval",
-      { refundEligible: false, managerApproved: true },
+      { eligible: false, managerApproved: true },
       "reject-not-eligible",
     ],
   ] as const)("%s", (_name, overrides, expectedRuleId) => {
@@ -105,7 +105,7 @@ describe("customer-refund 1.1.0", () => {
   });
 
   it("refuses when eligibility and fraud signals are missing", () => {
-    const decision = engine.evaluate(policy, { refundAmount: 500 });
+    const decision = engine.evaluate(policy, { amount: 500 });
 
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);
     expect(decision.matchedRuleId).toBe("missing-fact");

@@ -56,7 +56,7 @@ If a later step fails with a missing file under `keys/`, one of the two key comm
 
 ## 2. Watch a person decide
 
-Tutorial 119 runs the real `customer-refund` 1.2.0 policy and the components the server runs, in one process.
+Tutorial 119 runs the real `release-with-approval` 1.2.0 policy and the components the server runs, in one process.
 
 ```bash
 npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts
@@ -251,15 +251,15 @@ const request = {
   action: "test:fixture-execute",
   target: "vendor/vendor-123",
   parameters: { amount: 100, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
 };
 
 const signals = {
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
-  paymentAmount: 100,
+  amount: 100,
   riskScore: 5,
   vendorId: "vendor/vendor-123", // bound: must equal target
 };

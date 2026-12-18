@@ -58,8 +58,8 @@ refused.
 ```typescript TypeScript
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
-inEffect.policy; // { name: "customer-refund", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
+inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
+inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
 inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
@@ -67,7 +67,7 @@ inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.order
 in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version        # "1.2.0"
-in_effect.signals.facts         # ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
+in_effect.signals.facts         # ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
 in_effect.signals.approval      # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
@@ -95,9 +95,9 @@ const transaction = createBusinessTransaction({
   parameters: { orderId: "INV-1042", transactionId: "TXN-9", amount: 750 },
   policy: inEffect.policy,
   signals: {
-    refundEligible: true,
+    eligible: true,
     fraudCheckPassed: true,
-    refundAmount: 750, // bound: must equal parameters.amount
+    amount: 750, // bound: must equal parameters.amount
     managerApproved: false, // true only with a signed approval, step 4
   },
 });
@@ -114,9 +114,9 @@ transaction = create_business_transaction(
     parameters={"orderId": "INV-1042", "transactionId": "TXN-9", "amount": 750},
     policy=in_effect.policy,
     signals={
-        "refundEligible": True,
+        "eligible": True,
         "fraudCheckPassed": True,
-        "refundAmount": 750,  # bound: must equal parameters.amount
+        "amount": 750,  # bound: must equal parameters.amount
         "managerApproved": False,  # true only with a signed approval, step 4
     },
 )

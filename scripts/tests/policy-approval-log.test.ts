@@ -40,7 +40,7 @@ async function signedRow(
   const draft = {
     policyChangeApprovalRecordId: `pcar-${index}`,
     pendingPolicyChangeId: `ppc-${index}`,
-    policyName: "customer-refund",
+    policyName: "release-with-approval",
     policyVersion: "1.2.0",
     proposedBy: "human-maker",
     approvedBy: "human-checker",
@@ -125,7 +125,7 @@ describe("export refuses approvals the repository does not match", () => {
 
   it("refuses a record with no policy file in this repository", () => {
     const problems = unmatchedRecords(
-      [record("razorpay-refund", "1.1.0", hash)],
+      [record("eligibility-release", "1.1.0", hash)],
       new Map([["p/1.0.0", content]]),
     );
     expect(problems).toHaveLength(1);
@@ -287,7 +287,7 @@ describe("the policy approval log", () => {
 
   it("hashes policy content the way the server does", async () => {
     const content = {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.2.0",
       rules: [{ id: "a" }],
     };
@@ -295,7 +295,7 @@ describe("the policy approval log", () => {
   });
 
   it("reports policy files with no approval or a different approved content", async () => {
-    const content = { name: "customer-refund", rules: [] };
+    const content = { name: "release-with-approval", rules: [] };
     const hash = await crypto.hashPolicyContent(content);
     const approved = appendFromDatabase(
       [],
@@ -304,19 +304,22 @@ describe("the policy approval log", () => {
     expect(
       checkPolicyCoverage(
         approved,
-        new Map([["customer-refund/1.2.0", content]]),
+        new Map([["release-with-approval/1.2.0", content]]),
       ),
     ).toEqual([]);
     expect(
       checkPolicyCoverage(
         approved,
         new Map<string, unknown>([
-          ["customer-refund/1.2.0", { ...content, rules: [{ id: "new" }] }],
+          [
+            "release-with-approval/1.2.0",
+            { ...content, rules: [{ id: "new" }] },
+          ],
           ["example-post-message/1.1.0", {}],
         ]),
       ),
     ).toEqual([
-      "policies/customer-refund/1.2.0/policy.json does not match its latest logged approval.",
+      "policies/release-with-approval/1.2.0/policy.json does not match its latest logged approval.",
       "policies/example-post-message/1.1.0/policy.json has no approval in the log.",
     ]);
   });

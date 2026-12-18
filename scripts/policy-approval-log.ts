@@ -280,7 +280,7 @@ async function main(): Promise<void> {
   const only = policyAt >= 0 ? args[policyAt + 1] : undefined;
   if (policyAt >= 0 && (only === undefined || only.startsWith("--"))) {
     console.error(
-      "--policy needs a policy name, for example --policy customer-refund",
+      "--policy needs a policy name, for example --policy release-with-approval",
     );
     process.exit(2);
   }

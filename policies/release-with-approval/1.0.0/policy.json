@@ -1,20 +1,20 @@
 {
-  "policyId": "payment-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.0.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes a refund of a payment. Tiers, in order: refuse when the payment source says the payment is not refundable; approve when the source confirms it is refundable and a signed manager approval covers the exact amount (tier 2); reject otherwise. The caller cannot declare any fact. Tier 1 (automatic approval within a threshold) is not included: the validator requires a signed approval on every approve rule.",
   "signalsSchema": {
-    "paymentRefundable": "boolean",
+    "eligible": "boolean",
     "managerApproved": "boolean",
-    "refundAmount": "number"
+    "amount": "number"
   },
   "boundSignals": {
-    "refundAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "signalSources": {
-    "paymentRefundable": {
+    "eligible": {
       "source": "razorpay",
-      "claim": "payment.refundable",
+      "claim": "subject.eligible",
       "subject": "target",
       "maxAgeSeconds": 60,
       "parameters": ["amount"]
@@ -30,7 +30,7 @@
     {
       "id": "refuse-not-refundable",
       "condition": {
-        "fact": "paymentRefundable",
+        "fact": "eligible",
         "operator": "is_false"
       },
       "outcome": {
@@ -43,7 +43,7 @@
       "condition": {
         "all": [
           {
-            "fact": "paymentRefundable",
+            "fact": "eligible",
             "operator": "is_true"
           },
           {

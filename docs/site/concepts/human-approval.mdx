@@ -42,7 +42,7 @@ refund, the rule itself, a read, a message and a record update.
 Each capability is bound to one policy name, and the approval covers the resource that the request names. For example, a refund's approval covers the order and up to the amount.
 
 The reference policies with no connector need one too, for the Intent's `target`:
-`vendor-payment` 2.1.0, `access-control` 1.1.0, `agent-vendor-payment` 1.1.0,
+`disbursement` 2.1.0, `access-control` 1.1.0, `agent-disbursement` 1.1.0,
 `api-key-issuance` 1.1.0, `connector-capability` 1.1.0, `database-change` 3.1.0,
 `expense-reimbursement` 1.1.0, `production-deployment` 1.1.0, `rag-document-access` 1.1.0 and
 `llm-tool-call` 1.1.0. The payment and expense policies also cover the amount. Older versions
@@ -63,7 +63,7 @@ process, with commands, is in [Policy lifecycle and approvals](/guides/policy-li
 
 ## Approve a refund
 
-The `customer-refund` 1.2.0 policy authorizes a refund only with a signed approval from a
+The `release-with-approval` 1.2.0 policy authorizes a refund only with a signed approval from a
 manager:
 
 | Refund amount     | What it needs                    |
@@ -72,15 +72,16 @@ manager:
 | Above 0 to 100000 | A signed approval from a manager |
 | Above 100000      | Refused, even with an approval   |
 
-Why every refund: the agent declares `refundEligible` and `fraudCheckPassed` itself, and
+Why every refund: the agent declares `eligible` and `fraudCheckPassed` itself, and
 nothing checks them. In 1.1.0 a refund up to 10000 was authorized on those two claims alone, so
 an agent manipulated by prompt injection could approve its own refunds. In 1.2.0 they can
 only refuse a refund.
 
 <Note>
-  `customer-refund` 1.2.0 has been in effect in production since 2026-09-28. A
-  refund of any amount without a signed manager approval is refused with `403
-  POLICY_DENIED`. There is no amount below which a refund runs on its own.
+  `release-with-approval` 1.2.0 has been in effect in production since
+  2026-09-28. A refund of any amount without a signed manager approval is
+  refused with `403 POLICY_DENIED`. There is no amount below which a refund runs
+  on its own.
 </Note>
 
 The flow for a refund of 75000 on order `INV-1042`:
@@ -155,9 +156,9 @@ The flow for a refund of 75000 on order `INV-1042`:
 
     ```json
     "signals": {
-      "refundEligible": true,
+      "eligible": true,
       "fraudCheckPassed": true,
-      "refundAmount": 75000,
+      "amount": 75000,
       "managerApproved": true,
       "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
     }
@@ -280,7 +281,7 @@ select
   decision_json ->> 'reason'                   as reason,
   evaluated_intent_json -> 'parameters'        as parameters
 from refusal_records
-where decision_json -> 'policy' ->> 'name' = 'customer-refund'
+where decision_json -> 'policy' ->> 'name' = 'release-with-approval'
 order by created_at desc
 limit 50;
 ```
@@ -329,7 +330,7 @@ refund refused for a failed fraud check, or above the maximum, sends nothing.
   "decisionId": "a91e...",
   "action": "erp:invoice-pay",
   "target": "erp://invoices/INV-1042",
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "reason": "...",
   "approvals": [
@@ -376,7 +377,7 @@ requests query above stays the complete list.
 **A refused request cannot be approved afterwards.** A policy decision is approve or refuse.
 Nothing waits for a person. After a manager signs an approval, the agent sends a new request.
 
-**Eligibility and fraud signals are still the caller's word.** `refundEligible` and
+**Eligibility and fraud signals are still the caller's word.** `eligible` and
 `fraudCheckPassed` are not checked against another system. They can only refuse; the signed approval authorizes.
 
 **An approval covers the full request.** The approver's signature is bound to a digest of the action, the
@@ -399,7 +400,7 @@ erp:invoice-pay  ->  example-invoice-pay   (a capability registered as an extern
 For a built in connector the name is fixed in code; for an external connector it is the
 policy its active registration names (in the sandbox, `sandbox:receipt -> sandbox-receipt`).
 The version is not fixed: in production it is the version most recently
-approved through policy governance. Approving `customer-refund` 1.2.0 makes 1.2.0 the version
+approved through policy governance. Approving `release-with-approval` 1.2.0 makes 1.2.0 the version
 refunds must use, with no deploy, and approving 1.1.0 again rolls back. A request that names a
 different policy, or any other version, is refused before any policy runs, with a message that
 names the version in effect. Agents must then send that version.

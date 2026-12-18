@@ -74,9 +74,9 @@ def client_with(response: Any = None) -> tuple[ParmanaClient, FakeTransport]:
 
 CHANGE = {
     "pendingPolicyChangeId": "c-1",
-    "policyName": "customer-refund",
+    "policyName": "release-with-approval",
     "policyVersion": "1.0.0",
-    "proposedContent": {"policyId": "customer-refund", "refund_limit": 1},
+    "proposedContent": {"policyId": "release-with-approval", "refund_limit": 1},
     "proposedBy": "alice",
     "proposedAt": "2026-09-25T08:00:00.000Z",
     "status": "PENDING_APPROVAL",
@@ -96,14 +96,14 @@ def _private_key_pem(key: Any) -> str:
 def test_propose_sends_the_content_exactly_as_given():
     client, transport = client_with(CHANGE)
 
-    content = {"policyId": "customer-refund", "refund_limit": 1}
+    content = {"policyId": "release-with-approval", "refund_limit": 1}
     result = client.propose_policy_change(
-        "customer-refund", "1.0.0", proposed_content=content, reason="Adopt it."
+        "release-with-approval", "1.0.0", proposed_content=content, reason="Adopt it."
     )
 
     call = transport.calls[0]
     assert call["method"] == "POST"
-    assert call["path"] == "/policies/customer-refund/1.0.0/pending-changes"
+    assert call["path"] == "/policies/release-with-approval/1.0.0/pending-changes"
     # A key with an underscore is not rewritten to camelCase: the policy
     # content is sent byte for byte.
     assert call["body"] == {"proposedContent": content, "reason": "Adopt it."}
@@ -354,15 +354,15 @@ def test_policy_in_effect():
     body = {
         "capability": "erp:invoice-pay",
         "policy": {
-            "name": "customer-refund",
+            "name": "release-with-approval",
             "version": "1.2.0",
             "schemaVersion": "1.0.0",
         },
         "description": "Every refund needs a signed manager approval.",
         "signals": {
-            "facts": ["managerApproved", "refundAmount"],
-            "schema": {"managerApproved": "boolean", "refundAmount": "number"},
-            "bound": {"refundAmount": "parameters.amount"},
+            "facts": ["managerApproved", "amount"],
+            "schema": {"managerApproved": "boolean", "amount": "number"},
+            "bound": {"amount": "parameters.amount"},
             "approval": {
                 "managerApproved": {
                     "resourceId": "parameters.orderId",
@@ -384,8 +384,8 @@ def test_policy_in_effect():
     assert result.policy.schema_version == "1.0.0"
     assert result.description == "Every refund needs a signed manager approval."
     # Signal names keep the policy's own spelling, never snake_case.
-    assert result.signals.facts == ["managerApproved", "refundAmount"]
-    assert result.signals.bound == {"refundAmount": "parameters.amount"}
+    assert result.signals.facts == ["managerApproved", "amount"]
+    assert result.signals.bound == {"amount": "parameters.amount"}
     assert result.signals.approval["managerApproved"]["resourceId"] == (
         "parameters.orderId"
     )

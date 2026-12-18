@@ -54,7 +54,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       "PARMANA_PROFILE",
       "PARMANA_CONFIG",
     ],
-    example: "parmana-ops policy status customer-refund 1.3.0",
+    example: "parmana-ops policy status release-with-approval 1.3.0",
   },
   {
     id: "policy propose",
@@ -81,7 +81,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       "PARMANA_CONFIG",
     ],
     example:
-      'parmana-ops policy propose policy.json --name customer-refund --version 1.3.0 --reason "Refuse all refunds" --dry-run',
+      'parmana-ops policy propose policy.json --name release-with-approval --version 1.3.0 --reason "Refuse all refunds" --dry-run',
   },
   {
     id: "approval sign",
@@ -173,7 +173,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       "PARMANA_CONFIG",
     ],
     example:
-      "parmana-ops approver propose-add --approver pavan --key pavan-key-1 --public-key-file pavan.public.pem --capabilities payments:refund --reason rotation --dry-run",
+      "parmana-ops approver propose-add --approver pavan --key pavan-key-1 --public-key-file pavan.public.pem --capabilities billing:adjust --reason rotation --dry-run",
   },
   {
     id: "approver propose-revoke",
@@ -306,7 +306,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     positionals: 0,
     flags: { policy: { type: "string", help: "Export only this policy." } },
     env: ["CI_DATABASE_URL"],
-    example: "parmana-ops log export --policy customer-refund",
+    example: "parmana-ops log export --policy release-with-approval",
   },
   {
     id: "log check-db",

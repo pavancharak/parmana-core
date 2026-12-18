@@ -1,16 +1,16 @@
 {
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.0.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes customer refunds after validating refund eligibility, approval, fraud assessment, and refund amount limits.",
   "signalsSchema": {
-    "refundEligible": "boolean",
+    "eligible": "boolean",
     "managerApproved": "boolean",
     "fraudCheckPassed": "boolean",
-    "refundAmount": "number"
+    "amount": "number"
   },
   "boundSignals": {
-    "refundAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {},
   "rules": [
@@ -19,7 +19,7 @@
       "condition": {
         "all": [
           {
-            "fact": "refundEligible",
+            "fact": "eligible",
             "operator": "eq",
             "value": true
           },
@@ -34,7 +34,7 @@
             "value": true
           },
           {
-            "fact": "refundAmount",
+            "fact": "amount",
             "operator": "lte",
             "value": 10000
           }
@@ -48,7 +48,7 @@
     {
       "id": "reject-excessive-refund",
       "condition": {
-        "fact": "refundAmount",
+        "fact": "amount",
         "operator": "gt",
         "value": 10000
       },
@@ -91,9 +91,9 @@
       "claim": "fact.managerApproved",
       "subject": "target"
     },
-    "refundEligible": {
+    "eligible": {
       "source": "trusted-test",
-      "claim": "fact.refundEligible",
+      "claim": "fact.eligible",
       "subject": "target"
     }
   }

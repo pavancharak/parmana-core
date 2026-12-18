@@ -92,7 +92,7 @@ A request was refused because it needs a signed approval.
 
 Action:       erp:invoice-pay
 Target:       erp://invoices/INV-1042
-Policy:       customer-refund 1.2.0
+Policy:       release-with-approval 1.2.0
 Transaction:  5f0c2a7e-3d7b-4d0e-9a55-2f6d8b1c4e90
 Refused at:   2026-09-29T10:15:02.114Z
 Sent by:      refund-agent
@@ -155,7 +155,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   "decisionId": "a91e6c1d-0b8f-4f3a-8e57-6f2d1c9b7a44",
   "action": "erp:invoice-pay",
   "target": "erp://invoices/INV-1042",
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "reason": "No rule matched.",
   "submittedBy": "refund-agent",

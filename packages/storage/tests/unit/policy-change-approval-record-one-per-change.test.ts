@@ -14,7 +14,7 @@ function record(id: string, pendingPolicyChangeId: string) {
   return {
     policyChangeApprovalRecordId: id,
     pendingPolicyChangeId,
-    policyName: "customer-refund",
+    policyName: "release-with-approval",
     policyVersion: "1.2.0",
     proposedBy: "maker",
     approvedBy: "checker",

@@ -72,9 +72,9 @@ const TX = "tx-adr0012";
 const DECLARED_SIGNALS = {
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
-  paymentAmount: 100,
+  amount: 100,
   riskScore: 10,
   vendorId: "vendor://payments",
 };
@@ -89,7 +89,7 @@ function transaction(): Promise<BusinessTransaction> {
     intent: {
       intentId: "intent-adr0012",
       authorizationId: "authorization-adr0012",
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       // A distinctive value, so a test can prove it never reaches the intent.
       parameters: { amount: 100, reference: "invoice-987654" },
@@ -239,7 +239,7 @@ describe("ADR-0012: the intent is signed and stored before release", () => {
       policyContentHash: payload.policyContentHash,
       signalsHash: payload.signalsHash,
       businessTransactionHash: payload.businessTransactionHash,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
     });
   });
@@ -389,7 +389,7 @@ describe("ADR-0012: intent status through the lifecycle", () => {
   });
 
   it("passes a release error that already has a typed response through unchanged (G-63)", async () => {
-    const typed = new ConnectorNotRegisteredError("paytm:refund");
+    const typed = new ConnectorNotRegisteredError("billing:adjust");
     const { runtime, repository } = setup({ releaseFailsWith: typed });
 
     const error = await runtime
@@ -624,7 +624,7 @@ describe("ADR-0012: intent verification", () => {
   });
 
   it.each([
-    ["the action", { action: "payments:refund" }],
+    ["the action", { action: "billing:adjust" }],
     ["the target", { target: "vendor://elsewhere" }],
     ["the authorization", { authorizationId: "another-authorization" }],
     ["the hash of the executable content", { businessTransactionHash: "00" }],

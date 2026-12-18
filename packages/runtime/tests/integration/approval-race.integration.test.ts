@@ -44,9 +44,9 @@ function transaction(
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 5000,
+      amount: 5000,
       riskScore: 10,
       vendorId: "vendor://payments",
     },
@@ -55,7 +55,7 @@ function transaction(
     intent: {
       intentId: `intent-${id}`,
       authorizationId: `authorization-${id}`,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       parameters: { amount: 5000 },
       createdAt: new Date(),

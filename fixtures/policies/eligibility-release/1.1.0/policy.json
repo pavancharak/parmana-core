@@ -1,7 +1,7 @@
 {
   "rules": [
     {
-      "id": "approve-razorpay-refund",
+      "id": "approve-eligibility-release",
       "outcome": {
         "action": "approve",
         "reason": "Refund authorized. Razorpay confirmed the payment is refundable for this amount, and a signed manager approval covers this payment and amount."
@@ -9,7 +9,7 @@
       "condition": {
         "all": [
           {
-            "fact": "paymentRefundable",
+            "fact": "eligible",
             "value": true,
             "operator": "eq"
           },
@@ -27,7 +27,7 @@
         "reason": "Refund rejected because Razorpay does not show this payment as refundable for this amount."
       },
       "condition": {
-        "fact": "paymentRefundable",
+        "fact": "eligible",
         "value": false,
         "operator": "eq"
       }
@@ -43,13 +43,13 @@
       }
     }
   ],
-  "policyId": "razorpay-refund",
+  "policyId": "eligibility-release",
   "description": "Authorizes a refund on a Razorpay payment. Razorpay itself confirms the payment is captured, not fully refunded, and has the requested amount left. A signed manager approval for that payment and amount is also required. The caller cannot declare either fact.",
   "policyVersion": "1.1.0",
   "schemaVersion": "1.0.0",
   "signalSources": {
-    "paymentRefundable": {
-      "claim": "payment.refundable",
+    "eligible": {
+      "claim": "subject.eligible",
       "source": "razorpay",
       "subject": "target",
       "parameters": ["amount"],
@@ -58,7 +58,7 @@
   },
   "signalsSchema": {
     "managerApproved": "boolean",
-    "paymentRefundable": "boolean"
+    "eligible": "boolean"
   },
   "approvalSignals": {
     "managerApproved": {

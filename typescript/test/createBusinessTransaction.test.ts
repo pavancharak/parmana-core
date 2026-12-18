@@ -17,15 +17,19 @@ import { createBusinessTransaction } from "../src/builders/createBusinessTransac
 const BASE_OPTIONS = {
   principalId: "e2e-test-agent",
   purpose: "Unit test",
-  action: "paytm:refund",
+  action: "billing:adjust",
   target: "order-1",
   parameters: { orderId: "order-1", transactionId: "txn-1", amount: 5 },
-  policy: { name: "customer-refund", version: "1.0.0", schemaVersion: "1.0.0" },
+  policy: {
+    name: "release-with-approval",
+    version: "1.0.0",
+    schemaVersion: "1.0.0",
+  },
   signals: {
-    refundEligible: true,
+    eligible: true,
     managerApproved: true,
     fraudCheckPassed: true,
-    refundAmount: 5,
+    amount: 5,
   },
 } as const;
 
@@ -104,7 +108,7 @@ describe("createBusinessTransaction", () => {
   it("passes action/target/parameters/policy/signals through unchanged", () => {
     const transaction = createBusinessTransaction(BASE_OPTIONS);
 
-    expect(transaction.intent.action).toBe("paytm:refund");
+    expect(transaction.intent.action).toBe("billing:adjust");
     expect(transaction.intent.target).toBe("order-1");
     expect(transaction.intent.parameters).toEqual(BASE_OPTIONS.parameters);
     expect(transaction.policy).toEqual(BASE_OPTIONS.policy);

@@ -13,7 +13,7 @@ async function main(): Promise<void> {
   const transaction = {
     vendorId: "VENDOR-1001",
     invoiceId: "INV-2026-001",
-    paymentAmount: 25000,
+    amount: 25000,
     currency: "USD",
   };
 

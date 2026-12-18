@@ -17,9 +17,9 @@
   "signals": {
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 32000,
+    "amount": 32000,
     "riskScore": 8,
     "vendorId": "vendor"
   }

@@ -31,7 +31,7 @@ function setup() {
         keyId: "approver-1-key-1",
         publicKey: approverKeys.publicKey,
         revoked: false,
-        capabilities: ["github:pr-merge", "paytm:refund"],
+        capabilities: ["github:pr-merge", "billing:adjust"],
       },
     ]),
     nonceStore,
@@ -106,7 +106,7 @@ function refundRequest(
   overrides: Partial<SignalStateVerificationRequest> = {},
 ): SignalStateVerificationRequest {
   return {
-    action: "paytm:refund",
+    action: "billing:adjust",
     businessTransactionId: "bt-1",
     intentParameters: { orderId: "order-1", amount: 75_000 },
     stage: "authorize",
@@ -150,7 +150,7 @@ describe("ApprovalSignalVerifier", () => {
       expect(
         await verifier.findViolations(refundRequest(), {
           managerApproved: true,
-          approvalArtifact: await sign("paytm:refund", "order-1", {
+          approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
             value: 75_000,
@@ -165,9 +165,9 @@ describe("ApprovalSignalVerifier", () => {
       expect(
         await verifier.findViolations(refundRequest(), {
           managerApproved: true,
-          refundAmount: 20_000,
           amount: 20_000,
-          approvalArtifact: await sign("paytm:refund", "order-1", {
+          amount: 20_000,
+          approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
             value: 20_000,
@@ -177,7 +177,7 @@ describe("ApprovalSignalVerifier", () => {
     });
 
     it.each([
-      ["another resource", "paytm:refund", "order-2"],
+      ["another resource", "billing:adjust", "order-2"],
       ["another action", "hubspot:deal-update", "order-1"],
     ])("refuses an approval for %s", async (_name, capability, resourceId) => {
       const { verifier } = setup();
@@ -202,7 +202,7 @@ describe("ApprovalSignalVerifier", () => {
         expect(
           await verifier.findViolations(refundRequest(), {
             managerApproved: true,
-            approvalArtifact: await sign("paytm:refund", "order-1", {
+            approvalArtifact: await sign("billing:adjust", "order-1", {
               field,
               comparator: "lte",
               value: 75_000,
@@ -236,7 +236,7 @@ describe("ApprovalSignalVerifier", () => {
           refundRequest({ intentParameters }),
           {
             managerApproved: true,
-            approvalArtifact: await sign("paytm:refund", "order-1", {
+            approvalArtifact: await sign("billing:adjust", "order-1", {
               field: "value",
               comparator: "lte",
               value: 75_000,
@@ -377,7 +377,7 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest({ policy: policy() }), {
-          approvalArtifact: await sign("paytm:refund", "order-1", {
+          approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
             value: 1,
@@ -395,7 +395,7 @@ describe("ApprovalSignalVerifier", () => {
         refundRequest({ policy: undefined, stage: "release" }),
         {
           managerApproved: true,
-          approvalArtifact: await sign("paytm:refund", "order-1", {
+          approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
             value: 75_000,
@@ -423,7 +423,7 @@ describe("ApprovalSignalVerifier", () => {
       const { verifier } = setup();
       const signals = {
         managerApproved: true,
-        approvalArtifact: await sign("paytm:refund", "order-1", {
+        approvalArtifact: await sign("billing:adjust", "order-1", {
           field: "value",
           comparator: "lte",
           value: 75_000,
@@ -456,7 +456,7 @@ describe("ApprovalSignalVerifier", () => {
       const { verifier } = setup();
       const signals = {
         managerApproved: true,
-        approvalArtifact: await sign("paytm:refund", "order-1", {
+        approvalArtifact: await sign("billing:adjust", "order-1", {
           field: "value",
           comparator: "lte",
           value: 75_000,
@@ -484,7 +484,7 @@ describe("ApprovalSignalVerifier", () => {
           }),
           {
             managerApproved: true,
-            approvalArtifact: await sign("paytm:refund", "order-1", {
+            approvalArtifact: await sign("billing:adjust", "order-1", {
               field: "value",
               comparator: "lte",
               value: 75_000,
@@ -521,8 +521,8 @@ describe("ApprovalSignalVerifier", () => {
         await verifier.findViolations(refundRequest({ policy: TWO_POLICY }), {
           financeApproved: true,
           managerApproved: true,
-          financeApproval: await sign("paytm:refund", "order-1", scope),
-          managerApproval: await sign("paytm:refund", "order-1", scope),
+          financeApproval: await sign("billing:adjust", "order-1", scope),
+          managerApproval: await sign("billing:adjust", "order-1", scope),
         }),
       ).toEqual([]);
     });
@@ -534,14 +534,14 @@ describe("ApprovalSignalVerifier", () => {
         comparator: "lte" as const,
         value: 75_000,
       };
-      const good = await sign("paytm:refund", "order-1", scope);
+      const good = await sign("billing:adjust", "order-1", scope);
 
       expect(
         await verifier.findViolations(refundRequest({ policy: TWO_POLICY }), {
           financeApproved: true,
           managerApproved: true,
           financeApproval: good,
-          managerApproval: await sign("paytm:refund", "order-9", scope),
+          managerApproval: await sign("billing:adjust", "order-9", scope),
         }),
       ).toEqual([REFUSED("managerApproved")]);
 
@@ -550,7 +550,7 @@ describe("ApprovalSignalVerifier", () => {
           financeApproved: true,
           managerApproved: true,
           financeApproval: good,
-          managerApproval: await sign("paytm:refund", "order-1", scope),
+          managerApproval: await sign("billing:adjust", "order-1", scope),
         }),
       ).toEqual([]);
     });
@@ -573,11 +573,11 @@ describe("ApprovalSignalVerifier", () => {
         {
           managerApproved: true,
           approvalArtifact: await sign(
-            "paytm:refund",
+            "billing:adjust",
             "order-1",
             { field: "value", comparator: "lte", value: 500 },
             {
-              action: "paytm:refund",
+              action: "billing:adjust",
               intentParameters: { order: { id: "order-1", amount: 500 } },
             },
           ),
@@ -603,7 +603,7 @@ describe("ApprovalSignalVerifier", () => {
 
     const approvalFor = (resourceId: string, scope?: ApprovalScope) =>
       sign(
-        "paytm:refund",
+        "billing:adjust",
         resourceId,
         scope ?? { field: "value", comparator: "lte", value: 75_000 },
       );

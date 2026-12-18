@@ -167,7 +167,7 @@ describe("ApprovalVerifier, version-3 envelopes (D29 step 4)", () => {
       crypto,
       issuerRegistry: new StaticApprovalIssuerRegistry([
         issuer("manager-jane-ed", publicKey, "ed25519", {
-          capabilities: ["payments:refund"],
+          capabilities: ["billing:adjust"],
         }),
       ]),
       nonceStore: new MemoryNonceStore(),

@@ -10,19 +10,19 @@ import type { Policy } from "../../src/types/Policy.js";
 import type { PolicySignals } from "../../src/types/PolicySignals.js";
 
 /**
- * The live payment-refund 1.0.0 policy (policies/payment-refund/1.0.0/policy.json),
+ * The live release-with-approval 1.0.0 policy (policies/release-with-approval/1.0.0/policy.json),
  * the only policy in production. The rules are evaluated here with the same file
  * production loads, so these tests cover what production decides.
  *
  * The payment source and the manager approval are supplied as signals, as the
  * runtime supplies them after its own checks. This suite tests the decision rules.
  */
-describe("live payment-refund 1.0.0", () => {
+describe("live release-with-approval 1.0.0", () => {
   const policy = JSON.parse(
     readFileSync(
       path.resolve(
         import.meta.dirname,
-        "../../../../policies/payment-refund/1.0.0/policy.json",
+        "../../../../policies/release-with-approval/1.0.0/policy.json",
       ),
       "utf8",
     ),
@@ -32,16 +32,16 @@ describe("live payment-refund 1.0.0", () => {
 
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
-      paymentRefundable: true,
+      eligible: true,
       managerApproved: true,
-      refundAmount: 500,
+      amount: 500,
       ...overrides,
     };
   }
 
   it("is a valid policy and is the live file for this policy", () => {
     expect(() => new PolicyValidator().validate(policy)).not.toThrow();
-    expect(policy.policyId).toBe("payment-refund");
+    expect(policy.policyId).toBe("release-with-approval");
     expect(policy.policyVersion).toBe("1.0.0");
   });
 
@@ -60,13 +60,13 @@ describe("live payment-refund 1.0.0", () => {
     ],
     [
       "payment not refundable, with manager approval",
-      { paymentRefundable: false },
+      { eligible: false },
       "refuse-not-refundable",
       PolicyOutcome.REJECT,
     ],
     [
       "payment not refundable, no manager approval",
-      { paymentRefundable: false, managerApproved: false },
+      { eligible: false, managerApproved: false },
       "refuse-not-refundable",
       PolicyOutcome.REJECT,
     ],
@@ -78,10 +78,7 @@ describe("live payment-refund 1.0.0", () => {
   });
 
   it("refuses with the reason the policy gives, not a generic one", () => {
-    const decision = engine.evaluate(
-      policy,
-      signals({ paymentRefundable: false }),
-    );
+    const decision = engine.evaluate(policy, signals({ eligible: false }));
 
     expect(decision.reason).toBe(
       "Refund refused. The payment source does not confirm the payment is refundable for this amount.",
@@ -92,9 +89,9 @@ describe("live payment-refund 1.0.0", () => {
     expect(
       engine.evaluate(policy, signals({ managerApproved: false })).outcome,
     ).toBe(PolicyOutcome.REJECT);
-    expect(
-      engine.evaluate(policy, signals({ paymentRefundable: false })).outcome,
-    ).toBe(PolicyOutcome.REJECT);
+    expect(engine.evaluate(policy, signals({ eligible: false })).outcome).toBe(
+      PolicyOutcome.REJECT,
+    );
     expect(engine.evaluate(policy, signals({})).outcome).toBe(
       PolicyOutcome.APPROVE,
     );

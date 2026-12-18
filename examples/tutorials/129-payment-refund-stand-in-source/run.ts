@@ -33,10 +33,10 @@ import { MemoryApprovalNonceLedger } from "@parmana/storage";
 
 //
 // Refund a payment with a payment source that confirms the refund is
-// allowed. Uses the live policy policies/payment-refund/1.0.0/policy.json.
+// allowed. Uses the live policy policies/release-with-approval/1.0.0/policy.json.
 //
 // The policy needs two things the caller cannot declare:
-//   * paymentRefundable: a trusted source (named "razorpay" in the policy)
+//   * eligible: a trusted source (named "razorpay" in the policy)
 //     must confirm the payment is refundable. Parmana asks the source
 //     itself; the caller's signals do not count.
 //   * managerApproved: a signed approval from a manager, for this payment
@@ -59,13 +59,13 @@ const repoRoot = dirname(
 
 const policy = JSON.parse(
   readFileSync(
-    join(repoRoot, "policies", "payment-refund", "1.0.0", "policy.json"),
+    join(repoRoot, "policies", "release-with-approval", "1.0.0", "policy.json"),
     "utf8",
   ),
 ) as Policy;
 new PolicyValidator().validate(policy);
 
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 
 // The stand-in payment source. Keys are the Intent targets.
 const PAYMENTS: Record<string, { refundable: boolean }> = {
@@ -157,7 +157,7 @@ async function decide(
       target: refund.target,
       parameters: { amount: refund.amount },
     },
-    proposedSignals: { refundAmount: refund.amount },
+    proposedSignals: { amount: refund.amount },
   });
 
   if (resolved.assessment.status !== BusinessValidationStatus.VALID) {
@@ -169,7 +169,7 @@ async function decide(
 
   // 2. The policy, with the trusted values and the caller's amount.
   const signals: PolicySignals = {
-    refundAmount: refund.amount,
+    amount: refund.amount,
     ...resolved.trustedValues,
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),

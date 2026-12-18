@@ -12,23 +12,23 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
-const LIVE = new Set(["payment-refund"]);
+const LIVE = new Set(["release-with-approval"]);
 
 const RETIRED = [
   "access-control",
-  "agent-vendor-payment",
+  "agent-disbursement",
   "api-key-issuance",
   "connector-capability",
-  "customer-refund",
+  "release-with-approval",
   "database-change",
   "expense-reimbursement",
   "llm-tool-call",
   "nbfc-loan-disbursement",
   "production-deployment",
   "rag-document-access",
-  "razorpay-refund",
+  "eligibility-release",
   "standard-org-baseline",
-  "vendor-payment",
+  "disbursement",
 ];
 
 // The approval-log test checks the message the approval-log script prints for a

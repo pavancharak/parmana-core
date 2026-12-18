@@ -43,7 +43,7 @@ useSingleSignatureMode();
 
 //
 // RFC-0023: an agent's proposal is never a business fact. These tests
-// run the real RuntimeEngine with a policy whose refundEligible fact
+// run the real RuntimeEngine with a policy whose eligible fact
 // comes from a business source, and check the separate authority,
 // business validation and execution answers on every decision.
 //
@@ -102,19 +102,19 @@ const REFUND_POLICY: Policy = {
   policyId: "refund-with-sources",
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
-  signalsSchema: { refundEligible: "boolean", managerApproved: "boolean" },
+  signalsSchema: { eligible: "boolean", managerApproved: "boolean" },
   approvalSignals: { managerApproved: { resourceId: "parameters.orderId" } },
   signalSources: {
-    refundEligible: {
+    eligible: {
       source: "orders-system",
-      claim: "refund.eligible",
+      claim: "subject.eligible",
       subject: "parameters.orderId",
     },
   },
   rules: [
     {
       id: "reject-ineligible",
-      condition: { fact: "refundEligible", operator: "eq", value: false },
+      condition: { fact: "eligible", operator: "eq", value: false },
       outcome: {
         action: PolicyAction.REJECT,
         reason: "The order is not eligible for a refund.",
@@ -125,7 +125,7 @@ const REFUND_POLICY: Policy = {
       condition: {
         all: [
           { fact: "managerApproved", operator: "is_true" },
-          { fact: "refundEligible", operator: "is_true" },
+          { fact: "eligible", operator: "is_true" },
         ],
       },
       outcome: {
@@ -227,8 +227,8 @@ describe("business validation (RFC-0023)", () => {
     const trust = new TrustRecords();
     const transaction = await withTestApproval(refund(), REFUND_POLICY);
 
-    // The agent never sent refundEligible: the source supplied it.
-    expect(transaction.signals).not.toHaveProperty("refundEligible");
+    // The agent never sent eligible: the source supplied it.
+    expect(transaction.signals).not.toHaveProperty("eligible");
 
     const result = await runtime(
       REFUND_POLICY,
@@ -243,7 +243,7 @@ describe("business validation (RFC-0023)", () => {
       BusinessValidationStatus.VALID,
     );
     expect(assessment?.businessValidation.signals?.[0]).toMatchObject({
-      signalKey: "refundEligible",
+      signalKey: "eligible",
       subject: "123",
       observedValue: true,
       verificationStatus: "VERIFIED",
@@ -258,9 +258,9 @@ describe("business validation (RFC-0023)", () => {
     expect(result.context.authorization?.payload.businessConditions).toEqual([
       {
         signalId: assessment?.businessValidation.signals?.[0]?.signalId,
-        signalKey: "refundEligible",
+        signalKey: "eligible",
         source: "orders-system",
-        claim: "refund.eligible",
+        claim: "subject.eligible",
         subject: "123",
         value: true,
         validUntil:
@@ -278,7 +278,7 @@ describe("business validation (RFC-0023)", () => {
   it("refuses as INVALID when the agent's proposed fact contradicts the source, and executes nothing", async () => {
     const refusals = new RefusalRecords();
     const transaction = await withTestApproval(
-      refund({ refundEligible: true }),
+      refund({ eligible: true }),
       REFUND_POLICY,
     );
 
@@ -298,7 +298,7 @@ describe("business validation (RFC-0023)", () => {
       },
     });
     // The proposal is kept as proposed; the source's value is beside it.
-    expect(decision?.signals.refundEligible).toBe(true);
+    expect(decision?.signals.eligible).toBe(true);
     expect(
       decision?.assessment?.businessValidation.signals?.[0]?.observedValue,
     ).toBe(false);
@@ -307,7 +307,7 @@ describe("business validation (RFC-0023)", () => {
   it("signs the assessment into the Refusal Record, which verifies after a JSON round trip and fails if a status is changed", async () => {
     const refusals = new RefusalRecords();
     const transaction = await withTestApproval(
-      refund({ refundEligible: true }),
+      refund({ eligible: true }),
       REFUND_POLICY,
     );
 
@@ -388,11 +388,11 @@ describe("business validation (RFC-0023)", () => {
     const policy: Policy = {
       ...withoutSources,
       unboundSignalReasons: {
-        refundEligible: "Declared by the caller in this test.",
+        eligible: "Declared by the caller in this test.",
       },
     };
     const transaction = await withTestApproval(
-      refund({ refundEligible: true }),
+      refund({ eligible: true }),
       policy,
     );
 

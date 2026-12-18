@@ -35,7 +35,7 @@ import { join } from "node:path";
 //
 // Human approval for one action: a person signs off on a single refund.
 //
-// The live policy policies/payment-refund/1.0.0/policy.json says:
+// The live policy policies/release-with-approval/1.0.0/policy.json says:
 //   * a refund is refused unless the payment source confirms the payment is
 //     refundable (the source is asked by Parmana; the agent cannot declare it);
 //   * with the source's confirmation, a refund needs managerApproved, which
@@ -60,13 +60,13 @@ const repoRoot = dirname(
 
 const policy = JSON.parse(
   readFileSync(
-    join(repoRoot, "policies", "payment-refund", "1.0.0", "policy.json"),
+    join(repoRoot, "policies", "release-with-approval", "1.0.0", "policy.json"),
     "utf8",
   ),
 ) as Policy;
 new PolicyValidator().validate(policy);
 
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 
 // Stand-in payment source. Production: the payment provider's signal service.
 const PAYMENTS: Record<string, boolean> = {
@@ -125,7 +125,7 @@ interface RefundRequest {
 
 function signalsFor(refund: RefundRequest): PolicySignals {
   return {
-    refundAmount: refund.amount,
+    amount: refund.amount,
     managerApproved: refund.approval !== undefined,
     // Arrives over HTTP as JSON inside the request's signals.
     ...(refund.approval !== undefined && {
@@ -159,7 +159,7 @@ async function decide(
     action: ACTION,
     businessTransactionId: `tutorial-119-${requestNumber}`,
     intent: { target: refund.target, parameters: { amount: refund.amount } },
-    proposedSignals: { refundAmount: refund.amount },
+    proposedSignals: { amount: refund.amount },
   });
   if (resolved.assessment.status !== BusinessValidationStatus.VALID) {
     return {

@@ -62,7 +62,7 @@ describe("Caller capability scoping (HTTP boundary)", () => {
         callerId: "unscoped-caller",
         keyHash: hashApiKey(UNSCOPED_KEY),
         allowedPrincipalIds: ["integration-test"],
-        allowedCapabilities: ["payments:refund"],
+        allowedCapabilities: ["billing:adjust"],
       },
       {
         callerId: "wildcard-caller",
@@ -324,7 +324,7 @@ describe("GET /callers/me (proof artifact)", () => {
         callerId: "caller-a",
         keyHash: hashApiKey(CALLER_A_KEY),
         allowedPrincipalIds: ["integration-test"],
-        allowedCapabilities: ["payments:refund", "payments:refund-fetch"],
+        allowedCapabilities: ["billing:adjust", "billing:adjust-fetch"],
       },
       {
         callerId: "caller-b",
@@ -350,7 +350,7 @@ describe("GET /callers/me (proof artifact)", () => {
     expect(response.body).toEqual({
       callerId: "caller-a",
       allowedPrincipalIds: ["integration-test"],
-      allowedCapabilities: ["payments:refund", "payments:refund-fetch"],
+      allowedCapabilities: ["billing:adjust", "billing:adjust-fetch"],
       unrestrictedCapabilities: false,
     });
 

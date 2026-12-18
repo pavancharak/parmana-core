@@ -50,8 +50,10 @@ import { MockConnector, connectorCapabilities } from "@parmana/connector-sdk";
 
 const connector = new MockConnector({
   connectorId: "billing",
-  capabilities: connectorCapabilities(["billing:issue-refund"]),
-  script: { respond: () => ({ success: true, metadata: { refundId: "r_1" } }) },
+  capabilities: connectorCapabilities(["billing:adjust"]),
+  script: {
+    respond: () => ({ success: true, metadata: { completionId: "r_1" } }),
+  },
 });
 
 await connector.execute(request, context);
@@ -73,7 +75,7 @@ import { connectorCapabilities } from "@parmana/connector-sdk";
 
 class BillingConnector implements Connector {
   readonly connectorId = "billing";
-  readonly capabilities = connectorCapabilities(["billing:issue-refund"]);
+  readonly capabilities = connectorCapabilities(["billing:adjust"]);
 
   constructor(private readonly baseUrl: string) {}
 

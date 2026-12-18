@@ -81,7 +81,7 @@ function versionDirectoryWithin(
  * Layout:
  *
  * policies/
- *   vendor-payment/
+ *   disbursement/
  *     1.0.0/
  *       policy.json
  */

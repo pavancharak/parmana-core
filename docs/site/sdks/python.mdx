@@ -262,7 +262,7 @@ transaction = create_business_transaction(
     action="test:fixture-execute",  # a test capability, registered only with NODE_ENV=test
     target="vendor/vendor-123",
     parameters={"amount": 100, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
     signals={
         # The approver's signed approval for this target, up to this amount
         # (parmana.crypto.sign_approval). Without it the request is refused.
@@ -270,9 +270,9 @@ transaction = create_business_transaction(
         "approvalArtifact": approval,
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 100,
+        "amount": 100,
         "riskScore": 5,
         "vendorId": "vendor/vendor-123",  # boundSignals: SignalIntentBinder rejects this
         # request unless this exactly equals `target` above
@@ -393,8 +393,8 @@ in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version          # "1.2.0"
 in_effect.policy.schema_version   # "1.0.0"
-in_effect.signals.facts           # ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-in_effect.signals.bound           # {"refundAmount": "parameters.amount"}
+in_effect.signals.facts           # ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
+in_effect.signals.bound           # {"amount": "parameters.amount"}
 in_effect.signals.approval        # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
@@ -612,10 +612,10 @@ proposer = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (alice)")
 approver = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (bob)")
 
 change = proposer.propose_policy_change(
-    "customer-refund",
+    "release-with-approval",
     "1.0.0",
-    proposed_content=json.loads(Path("policies/customer-refund/1.2.0/policy.json").read_text()),
-    reason="Adopt the shipped customer-refund policy.",
+    proposed_content=json.loads(Path("policies/release-with-approval/1.2.0/policy.json").read_text()),
+    reason="Adopt the shipped release-with-approval policy.",
 )
 
 open_changes = approver.policy_changes("PENDING_APPROVAL")

@@ -82,12 +82,12 @@ function sandboxVerifier() {
         publicKey: demo.publicKey,
         revoked: false,
         capabilities: [
-          "paytm:refund",
+          "billing:adjust",
           "hubspot:deal-update",
           "github:pr-merge",
           "erp:invoice-pay",
           "erp:record-update",
-          "payments:refund",
+          "billing:adjust",
           "sandbox:receipt",
         ],
       },
@@ -187,7 +187,7 @@ describe("POST /sandbox/approvals (PARMANA_SANDBOX=true)", () => {
     expect(response.status).toBe(401);
   });
 
-  it.each(["paytm:refund", "github:pr-merge", undefined])(
+  it.each(["billing:adjust", "github:pr-merge", undefined])(
     "refuses to sign for capability %s",
     async (capability) => {
       const response = await request(await buildApp({ sandbox: true }))

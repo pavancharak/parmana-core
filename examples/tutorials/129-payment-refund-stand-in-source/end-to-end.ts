@@ -46,7 +46,7 @@ import { governedPolicyDirectory } from "../../shared/helpers/demo-policy-govern
 import { withRequiredFields } from "../../shared/helpers/business-transaction.js";
 
 //
-// Tutorial 129, end to end: the razorpay-refund 1.1.0 policy, decided by the
+// Tutorial 129, end to end: the eligibility-release 1.1.0 policy, decided by the
 // runtime, released through the ExecutionGateway to a receiving side, then
 // receipted and verified. Every refund below goes through RuntimeFactory's
 // execute(), the same path a production request takes.
@@ -60,9 +60,9 @@ import { withRequiredFields } from "../../shared/helpers/business-transaction.js
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 
-const POLICY_NAME = "razorpay-refund";
+const POLICY_NAME = "eligibility-release";
 const POLICY_VERSION = "1.1.0";
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 const MANAGER = { approverId: "manager-priya", keyId: "manager-priya-key-1" };
 
 // ---------------------------------------------------------------------------
@@ -356,10 +356,10 @@ async function main(): Promise<void> {
     }),
   );
   await run(
-    "2d. Caller declares paymentRefundable=true on a non-refundable payment (must be refused)",
+    "2d. Caller declares eligible=true on a non-refundable payment (must be refused)",
     refundTransaction("refund-005", "payments/pay_DEF456", 5_000, {
       signals: {
-        paymentRefundable: true,
+        eligible: true,
         managerApproved: true,
         approvalArtifact: await managerSigns("payments/pay_DEF456", 5_000),
       },

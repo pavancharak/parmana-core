@@ -99,14 +99,14 @@ const CASES: readonly Case[] = [
     failing: { riskScore: 99 },
   },
   {
-    name: "customer-refund",
+    name: "release-with-approval",
     version: "1.2.0",
     approvalFact: "managerApproved",
     resourceId: "parameters.orderId",
     permissive: {
-      refundEligible: true,
+      eligible: true,
       fraudCheckPassed: true,
-      refundAmount: 1,
+      amount: 1,
     },
     failing: { fraudCheckPassed: false },
   },
@@ -125,7 +125,7 @@ const CASES: readonly Case[] = [
     failing: { mfaVerified: false },
   },
   {
-    name: "agent-vendor-payment",
+    name: "agent-disbursement",
     version: "1.1.0",
     approvalFact: "humanApproved",
     resourceId: "target",
@@ -133,7 +133,7 @@ const CASES: readonly Case[] = [
       vendorAllowed: true,
       withinCredentialLimit: true,
       withinVelocityLimit: true,
-      paymentAmount: 100,
+      amount: 100,
     },
     failing: { vendorAllowed: false },
   },
@@ -156,7 +156,7 @@ const CASES: readonly Case[] = [
     approvalFact: "humanApproved",
     resourceId: "target",
     permissive: { capability: "crm:read" },
-    failing: { capability: "payments:refund", paymentAmount: 999_999 },
+    failing: { capability: "billing:adjust", amount: 999_999 },
   },
   {
     name: "database-change",
@@ -221,9 +221,9 @@ const CASES: readonly Case[] = [
     permissive: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 100,
+      amount: 100,
       riskScore: 0,
     },
     failing: { riskScore: 99 },
@@ -312,17 +312,17 @@ describe.each(CASES)(
 //
 describe.each([
   ["access-control", "1.0.0"],
-  ["agent-vendor-payment", "1.0.0"],
+  ["agent-disbursement", "1.0.0"],
   ["api-key-issuance", "1.0.0"],
   ["connector-capability", "1.0.0"],
-  ["customer-refund", "1.0.0"],
-  ["customer-refund", "1.1.0"],
+  ["release-with-approval", "1.0.0"],
+  ["release-with-approval", "1.1.0"],
   ["database-change", "3.0.0"],
   ["expense-reimbursement", "1.0.0"],
   ["llm-tool-call", "1.0.0"],
   ["production-deployment", "1.0.0"],
   ["rag-document-access", "1.0.0"],
-  ["vendor-payment", "2.0.0"],
+  ["disbursement", "2.0.0"],
 ])("%s %s", (name, version) => {
   it("is refused because it approves without a signed human approval", () => {
     expect(() =>

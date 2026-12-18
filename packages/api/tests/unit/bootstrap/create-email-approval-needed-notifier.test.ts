@@ -19,14 +19,14 @@ const event: ApprovalNeededEvent = {
   businessTransactionId: "btx-1",
   decisionId: "d-1",
   decisionOutcome: "APPROVED",
-  action: "paytm:refund",
+  action: "billing:adjust",
   target: "paytm://orders/ORD-1042",
-  policyId: "customer-refund",
+  policyId: "release-with-approval",
   policyVersion: "1.2.0",
   reason: "No rule matched.",
   submittedBy: "refund-agent",
   request: {
-    action: "paytm:refund",
+    action: "billing:adjust",
     intentTarget: "paytm://orders/ORD-1042",
     intentParameters: { amount: 75000, currency: "INR" },
   },
@@ -45,10 +45,10 @@ describe("composeApprovalEmail", () => {
     const email = composeApprovalEmail(event, "from@x.test", ["a@x.test"]);
 
     expect(email.subject).toBe(
-      "Approval needed: paytm:refund ORD-1042 up to 75000",
+      "Approval needed: billing:adjust ORD-1042 up to 75000",
     );
     expect(email.idempotencyKey).toBe("approval-needed/d-1");
-    expect(email.text).toContain("capability  paytm:refund");
+    expect(email.text).toContain("capability  billing:adjust");
     expect(email.text).toContain("resourceId  ORD-1042");
     expect(email.text).toContain("maxAmount   75000");
     expect(email.text).toContain("Transaction:  btx-1");

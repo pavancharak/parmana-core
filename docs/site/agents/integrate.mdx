@@ -40,7 +40,7 @@ For the actions with a connector, the approval signal and the resource it names 
 
 | `ACTION`                         | Policy in effect (step 3 confirms) | Approval signal   | Resource the approval names                                   | Other signals the policy reads                                                                           |
 | -------------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `erp:invoice-pay`                | `customer-refund` 1.2.0            | `managerApproved` | `intent.parameters.orderId`, up to `intent.parameters.amount` | `refundEligible`, `fraudCheckPassed`, `refundAmount` (equal to `intent.parameters.amount`)               |
+| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `managerApproved` | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
 | `github:pr-merge`                | `github-pr-approval` 1.1.0         | `mergeApproved`   | `intent.target`                                               | `branchProtected`, `repositoryAuthorized`, `requiredReviewsCompleted`, `riskScore`, `statusChecksPassed` |
 | `github:pr-fetch`                | `github-pr-read` 1.1.0             | `readApproved`    | `intent.target`                                               | none                                                                                                     |
 | `sandbox:receipt` (sandbox only) | `sandbox-receipt` 1.0.0            | `receiptApproved` | `intent.target`                                               | none; `note` equal to `intent.parameters.note`, at most 200 characters                                   |
@@ -106,25 +106,20 @@ Keep `callerId`. Your `authority.principalId` in step 4 must be one of `allowedP
 {
   "capability": "erp:invoice-pay",
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount....",
   "signals": {
-    "facts": [
-      "fraudCheckPassed",
-      "managerApproved",
-      "refundAmount",
-      "refundEligible"
-    ],
+    "facts": ["fraudCheckPassed", "managerApproved", "amount", "eligible"],
     "schema": {
-      "refundEligible": "boolean",
+      "eligible": "boolean",
       "managerApproved": "boolean",
       "fraudCheckPassed": "boolean",
-      "refundAmount": "number"
+      "amount": "number"
     },
-    "bound": { "refundAmount": "parameters.amount" },
+    "bound": { "amount": "parameters.amount" },
     "approval": {
       "managerApproved": {
         "resourceId": "parameters.orderId",
@@ -141,7 +136,7 @@ Use it like this in step 4:
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `policy`            | Send it, exactly as returned, as the request's `policy`.                                                                                                                                                                                                                                                                                              |
 | `signals.facts`     | Send one entry in `signals` for **every** name in this list, with the type `signals.schema` gives it. A condition on a missing fact is always false, so leaving one out never helps.                                                                                                                                                                  |
-| `signals.bound`     | For each entry, the signal must equal the value at that path of your `intent` (for example `signals.refundAmount` equal to `intent.parameters.amount`). Set both from the same variable.                                                                                                                                                              |
+| `signals.bound`     | For each entry, the signal must equal the value at that path of your `intent` (for example `signals.amount` equal to `intent.parameters.amount`). Set both from the same variable.                                                                                                                                                                    |
 | `signals.approval`  | Each key is an approval signal. Send it `false` until you hold a signed approval; with one, send it `true` and put the approval in `signals.approvalArtifact`. `resourceId` (and `value`) say where in your request the resource (and amount) the approval must name are: `target` means `intent.target`, `parameters.x` means `intent.parameters.x`. |
 | `description`       | For people. Do not parse it.                                                                                                                                                                                                                                                                                                                          |
 
@@ -196,12 +191,12 @@ The server rejects a request that breaks rules 1 to 5 with HTTP `400` and a mess
 4. `policy.name`, `policy.version` and `intent.action` are not empty.
 5. Every `businessTransactionId` is a valid UUID.
 6. Where the policy binds a signal to an intent value (a `boundSignals` entry), the signal must equal that value
-   exactly. For example the refund policy binds `signals.refundAmount` to `intent.parameters.amount`, so both must be
+   exactly. For example the refund policy binds `signals.amount` to `intent.parameters.amount`, so both must be
    the same number.
 
 ### A complete example
 
-This is a real request shape for the `customer-refund` policy. Replace every UUID with a new one, and the timestamps
+This is a real request shape for the `release-with-approval` policy. Replace every UUID with a new one, and the timestamps
 with the current time.
 
 ```json
@@ -235,15 +230,15 @@ with the current time.
     "createdAt": "2026-09-20T10:00:00.000Z"
   },
   "policy": {
-    "name": "customer-refund",
+    "name": "release-with-approval",
     "version": "1.2.0",
     "schemaVersion": "1.0.0"
   },
   "signals": {
-    "refundEligible": true,
+    "eligible": true,
     "managerApproved": false,
     "fraudCheckPassed": true,
-    "refundAmount": 5
+    "amount": 5
   }
 }
 ```
@@ -264,9 +259,9 @@ With a signed approval, send the signal as `true` and put the approval, exactly 
 
 ```json
 "signals": {
-  "refundEligible": true,
+  "eligible": true,
   "fraudCheckPassed": true,
-  "refundAmount": 5,
+  "amount": 5,
   "managerApproved": true,
   "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
 }

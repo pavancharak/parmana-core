@@ -65,8 +65,8 @@ describe("sandboxApproverEntries", () => {
       keyId: "sandbox-demo-approver-key-1",
       revoked: false,
       capabilities: [
-        "paytm:refund",
-        "payments:refund",
+        "billing:adjust",
+        "billing:adjust",
         "hubspot:deal-update",
         "github:pr-merge",
         "erp:invoice-pay",

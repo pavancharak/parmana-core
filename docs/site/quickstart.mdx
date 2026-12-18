@@ -8,7 +8,7 @@ description: "See one action checked against approved limits, with its proof kep
 <Note>
   This walkthrough uses `test:fixture-execute`, a generic, credential-free
   capability built for local testing. It's evaluated against a policy named
-  `vendor-payment`. That policy name is unrelated to any connector; it's simply
+  `disbursement`. That policy name is unrelated to any connector; it's simply
   the example policy this transaction runs against. `SignalIntentBinder` rejects
   a transaction whose declared `vendorId` signal doesn't exactly match its
   `intent.target` (see [Policies and the
@@ -111,12 +111,12 @@ key, see [Self hosted](/self-hosted/overview).
     other `NODE_ENV` the server refuses to start while it is set.
 
     Two settings are required in every environment, and the server refuses to start without them:
-    `PARMANA_POLICY_DIR` (the policy files; `vendor-payment` is in `./fixtures/policies`) and
+    `PARMANA_POLICY_DIR` (the policy files; `disbursement` is in `./fixtures/policies`) and
     `PARMANA_KEY_DIR` (the signing keys from the previous step, in `./keys`). Generate the keys first,
     as the earlier step shows.
 
     <Warning>
-      `vendor-payment@2.1.0` has no approval record on a fresh server, so the first execution in the next
+      `disbursement@2.1.0` has no approval record on a fresh server, so the first execution in the next
       step is refused with `has no PolicyChangeApprovalRecord`. This quickstart server does not approve
       policies for you. A policy version is approved through maker-checker: one caller proposes it, and a
       different caller, listed in `POLICY_CHANGE_CHECKERS` and holding a step-up key, approves it. The
@@ -238,15 +238,15 @@ key, see [Self hosted](/self-hosted/overview).
           action="test:fixture-execute",
           target="vendor://payments",
           parameters={"amount": 1000, "currency": "USD"},
-          policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+          policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
           signals={
               "humanApproved": True,
               "approvalArtifact": approval,
               "vendorVerified": True,
               "invoiceVerified": True,
-              "paymentApproved": True,
+              "approved": True,
               "sufficientFunds": True,
-              "paymentAmount": 1000,
+              "amount": 1000,
               "riskScore": 5,
               "vendorId": "vendor://payments",
           },
@@ -297,15 +297,15 @@ key, see [Self hosted](/self-hosted/overview).
         action: "test:fixture-execute",
         target: "vendor://payments",
         parameters: { amount: 1000, currency: "USD" },
-        policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+        policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
         signals: {
           humanApproved: true,
           approvalArtifact: approval,
           vendorVerified: true,
           invoiceVerified: true,
-          paymentApproved: true,
+          approved: true,
           sufficientFunds: true,
-          paymentAmount: 1000,
+          amount: 1000,
           riskScore: 5,
           vendorId: "vendor://payments", // must exactly equal `target`
         },
@@ -353,7 +353,7 @@ key, see [Self hosted](/self-hosted/overview).
     ```
 
     The full `ExecutionTrustRecord` includes the `signature` block, `executions[0].decision`
-    (`outcome: "APPROVED"`, evaluated by the `vendor-payment` policy), `executions[0].evidence`
+    (`outcome: "APPROVED"`, evaluated by the `disbursement` policy), `executions[0].evidence`
     (what the connector actually did, including a `connectorEvidenceHash`), and an initial
     `verifications` / `receipts` history. See [Trust Record](/concepts/execution-trust-records) for the
     complete shape, or `python/examples/quickstart/README.md` for the full captured JSON. For

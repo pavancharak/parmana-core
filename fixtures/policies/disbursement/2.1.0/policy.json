@@ -1,5 +1,5 @@
 {
-  "policyId": "vendor-payment",
+  "policyId": "disbursement",
   "policyVersion": "2.1.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes vendor payments after validating vendor eligibility, invoice verification, payment approval, available funds, and payment risk assessment. Every authorization also needs a signed approval from a trusted person for this target, covering this amount, in signals.approvalArtifact with humanApproved true. The other signals can only refuse, never authorize on their own.",
@@ -7,14 +7,14 @@
     "humanApproved": "boolean",
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number",
     "vendorId": "string"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount",
+    "amount": "parameters.amount",
     "vendorId": "target"
   },
   "unboundSignalReasons": {},
@@ -44,7 +44,7 @@
             "value": true
           },
           {
-            "fact": "paymentApproved",
+            "fact": "approved",
             "operator": "eq",
             "value": true
           },
@@ -54,7 +54,7 @@
             "value": true
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 0
           },
@@ -109,7 +109,7 @@
     {
       "id": "reject-payment-not-approved",
       "condition": {
-        "fact": "paymentApproved",
+        "fact": "approved",
         "operator": "eq",
         "value": false
       },
@@ -133,7 +133,7 @@
     {
       "id": "reject-invalid-payment-amount",
       "condition": {
-        "fact": "paymentAmount",
+        "fact": "amount",
         "operator": "lte",
         "value": 0
       },
@@ -164,7 +164,7 @@
       "claim": "invoice.verified",
       "subject": "target"
     },
-    "paymentApproved": {
+    "approved": {
       "source": "trusted-test",
       "claim": "payment.approved",
       "subject": "target"

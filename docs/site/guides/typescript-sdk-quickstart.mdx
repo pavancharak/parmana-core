@@ -6,11 +6,11 @@ description: "Install to your first authorized execution with the TypeScript SDK
 <Note>
   This walkthrough uses `test:fixture-execute`, a generic, credential-free
   capability built for local testing, evaluated against a policy named
-  `vendor-payment`. That policy name is unrelated to any connector, it's just
-  the example policy this transaction runs against. See
-  [Quickstart](/quickstart) for the same flow driven from the repository
-  directly rather than an installed package; this page installs `@parmana/sdk`
-  as a real dependency the way you would in your own project.
+  `disbursement`. That policy name is unrelated to any connector, it's just the
+  example policy this transaction runs against. See [Quickstart](/quickstart)
+  for the same flow driven from the repository directly rather than an installed
+  package; this page installs `@parmana/sdk` as a real dependency the way you
+  would in your own project.
 </Note>
 
 <Tip>
@@ -147,15 +147,15 @@ description: "Install to your first authorized execution with the TypeScript SDK
       action: "test:fixture-execute",
       target: "vendor://payments",
       parameters: { amount: 1000, currency: "USD" },
-      policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+      policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
       signals: {
         humanApproved: true, // counts only with the signed approval below
         approvalArtifact: approval,
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 1000,
+        amount: 1000,
         riskScore: 5,
         vendorId: "vendor://payments", // must exactly equal `target`
       },
@@ -218,7 +218,7 @@ proves it stays runnable):
       }
     },
     "policy": {
-      "name": "vendor-payment",
+      "name": "disbursement",
       "version": "2.1.0",
       "schemaVersion": "1.0.0",
       "contentHash": "18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d",
@@ -252,7 +252,7 @@ doesn't have `PARMANA_AUTH_DISABLED=true` set, or the key is wrong. The demo key
 
 **`ExecutionRejectedError: Execution rejected:...`**: the policy evaluated your signals
 and declined. The message names which rule failed; check
-[Write your first policy](/guides/write-your-first-policy) for how `vendor-payment@2.1.0`
+[Write your first policy](/guides/write-your-first-policy) for how `disbursement@2.1.0`
 reads its signals. A message naming `humanApproved` means the approval is missing, expired,
 already used, for another target, below the amount, or from a key the server does not trust:
 sign a fresh one.

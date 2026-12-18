@@ -31,23 +31,23 @@ describe("Reference Policy Determinism", () => {
       },
     },
     {
-      name: "customer-refund",
-      file: "../refused/customer-refund/1.0.0/policy.json",
+      name: "release-with-approval",
+      file: "../refused/release-with-approval/1.0.0/policy.json",
       signals: {
-        refundEligible: true,
+        eligible: true,
         managerApproved: true,
         fraudCheckPassed: true,
-        refundAmount: 5000,
+        amount: 5000,
       },
     },
     {
-      name: "customer-refund 1.1.0",
-      file: "../refused/customer-refund/1.1.0/policy.json",
+      name: "release-with-approval 1.1.0",
+      file: "../refused/release-with-approval/1.1.0/policy.json",
       signals: {
-        refundEligible: true,
+        eligible: true,
         managerApproved: false,
         fraudCheckPassed: true,
-        refundAmount: 5000,
+        amount: 5000,
       },
     },
     {
@@ -100,9 +100,9 @@ describe("Reference Policy Determinism", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 1000,
+        amount: 1000,
         riskScore: 10,
       },
     },

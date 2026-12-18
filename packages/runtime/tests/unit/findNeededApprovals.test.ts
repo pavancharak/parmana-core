@@ -17,7 +17,7 @@ const refundPolicy = JSON.parse(
       "..",
       "fixtures",
       "policies",
-      "customer-refund",
+      "release-with-approval",
       "1.2.0",
       "policy.json",
     ),
@@ -33,9 +33,9 @@ const intent = {
 const engine = new PolicyEngine();
 
 const signals = {
-  refundEligible: true,
+  eligible: true,
   fraudCheckPassed: true,
-  refundAmount: 750,
+  amount: 750,
   managerApproved: false,
 };
 

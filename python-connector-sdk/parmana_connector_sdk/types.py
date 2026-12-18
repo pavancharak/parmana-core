@@ -15,7 +15,7 @@ from .credentials import CredentialHandle
 
 ConnectorCapability = str
 """
-Namespaced verb capability, e.g. "http:get", "crm:read", "payments:refund".
+Namespaced verb capability, e.g. "http:get", "crm:read", "billing:adjust".
 
 By convention in this SDK, a ConnectorRequest's `action` IS the capability
 string -- this is what capability-based policy checks already check

@@ -994,8 +994,8 @@ paths:
         with `POST /transactions/{businessTransactionId}/reconcile`.
 
 
-        The examples named `vendor-payment-flow` show the response shape; their
-        `payments:execute` action no
+        The examples named `disbursement-flow` show the response shape; their
+        `workflow:execute` action no
 
         longer exists. See [Integrate Parmana](/agents/integrate) and the
 
@@ -1045,16 +1045,16 @@ paths:
                   signals:
                     note: hello
                     receiptApproved: false
-              vendor-payment-flow:
-                summary: Historical capture (vendor-payment 2.0.0, approved). The
-                  payments:execute action no longer exists on a current server.
-                  Shown for the response shape only.
+              disbursement-flow:
+                summary: Historical capture (disbursement 2.0.0, approved). The workflow:execute
+                  action no longer exists on a current server. Shown for the
+                  response shape only.
                 value:
                   businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                   metadata:
                     businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                     correlationId: cc1ca975-4935-4e9a-a591-8897af6b56fb
-                    sourceSystem: vendor-payment-service
+                    sourceSystem: disbursement-service
                     submittedBy: ap-automation
                     submittedAt: 2026-07-13T17:36:00.835Z
                   authority:
@@ -1071,22 +1071,22 @@ paths:
                   intent:
                     intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                     authorizationId: 63bdc429-14e4-4ef4-8007-f3c0c9564261
-                    action: payments:execute
+                    action: workflow:execute
                     target: vendor/V-500
                     parameters:
                       amount: 5000
                       currency: USD
                     createdAt: 2026-07-13T17:36:00.835Z
                   policy:
-                    name: vendor-payment
+                    name: disbursement
                     version: 2.0.0
                     schemaVersion: 1.0.0
                   signals:
                     vendorVerified: true
                     invoiceVerified: true
-                    paymentApproved: true
+                    approved: true
                     sufficientFunds: true
-                    paymentAmount: 5000
+                    amount: 5000
                     riskScore: 12
       responses:
         "200":
@@ -1132,16 +1132,16 @@ paths:
                           currency: USD
                         createdAt: 2026-09-14T17:17:50.000Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                         contentHash: 27b396d84540aa792d88566da38537b671195c0c0049bac3aca41d4544a12b1a
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 1000
+                        amount: 1000
                         riskScore: 5
                         vendorId: vendor://payments
                       status: RECEIVED
@@ -1153,7 +1153,7 @@ paths:
                         nonce: ed25c17c-c0b2-4600-b445-3c8cb557ac12
                         decisionId: b83deff8-ef50-49d0-830f-741cba8f5668
                         businessTransactionId: e54187e6-431f-4e1c-9c0e-ff2cb5d6d40a
-                        policyName: vendor-payment
+                        policyName: disbursement
                         policyVersion: 2.0.0
                         policyContentHash: 27b396d84540aa792d88566da38537b671195c0c0049bac3aca41d4544a12b1a
                         signalsHash: 50d0c4e1e3b0190c2074068627086e59049b0d2d224a71cb4fc9adf7124be287
@@ -1171,15 +1171,15 @@ paths:
                           decisionId: b83deff8-ef50-49d0-830f-741cba8f5668
                           intentId: 462c2efd-3b88-4f59-8c47-8ba01a63d37e
                           policy:
-                            name: vendor-payment
+                            name: disbursement
                             version: 2.0.0
                             schemaVersion: 1.0.0
                           signals:
                             vendorVerified: true
                             invoiceVerified: true
-                            paymentApproved: true
+                            approved: true
                             sufficientFunds: true
-                            paymentAmount: 1000
+                            amount: 1000
                             riskScore: 5
                             vendorId: vendor://payments
                           outcome: APPROVED
@@ -1252,7 +1252,7 @@ paths:
                       keyId: default
                       value: lPz+IbGAQwPuLEzB7fEgiKU3dZTEeT3aIFqC/6LIRMBGK7UZor2nVkmItNUXu9RBCziAUH3yj2EchtwX6GAXBQ==
                       signedAt: 2026-09-14T17:17:55.655Z
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     trustRecordId: 65fee934-532c-4feb-88d9-72c0cd912a81
@@ -1262,7 +1262,7 @@ paths:
                       metadata:
                         businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                         correlationId: cc1ca975-4935-4e9a-a591-8897af6b56fb
-                        sourceSystem: vendor-payment-service
+                        sourceSystem: disbursement-service
                         submittedBy: ap-automation
                         submittedAt: 2026-07-13T17:36:00.835Z
                       authority:
@@ -1279,22 +1279,22 @@ paths:
                       intent:
                         intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                         authorizationId: 63bdc429-14e4-4ef4-8007-f3c0c9564261
-                        action: payments:execute
+                        action: workflow:execute
                         target: vendor/V-500
                         parameters:
                           amount: 5000
                           currency: USD
                         createdAt: 2026-07-13T17:36:00.835Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 5000
+                        amount: 5000
                         riskScore: 12
                       status: RECEIVED
                       createdAt: 2026-07-13T17:36:00.965Z
@@ -1305,15 +1305,15 @@ paths:
                           decisionId: 8ec880cb-677a-4889-96f1-5a18a4edc1b5
                           intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                           policy:
-                            name: vendor-payment
+                            name: disbursement
                             version: 2.0.0
                             schemaVersion: 1.0.0
                           signals:
                             vendorVerified: true
                             invoiceVerified: true
-                            paymentApproved: true
+                            approved: true
                             sufficientFunds: true
-                            paymentAmount: 5000
+                            amount: 5000
                             riskScore: 12
                           outcome: APPROVED
                           reason: Vendor payment authorized. Vendor verification, invoice verification,
@@ -1327,7 +1327,7 @@ paths:
                           authorizationId: dbc09266-2078-4d4e-93d0-f355eb7eebcc
                         evidence:
                           businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-                          action: payments:execute
+                          action: workflow:execute
                           target: vendor/V-500
                           parameters:
                             amount: 5000
@@ -1336,14 +1336,14 @@ paths:
                           executedAt: 2026-07-13T17:36:00.970Z
                           attributes:
                             connector:
-                              connectorId: vendor-payment
+                              connectorId: disbursement
                               connectorVersion: 1.0.0
-                              capability: payments:execute
+                              capability: workflow:execute
                               sanitizedEndpoint: vendor/V-500
                               credentialProviderId: environment
                               requestSummary:
                                 businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-                                action: payments:execute
+                                action: workflow:execute
                                 target: vendor/V-500
                                 parameters:
                                   amount: 5000
@@ -1662,7 +1662,7 @@ paths:
             });
 
 
-            const inEffect = await client.policyInEffect("paytm:refund");
+            const inEffect = await client.policyInEffect("billing:adjust");
 
 
             // The signed approval the approver sent, for this order and up to
@@ -1674,14 +1674,14 @@ paths:
             const transaction = createBusinessTransaction({
               principalId: (await client.caller()).callerId,
               purpose: "Refund order ORD-1042",
-              action: "paytm:refund",
+              action: "billing:adjust",
               target: "ORD-1042",
               parameters: { orderId: "ORD-1042", transactionId: "TXN-9", amount: 750 },
               policy: inEffect.policy,
               signals: {
-                refundEligible: true,
+                eligible: true,
                 fraudCheckPassed: true,
-                refundAmount: 750,
+                amount: 750,
                 managerApproved: true,
                 approvalArtifact: approval,
               },
@@ -1811,8 +1811,8 @@ paths:
                   signals:
                     note: hello
                     receiptApproved: false
-              vendor-payment-flow-transactions-endpoint:
-                summary: Real captured request (vendor-payment 2.0.0, APPROVED), includes a
+              disbursement-flow-transactions-endpoint:
+                summary: Real captured request (disbursement 2.0.0, APPROVED), includes a
                   client-supplied status and an unrecognized top-level field to
                   demonstrate both are rejected/dropped, never persisted (see
                   the 201 response below)
@@ -1821,7 +1821,7 @@ paths:
                   metadata:
                     businessTransactionId: ffe803db-fb24-498a-9826-47ddc7e7167d
                     correlationId: 303003bf-3939-407d-855d-ffb338532d6d
-                    sourceSystem: vendor-payment-service
+                    sourceSystem: disbursement-service
                     submittedBy: ap-automation
                     submittedAt: 2026-07-08T03:54:34.783Z
                   authority:
@@ -1838,22 +1838,22 @@ paths:
                   intent:
                     intentId: 023fbdd4-f206-4a42-b7dd-d5f865fd2c74
                     authorizationId: 5fb16a24-6688-4f6f-98ee-53a117f0f2c9
-                    action: payments:execute
+                    action: workflow:execute
                     target: vendor/V-300
                     parameters:
                       amount: 3300
                       currency: USD
                     createdAt: 2026-07-08T03:54:34.784Z
                   policy:
-                    name: vendor-payment
+                    name: disbursement
                     version: 2.0.0
                     schemaVersion: 1.0.0
                   signals:
                     vendorVerified: true
                     invoiceVerified: true
-                    paymentApproved: true
+                    approved: true
                     sufficientFunds: true
-                    paymentAmount: 3300
+                    amount: 3300
                     riskScore: 9
                   status: APPROVED
                   unexpectedField: should-not-be-persisted
@@ -1999,16 +1999,16 @@ paths:
                   "createdAt": "2026-09-14T17:18:27.000Z"
                 },
                 "policy": {
-                  "name": "vendor-payment",
+                  "name": "disbursement",
                   "version": "2.0.0",
                   "schemaVersion": "1.0.0"
                 },
                 "signals": {
                   "vendorVerified": true,
                   "invoiceVerified": true,
-                  "paymentApproved": true,
+                  "approved": true,
                   "sufficientFunds": true,
-                  "paymentAmount": 250,
+                  "amount": 250,
                   "riskScore": 5,
                   "vendorId": "vendor://payments"
                 }
@@ -2028,7 +2028,7 @@ paths:
             });
 
 
-            const inEffect = await client.policyInEffect("paytm:refund");
+            const inEffect = await client.policyInEffect("billing:adjust");
 
 
             // The signed approval the approver sent, for this order and up to
@@ -2040,14 +2040,14 @@ paths:
             const transaction = createBusinessTransaction({
               principalId: (await client.caller()).callerId,
               purpose: "Refund order ORD-1042",
-              action: "paytm:refund",
+              action: "billing:adjust",
               target: "ORD-1042",
               parameters: { orderId: "ORD-1042", transactionId: "TXN-9", amount: 750 },
               policy: inEffect.policy,
               signals: {
-                refundEligible: true,
+                eligible: true,
                 fraudCheckPassed: true,
-                refundAmount: 750,
+                amount: 750,
                 managerApproved: true,
                 approvalArtifact: approval,
               },
@@ -2161,14 +2161,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/transactions-list-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response (three transactions accepted so far)
                   value:
                     - businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                       metadata:
                         businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                         correlationId: cc1ca975-4935-4e9a-a591-8897af6b56fb
-                        sourceSystem: vendor-payment-service
+                        sourceSystem: disbursement-service
                         submittedBy: ap-automation
                         submittedAt: 2026-07-13T17:36:00.835Z
                       authority:
@@ -2185,22 +2185,22 @@ paths:
                       intent:
                         intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                         authorizationId: 63bdc429-14e4-4ef4-8007-f3c0c9564261
-                        action: payments:execute
+                        action: workflow:execute
                         target: vendor/V-500
                         parameters:
                           amount: 5000
                           currency: USD
                         createdAt: 2026-07-13T17:36:00.835Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 5000
+                        amount: 5000
                         riskScore: 12
                       status: RECEIVED
                       createdAt: 2026-07-13T17:36:00.965Z
@@ -2208,7 +2208,7 @@ paths:
                       metadata:
                         businessTransactionId: f0a91005-de49-4f50-b6b0-c89f6b0cabb8
                         correlationId: e24cb9aa-c5a6-475c-9a1b-4203a68d053a
-                        sourceSystem: vendor-payment-service
+                        sourceSystem: disbursement-service
                         submittedBy: ap-automation
                         submittedAt: 2026-07-13T17:36:01.524Z
                       authority:
@@ -2225,22 +2225,22 @@ paths:
                       intent:
                         intentId: 5707cd17-8b5a-455a-a6ee-50bebc619ebb
                         authorizationId: 5802dbf2-13a6-4bf2-b515-0df13b5472c0
-                        action: payments:execute
+                        action: workflow:execute
                         target: vendor/V-600
                         parameters:
                           amount: 6000
                           currency: USD
                         createdAt: 2026-07-13T17:36:01.524Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 6000
+                        amount: 6000
                         riskScore: 15
                       status: RECEIVED
                       createdAt: 2026-07-13T17:36:01.629Z
@@ -2248,7 +2248,7 @@ paths:
                       metadata:
                         businessTransactionId: a0477e25-db8d-447d-9dbe-633e4705275f
                         correlationId: a6ea6a80-d032-4749-9872-1843efaac04c
-                        sourceSystem: vendor-payment-service
+                        sourceSystem: disbursement-service
                         submittedBy: ap-automation
                         submittedAt: 2026-07-13T17:36:20.390Z
                       authority:
@@ -2265,22 +2265,22 @@ paths:
                       intent:
                         intentId: 578850fb-277a-4bb7-99dd-6761961e10e1
                         authorizationId: b45f2e89-6c0b-4534-8047-9a75734ccecf
-                        action: payments:execute
+                        action: workflow:execute
                         target: vendor/V-700
                         parameters:
                           amount: 3300
                           currency: USD
                         createdAt: 2026-07-13T17:36:20.390Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 3300
+                        amount: 3300
                         riskScore: 9
                       status: RECEIVED
                       createdAt: 2026-07-13T17:36:20.483Z
@@ -2361,14 +2361,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/transaction-response.schema"
               examples:
-                vendor-payment-flow-transactions-endpoint:
+                disbursement-flow-transactions-endpoint:
                   summary: Real captured response
                   value:
                     businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                     metadata:
                       businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                       correlationId: cc1ca975-4935-4e9a-a591-8897af6b56fb
-                      sourceSystem: vendor-payment-service
+                      sourceSystem: disbursement-service
                       submittedBy: ap-automation
                       submittedAt: 2026-07-13T17:36:00.835Z
                     authority:
@@ -2385,22 +2385,22 @@ paths:
                     intent:
                       intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                       authorizationId: 63bdc429-14e4-4ef4-8007-f3c0c9564261
-                      action: payments:execute
+                      action: workflow:execute
                       target: vendor/V-500
                       parameters:
                         amount: 5000
                         currency: USD
                       createdAt: 2026-07-13T17:36:00.835Z
                     policy:
-                      name: vendor-payment
+                      name: disbursement
                       version: 2.0.0
                       schemaVersion: 1.0.0
                     signals:
                       vendorVerified: true
                       invoiceVerified: true
-                      paymentApproved: true
+                      approved: true
                       sufficientFunds: true
-                      paymentAmount: 5000
+                      amount: 5000
                       riskScore: 12
                     status: RECEIVED
                     createdAt: 2026-07-13T17:36:00.965Z
@@ -2542,16 +2542,16 @@ paths:
                           currency: USD
                         createdAt: 2026-09-14 17:17:50+00:00
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                         contentHash: 27b396d84540aa792d88566da38537b671195c0c0049bac3aca41d4544a12b1a
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 1000
+                        amount: 1000
                         riskScore: 5
                         vendorId: vendor://payments
                       status: RECEIVED
@@ -2563,7 +2563,7 @@ paths:
                         nonce: ed25c17c-c0b2-4600-b445-3c8cb557ac12
                         decisionId: b83deff8-ef50-49d0-830f-741cba8f5668
                         businessTransactionId: e54187e6-431f-4e1c-9c0e-ff2cb5d6d40a
-                        policyName: vendor-payment
+                        policyName: disbursement
                         policyVersion: 2.0.0
                         policyContentHash: 27b396d84540aa792d88566da38537b671195c0c0049bac3aca41d4544a12b1a
                         signalsHash: 50d0c4e1e3b0190c2074068627086e59049b0d2d224a71cb4fc9adf7124be287
@@ -2581,15 +2581,15 @@ paths:
                           decisionId: b83deff8-ef50-49d0-830f-741cba8f5668
                           intentId: 462c2efd-3b88-4f59-8c47-8ba01a63d37e
                           policy:
-                            name: vendor-payment
+                            name: disbursement
                             version: 2.0.0
                             schemaVersion: 1.0.0
                           signals:
                             vendorVerified: true
                             invoiceVerified: true
-                            paymentApproved: true
+                            approved: true
                             sufficientFunds: true
-                            paymentAmount: 1000
+                            amount: 1000
                             riskScore: 5
                             vendorId: vendor://payments
                           outcome: APPROVED
@@ -2816,7 +2816,7 @@ paths:
             });
 
 
-            const inEffect = await client.policyInEffect("paytm:refund");
+            const inEffect = await client.policyInEffect("billing:adjust");
 
 
             // The signed approval the approver sent, for this order and up to
@@ -2828,14 +2828,14 @@ paths:
             const transaction = createBusinessTransaction({
               principalId: (await client.caller()).callerId,
               purpose: "Refund order ORD-1042",
-              action: "paytm:refund",
+              action: "billing:adjust",
               target: "ORD-1042",
               parameters: { orderId: "ORD-1042", transactionId: "TXN-9", amount: 750 },
               policy: inEffect.policy,
               signals: {
-                refundEligible: true,
+                eligible: true,
                 fraudCheckPassed: true,
-                refundAmount: 750,
+                amount: 750,
                 managerApproved: true,
                 approvalArtifact: approval,
               },
@@ -3240,7 +3240,7 @@ paths:
             schema:
               $ref: "#/components/schemas/verification-request.schema"
             examples:
-              vendor-payment-flow:
+              disbursement-flow:
                 summary: Real captured request
                 value:
                   businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
@@ -3253,7 +3253,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/verification-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     verificationId: 63aac300-e0a8-47e9-9bb1-fd4b7d6cfdce
@@ -3365,7 +3365,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/verification-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     verificationId: 63aac300-e0a8-47e9-9bb1-fd4b7d6cfdce
@@ -3774,15 +3774,15 @@ paths:
                       decisionId: 8df80cd5-d88f-416e-9b87-ac346bd144a1
                       intentId: 88d49afb-ac0b-4cb0-8420-cd2100bf1cb0
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.1.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: false
-                        paymentAmount: 1000
+                        amount: 1000
                         riskScore: 10
                         vendorId: vendor://payments
                         humanApproved: true
@@ -3823,7 +3823,7 @@ paths:
                     evaluatedIntent:
                       target: vendor://payments
                       parameters:
-                        paymentId: payment-001
+                        subjectId: payment-001
                         amount: 1000
                     submittedBy: operator-maker
                     createdAt: 2026-10-01T10:14:05.098Z
@@ -4053,7 +4053,7 @@ paths:
                           businessTransactionId: 40dd71a7-d627-4e8a-8935-2ba35d5060f7
                           decisionId: 05521896-0a5c-4ad8-9963-d27f5d10988f
                           authorizationId: 36057e16-2ea6-4a59-b496-59bb13506e0c
-                          policyName: vendor-payment
+                          policyName: disbursement
                           policyVersion: 2.1.0
                           policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                           signalsHash: edaa331fb10564b8562dbf0c29212554b8a5d0e917ca1595c66dee1a67064ac0
@@ -4173,7 +4173,7 @@ paths:
                       businessTransactionId: b09eb4f2-30f8-4783-bd23-4092eabc8378
                       decisionId: abc800f7-31f7-4200-a0b8-40ddee4531d9
                       authorizationId: c2adcd88-46ea-48c6-998e-4b1104d78dc4
-                      policyName: vendor-payment
+                      policyName: disbursement
                       policyVersion: 2.1.0
                       policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                       signalsHash: 57fba49e69315b5edc10cae142b6f635d3ad37456004e4fd0bba3d56f6516beb
@@ -4331,20 +4331,20 @@ paths:
                           action: test:fixture-execute
                           target: vendor://payments
                           parameters:
-                            paymentId: payment-001
+                            subjectId: payment-001
                             amount: 1000
                           createdAt: 2026-10-01T10:14:05.158Z
                         policy:
-                          name: vendor-payment
+                          name: disbursement
                           version: 2.1.0
                           schemaVersion: 1.0.0
                           contentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                         signals:
                           vendorVerified: true
                           invoiceVerified: true
-                          paymentApproved: true
+                          approved: true
                           sufficientFunds: true
-                          paymentAmount: 1000
+                          amount: 1000
                           riskScore: 10
                           vendorId: vendor://payments
                           humanApproved: true
@@ -4379,7 +4379,7 @@ paths:
                           nonce: 9600d763-0309-4b44-a5c2-d1079e67e112
                           decisionId: 0086ad8e-8dc6-4dfb-895f-3f6bf93756c3
                           businessTransactionId: 0815b845-20b0-4c45-9582-31fce04eaf58
-                          policyName: vendor-payment
+                          policyName: disbursement
                           policyVersion: 2.1.0
                           policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                           signalsHash: 22740e756e579df6102d6408aa403cdc42292f8d8ced9b1e23b189ddc655b3f8
@@ -4398,15 +4398,15 @@ paths:
                             decisionId: 0086ad8e-8dc6-4dfb-895f-3f6bf93756c3
                             intentId: 0ed0f62f-9cb9-4e89-a88e-e7eb0cd733d8
                             policy:
-                              name: vendor-payment
+                              name: disbursement
                               version: 2.1.0
                               schemaVersion: 1.0.0
                             signals:
                               vendorVerified: true
                               invoiceVerified: true
-                              paymentApproved: true
+                              approved: true
                               sufficientFunds: true
-                              paymentAmount: 1000
+                              amount: 1000
                               riskScore: 10
                               vendorId: vendor://payments
                               humanApproved: true
@@ -4459,7 +4459,7 @@ paths:
                             action: test:fixture-execute
                             target: vendor://payments
                             parameters:
-                              paymentId: payment-001
+                              subjectId: payment-001
                               amount: 1000
                             success: true
                             executedAt: 2026-10-01T10:14:05.165Z
@@ -4526,20 +4526,20 @@ paths:
                           action: test:fixture-execute
                           target: vendor://payments
                           parameters:
-                            paymentId: payment-001
+                            subjectId: payment-001
                             amount: 1000
                           createdAt: 2026-10-01T10:14:05.158Z
                         policy:
-                          name: vendor-payment
+                          name: disbursement
                           version: 2.1.0
                           schemaVersion: 1.0.0
                           contentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                         signals:
                           vendorVerified: true
                           invoiceVerified: true
-                          paymentApproved: true
+                          approved: true
                           sufficientFunds: true
-                          paymentAmount: 1000
+                          amount: 1000
                           riskScore: 10
                           vendorId: vendor://payments
                           humanApproved: true
@@ -4574,7 +4574,7 @@ paths:
                           nonce: 9600d763-0309-4b44-a5c2-d1079e67e112
                           decisionId: 0086ad8e-8dc6-4dfb-895f-3f6bf93756c3
                           businessTransactionId: 0815b845-20b0-4c45-9582-31fce04eaf58
-                          policyName: vendor-payment
+                          policyName: disbursement
                           policyVersion: 2.1.0
                           policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                           signalsHash: 22740e756e579df6102d6408aa403cdc42292f8d8ced9b1e23b189ddc655b3f8
@@ -4593,15 +4593,15 @@ paths:
                             decisionId: 0086ad8e-8dc6-4dfb-895f-3f6bf93756c3
                             intentId: 0ed0f62f-9cb9-4e89-a88e-e7eb0cd733d8
                             policy:
-                              name: vendor-payment
+                              name: disbursement
                               version: 2.1.0
                               schemaVersion: 1.0.0
                             signals:
                               vendorVerified: true
                               invoiceVerified: true
-                              paymentApproved: true
+                              approved: true
                               sufficientFunds: true
-                              paymentAmount: 1000
+                              amount: 1000
                               riskScore: 10
                               vendorId: vendor://payments
                               humanApproved: true
@@ -4654,7 +4654,7 @@ paths:
                             action: test:fixture-execute
                             target: vendor://payments
                             parameters:
-                              paymentId: payment-001
+                              subjectId: payment-001
                               amount: 1000
                             success: true
                             executedAt: 2026-10-01T10:14:05.165Z
@@ -4846,7 +4846,7 @@ paths:
                       businessTransactionId: 40dd71a7-d627-4e8a-8935-2ba35d5060f7
                       decisionId: 05521896-0a5c-4ad8-9963-d27f5d10988f
                       authorizationId: 36057e16-2ea6-4a59-b496-59bb13506e0c
-                      policyName: vendor-payment
+                      policyName: disbursement
                       policyVersion: 2.1.0
                       policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                       signalsHash: edaa331fb10564b8562dbf0c29212554b8a5d0e917ca1595c66dee1a67064ac0
@@ -4879,7 +4879,7 @@ paths:
                       businessTransactionId: 40dd71a7-d627-4e8a-8935-2ba35d5060f7
                       decisionId: 05521896-0a5c-4ad8-9963-d27f5d10988f
                       authorizationId: 36057e16-2ea6-4a59-b496-59bb13506e0c
-                      policyName: vendor-payment
+                      policyName: disbursement
                       policyVersion: 2.1.0
                       policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                       signalsHash: edaa331fb10564b8562dbf0c29212554b8a5d0e917ca1595c66dee1a67064ac0
@@ -5200,7 +5200,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/receipt-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     receiptId: ec0e71e6-e5af-4e14-8f65-13949fca9c6d
@@ -5337,7 +5337,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/receipt-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     receiptId: ec0e71e6-e5af-4e14-8f65-13949fca9c6d
@@ -5498,20 +5498,20 @@ paths:
                           action: test:fixture-execute
                           target: vendor://payments
                           parameters:
-                            paymentId: payment-001
+                            subjectId: payment-001
                             amount: 1000
                           createdAt: 2026-10-01T10:14:05.103Z
                         policy:
-                          name: vendor-payment
+                          name: disbursement
                           version: 2.1.0
                           schemaVersion: 1.0.0
                           contentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                         signals:
                           vendorVerified: true
                           invoiceVerified: true
-                          paymentApproved: true
+                          approved: true
                           sufficientFunds: true
-                          paymentAmount: 1000
+                          amount: 1000
                           riskScore: 10
                           vendorId: vendor://payments
                           humanApproved: true
@@ -5546,7 +5546,7 @@ paths:
                           nonce: 09408113-67d5-4447-8cd7-9c0203767b8d
                           decisionId: abc800f7-31f7-4200-a0b8-40ddee4531d9
                           businessTransactionId: b09eb4f2-30f8-4783-bd23-4092eabc8378
-                          policyName: vendor-payment
+                          policyName: disbursement
                           policyVersion: 2.1.0
                           policyContentHash: 18f4acca151fef1c45c867f622bdd4edd5d640aa38b95e026430aba10756ee2d
                           signalsHash: 57fba49e69315b5edc10cae142b6f635d3ad37456004e4fd0bba3d56f6516beb
@@ -5565,15 +5565,15 @@ paths:
                             decisionId: abc800f7-31f7-4200-a0b8-40ddee4531d9
                             intentId: 65026d03-6b60-4c06-bf72-c4035ddcf58e
                             policy:
-                              name: vendor-payment
+                              name: disbursement
                               version: 2.1.0
                               schemaVersion: 1.0.0
                             signals:
                               vendorVerified: true
                               invoiceVerified: true
-                              paymentApproved: true
+                              approved: true
                               sufficientFunds: true
-                              paymentAmount: 1000
+                              amount: 1000
                               riskScore: 10
                               vendorId: vendor://payments
                               humanApproved: true
@@ -5626,7 +5626,7 @@ paths:
                             action: test:fixture-execute
                             target: vendor://payments
                             parameters:
-                              paymentId: payment-001
+                              subjectId: payment-001
                               amount: 1000
                             success: true
                             executedAt: 2026-10-01T10:14:05.113Z
@@ -5745,7 +5745,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/execution-trust-record-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     trustRecordId: 65fee934-532c-4feb-88d9-72c0cd912a81
@@ -5755,7 +5755,7 @@ paths:
                       metadata:
                         businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
                         correlationId: cc1ca975-4935-4e9a-a591-8897af6b56fb
-                        sourceSystem: vendor-payment-service
+                        sourceSystem: disbursement-service
                         submittedBy: ap-automation
                         submittedAt: 2026-07-13T17:36:00.835Z
                       authority:
@@ -5772,22 +5772,22 @@ paths:
                       intent:
                         intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                         authorizationId: 63bdc429-14e4-4ef4-8007-f3c0c9564261
-                        action: payments:execute
+                        action: workflow:execute
                         target: vendor/V-500
                         parameters:
                           amount: 5000
                           currency: USD
                         createdAt: 2026-07-13T17:36:00.835Z
                       policy:
-                        name: vendor-payment
+                        name: disbursement
                         version: 2.0.0
                         schemaVersion: 1.0.0
                       signals:
                         vendorVerified: true
                         invoiceVerified: true
-                        paymentApproved: true
+                        approved: true
                         sufficientFunds: true
-                        paymentAmount: 5000
+                        amount: 5000
                         riskScore: 12
                       status: RECEIVED
                       createdAt: 2026-07-13T17:36:00.965Z
@@ -5798,15 +5798,15 @@ paths:
                           decisionId: 8ec880cb-677a-4889-96f1-5a18a4edc1b5
                           intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
                           policy:
-                            name: vendor-payment
+                            name: disbursement
                             version: 2.0.0
                             schemaVersion: 1.0.0
                           signals:
                             vendorVerified: true
                             invoiceVerified: true
-                            paymentApproved: true
+                            approved: true
                             sufficientFunds: true
-                            paymentAmount: 5000
+                            amount: 5000
                             riskScore: 12
                           outcome: APPROVED
                           reason: Vendor payment authorized. Vendor verification, invoice verification,
@@ -5820,7 +5820,7 @@ paths:
                           authorizationId: dbc09266-2078-4d4e-93d0-f355eb7eebcc
                         evidence:
                           businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-                          action: payments:execute
+                          action: workflow:execute
                           target: vendor/V-500
                           parameters:
                             amount: 5000
@@ -5829,14 +5829,14 @@ paths:
                           executedAt: 2026-07-13T17:36:00.970Z
                           attributes:
                             connector:
-                              connectorId: vendor-payment
+                              connectorId: disbursement
                               connectorVersion: 1.0.0
-                              capability: payments:execute
+                              capability: workflow:execute
                               sanitizedEndpoint: vendor/V-500
                               credentialProviderId: environment
                               requestSummary:
                                 businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-                                action: payments:execute
+                                action: workflow:execute
                                 target: vendor/V-500
                                 parameters:
                                   amount: 5000
@@ -5951,7 +5951,7 @@ paths:
             schema:
               $ref: "#/components/schemas/replay-request.schema"
             examples:
-              vendor-payment-flow:
+              disbursement-flow:
                 summary: Real captured request
                 value:
                   businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
@@ -5964,7 +5964,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/replay-response.schema"
               examples:
-                vendor-payment-flow:
+                disbursement-flow:
                   summary: Real captured response
                   value:
                     businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
@@ -6155,7 +6155,7 @@ paths:
                           type: string
                         description: >
                           Signals that must equal a value of the Intent, as
-                          signal name to path (for example refundAmount to
+                          signal name to path (for example amount to
                           parameters.amount). A mismatch is refused.
                       approval:
                         type: object
@@ -6204,11 +6204,11 @@ paths:
                           source's is refused.
               examples:
                 refund:
-                  summary: The refund capability under customer-refund 1.2.0
+                  summary: The refund capability under release-with-approval 1.2.0
                   value:
                     capability: erp:invoice-pay
                     policy:
-                      name: customer-refund
+                      name: release-with-approval
                       version: 1.2.0
                       schemaVersion: 1.0.0
                     description: Authorizes customer refunds. Every refund above 0 and up to 100000
@@ -6218,15 +6218,15 @@ paths:
                       facts:
                         - fraudCheckPassed
                         - managerApproved
-                        - refundAmount
-                        - refundEligible
+                        - amount
+                        - eligible
                       schema:
-                        refundEligible: boolean
+                        eligible: boolean
                         managerApproved: boolean
                         fraudCheckPassed: boolean
-                        refundAmount: number
+                        amount: number
                       bound:
-                        refundAmount: parameters.amount
+                        amount: parameters.amount
                       approval:
                         managerApproved:
                           resourceId: parameters.orderId
@@ -6282,7 +6282,7 @@ paths:
                   summary: Real captured response
                   value:
                     error: 'Every request for "erp:invoice-pay" is refused right now: no version of
-                      policy "customer-refund", which capability
+                      policy "release-with-approval", which capability
                       "erp:invoice-pay" requires, has been approved through
                       policy governance.'
                     code: NO_APPROVED_POLICY_VERSION
@@ -6298,7 +6298,7 @@ paths:
                   summary: Real captured response, the policy version store was unreachable
                   value:
                     error: 'Every request for "erp:invoice-pay" is refused right now: the version of
-                      policy "customer-refund" in effect for capability
+                      policy "release-with-approval" in effect for capability
                       "erp:invoice-pay" could not be looked up: database
                       unreachable.'
                     code: POLICY_VERSION_UNAVAILABLE
@@ -6318,7 +6318,7 @@ paths:
               apiKey: process.env.PARMANA_API_KEY!,
             });
 
-            const inEffect = await client.policyInEffect("paytm:refund");
+            const inEffect = await client.policyInEffect("billing:adjust");
 
             console.log(inEffect.policy, inEffect.signals.approval);
         - lang: python
@@ -6357,10 +6357,10 @@ paths:
             schema:
               $ref: "#/components/schemas/policy-validate-request.schema"
             examples:
-              vendor-payment:
+              disbursement:
                 summary: Real captured request
                 value:
-                  policyId: vendor-payment
+                  policyId: disbursement
                   policyVersion: 2.0.0
               notFound:
                 summary: Real captured request, unknown policy
@@ -6375,7 +6375,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/policy-validate-response.schema"
               examples:
-                vendor-payment:
+                disbursement:
                   summary: Real captured response
                   value:
                     valid: true
@@ -6417,7 +6417,7 @@ paths:
               -H "Authorization: Bearer $PARMANA_API_KEY" \
               -H "Content-Type: application/json" \
               -d '{
-                "policyId": "customer-refund",
+                "policyId": "release-with-approval",
                 "policyVersion": "1.2.0"
               }'
         - lang: typescript
@@ -6432,7 +6432,7 @@ paths:
             });
 
 
-            const result = await client.validatePolicy("customer-refund",
+            const result = await client.validatePolicy("release-with-approval",
             "1.2.0");
 
 
@@ -6483,8 +6483,8 @@ paths:
         approvals](/guides/policy-lifecycle-and-approvals).
       parameters:
         - name: name
-          description: The policy name, for example `customer-refund`. Not `.` or `..`.
-            Prefilled with the sandbox's policy.
+          description: The policy name, for example `release-with-approval`. Not `.` or
+            `..`. Prefilled with the sandbox's policy.
           in: path
           required: true
           schema:
@@ -6569,7 +6569,7 @@ paths:
           label: cURL
           source: |-
             # proposal.json: {"reason": "...", "proposedContent": <the policy file, unchanged>}
-            curl -X POST https://parmana-api-real.vercel.app/policies/customer-refund/1.3.0/pending-changes \
+            curl -X POST https://parmana-api-real.vercel.app/policies/release-with-approval/1.3.0/pending-changes \
               -H "Authorization: Bearer $PARMANA_API_KEY" \
               -H "Content-Type: application/json" \
               --data @proposal.json
@@ -6587,13 +6587,16 @@ paths:
             });
 
 
-            const change = await client.proposePolicyChange("customer-refund",
-            "1.3.0", {
-              reason: "Raise the maximum refund to 150000.",
-              proposedContent: JSON.parse(
-                readFileSync("policies/customer-refund/1.3.0/policy.json", "utf8"),
-              ),
-            });
+            const change = await client.proposePolicyChange(
+              "release-with-approval",
+              "1.3.0",
+              {
+                reason: "Raise the maximum refund to 150000.",
+                proposedContent: JSON.parse(
+                  readFileSync("policies/release-with-approval/1.3.0/policy.json", "utf8"),
+                ),
+              },
+            );
 
 
             console.log(change.pendingPolicyChangeId);
@@ -14695,7 +14698,7 @@ components:
       examples:
         - businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
           correlationId: 6b97caca-1605-4711-bf00-7e5a65434d93
-          sourceSystem: vendor-payment-service
+          sourceSystem: disbursement-service
           submittedBy: ap-automation
           submittedAt: 2026-07-07T16:38:59.285Z
     authority.schema:
@@ -14821,7 +14824,7 @@ components:
       examples:
         - intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
           authorizationId: 6e9d6aa6-6d20-40a8-b05d-383516365cc7
-          action: payments:execute
+          action: workflow:execute
           target: vendor/V-100
           parameters:
             amount: 4500
@@ -14894,10 +14897,10 @@ components:
                 Present only when a record was found at all -- absent for
                 NO_APPROVAL_RECORD.
       examples:
-        - name: vendor-payment
+        - name: disbursement
           version: 2.0.0
           schemaVersion: 1.0.0
-        - name: vendor-payment
+        - name: disbursement
           version: 2.0.0
           schemaVersion: 1.0.0
           contentHash: 3f2504e04f8964e7ad0dbb0cf7fea1b4e0e1e0a3a1e1a4b6c8e0d5f6a7b8c9d0
@@ -14916,9 +14919,9 @@ components:
       examples:
         - vendorVerified: true
           invoiceVerified: true
-          paymentApproved: true
+          approved: true
           sufficientFunds: true
-          paymentAmount: 4500
+          amount: 4500
           riskScore: 10
     transaction-create-request.schema:
       title: Transaction Create Request
@@ -14968,7 +14971,7 @@ components:
           metadata:
             businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
             correlationId: 6b97caca-1605-4711-bf00-7e5a65434d93
-            sourceSystem: vendor-payment-service
+            sourceSystem: disbursement-service
             submittedBy: ap-automation
             submittedAt: 2026-07-07T16:38:59.285Z
           authority:
@@ -14985,22 +14988,22 @@ components:
           intent:
             intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
             authorizationId: 6e9d6aa6-6d20-40a8-b05d-383516365cc7
-            action: payments:execute
+            action: workflow:execute
             target: vendor/V-100
             parameters:
               amount: 4500
               currency: USD
             createdAt: 2026-07-07T16:38:59.285Z
           policy:
-            name: vendor-payment
+            name: disbursement
             version: 2.0.0
             schemaVersion: 1.0.0
           signals:
             vendorVerified: true
             invoiceVerified: true
-            paymentApproved: true
+            approved: true
             sufficientFunds: true
-            paymentAmount: 4500
+            amount: 4500
             riskScore: 10
     business-transaction.schema:
       title: Business Transaction
@@ -15065,7 +15068,7 @@ components:
           metadata:
             businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
             correlationId: 6b97caca-1605-4711-bf00-7e5a65434d93
-            sourceSystem: vendor-payment-service
+            sourceSystem: disbursement-service
             submittedBy: ap-automation
             submittedAt: 2026-07-07T16:38:59.285Z
           authority:
@@ -15082,22 +15085,22 @@ components:
           intent:
             intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
             authorizationId: 6e9d6aa6-6d20-40a8-b05d-383516365cc7
-            action: payments:execute
+            action: workflow:execute
             target: vendor/V-100
             parameters:
               amount: 4500
               currency: USD
             createdAt: 2026-07-07T16:38:59.285Z
           policy:
-            name: vendor-payment
+            name: disbursement
             version: 2.0.0
             schemaVersion: 1.0.0
           signals:
             vendorVerified: true
             invoiceVerified: true
-            paymentApproved: true
+            approved: true
             sufficientFunds: true
-            paymentAmount: 4500
+            amount: 4500
             riskScore: 10
           status: RECEIVED
           createdAt: 2026-07-07T16:38:59.325Z
@@ -15249,15 +15252,15 @@ components:
         - decisionId: 9d69dc0b-333a-4be3-b09f-358fece806f3
           intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
           policy:
-            name: vendor-payment
+            name: disbursement
             version: 2.0.0
             schemaVersion: 1.0.0
           signals:
             vendorVerified: true
             invoiceVerified: true
-            paymentApproved: true
+            approved: true
             sufficientFunds: true
-            paymentAmount: 4500
+            amount: 4500
             riskScore: 10
           outcome: APPROVED
           reason: Vendor payment authorized. Vendor verification, invoice verification,
@@ -15332,15 +15335,15 @@ components:
             decisionId: 8ec880cb-677a-4889-96f1-5a18a4edc1b5
             intentId: 1e77d0b3-2e57-4e31-b780-03abc92f1b69
             policy:
-              name: vendor-payment
+              name: disbursement
               version: 2.0.0
               schemaVersion: 1.0.0
             signals:
               vendorVerified: true
               invoiceVerified: true
-              paymentApproved: true
+              approved: true
               sufficientFunds: true
-              paymentAmount: 5000
+              amount: 5000
               riskScore: 12
             outcome: APPROVED
             reason: Vendor payment authorized. Vendor verification, invoice verification,
@@ -15354,7 +15357,7 @@ components:
             authorizationId: dbc09266-2078-4d4e-93d0-f355eb7eebcc
           evidence:
             businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-            action: payments:execute
+            action: workflow:execute
             target: vendor/V-500
             parameters:
               amount: 5000
@@ -15363,14 +15366,14 @@ components:
             executedAt: 2026-07-13T17:36:00.970Z
             attributes:
               connector:
-                connectorId: vendor-payment
+                connectorId: disbursement
                 connectorVersion: 1.0.0
-                capability: payments:execute
+                capability: workflow:execute
                 sanitizedEndpoint: vendor/V-500
                 credentialProviderId: environment
                 requestSummary:
                   businessTransactionId: 44b34a79-e0f2-49d7-a48e-e52fff88182e
-                  action: payments:execute
+                  action: workflow:execute
                   target: vendor/V-500
                   parameters:
                     amount: 5000
@@ -15609,7 +15612,7 @@ components:
             metadata:
               businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
               correlationId: 6b97caca-1605-4711-bf00-7e5a65434d93
-              sourceSystem: vendor-payment-service
+              sourceSystem: disbursement-service
               submittedBy: ap-automation
               submittedAt: 2026-07-07T16:38:59.285Z
             authority:
@@ -15626,22 +15629,22 @@ components:
             intent:
               intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
               authorizationId: 6e9d6aa6-6d20-40a8-b05d-383516365cc7
-              action: payments:execute
+              action: workflow:execute
               target: vendor/V-100
               parameters:
                 amount: 4500
                 currency: USD
               createdAt: 2026-07-07T16:38:59.285Z
             policy:
-              name: vendor-payment
+              name: disbursement
               version: 2.0.0
               schemaVersion: 1.0.0
             signals:
               vendorVerified: true
               invoiceVerified: true
-              paymentApproved: true
+              approved: true
               sufficientFunds: true
-              paymentAmount: 4500
+              amount: 4500
               riskScore: 10
             status: RECEIVED
             createdAt: 2026-07-07T16:38:59.325Z
@@ -15652,15 +15655,15 @@ components:
                 decisionId: 9d69dc0b-333a-4be3-b09f-358fece806f3
                 intentId: ae5865f6-181b-409a-90ec-1b4b8b8414ba
                 policy:
-                  name: vendor-payment
+                  name: disbursement
                   version: 2.0.0
                   schemaVersion: 1.0.0
                 signals:
                   vendorVerified: true
                   invoiceVerified: true
-                  paymentApproved: true
+                  approved: true
                   sufficientFunds: true
-                  paymentAmount: 4500
+                  amount: 4500
                   riskScore: 10
                 outcome: APPROVED
                 reason: Vendor payment authorized. Vendor verification, invoice verification,
@@ -15674,7 +15677,7 @@ components:
                 authorizationId: 1dc2d137-fde2-4d9c-b298-79e9f8a0d03e
               evidence:
                 businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
-                action: payments:execute
+                action: workflow:execute
                 target: vendor/V-100
                 parameters:
                   amount: 4500
@@ -15683,14 +15686,14 @@ components:
                 executedAt: 2026-07-07T16:38:59.328Z
                 attributes:
                   connector:
-                    connectorId: vendor-payment
+                    connectorId: disbursement
                     connectorVersion: 1.0.0
-                    capability: payments:execute
+                    capability: workflow:execute
                     sanitizedEndpoint: vendor/V-100
                     credentialProviderId: environment
                     requestSummary:
                       businessTransactionId: eed2a972-1bf5-4166-8472-761f76fbf1b2
-                      action: payments:execute
+                      action: workflow:execute
                       target: vendor/V-100
                       parameters:
                         amount: 4500
@@ -15887,15 +15890,15 @@ components:
             decisionId: 3919f4b6-cbc8-44ec-a6a1-8887ee85f314
             intentId: 4ba6b14a-c593-4f5c-ab58-dcef38a29364
             policy:
-              name: vendor-payment
+              name: disbursement
               version: 2.0.0
               schemaVersion: 1.0.0
             signals:
               vendorVerified: false
               invoiceVerified: true
-              paymentApproved: true
+              approved: true
               sufficientFunds: true
-              paymentAmount: 1000
+              amount: 1000
               riskScore: 5
               vendorId: vendor://payments
             outcome: REJECTED
@@ -16004,7 +16007,7 @@ components:
             exact parameters that were authorized without repeating them here.
         action:
           type: string
-          description: The capability about to be released, for example paytm:refund.
+          description: The capability about to be released, for example billing:adjust.
         target:
           type: string
           description: The target of the action, for example the order being refunded.
@@ -16057,15 +16060,15 @@ components:
           businessTransactionId: 4c2eb3b2-3382-4bc2-bf22-2a072e6cf428
           decisionId: 20b4e030-09cd-4447-86fc-b73279d23121
           authorizationId: 5977535b-d887-423d-b422-01ece1fc7bf1
-          policyName: customer-refund
+          policyName: release-with-approval
           policyVersion: 1.0.0
           policyContentHash: 6a2e92fbde0f4c5dc56b4e202bf45ce24c99e565cf3ddaacaa21a11c71b7e1ea
           signalsHash: e22a7b9fd6e0a39e28521f9ffb726d6a57499236055fa6ff2caabd2268f4a395
           businessTransactionHash: 9df286daf38c6eba272f47153e0fb3efef5ee61d778f6baecd5a53861763763a
-          action: paytm:refund
+          action: billing:adjust
           target: DRY-ORDER-1789969223742
           submittedBy: sandbox-agent
-          grantedCapability: paytm:refund
+          grantedCapability: billing:adjust
           createdAt: 2026-09-21T05:40:28.434Z
           intentHash: 13922de380518d582c6bb3e88b1d88908e71565f191119f4cadc7de4e30cf5ed
           signature:
@@ -16217,15 +16220,15 @@ components:
             businessTransactionId: 4c2eb3b2-3382-4bc2-bf22-2a072e6cf428
             decisionId: 20b4e030-09cd-4447-86fc-b73279d23121
             authorizationId: 5977535b-d887-423d-b422-01ece1fc7bf1
-            policyName: customer-refund
+            policyName: release-with-approval
             policyVersion: 1.0.0
             policyContentHash: 6a2e92fbde0f4c5dc56b4e202bf45ce24c99e565cf3ddaacaa21a11c71b7e1ea
             signalsHash: e22a7b9fd6e0a39e28521f9ffb726d6a57499236055fa6ff2caabd2268f4a395
             businessTransactionHash: 9df286daf38c6eba272f47153e0fb3efef5ee61d778f6baecd5a53861763763a
-            action: paytm:refund
+            action: billing:adjust
             target: DRY-ORDER-1789969223742
             submittedBy: sandbox-agent
-            grantedCapability: paytm:refund
+            grantedCapability: billing:adjust
             createdAt: 2026-09-21T05:40:28.434Z
             intentHash: 13922de380518d582c6bb3e88b1d88908e71565f191119f4cadc7de4e30cf5ed
             signature:
@@ -16476,7 +16479,7 @@ components:
           minLength: 1
           description: Policy version, matching the version subdirectory.
       examples:
-        - policyId: vendor-payment
+        - policyId: disbursement
           policyVersion: 2.0.0
     policy-validate-response.schema:
       title: Policy Validate Response

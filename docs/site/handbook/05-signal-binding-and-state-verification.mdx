@@ -37,7 +37,7 @@ are _true_." Two different failure modes, two different, additive mechanisms.
 
 ### Signal-Intent Binding
 
-A policy's `boundSignals` field (`Policy.ts:266`, e.g. `{"paymentAmount":
+A policy's `boundSignals` field (`Policy.ts:266`, e.g. `{"amount":
 "parameters.amount"}`) declares that a given signal key must equal the value found at a
 specific dot-path into the real `Intent`, an `IntentSnapshot` of `{ target, parameters }`
 (`SignalIntentBinder.ts:9-12`).

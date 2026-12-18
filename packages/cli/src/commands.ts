@@ -443,7 +443,7 @@ export function assertShellSafeArgs(args: readonly string[]): void {
 export function parseCapabilities(text: string | undefined): string[] {
   if (text === undefined) {
     throw new CliUsageError(
-      "--capabilities is required: a comma-separated list, for example payments:refund.",
+      "--capabilities is required: a comma-separated list, for example billing:adjust.",
     );
   }
   const list = [

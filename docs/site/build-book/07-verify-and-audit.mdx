@@ -125,7 +125,7 @@ Refunds refused, with their reasons:
 select refusal_record_id, business_transaction_id, submitted_by, created_at,
        decision_json ->> 'reason' as reason
 from refusal_records
-where decision_json -> 'policy' ->> 'name' = 'customer-refund'
+where decision_json -> 'policy' ->> 'name' = 'release-with-approval'
 order by created_at desc
 limit 50;
 ```

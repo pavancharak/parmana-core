@@ -245,7 +245,7 @@ describe("parseApiKeys", () => {
           {
             callerId: "caller-1",
             keyHash: validHash,
-            allowedCapabilities: ["payments:refund", "payments:refund-fetch"],
+            allowedCapabilities: ["billing:adjust", "billing:adjust-fetch"],
           },
         ]),
       ),
@@ -253,7 +253,7 @@ describe("parseApiKeys", () => {
       {
         callerId: "caller-1",
         keyHash: validHash,
-        allowedCapabilities: ["payments:refund", "payments:refund-fetch"],
+        allowedCapabilities: ["billing:adjust", "billing:adjust-fetch"],
       },
     ]);
   });
@@ -289,7 +289,7 @@ describe("parseApiKeys", () => {
           {
             callerId: "caller-1",
             keyHash: validHash,
-            allowedCapabilities: "payments:refund",
+            allowedCapabilities: "billing:adjust",
           },
         ]),
       ),
@@ -331,7 +331,7 @@ describe("parseApiKeys", () => {
           {
             callerId: "caller-1",
             keyHash: validHash,
-            allowedCapabilities: ["payments:refund", ""],
+            allowedCapabilities: ["billing:adjust", ""],
           },
         ]),
       ),

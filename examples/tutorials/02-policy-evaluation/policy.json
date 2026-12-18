@@ -5,9 +5,9 @@
   "signalsSchema": {
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number"
   },
   "rules": [
@@ -26,7 +26,7 @@
             "value": true
           },
           {
-            "fact": "paymentApproved",
+            "fact": "approved",
             "operator": "eq",
             "value": true
           },
@@ -36,7 +36,7 @@
             "value": true
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 0
           },
@@ -69,14 +69,14 @@
       "claim": "fact.invoiceVerified",
       "subject": "target"
     },
-    "paymentAmount": {
+    "amount": {
       "source": "trusted-test",
-      "claim": "fact.paymentAmount",
+      "claim": "fact.amount",
       "subject": "target"
     },
-    "paymentApproved": {
+    "approved": {
       "source": "trusted-test",
-      "claim": "fact.paymentApproved",
+      "claim": "fact.approved",
       "subject": "target"
     },
     "riskScore": {

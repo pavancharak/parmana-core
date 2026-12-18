@@ -39,7 +39,7 @@ function setup() {
         keyId: "approver-1-key-1",
         publicKey: approverKeys.publicKey,
         revoked: false,
-        capabilities: ["paytm:refund"],
+        capabilities: ["billing:adjust"],
       },
     ]),
     nonceStore: new MemoryNonceStore(),
@@ -58,10 +58,10 @@ async function signWith(
       approverId: "approver-1",
       keyId: "approver-1-key-1",
       requestFacts: {
-        action: "paytm:refund",
+        action: "billing:adjust",
         intentParameters: { orderId: "order-1", amount: 75_000 },
       },
-      capability: "paytm:refund",
+      capability: "billing:adjust",
       resourceId,
       scope,
       ttlSeconds: 900,
@@ -98,7 +98,7 @@ const REFUND_POLICY = {
 
 function refundRequest(): SignalStateVerificationRequest {
   return {
-    action: "paytm:refund",
+    action: "billing:adjust",
     businessTransactionId: "bt-injected-1",
     intentParameters: { orderId: "order-1", amount: 75_000 },
     stage: "authorize",

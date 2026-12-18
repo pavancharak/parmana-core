@@ -46,7 +46,7 @@ docker compose restart api
 Then tell the server which approver may approve which policy. Set `POLICY_CHANGE_CHECKERS` in the environment the API runs with, mapping each policy name to the approver's caller id:
 
 ```bash
-POLICY_CHANGE_CHECKERS='{"customer-refund":["bob"]}'
+POLICY_CHANGE_CHECKERS='{"release-with-approval":["bob"]}'
 ```
 
 Without this, nobody may approve a policy change. Every approval is refused with `403 CHECKER_NOT_IN_SCOPE`, and the proposal waits. A caller not listed for a policy is refused the same way, so list each approver for each policy they should approve. See [environment variables](/deployment/environment-variables).
@@ -67,7 +67,7 @@ The request body holds the full policy content and a reason:
 {
   "reason": "Why this policy should take effect.",
   "proposedContent": {
-    "policyId": "customer-refund",
+    "policyId": "release-with-approval",
     "policyVersion": "1.2.0",
     "...": "the whole policy.json"
   }
@@ -77,14 +77,14 @@ The request body holds the full policy content and a reason:
 For a policy that ships with Parmana, build the body from its file:
 
 ```bash
-printf '{"reason":"Adopt the shipped customer-refund policy.","proposedContent":%s}' \
-  "$(cat policies/customer-refund/1.2.0/policy.json)" > proposal.json
+printf '{"reason":"Adopt the shipped release-with-approval policy.","proposedContent":%s}' \
+  "$(cat policies/release-with-approval/1.2.0/policy.json)" > proposal.json
 ```
 
 Send it. The name and version in the URL must match `policyId` and `policyVersion` in the content:
 
 ```bash
-curl -s -X POST http://127.0.0.1:3000/policies/customer-refund/1.2.0/pending-changes \
+curl -s -X POST http://127.0.0.1:3000/policies/release-with-approval/1.2.0/pending-changes \
   -H "Authorization: Bearer $ALICE_KEY" -H "Content-Type: application/json" \
   --data @proposal.json > proposed.json
 
