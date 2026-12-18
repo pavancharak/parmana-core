@@ -329,6 +329,8 @@ def test_the_server_verifier_accepts_a_python_signed_authorization():
     assert verdict["valid"] is True, verdict
 
 
+# GOV-4 expected failure: the server-signed fixture predates the vocabulary rename.
+@pytest.mark.xfail(strict=True, reason="GOV-4: server-signed fixture predates the vocabulary rename")
 def test_offline_verifier_accepts_the_sdk_model_as_well_as_raw_json():
     from parmana.crypto import verify_execution_intent_offline
     from parmana.models.execution_intent import ExecutionIntent

@@ -18,11 +18,18 @@ Four tests in `typescript/test/Alignment.test.ts` are marked `it.fails`, so thei
 
 `it.fails` reports a failure when the test passes. A real re-capture will therefore make these tests fail, and the `it.fails` markers must then be removed.
 
+The same fixture is read by four Python tests. They are marked `@pytest.mark.xfail(strict=True)` with the reason `GOV-4`, in:
+
+- `python/tests/test_offline_intent_verifier.py`: a real server signed intent verifies with only the public key; unsigned fields are not part of what is signed; a different public key fails the signature but not the hash
+- `python/tests/test_sdk_alignment.py`: the offline verifier accepts the SDK model as well as raw JSON
+
+`strict=True` makes a pass an error, the same effect as `it.fails`. This was added on the owner's "fix" reply to the proposal to extend the decision to Python, on the PR that ports the Docker example.
+
 ## Not decided here
 
 - The fixture is not re-signed and the pinned public key is unchanged.
-- The rest of the Alignment suite still runs as before.
+- The rest of the Alignment and SDK suites still run as before.
 
 ## Re-capture
 
-Re-capture from a server running this code, with the owner's key. Remove the four `it.fails` markers in the same change. Record the re-capture in the open items and the assurance results.
+Re-capture from a server running this code, with the owner's key. Remove the four `it.fails` markers in TypeScript and the four `xfail` markers in Python in the same change. Record the re-capture in the open items and the assurance results.
