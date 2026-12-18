@@ -13,7 +13,7 @@ change = client.propose_policy_change(
     "release-with-approval",
     "1.3.0",
     proposed_content=json.loads(
-        Path("policies/release-with-approval/1.3.0/policy.json").read_text()
+        Path("fixtures/policies/release-with-approval/1.3.0/policy.json").read_text()
     ),
     reason="Raise the maximum refund to 150000.",
 )

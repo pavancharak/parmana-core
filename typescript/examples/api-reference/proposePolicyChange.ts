@@ -12,7 +12,10 @@ const change = await client.proposePolicyChange(
   {
     reason: "Raise the maximum refund to 150000.",
     proposedContent: JSON.parse(
-      readFileSync("policies/release-with-approval/1.3.0/policy.json", "utf8"),
+      readFileSync(
+        "fixtures/policies/release-with-approval/1.3.0/policy.json",
+        "utf8",
+      ),
     ),
   },
 );

@@ -990,8 +990,8 @@ real `intent` field the policy binds it to, exactly.
 
 **Cause:** the referenced `policy.version` doesn't match a real
 `policies/<name>/<version>/policy.json` on disk. Check `PARMANA_POLICY_DIR` and the exact
-version folder, for example `policies/disbursement/` currently only has a `2.0.0/`
-folder, not `1.0.0/`.
+version folder, for example `policies/release-with-approval/` currently only has a `1.0.0/`
+folder, not `1.2.0/`.
 
 ## Execution is rejected with "Execution Gateway rejected request: failed checks [policyStillCurrent]" or "policy approval check failed"
 
@@ -2564,7 +2564,7 @@ an approval flag, a fraud-check result, a policy name, the model is broken, even
 
 ## Step by step
 
-**1. Read the policy file directly.** `cat policies/release-with-approval/1.2.0/policy.json`; don't guess
+**1. Read the policy file directly.** `cat policies/release-with-approval/1.0.0/policy.json`; don't guess
 field names from a description. Ask the server which version is in effect:
 `GET /policies/in-effect?capability=erp:invoice-pay`.
 
@@ -3630,9 +3630,9 @@ export PARMANA_ENDPOINT=https://your-parmana-host
 export PROPOSER_KEY=<the proposer's API key>
 
 printf '{"reason":"Why this should take effect.","proposedContent":%s}' \
-  "$(cat policies/release-with-approval/1.2.0/policy.json)" > proposal.json
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 
-curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.2.0/pending-changes \
+curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $PROPOSER_KEY" -H "Content-Type: application/json" \
   --data @proposal.json
 ```
@@ -3643,7 +3643,7 @@ $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServic
 # Read as UTF-8: Windows PowerShell 5.1 Get-Content uses the local codepage and changes characters such as an em dash.
 $policy = [System.IO.File]::ReadAllText("$PWD\policies\release-with-approval\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
 $body = '{"reason":"Why this should take effect.","proposedContent":' + $policy + '}'
-$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.2.0/pending-changes" `
+$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.0.0/pending-changes" `
   -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" `
   -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 $r.pendingPolicyChangeId
@@ -6132,7 +6132,7 @@ const change = await proposer.proposePolicyChange(
   "1.2.0",
   {
     proposedContent: JSON.parse(
-      readFileSync("policies/release-with-approval/1.2.0/policy.json", "utf8"),
+      readFileSync("policies/release-with-approval/1.0.0/policy.json", "utf8"),
     ),
     reason: "Adopt the shipped release-with-approval policy.",
   },
@@ -7365,7 +7365,7 @@ approver = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (bob)")
 change = proposer.propose_policy_change(
     "release-with-approval",
     "1.0.0",
-    proposed_content=json.loads(Path("policies/release-with-approval/1.2.0/policy.json").read_text()),
+    proposed_content=json.loads(Path("policies/release-with-approval/1.0.0/policy.json").read_text()),
     reason="Adopt the shipped release-with-approval policy.",
 )
 
@@ -9242,8 +9242,8 @@ real `intent` field the policy binds it to, exactly.
 
 **Cause:** the referenced `policy.version` doesn't match a real
 `policies/<name>/<version>/policy.json` on disk. Check `PARMANA_POLICY_DIR` and the exact
-version folder, for example `policies/disbursement/` currently only has a `2.0.0/`
-folder, not `1.0.0/`.
+version folder, for example `policies/release-with-approval/` currently only has a `1.0.0/`
+folder, not `1.2.0/`.
 
 ## Execution is rejected with "Execution Gateway rejected request: failed checks [policyStillCurrent]" or "policy approval check failed"
 

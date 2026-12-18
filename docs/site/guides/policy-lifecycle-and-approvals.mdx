@@ -72,9 +72,9 @@ export PARMANA_ENDPOINT=https://your-parmana-host
 export PROPOSER_KEY=<the proposer's API key>
 
 printf '{"reason":"Why this should take effect.","proposedContent":%s}' \
-  "$(cat policies/release-with-approval/1.2.0/policy.json)" > proposal.json
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 
-curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.2.0/pending-changes \
+curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $PROPOSER_KEY" -H "Content-Type: application/json" \
   --data @proposal.json
 ```
@@ -85,7 +85,7 @@ $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServic
 # Read as UTF-8: Windows PowerShell 5.1 Get-Content uses the local codepage and changes characters such as an em dash.
 $policy = [System.IO.File]::ReadAllText("$PWD\policies\release-with-approval\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
 $body = '{"reason":"Why this should take effect.","proposedContent":' + $policy + '}'
-$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.2.0/pending-changes" `
+$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.0.0/pending-changes" `
   -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" `
   -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 $r.pendingPolicyChangeId

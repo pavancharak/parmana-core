@@ -614,7 +614,7 @@ approver = ParmanaClient(endpoint=endpoint, api_key="pk_local_... (bob)")
 change = proposer.propose_policy_change(
     "release-with-approval",
     "1.0.0",
-    proposed_content=json.loads(Path("policies/release-with-approval/1.2.0/policy.json").read_text()),
+    proposed_content=json.loads(Path("policies/release-with-approval/1.0.0/policy.json").read_text()),
     reason="Adopt the shipped release-with-approval policy.",
 )
 

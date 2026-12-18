@@ -78,13 +78,13 @@ For a policy that ships with Parmana, build the body from its file:
 
 ```bash
 printf '{"reason":"Adopt the shipped release-with-approval policy.","proposedContent":%s}' \
-  "$(cat policies/release-with-approval/1.2.0/policy.json)" > proposal.json
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 ```
 
 Send it. The name and version in the URL must match `policyId` and `policyVersion` in the content:
 
 ```bash
-curl -s -X POST http://127.0.0.1:3000/policies/release-with-approval/1.2.0/pending-changes \
+curl -s -X POST http://127.0.0.1:3000/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $ALICE_KEY" -H "Content-Type: application/json" \
   --data @proposal.json > proposed.json
 

@@ -6593,7 +6593,7 @@ paths:
               {
                 reason: "Raise the maximum refund to 150000.",
                 proposedContent: JSON.parse(
-                  readFileSync("policies/release-with-approval/1.3.0/policy.json", "utf8"),
+                  readFileSync("fixtures/policies/release-with-approval/1.3.0/policy.json", "utf8"),
                 ),
               },
             );
@@ -6623,7 +6623,7 @@ paths:
                 "release-with-approval",
                 "1.3.0",
                 proposed_content=json.loads(
-                    Path("policies/release-with-approval/1.3.0/policy.json").read_text()
+                    Path("fixtures/policies/release-with-approval/1.3.0/policy.json").read_text()
                 ),
                 reason="Raise the maximum refund to 150000.",
             )
