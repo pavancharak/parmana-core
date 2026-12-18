@@ -95,13 +95,20 @@ export async function startServer(
 
   const executionSystem = await createExecutionSystem();
 
-  // ADR-0017: the kill switch is off unless KILL_SWITCH_ENABLED=true.
-  const killSwitch = createKillSwitch();
   const policyV2 = createPolicyV2Runtime(
     process.env,
     policyV2ChannelsFromEnv(process.env),
   );
   if (policyV2) await bootstrapPolicyV2Owner(policyV2);
+  // ADR-0017: the kill switch is off unless KILL_SWITCH_ENABLED=true. A trip closes open reviews
+  // through the policy v2 runtime, when it is on, so a reset cannot revive them.
+  const killSwitch = createKillSwitch(
+    policyV2
+      ? async (at: Date) => {
+          await policyV2.closeOpenReviews(at);
+        }
+      : undefined,
+  );
   const policyV2SweepTimer = startPolicyV2Sweeps(policyV2);
 
   const application = createApplication(
