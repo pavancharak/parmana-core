@@ -271,6 +271,28 @@ export function checkPolicyCoverage(
 }
 
 /**
+ * The policies a record may match: the live policies/ folder, plus the
+ * retired versions archived under governance/retired/{name}/{version}/. An
+ * archived version is checked with the same hash rule as a live one. A key
+ * may not be both live and archived, because that would make a record's
+ * match depend on which copy is read.
+ */
+export function withRetiredPolicies(
+  live: ReadonlyMap<string, unknown>,
+  retired: ReadonlyMap<string, unknown>,
+): Map<string, unknown> {
+  const merged = new Map(live);
+  for (const [key, content] of retired) {
+    if (live.has(key))
+      throw new Error(
+        `${key} is both in policies/ and in governance/retired/. Keep one copy.`,
+      );
+    merged.set(key, content);
+  }
+  return merged;
+}
+
+/**
  * Each record about to be appended must match a policy file in this
  * repository: a file at policies/{name}/{version}/policy.json whose content
  * hashes to the record's contentHashAfter. Returns one problem per record

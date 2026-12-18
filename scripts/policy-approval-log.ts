@@ -19,6 +19,7 @@ import {
   checkChain,
   checkPolicyCoverage,
   checkSignatures,
+  withRetiredPolicies,
   isAppendOnly,
   normalizeDbRow,
   parseLog,
@@ -46,7 +47,8 @@ import {
  *       optionally PARMANA_API_URL (default: production). Refuses to
  *       write if a logged record changed or disappeared in the database.
  *       Refuses, and writes nothing, if a record to be appended does not
- *       match a policies/{name}/{version}/policy.json in this repository.
+ *       match a policies/{name}/{version}/policy.json in this repository,
+ *       or an archived version in governance/retired/{name}/{version}/policy.json.
  *       With --policy, appends only that policy's missing records.
  *
  *   npx tsx scripts/policy-approval-log.ts check-db
@@ -82,6 +84,27 @@ const DEFAULT_API_URL = "https://parmana-api-real.vercel.app";
 function readLog(): LogEntry[] {
   const file = LOG_PATH;
   return existsSync(file) ? parseLog(readFileSync(file, "utf8")) : [];
+}
+
+/** Retired versions kept under governance/retired/{name}/{version}/policy.json. */
+function readRetired(): Map<string, unknown> {
+  const retired = new Map<string, unknown>();
+  const dir = path.join(governanceDir, "retired");
+  if (!existsSync(dir)) return retired;
+  for (const name of readdirSync(dir, { withFileTypes: true })) {
+    if (!name.isDirectory()) continue;
+    for (const version of readdirSync(path.join(dir, name.name), {
+      withFileTypes: true,
+    })) {
+      const file = path.join(dir, name.name, version.name, "policy.json");
+      if (version.isDirectory() && existsSync(file))
+        retired.set(
+          `${name.name}/${version.name}`,
+          JSON.parse(readFileSync(file, "utf8")),
+        );
+    }
+  }
+  return retired;
 }
 
 function readKeys(): Record<string, string[]> {
@@ -224,7 +247,10 @@ async function exportOrCheck(write: boolean, only?: string): Promise<number> {
     (record) =>
       !logged.has(record.policyChangeApprovalRecordId) && include(record),
   );
-  const unmatched = unmatchedRecords(fresh, readPolicies());
+  const unmatched = unmatchedRecords(
+    fresh,
+    withRetiredPolicies(readPolicies(), readRetired()),
+  );
   if (unmatched.length > 0) {
     report(
       "Database approvals that this repository's policies do not match",
