@@ -127,7 +127,7 @@ const examples = [
   "examples/tutorials/126-kill-switch-probe/run.ts",
   "examples/tutorials/127-checker-scope/run.ts",
   "examples/tutorials/128-nbfc-loan-disbursement/run.ts",
-  "examples/tutorials/129-release-with-approval-stand-in-source/run.ts",
+  "examples/tutorials/129-payment-refund-stand-in-source/run.ts",
   "examples/tutorials/130-rate-limiting/run.ts",
   "examples/tutorials/131-configuration-and-bootstrapping/run.ts",
   "examples/scenarios/expense-approval/run.ts",

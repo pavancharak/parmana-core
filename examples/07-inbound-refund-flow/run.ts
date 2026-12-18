@@ -134,7 +134,7 @@ async function main(): Promise<void> {
           orderId: ORDER_ID,
           subjectId: PAYMENT_ID,
           amountInr: AMOUNT_INR,
-          status: "refunded",
+          status: "completed",
           completionId: refund.completionId,
         },
         "partner-a",
@@ -145,7 +145,7 @@ async function main(): Promise<void> {
     console.log(`HTTP ${reported.status}`);
     print("Recorded outcome", reported.body);
 
-    if (reported.status !== 201 || reported.body.status !== "refunded") {
+    if (reported.status !== 201 || reported.body.status !== "completed") {
       unexpected.push("outcome not recorded");
     }
   } else {
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
           orderId: ORDER_ID,
           subjectId: PAYMENT_ID,
           amountInr: AMOUNT_INR,
-          status: "refunded",
+          status: "completed",
           completionId: refund.completionId,
         },
         "partner-a",

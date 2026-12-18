@@ -85,7 +85,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2001",
       subjectId: "pay_2001",
       amountInr: 500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2001",
     },
     "partner-a",
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
   console.log(`HTTP ${refunded.status}`);
   print("Recorded outcome", refunded.body);
 
-  if (refunded.status !== 201 || refunded.body.status !== "refunded") {
+  if (refunded.status !== 201 || refunded.body.status !== "completed") {
     unexpected.push("1 outcome not recorded");
   }
 
@@ -111,7 +111,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2001",
       subjectId: "pay_2001",
       amountInr: 500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2001",
     },
     "partner-a",
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2002",
       subjectId: "pay_2002",
       amountInr: 500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2002",
     },
     "partner-a",
@@ -168,7 +168,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2003",
       subjectId: "pay_2001",
       amountInr: 500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2003",
     },
     "partner-b",
@@ -203,7 +203,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2004",
       subjectId: "pay_9999",
       amountInr: 500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2004",
     },
     "partner-a",
@@ -232,7 +232,7 @@ async function main(): Promise<void> {
       orderId: "ORD-2005",
       subjectId: "pay_2002",
       amountInr: 1500,
-      status: "refunded",
+      status: "completed",
       completionId: "rfnd_example_2005",
     },
     "partner-a",
