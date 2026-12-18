@@ -17061,6 +17061,16 @@ components:
             required:
               - publicKeyPem
               - capabilities
+            properties:
+              publicKeyPem:
+                type: string
+              capabilities:
+                type: array
+                minItems: 1
+                maxItems: 50
+                items:
+                  type: string
+                  pattern: ^[a-z0-9][a-z0-9._:-]{0,127}$
         - if:
             properties:
               action:
