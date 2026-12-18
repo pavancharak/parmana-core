@@ -28,7 +28,7 @@ const event: ApprovalNeededEvent = {
     intentTarget: "paytm://orders/ORD-1",
     intentParameters: { amount: 500, currency: "INR" },
   },
-  approvals: [{ signal: "managerApproved", resourceId: "ORD-1", value: 500 }],
+  approvals: [{ signal: "signedApproval", resourceId: "ORD-1", value: 500 }],
 };
 
 describe("createApprovalNeededNotifier", () => {

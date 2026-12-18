@@ -22,7 +22,7 @@ const transaction = createBusinessTransaction({
     eligible: true,
     fraudCheckPassed: true,
     amount: 750,
-    managerApproved: true,
+    signedApproval: true,
     approvalArtifact: approval,
   },
 });

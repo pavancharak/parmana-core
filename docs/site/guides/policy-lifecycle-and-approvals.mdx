@@ -198,7 +198,7 @@ Some actions need a person each time. Under `release-with-approval` 1.2.0, every
 
 ```json
 "approvalSignals": {
-  "managerApproved": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
+  "signedApproval": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
 }
 ```
 
@@ -209,12 +209,12 @@ sequenceDiagram
     participant G as Agent
     participant S as Parmana
     participant M as Manager
-    G->>S: Refund 75000, managerApproved false
+    G->>S: Refund 75000, signedApproval false
     S-->>G: 403, every refund needs a signed manager approval for this order and amount
     M->>S: Finds the refusal (Refusal Records)
     M->>M: sign-approval.ts: this order, up to 75000, 15 min, once
     M-->>G: approval.json
-    G->>S: New request, managerApproved true, approvalArtifact
+    G->>S: New request, signedApproval true, approvalArtifact
     S->>S: Verify before authorizing, use it once
     S->>S: Gateway verifies again before release
     S-->>G: 200, refund executed, signed record
@@ -241,7 +241,7 @@ npx tsx scripts/sign-approval.ts \
 The agent sends a new request with the approval signal set to `true` and the contents of `approval.json` in `signals.approvalArtifact`. Parmana checks the approver is trusted and not revoked, the Ed25519 signature, the expiry, the action, the resource and the amount taken from the request, never from the agent's signals, and that the approval was not used before. It checks again at the gateway just before release. Without a valid approval the request is refused:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 To find refusals waiting for a manager, query the Refusal Records for `matchedRuleId = 'reject-manager-approval-required'` (see [Human approval](/concepts/human-approval#review-refused-requests)).

@@ -22,7 +22,7 @@ prove.
 ## Why it was built
 
 `PolicyEngine` evaluates whatever `PolicySignals` it's handed. Nothing about `PolicyEngine`
-itself prevents a caller from declaring `{"managerApproved": true}` when no manager ever
+itself prevents a caller from declaring `{"signedApproval": true}` when no manager ever
 approved anything, or from declaring a small, fully-verified signals payload while the real
 `Intent` (the thing that actually gets signed and executed) targets something entirely
 different. `SignalIntentBinder`'s own doc comment states the risk directly

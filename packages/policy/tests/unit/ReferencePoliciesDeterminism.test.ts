@@ -35,7 +35,7 @@ describe("Reference Policy Determinism", () => {
       file: "../refused/release-with-approval/1.0.0/policy.json",
       signals: {
         eligible: true,
-        managerApproved: true,
+        signedApproval: true,
         fraudCheckPassed: true,
         amount: 5000,
       },
@@ -45,7 +45,7 @@ describe("Reference Policy Determinism", () => {
       file: "../refused/release-with-approval/1.1.0/policy.json",
       signals: {
         eligible: true,
-        managerApproved: false,
+        signedApproval: false,
         fraudCheckPassed: true,
         amount: 5000,
       },

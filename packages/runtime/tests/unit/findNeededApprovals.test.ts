@@ -36,13 +36,13 @@ const signals = {
   eligible: true,
   fraudCheckPassed: true,
   amount: 750,
-  managerApproved: false,
+  signedApproval: false,
 };
 
 describe("findNeededApprovals", () => {
   it("names the approval when it is all that is missing", () => {
     expect(findNeededApprovals(engine, refundPolicy, signals, intent)).toEqual([
-      { signal: "managerApproved", resourceId: "ORD-9", value: 750 },
+      { signal: "signedApproval", resourceId: "ORD-9", value: 750 },
     ]);
   });
 
@@ -71,6 +71,6 @@ describe("findNeededApprovals", () => {
         target: intent.target,
         parameters: { amount: "750" },
       }),
-    ).toEqual([{ signal: "managerApproved", resourceId: undefined }]);
+    ).toEqual([{ signal: "signedApproval", resourceId: undefined }]);
   });
 });

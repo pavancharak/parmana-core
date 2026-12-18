@@ -393,9 +393,9 @@ in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version          # "1.2.0"
 in_effect.policy.schema_version   # "1.0.0"
-in_effect.signals.facts           # ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
+in_effect.signals.facts           # ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
 in_effect.signals.bound           # {"amount": "parameters.amount"}
-in_effect.signals.approval        # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
+in_effect.signals.approval        # {"signedApproval": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
 Call it before every request and declare `name`, `version` and `schemaVersion` exactly as returned. It raises

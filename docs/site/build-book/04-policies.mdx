@@ -20,7 +20,7 @@ The real `release-with-approval` 1.2.0, shortened:
 
   "signalsSchema": {
     "eligible": "boolean",
-    "managerApproved": "boolean",
+    "signedApproval": "boolean",
     "fraudCheckPassed": "boolean",
     "amount": "number"
   },
@@ -28,7 +28,7 @@ The real `release-with-approval` 1.2.0, shortened:
   "boundSignals": { "amount": "parameters.amount" },
 
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "resourceId": "parameters.orderId",
       "value": "parameters.amount"
     }
@@ -64,7 +64,7 @@ The real `release-with-approval` 1.2.0, shortened:
       "id": "approve-refund-with-manager-approval",
       "condition": {
         "all": [
-          { "fact": "managerApproved", "operator": "is_true" },
+          { "fact": "signedApproval", "operator": "is_true" },
           { "fact": "eligible", "operator": "is_true" },
           { "fact": "fraudCheckPassed", "operator": "is_true" },
           { "fact": "amount", "operator": "gt", "value": 0 },

@@ -102,8 +102,8 @@ const REFUND_POLICY: Policy = {
   policyId: "refund-with-sources",
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
-  signalsSchema: { eligible: "boolean", managerApproved: "boolean" },
-  approvalSignals: { managerApproved: { resourceId: "parameters.orderId" } },
+  signalsSchema: { eligible: "boolean", signedApproval: "boolean" },
+  approvalSignals: { signedApproval: { resourceId: "parameters.orderId" } },
   signalSources: {
     eligible: {
       source: "orders-system",
@@ -124,7 +124,7 @@ const REFUND_POLICY: Policy = {
       id: "approve-refund",
       condition: {
         all: [
-          { fact: "managerApproved", operator: "is_true" },
+          { fact: "signedApproval", operator: "is_true" },
           { fact: "eligible", operator: "is_true" },
         ],
       },

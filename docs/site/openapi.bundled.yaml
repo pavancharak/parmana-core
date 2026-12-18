@@ -1682,7 +1682,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -1731,9 +1731,9 @@ paths:
                 parameters={"orderId": "ORD-1042", "transactionId": "TXN-9", "amount": 750},
                 policy=in_effect.policy,
                 signals={
-                    "eligible": True,
+                    "refundEligible": True,
                     "fraudCheckPassed": True,
-                    "amount": 750,
+                    "refundAmount": 750,
                     "managerApproved": True,
                     "approvalArtifact": approval,
                 },
@@ -2048,7 +2048,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -2100,9 +2100,9 @@ paths:
                 parameters={"orderId": "ORD-1042", "transactionId": "TXN-9", "amount": 750},
                 policy=in_effect.policy,
                 signals={
-                    "eligible": True,
+                    "refundEligible": True,
                     "fraudCheckPassed": True,
-                    "amount": 750,
+                    "refundAmount": 750,
                     "managerApproved": True,
                     "approvalArtifact": approval,
                 },
@@ -2836,7 +2836,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -2891,9 +2891,9 @@ paths:
                 parameters={"orderId": "ORD-1042", "transactionId": "TXN-9", "amount": 750},
                 policy=in_effect.policy,
                 signals={
-                    "eligible": True,
+                    "refundEligible": True,
                     "fraudCheckPassed": True,
-                    "amount": 750,
+                    "refundAmount": 750,
                     "managerApproved": True,
                     "approvalArtifact": approval,
                 },
@@ -6217,18 +6217,18 @@ paths:
                     signals:
                       facts:
                         - fraudCheckPassed
-                        - managerApproved
+                        - signedApproval
                         - amount
                         - eligible
                       schema:
                         eligible: boolean
-                        managerApproved: boolean
+                        signedApproval: boolean
                         fraudCheckPassed: boolean
                         amount: number
                       bound:
                         amount: parameters.amount
                       approval:
-                        managerApproved:
+                        signedApproval:
                           resourceId: parameters.orderId
                           value: parameters.amount
         "400":
@@ -6449,7 +6449,7 @@ paths:
                 api_key=os.environ["PARMANA_API_KEY"],
             )
 
-            result = client.validate_policy("release-with-approval", "1.2.0")
+            result = client.validate_policy("customer-refund", "1.2.0")
 
             print(result)
   /policies/{name}/{version}/pending-changes:
@@ -6620,10 +6620,10 @@ paths:
 
 
             change = client.propose_policy_change(
-                "release-with-approval",
+                "customer-refund",
                 "1.3.0",
                 proposed_content=json.loads(
-                    Path("policies/release-with-approval/1.3.0/policy.json").read_text()
+                    Path("policies/customer-refund/1.3.0/policy.json").read_text()
                 ),
                 reason="Raise the maximum refund to 150000.",
             )

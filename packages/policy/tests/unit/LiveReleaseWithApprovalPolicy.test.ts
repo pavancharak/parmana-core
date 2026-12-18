@@ -33,7 +33,7 @@ describe("live release-with-approval 1.0.0", () => {
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
       eligible: true,
-      managerApproved: true,
+      signedApproval: true,
       amount: 500,
       ...overrides,
     };
@@ -54,20 +54,20 @@ describe("live release-with-approval 1.0.0", () => {
     ],
     [
       "refundable payment, no manager approval",
-      { managerApproved: false },
+      { signedApproval: false },
       "reject-by-default",
       PolicyOutcome.REJECT,
     ],
     [
       "payment not refundable, with manager approval",
       { eligible: false },
-      "refuse-not-refundable",
+      "refuse-not-eligible",
       PolicyOutcome.REJECT,
     ],
     [
       "payment not refundable, no manager approval",
-      { eligible: false, managerApproved: false },
-      "refuse-not-refundable",
+      { eligible: false, signedApproval: false },
+      "refuse-not-eligible",
       PolicyOutcome.REJECT,
     ],
   ] as const)("%s", (_name, overrides, expectedRuleId, expectedOutcome) => {
@@ -81,13 +81,13 @@ describe("live release-with-approval 1.0.0", () => {
     const decision = engine.evaluate(policy, signals({ eligible: false }));
 
     expect(decision.reason).toBe(
-      "Refund refused. The payment source does not confirm the payment is refundable for this amount.",
+      "Release refused. The eligibility source does not confirm the subject is eligible for this amount.",
     );
   });
 
   it("approves only when both the payment source and the manager approval hold", () => {
     expect(
-      engine.evaluate(policy, signals({ managerApproved: false })).outcome,
+      engine.evaluate(policy, signals({ signedApproval: false })).outcome,
     ).toBe(PolicyOutcome.REJECT);
     expect(engine.evaluate(policy, signals({ eligible: false })).outcome).toBe(
       PolicyOutcome.REJECT,

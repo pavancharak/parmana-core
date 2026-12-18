@@ -44,7 +44,7 @@ released to the system. Every decision, approved or refused, leaves a signed rec
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | Capability, action   | What the agent wants done, `namespace:verb`, for example `erp:invoice-pay`.               |
 | Business Transaction | One request to act, with its identifiers, intent, policy and signals.                     |
-| Signal               | A fact in the request that a policy reads, such as `amount` or `managerApproved`.         |
+| Signal               | A fact in the request that a policy reads, such as `amount` or `signedApproval`.          |
 | Approval signal      | A signal that counts as true only with a signed approval (`signals.approvalArtifact`).    |
 | Policy in effect     | The version of the policy bound to an action that was most recently approved.             |
 | Maker, checker       | The person who proposes a change, and the different person who approves it.               |

@@ -74,7 +74,7 @@ export const refundTool = tool(
         eligible: true,
         fraudCheckPassed: true,
         amount: amount,
-        managerApproved: true,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(orderId),
       },
@@ -151,7 +151,7 @@ const issueRefund = tool({
         eligible: true,
         fraudCheckPassed: true,
         amount: amount,
-        managerApproved: true,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(orderId),
       },
@@ -225,7 +225,7 @@ app.post("/agent/refund", async (req, res) => {
       eligible: true,
       fraudCheckPassed: true,
       amount: amount,
-      managerApproved: true,
+      signedApproval: true,
       // The manager's signed approval for this order and amount (every refund needs one).
       approvalArtifact: pendingApprovals.get(orderId),
     },
@@ -279,7 +279,7 @@ async function proposeAndNotify(
       eligible: true,
       fraudCheckPassed: true,
       amount: input.amount,
-      managerApproved: true,
+      signedApproval: true,
       // The manager's signed approval for this order and amount (every refund needs one).
       approvalArtifact: pendingApprovals.get(input.orderId),
     },
@@ -368,7 +368,7 @@ export class CustomerServiceAgent {
         eligible: true,
         fraudCheckPassed: true,
         amount: request.amount,
-        managerApproved: true,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(request.orderId),
       },

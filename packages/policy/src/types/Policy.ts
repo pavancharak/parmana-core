@@ -306,7 +306,7 @@ export interface Policy {
    * Example:
    *
    * {
-   *   "managerApproved": {
+   *   "signedApproval": {
    *     "resourceId": "parameters.orderId",
    *     "value": "parameters.amount"
    *   }

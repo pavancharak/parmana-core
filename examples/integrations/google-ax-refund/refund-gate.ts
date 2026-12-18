@@ -76,7 +76,7 @@ export function loadRefundPolicy(repoRoot: string): Policy {
 function signalsFor(refund: RefundRequest): PolicySignals {
   return {
     amount: refund.amount,
-    managerApproved: refund.approval !== undefined,
+    signedApproval: refund.approval !== undefined,
     // Arrives over HTTP as JSON inside the request's signals.
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),

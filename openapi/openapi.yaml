@@ -4293,16 +4293,16 @@ paths:
                     description: "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount."
                     signals:
                       facts:
-                        [fraudCheckPassed, managerApproved, amount, eligible]
+                        [fraudCheckPassed, signedApproval, amount, eligible]
                       schema:
                         eligible: boolean
-                        managerApproved: boolean
+                        signedApproval: boolean
                         fraudCheckPassed: boolean
                         amount: number
                       bound:
                         amount: parameters.amount
                       approval:
-                        managerApproved:
+                        signedApproval:
                           resourceId: parameters.orderId
                           value: parameters.amount
         "400":

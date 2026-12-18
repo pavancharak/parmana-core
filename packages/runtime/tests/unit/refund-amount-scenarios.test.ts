@@ -58,7 +58,7 @@ describe("refund amount scenarios", () => {
     const decision = new PolicyEngine().evaluate(refundPolicy, {
       eligible: true,
       fraudCheckPassed: true,
-      managerApproved: true,
+      signedApproval: true,
       amount: 50_000,
     });
 

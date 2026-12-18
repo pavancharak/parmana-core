@@ -40,7 +40,7 @@ For the actions with a connector, the approval signal and the resource it names 
 
 | `ACTION`                         | Policy in effect (step 3 confirms) | Approval signal   | Resource the approval names                                   | Other signals the policy reads                                                                           |
 | -------------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `managerApproved` | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
+| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `signedApproval`  | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
 | `github:pr-merge`                | `github-pr-approval` 1.1.0         | `mergeApproved`   | `intent.target`                                               | `branchProtected`, `repositoryAuthorized`, `requiredReviewsCompleted`, `riskScore`, `statusChecksPassed` |
 | `github:pr-fetch`                | `github-pr-read` 1.1.0             | `readApproved`    | `intent.target`                                               | none                                                                                                     |
 | `sandbox:receipt` (sandbox only) | `sandbox-receipt` 1.0.0            | `receiptApproved` | `intent.target`                                               | none; `note` equal to `intent.parameters.note`, at most 200 characters                                   |
@@ -112,16 +112,16 @@ Keep `callerId`. Your `authority.principalId` in step 4 must be one of `allowedP
   },
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount....",
   "signals": {
-    "facts": ["fraudCheckPassed", "managerApproved", "amount", "eligible"],
+    "facts": ["fraudCheckPassed", "signedApproval", "amount", "eligible"],
     "schema": {
       "eligible": "boolean",
-      "managerApproved": "boolean",
+      "signedApproval": "boolean",
       "fraudCheckPassed": "boolean",
       "amount": "number"
     },
     "bound": { "amount": "parameters.amount" },
     "approval": {
-      "managerApproved": {
+      "signedApproval": {
         "resourceId": "parameters.orderId",
         "value": "parameters.amount"
       }
@@ -236,14 +236,14 @@ with the current time.
   },
   "signals": {
     "eligible": true,
-    "managerApproved": false,
+    "signedApproval": false,
     "fraudCheckPassed": true,
     "amount": 5
   }
 }
 ```
 
-Sent as it is, this example is refused with `403 POLICY_DENIED`, because `managerApproved` is `false` and every refund
+Sent as it is, this example is refused with `403 POLICY_DENIED`, because `signedApproval` is `false` and every refund
 needs a signed manager approval. That refusal is the normal first step: it is what tells a person to approve. The
 version with the approval is below.
 
@@ -262,7 +262,7 @@ With a signed approval, send the signal as `true` and put the approval, exactly 
   "eligible": true,
   "fraudCheckPassed": true,
   "amount": 5,
-  "managerApproved": true,
+  "signedApproval": true,
   "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
 }
 ```

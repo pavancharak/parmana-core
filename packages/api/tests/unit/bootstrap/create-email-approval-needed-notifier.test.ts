@@ -31,7 +31,7 @@ const event: ApprovalNeededEvent = {
     intentParameters: { amount: 75000, currency: "INR" },
   },
   approvals: [
-    { signal: "managerApproved", resourceId: "ORD-1042", value: 75000 },
+    { signal: "signedApproval", resourceId: "ORD-1042", value: 75000 },
   ],
 };
 

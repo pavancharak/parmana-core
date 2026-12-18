@@ -12,7 +12,7 @@ import type { PolicySignals } from "../../src/types/PolicySignals.js";
 /**
  * release-with-approval 1.1.0 (G-65): refunds up to 10000 are automatic,
  * refunds above 10000 and up to 100000 need a manager approval, refunds
- * above 100000 are refused. managerApproved is only a policy fact here;
+ * above 100000 are refused. signedApproval is only a policy fact here;
  * that it is backed by a signed approval is declared in approvalSignals
  * and enforced by @parmana/approval's ApprovalSignalVerifier, tested
  * there and in the payment refund integration test.
@@ -33,7 +33,7 @@ describe("release-with-approval 1.1.0", () => {
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
       eligible: true,
-      managerApproved: false,
+      signedApproval: false,
       fraudCheckPassed: true,
       amount: 500,
       ...overrides,
@@ -47,9 +47,9 @@ describe("release-with-approval 1.1.0", () => {
     expect(policy.policyVersion).toBe("1.1.0");
   });
 
-  it("declares managerApproved as approval backed, for the order and amount in the Intent", () => {
+  it("declares signedApproval as approval backed, for the order and amount in the Intent", () => {
     expect(policy.approvalSignals).toEqual({
-      managerApproved: {
+      signedApproval: {
         resourceId: "parameters.orderId",
         value: "parameters.amount",
       },
@@ -70,27 +70,27 @@ describe("release-with-approval 1.1.0", () => {
     ],
     [
       "above the automatic limit, with manager approval",
-      { amount: 75_000, managerApproved: true },
+      { amount: 75_000, signedApproval: true },
       "approve-refund-with-manager-approval",
     ],
     [
       "exactly the maximum, with manager approval",
-      { amount: 100_000, managerApproved: true },
+      { amount: 100_000, signedApproval: true },
       "approve-refund-with-manager-approval",
     ],
     [
       "above the maximum, with manager approval",
-      { amount: 100_001, managerApproved: true },
+      { amount: 100_001, signedApproval: true },
       "reject-above-maximum",
     ],
     [
       "failed fraud check, with manager approval",
-      { fraudCheckPassed: false, managerApproved: true },
+      { fraudCheckPassed: false, signedApproval: true },
       "reject-fraud-check",
     ],
     [
       "not eligible, with manager approval",
-      { eligible: false, managerApproved: true },
+      { eligible: false, signedApproval: true },
       "reject-not-eligible",
     ],
   ] as const)("%s", (_name, overrides, expectedRuleId) => {

@@ -391,7 +391,7 @@ For the actions with a connector, the approval signal and the resource it names 
 
 | `ACTION`                         | Policy in effect (step 3 confirms) | Approval signal   | Resource the approval names                                   | Other signals the policy reads                                                                           |
 | -------------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `managerApproved` | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
+| `erp:invoice-pay`                | `release-with-approval` 1.2.0      | `signedApproval`  | `intent.parameters.orderId`, up to `intent.parameters.amount` | `eligible`, `fraudCheckPassed`, `amount` (equal to `intent.parameters.amount`)                           |
 | `github:pr-merge`                | `github-pr-approval` 1.1.0         | `mergeApproved`   | `intent.target`                                               | `branchProtected`, `repositoryAuthorized`, `requiredReviewsCompleted`, `riskScore`, `statusChecksPassed` |
 | `github:pr-fetch`                | `github-pr-read` 1.1.0             | `readApproved`    | `intent.target`                                               | none                                                                                                     |
 | `sandbox:receipt` (sandbox only) | `sandbox-receipt` 1.0.0            | `receiptApproved` | `intent.target`                                               | none; `note` equal to `intent.parameters.note`, at most 200 characters                                   |
@@ -463,16 +463,16 @@ Keep `callerId`. Your `authority.principalId` in step 4 must be one of `allowedP
   },
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount....",
   "signals": {
-    "facts": ["fraudCheckPassed", "managerApproved", "amount", "eligible"],
+    "facts": ["fraudCheckPassed", "signedApproval", "amount", "eligible"],
     "schema": {
       "eligible": "boolean",
-      "managerApproved": "boolean",
+      "signedApproval": "boolean",
       "fraudCheckPassed": "boolean",
       "amount": "number"
     },
     "bound": { "amount": "parameters.amount" },
     "approval": {
-      "managerApproved": {
+      "signedApproval": {
         "resourceId": "parameters.orderId",
         "value": "parameters.amount"
       }
@@ -587,14 +587,14 @@ with the current time.
   },
   "signals": {
     "eligible": true,
-    "managerApproved": false,
+    "signedApproval": false,
     "fraudCheckPassed": true,
     "amount": 5
   }
 }
 ```
 
-Sent as it is, this example is refused with `403 POLICY_DENIED`, because `managerApproved` is `false` and every refund
+Sent as it is, this example is refused with `403 POLICY_DENIED`, because `signedApproval` is `false` and every refund
 needs a signed manager approval. That refusal is the normal first step: it is what tells a person to approve. The
 version with the approval is below.
 
@@ -613,7 +613,7 @@ With a signed approval, send the signal as `true` and put the approval, exactly 
   "eligible": true,
   "fraudCheckPassed": true,
   "amount": 5,
-  "managerApproved": true,
+  "signedApproval": true,
   "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
 }
 ```
@@ -2200,7 +2200,7 @@ The flow for a refund of 75000 on order `INV-1042`:
 
 <Steps>
   <Step title="The agent's request is refused">
-    The agent sends the refund with `managerApproved: false`. Parmana refuses it with `403
+    The agent sends the refund with `signedApproval: false`. Parmana refuses it with `403
     POLICY_DENIED`: the refund needs a signed manager approval. Nothing is
     executed, and a signed [Refusal Record](/concepts/refusal-records) is stored.
   </Step>
@@ -2263,7 +2263,7 @@ The flow for a refund of 75000 on order `INV-1042`:
 
   </Step>
   <Step title="The agent sends a new request with the approval">
-    A new `businessTransactionId`, the same order and amount, `managerApproved: true`, and the
+    A new `businessTransactionId`, the same order and amount, `signedApproval: true`, and the
     contents of `approval.json` in `signals.approvalArtifact`:
 
     ```json
@@ -2271,7 +2271,7 @@ The flow for a refund of 75000 on order `INV-1042`:
       "eligible": true,
       "fraudCheckPassed": true,
       "amount": 75000,
-      "managerApproved": true,
+      "signedApproval": true,
       "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
     }
     ```
@@ -2287,10 +2287,10 @@ The flow for a refund of 75000 on order `INV-1042`:
   </Step>
 </Steps>
 
-`managerApproved: true` without a valid approval is refused, at any amount:
+`signedApproval: true` without a valid approval is refused, at any amount:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 The same happens for an approval for another order, a smaller amount, another action, a
@@ -2446,7 +2446,7 @@ refund refused for a failed fraud check, or above the maximum, sends nothing.
   "policyVersion": "1.2.0",
   "reason": "...",
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -2651,7 +2651,7 @@ placeholder to fix later, from day one.
   },
   "signals": {
     "eligible": true,
-    "managerApproved": true,
+    "signedApproval": true,
     "fraudCheckPassed": true,
     "amount": 500,
     "approvalArtifact": {
@@ -3756,7 +3756,7 @@ Some actions need a person each time. Under `release-with-approval` 1.2.0, every
 
 ```json
 "approvalSignals": {
-  "managerApproved": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
+  "signedApproval": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
 }
 ```
 
@@ -3767,12 +3767,12 @@ sequenceDiagram
     participant G as Agent
     participant S as Parmana
     participant M as Manager
-    G->>S: Refund 75000, managerApproved false
+    G->>S: Refund 75000, signedApproval false
     S-->>G: 403, every refund needs a signed manager approval for this order and amount
     M->>S: Finds the refusal (Refusal Records)
     M->>M: sign-approval.ts: this order, up to 75000, 15 min, once
     M-->>G: approval.json
-    G->>S: New request, managerApproved true, approvalArtifact
+    G->>S: New request, signedApproval true, approvalArtifact
     S->>S: Verify before authorizing, use it once
     S->>S: Gateway verifies again before release
     S-->>G: 200, refund executed, signed record
@@ -3799,7 +3799,7 @@ npx tsx scripts/sign-approval.ts \
 The agent sends a new request with the approval signal set to `true` and the contents of `approval.json` in `signals.approvalArtifact`. Parmana checks the approver is trusted and not revoked, the Ed25519 signature, the expiry, the action, the resource and the amount taken from the request, never from the agent's signals, and that the approval was not used before. It checks again at the gateway just before release. Without a valid approval the request is refused:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 To find refusals waiting for a manager, query the Refusal Records for `matchedRuleId = 'reject-manager-approval-required'` (see [Human approval](/concepts/human-approval#review-refused-requests)).
@@ -4401,7 +4401,7 @@ To approve, sign on your own machine:
   capability  erp:invoice-pay
   resourceId  INV-1042
   maxAmount   75000
-  signal      managerApproved
+  signal      signedApproval
 
 Then send the approval to the agent, which resends the request with it.
 If you do not approve, do nothing: the request stays refused.
@@ -4441,7 +4441,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Step>
   <Step title="Send a test request">
     Send a request the policy refuses only for want of an approval, for example a refund with
-    `managerApproved: false` and every other fact true. Your endpoint receives an event.
+    `signedApproval: false` and every other fact true. Your endpoint receives an event.
   </Step>
 </Steps>
 
@@ -4465,7 +4465,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
     "intentParameters": { "amount": 75000, "currency": "INR" }
   },
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -4523,7 +4523,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
 
   <Expandable title="properties">
     <ResponseField name="signal" type="string" required>
-      The approval signal, such as `managerApproved`. The agent sets it to `true` on the new
+      The approval signal, such as `signedApproval`. The agent sets it to `true` on the new
       request.
     </ResponseField>
     <ResponseField name="resourceId" type="string">
@@ -5447,13 +5447,13 @@ sent as `Authorization: Bearer <key>`. Nothing about the request was read.
 
 `POLICY_DENIED` covers every refusal by the decision, each with its own message:
 
-| Message starts with                                                                                                                | Cause and fix                                                                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                      | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
-| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                           | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
-| `Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
-| `Rejected: declared signal(s) do not match the executed intent (amount=900 != intent.parameters.amount=750).`                      | A bound signal does not equal its request field. Copy the value from the request.                                       |
-| `Rejected: no version of policy "p"... has been approved through policy governance`                                                | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
+| Message starts with                                                                                                              | Cause and fix                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| The policy's own reason, for example `Refund rejected. Every refund needs...`                                                    | A rule refused. If it asks for an approval, get one signed and send a new transaction.                                  |
+| `Rejected: capability "x" requires policy "p"@"v", but... was declared.`                                                         | The request names another policy or an old version. Read `GET /policies/in-effect` and send that.                       |
+| `Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).` | The approval is missing, expired, used, by an untrusted key, for another resource, or below the amount. Sign a new one. |
+| `Rejected: declared signal(s) do not match the executed intent (amount=900 != intent.parameters.amount=750).`                    | A bound signal does not equal its request field. Copy the value from the request.                                       |
+| `Rejected: no version of policy "p"... has been approved through policy governance`                                              | No approved version yet. Approve one ([Chapter 4](/build-book/04-policies)).                                            |
 
 ### 404: not found
 
@@ -5904,8 +5904,8 @@ resource and amount are in the request (`signals.approval`). It never returns th
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
 inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 Call it before every request and send `policy` exactly as returned. It throws `AuthorizationError` (403,
@@ -7144,9 +7144,9 @@ in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version          # "1.2.0"
 in_effect.policy.schema_version   # "1.0.0"
-in_effect.signals.facts           # ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
+in_effect.signals.facts           # ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
 in_effect.signals.bound           # {"amount": "parameters.amount"}
-in_effect.signals.approval        # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
+in_effect.signals.approval        # {"signedApproval": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
 Call it before every request and declare `name`, `version` and `schemaVersion` exactly as returned. It raises

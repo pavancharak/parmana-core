@@ -101,7 +101,7 @@ To approve, sign on your own machine:
   capability  erp:invoice-pay
   resourceId  INV-1042
   maxAmount   75000
-  signal      managerApproved
+  signal      signedApproval
 
 Then send the approval to the agent, which resends the request with it.
 If you do not approve, do nothing: the request stays refused.
@@ -141,7 +141,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
   </Step>
   <Step title="Send a test request">
     Send a request the policy refuses only for want of an approval, for example a refund with
-    `managerApproved: false` and every other fact true. Your endpoint receives an event.
+    `signedApproval: false` and every other fact true. Your endpoint receives an event.
   </Step>
 </Steps>
 
@@ -165,7 +165,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
     "intentParameters": { "amount": 75000, "currency": "INR" }
   },
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```
@@ -223,7 +223,7 @@ same rules as the webhook: one attempt, a failure is logged and never changes th
 
   <Expandable title="properties">
     <ResponseField name="signal" type="string" required>
-      The approval signal, such as `managerApproved`. The agent sets it to `true` on the new
+      The approval signal, such as `signedApproval`. The agent sets it to `true` on the new
       request.
     </ResponseField>
     <ResponseField name="resourceId" type="string">

@@ -64,7 +64,7 @@ const POLICY = {
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
   approvalSignals: {
-    managerApproved: {
+    signedApproval: {
       resourceId: "parameters.orderId",
       value: "parameters.amount",
     },
@@ -98,14 +98,14 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     });
 
     const violations = await verifier.findViolations(request(used), {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals);
 
     expect(violations).toEqual([]);
     expect(used).toHaveLength(1);
     expect(used[0]).toEqual({
-      signalKey: "managerApproved",
+      signalKey: "signedApproval",
       approvalId: artifact.payload.approvalId,
       approverId: "approver-1",
       keyId: "approver-1-key-1",
@@ -125,7 +125,7 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     });
 
     const violations = await verifier.findViolations(request(used), {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals);
 
@@ -143,7 +143,7 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     const violations = await verifier.findViolations(
       { ...request([]), usedApprovals: undefined },
       {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: JSON.parse(JSON.stringify(artifact)),
       } as PolicySignals,
     );
@@ -160,7 +160,7 @@ describe("ApprovalSignalVerifier with deferred consumption (G-143, O1)", () => {
       value: 75_000,
     });
     const signals = {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals;
 
@@ -192,7 +192,7 @@ describe("ApprovalSignalVerifier with deferred consumption (G-143, O1)", () => {
       value: 75_000,
     });
     const signals = {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals;
 

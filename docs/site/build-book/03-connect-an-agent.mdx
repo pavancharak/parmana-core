@@ -59,16 +59,16 @@ refused.
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
 inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 ```python Python
 in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version        # "1.2.0"
-in_effect.signals.facts         # ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
-in_effect.signals.approval      # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
+in_effect.signals.facts         # ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+in_effect.signals.approval      # {"signedApproval": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
 </CodeGroup>
@@ -98,7 +98,7 @@ const transaction = createBusinessTransaction({
     eligible: true,
     fraudCheckPassed: true,
     amount: 750, // bound: must equal parameters.amount
-    managerApproved: false, // true only with a signed approval, step 4
+    signedApproval: false, // true only with a signed approval, step 4
   },
 });
 ```
@@ -117,7 +117,7 @@ transaction = create_business_transaction(
         "eligible": True,
         "fraudCheckPassed": True,
         "amount": 750,  # bound: must equal parameters.amount
-        "managerApproved": False,  # true only with a signed approval, step 4
+        "signedApproval": False,  # true only with a signed approval, step 4
     },
 )
 ```
@@ -169,7 +169,7 @@ amount ([Chapter 5](/build-book/05-human-approvals)). The agent sends a **new** 
 `true` and the signed approval in `signals.approvalArtifact`:
 
 ```typescript
-signals: {...signals, managerApproved: true, approvalArtifact: approval }
+signals: {...signals, signedApproval: true, approvalArtifact: approval }
 ```
 
 The server verifies the approval before it decides and again just before release, and accepts it once.

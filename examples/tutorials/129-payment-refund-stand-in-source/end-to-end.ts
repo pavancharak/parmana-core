@@ -325,7 +325,7 @@ async function main(): Promise<void> {
     "payments/pay_ABC123",
     5_000,
     {
-      signals: { managerApproved: true, approvalArtifact: approval },
+      signals: { signedApproval: true, approvalArtifact: approval },
     },
   );
   const happy = await run("refund-001 (5000, approved)", happyTx);
@@ -334,14 +334,14 @@ async function main(): Promise<void> {
   await run(
     "2a. Same approval sent again (must be refused: single use)",
     refundTransaction("refund-002", "payments/pay_ABC123", 5_000, {
-      signals: { managerApproved: true, approvalArtifact: approval },
+      signals: { signedApproval: true, approvalArtifact: approval },
     }),
   );
   await run(
     "2b. Approval for 5000 used for 6000 (must be refused)",
     refundTransaction("refund-003", "payments/pay_ABC123", 6_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_ABC123", 5_000),
       },
     }),
@@ -350,7 +350,7 @@ async function main(): Promise<void> {
     "2c. Payment already fully refunded, approval present (must be refused)",
     refundTransaction("refund-004", "payments/pay_DEF456", 5_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_DEF456", 5_000),
       },
     }),
@@ -360,7 +360,7 @@ async function main(): Promise<void> {
     refundTransaction("refund-005", "payments/pay_DEF456", 5_000, {
       signals: {
         eligible: true,
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns("payments/pay_DEF456", 5_000),
       },
     }),
@@ -369,7 +369,7 @@ async function main(): Promise<void> {
     "2e. Payment provider unreachable (must be refused, fails closed)",
     refundTransaction("refund-006", OFFLINE_TARGET, 5_000, {
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await managerSigns(OFFLINE_TARGET, 5_000),
       },
     }),

@@ -101,7 +101,7 @@ const CASES: readonly Case[] = [
   {
     name: "release-with-approval",
     version: "1.2.0",
-    approvalFact: "managerApproved",
+    approvalFact: "signedApproval",
     resourceId: "parameters.orderId",
     permissive: {
       eligible: true,

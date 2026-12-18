@@ -39,7 +39,7 @@ describe("Reference Policy Evaluation", () => {
       name: "release-with-approval",
       file: "release-with-approval/1.2.0/policy.json",
       signals: {
-        managerApproved: true,
+        signedApproval: true,
         eligible: true,
         fraudCheckPassed: true,
         amount: 5000,

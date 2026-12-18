@@ -13,7 +13,7 @@ import type { PolicySignals } from "../../src/types/PolicySignals.js";
  * release-with-approval 1.2.0 (G-75): every refund needs a manager approval,
  * refunds of 0 or less and above 100000 are refused. In 1.1.0 a refund
  * up to 10000 was approved on the caller's word that it was eligible and
- * passed the fraud check. managerApproved is backed by a signed approval
+ * passed the fraud check. signedApproval is backed by a signed approval
  * through approvalSignals, enforced by ApprovalSignalVerifier.
  */
 describe("release-with-approval 1.2.0", () => {
@@ -32,7 +32,7 @@ describe("release-with-approval 1.2.0", () => {
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
       eligible: true,
-      managerApproved: true,
+      signedApproval: true,
       fraudCheckPassed: true,
       amount: 500,
       ...overrides,
@@ -43,7 +43,7 @@ describe("release-with-approval 1.2.0", () => {
     expect(() => new PolicyValidator().validate(policy)).not.toThrow();
     expect(policy.policyVersion).toBe("1.2.0");
     expect(policy.approvalSignals).toEqual({
-      managerApproved: {
+      signedApproval: {
         resourceId: "parameters.orderId",
         value: "parameters.amount",
       },
@@ -53,7 +53,7 @@ describe("release-with-approval 1.2.0", () => {
   it.each([
     [
       "a small refund, no manager",
-      { managerApproved: false },
+      { signedApproval: false },
       "reject-manager-approval-required",
     ],
     [

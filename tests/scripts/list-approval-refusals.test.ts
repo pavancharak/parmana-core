@@ -28,7 +28,7 @@ const records: Record<string, unknown> = {
       signals: {
         eligible: true,
         fraudCheckPassed: true,
-        managerApproved: false,
+        signedApproval: false,
         amount: 50000,
       },
     },
@@ -43,7 +43,7 @@ const records: Record<string, unknown> = {
       signals: {
         eligible: true,
         fraudCheckPassed: false,
-        managerApproved: false,
+        signedApproval: false,
         amount: 50000,
       },
     },
@@ -58,7 +58,7 @@ const records: Record<string, unknown> = {
       signals: {
         eligible: true,
         fraudCheckPassed: true,
-        managerApproved: true,
+        signedApproval: true,
         amount: 150000,
       },
     },
@@ -160,7 +160,7 @@ describe("list-approval-refusals", () => {
         signals: {
           eligible: true,
           fraudCheckPassed: true,
-          managerApproved: true,
+          signedApproval: true,
         },
       },
     };

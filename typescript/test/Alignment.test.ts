@@ -164,11 +164,11 @@ describe("policy in effect", () => {
       },
       description: "Every refund needs a signed manager approval.",
       signals: {
-        facts: ["managerApproved", "amount"],
-        schema: { managerApproved: "boolean", amount: "number" },
+        facts: ["signedApproval", "amount"],
+        schema: { signedApproval: "boolean", amount: "number" },
         bound: { amount: "parameters.amount" },
         approval: {
-          managerApproved: {
+          signedApproval: {
             resourceId: "parameters.orderId",
             value: "parameters.amount",
           },
@@ -180,7 +180,7 @@ describe("policy in effect", () => {
     const result = await client.policyInEffect("billing:adjust");
 
     expect(result).toEqual(body);
-    expect(result.signals.approval.managerApproved?.resourceId).toBe(
+    expect(result.signals.approval.signedApproval?.resourceId).toBe(
       "parameters.orderId",
     );
     expect(transport.lastRequest).toMatchObject({

@@ -1682,7 +1682,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -2048,7 +2048,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -2836,7 +2836,7 @@ paths:
                 eligible: true,
                 fraudCheckPassed: true,
                 amount: 750,
-                managerApproved: true,
+                signedApproval: true,
                 approvalArtifact: approval,
               },
             });
@@ -6217,18 +6217,18 @@ paths:
                     signals:
                       facts:
                         - fraudCheckPassed
-                        - managerApproved
+                        - signedApproval
                         - amount
                         - eligible
                       schema:
                         eligible: boolean
-                        managerApproved: boolean
+                        signedApproval: boolean
                         fraudCheckPassed: boolean
                         amount: number
                       bound:
                         amount: parameters.amount
                       approval:
-                        managerApproved:
+                        signedApproval:
                           resourceId: parameters.orderId
                           value: parameters.amount
         "400":

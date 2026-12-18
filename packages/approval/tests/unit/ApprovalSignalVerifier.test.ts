@@ -96,7 +96,7 @@ function policy(approvalSignals?: Policy["approvalSignals"]): Policy {
 // A refund: resource and amount.
 //
 const REFUND_POLICY = policy({
-  managerApproved: {
+  signedApproval: {
     resourceId: "parameters.orderId",
     value: "parameters.amount",
   },
@@ -149,7 +149,7 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest(), {
-          managerApproved: true,
+          signedApproval: true,
           approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
@@ -164,7 +164,7 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest(), {
-          managerApproved: true,
+          signedApproval: true,
           amount: 20_000,
           amount: 20_000,
           approvalArtifact: await sign("billing:adjust", "order-1", {
@@ -173,7 +173,7 @@ describe("ApprovalSignalVerifier", () => {
             value: 20_000,
           }),
         }),
-      ).toEqual([REFUSED("managerApproved")]);
+      ).toEqual([REFUSED("signedApproval")]);
     });
 
     it.each([
@@ -184,14 +184,14 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest(), {
-          managerApproved: true,
+          signedApproval: true,
           approvalArtifact: await sign(capability, resourceId, {
             field: "value",
             comparator: "lte",
             value: 75_000,
           }),
         }),
-      ).toEqual([REFUSED("managerApproved")]);
+      ).toEqual([REFUSED("signedApproval")]);
     });
 
     it.each(["amount", "resourceId", "amountDeltaAbs"])(
@@ -201,14 +201,14 @@ describe("ApprovalSignalVerifier", () => {
 
         expect(
           await verifier.findViolations(refundRequest(), {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await sign("billing:adjust", "order-1", {
               field,
               comparator: "lte",
               value: 75_000,
             }),
           }),
-        ).toEqual([REFUSED("managerApproved")]);
+        ).toEqual([REFUSED("signedApproval")]);
       },
     );
 
@@ -217,9 +217,9 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest(), {
-          managerApproved: true,
+          signedApproval: true,
         }),
-      ).toEqual([REFUSED("managerApproved")]);
+      ).toEqual([REFUSED("signedApproval")]);
     });
 
     it.each([
@@ -235,7 +235,7 @@ describe("ApprovalSignalVerifier", () => {
         const violations = await verifier.findViolations(
           refundRequest({ intentParameters }),
           {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await sign("billing:adjust", "order-1", {
               field: "value",
               comparator: "lte",
@@ -366,7 +366,7 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest(), {
-          managerApproved: false,
+          signedApproval: false,
         }),
       ).toEqual([]);
       expect(spy).not.toHaveBeenCalled();
@@ -394,7 +394,7 @@ describe("ApprovalSignalVerifier", () => {
       const violations = await verifier.findViolations(
         refundRequest({ policy: undefined, stage: "release" }),
         {
-          managerApproved: true,
+          signedApproval: true,
           approvalArtifact: await sign("billing:adjust", "order-1", {
             field: "value",
             comparator: "lte",
@@ -412,7 +412,7 @@ describe("ApprovalSignalVerifier", () => {
 
       expect(
         await verifier.findViolations(refundRequest({ policy: undefined }), {
-          managerApproved: false,
+          signedApproval: false,
         }),
       ).toEqual([]);
     });
@@ -422,7 +422,7 @@ describe("ApprovalSignalVerifier", () => {
     it("uses the approval at authorization, accepts it again at release, and refuses it on a new request", async () => {
       const { verifier } = setup();
       const signals = {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await sign("billing:adjust", "order-1", {
           field: "value",
           comparator: "lte",
@@ -446,7 +446,7 @@ describe("ApprovalSignalVerifier", () => {
         ),
       ).toEqual([
         {
-          ...REFUSED("managerApproved"),
+          ...REFUSED("signedApproval"),
           reason: "the signed approval has already been used",
         },
       ]);
@@ -455,7 +455,7 @@ describe("ApprovalSignalVerifier", () => {
     it("does not use an approval at release", async () => {
       const { verifier } = setup();
       const signals = {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: await sign("billing:adjust", "order-1", {
           field: "value",
           comparator: "lte",
@@ -483,7 +483,7 @@ describe("ApprovalSignalVerifier", () => {
             intentParameters: { orderId: "order-1", amount: 90_000 },
           }),
           {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await sign("billing:adjust", "order-1", {
               field: "value",
               comparator: "lte",
@@ -491,7 +491,7 @@ describe("ApprovalSignalVerifier", () => {
             }),
           },
         ),
-      ).toEqual([REFUSED("managerApproved")]);
+      ).toEqual([REFUSED("signedApproval")]);
     });
   });
 
@@ -502,7 +502,7 @@ describe("ApprovalSignalVerifier", () => {
         value: "parameters.amount",
         artifact: "financeApproval",
       },
-      managerApproved: {
+      signedApproval: {
         resourceId: "parameters.orderId",
         value: "parameters.amount",
         artifact: "managerApproval",
@@ -520,7 +520,7 @@ describe("ApprovalSignalVerifier", () => {
       expect(
         await verifier.findViolations(refundRequest({ policy: TWO_POLICY }), {
           financeApproved: true,
-          managerApproved: true,
+          signedApproval: true,
           financeApproval: await sign("billing:adjust", "order-1", scope),
           managerApproval: await sign("billing:adjust", "order-1", scope),
         }),
@@ -539,16 +539,16 @@ describe("ApprovalSignalVerifier", () => {
       expect(
         await verifier.findViolations(refundRequest({ policy: TWO_POLICY }), {
           financeApproved: true,
-          managerApproved: true,
+          signedApproval: true,
           financeApproval: good,
           managerApproval: await sign("billing:adjust", "order-9", scope),
         }),
-      ).toEqual([REFUSED("managerApproved")]);
+      ).toEqual([REFUSED("signedApproval")]);
 
       expect(
         await verifier.findViolations(refundRequest({ policy: TWO_POLICY }), {
           financeApproved: true,
-          managerApproved: true,
+          signedApproval: true,
           financeApproval: good,
           managerApproval: await sign("billing:adjust", "order-1", scope),
         }),
@@ -563,7 +563,7 @@ describe("ApprovalSignalVerifier", () => {
       await verifier.findViolations(
         refundRequest({
           policy: policy({
-            managerApproved: {
+            signedApproval: {
               resourceId: "parameters.order.id",
               value: "parameters.order.amount",
             },
@@ -571,7 +571,7 @@ describe("ApprovalSignalVerifier", () => {
           intentParameters: { order: { id: "order-1", amount: 500 } },
         }),
         {
-          managerApproved: true,
+          signedApproval: true,
           approvalArtifact: await sign(
             "billing:adjust",
             "order-1",
@@ -591,12 +591,12 @@ describe("ApprovalSignalVerifier", () => {
   // failing.
   describe("resolving the resource and the amount from the Intent", () => {
     const missingResource = (path: string) => ({
-      signalKey: "managerApproved",
+      signalKey: "signedApproval",
       declaredValue: true,
       actualValue: `<missing: ${path} is required to verify an approval>`,
     });
     const missingNumber = (path: string) => ({
-      signalKey: "managerApproved",
+      signalKey: "signedApproval",
       declaredValue: true,
       actualValue: `<missing: ${path} must be a number to verify an approval>`,
     });
@@ -617,7 +617,7 @@ describe("ApprovalSignalVerifier", () => {
         await verifier.findViolations(
           refundRequest({
             policy: policy({
-              managerApproved: {
+              signedApproval: {
                 resourceId: resourcePath,
                 value: "parameters.amount",
               },
@@ -629,7 +629,7 @@ describe("ApprovalSignalVerifier", () => {
             },
           }),
           {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await approvalFor("order-1"),
           },
         ),
@@ -647,7 +647,7 @@ describe("ApprovalSignalVerifier", () => {
           await verifier.findViolations(
             refundRequest({
               policy: policy({
-                managerApproved: {
+                signedApproval: {
                   resourceId: "parameters.order.id",
                   value: "parameters.amount",
                 },
@@ -655,7 +655,7 @@ describe("ApprovalSignalVerifier", () => {
               intentParameters: { order, amount: 75_000 },
             }),
             {
-              managerApproved: true,
+              signedApproval: true,
               approvalArtifact: await approvalFor("order-1"),
             },
           ),
@@ -671,7 +671,7 @@ describe("ApprovalSignalVerifier", () => {
             intentParameters: { orderId: "order-1", amount: Infinity },
           }),
           {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await approvalFor("order-1", {
               field: "value",
               comparator: "gt",
@@ -690,7 +690,7 @@ describe("ApprovalSignalVerifier", () => {
             intentParameters: { orderId: Infinity, amount: 75_000 },
           }),
           {
-            managerApproved: true,
+            signedApproval: true,
             approvalArtifact: await approvalFor("Infinity"),
           },
         ),

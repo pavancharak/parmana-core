@@ -88,7 +88,7 @@ The flow for a refund of 75000 on order `INV-1042`:
 
 <Steps>
   <Step title="The agent's request is refused">
-    The agent sends the refund with `managerApproved: false`. Parmana refuses it with `403
+    The agent sends the refund with `signedApproval: false`. Parmana refuses it with `403
     POLICY_DENIED`: the refund needs a signed manager approval. Nothing is
     executed, and a signed [Refusal Record](/concepts/refusal-records) is stored.
   </Step>
@@ -151,7 +151,7 @@ The flow for a refund of 75000 on order `INV-1042`:
 
   </Step>
   <Step title="The agent sends a new request with the approval">
-    A new `businessTransactionId`, the same order and amount, `managerApproved: true`, and the
+    A new `businessTransactionId`, the same order and amount, `signedApproval: true`, and the
     contents of `approval.json` in `signals.approvalArtifact`:
 
     ```json
@@ -159,7 +159,7 @@ The flow for a refund of 75000 on order `INV-1042`:
       "eligible": true,
       "fraudCheckPassed": true,
       "amount": 75000,
-      "managerApproved": true,
+      "signedApproval": true,
       "approvalArtifact": { "payload": { "...": "..." }, "signature": { "...": "..." } }
     }
     ```
@@ -175,10 +175,10 @@ The flow for a refund of 75000 on order `INV-1042`:
   </Step>
 </Steps>
 
-`managerApproved: true` without a valid approval is refused, at any amount:
+`signedApproval: true` without a valid approval is refused, at any amount:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 The same happens for an approval for another order, a smaller amount, another action, a
@@ -334,7 +334,7 @@ refund refused for a failed fraud check, or above the maximum, sends nothing.
   "policyVersion": "1.2.0",
   "reason": "...",
   "approvals": [
-    { "signal": "managerApproved", "resourceId": "INV-1042", "value": 75000 }
+    { "signal": "signedApproval", "resourceId": "INV-1042", "value": 75000 }
   ]
 }
 ```

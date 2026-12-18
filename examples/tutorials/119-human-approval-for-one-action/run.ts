@@ -38,12 +38,12 @@ import { join } from "node:path";
 // The live policy policies/release-with-approval/1.0.0/policy.json says:
 //   * a refund is refused unless the payment source confirms the payment is
 //     refundable (the source is asked by Parmana; the agent cannot declare it);
-//   * with the source's confirmation, a refund needs managerApproved, which
+//   * with the source's confirmation, a refund needs signedApproval, which
 //     counts only with a signed approval artifact from a trusted approver for
 //     this payment (resourceId = the Intent target), at least this amount, not
 //     expired and never used before.
 //
-// managerApproved is declared in the policy's approvalSignals. The agent sends
+// signedApproval is declared in the policy's approvalSignals. The agent sends
 // no approval flag of its own: the signal is true only when the approval
 // checks out. ApprovalSignalVerifier checks it before authorization, and again,
 // without using it up, at the gateway just before release.
@@ -126,7 +126,7 @@ interface RefundRequest {
 function signalsFor(refund: RefundRequest): PolicySignals {
   return {
     amount: refund.amount,
-    managerApproved: refund.approval !== undefined,
+    signedApproval: refund.approval !== undefined,
     // Arrives over HTTP as JSON inside the request's signals.
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),

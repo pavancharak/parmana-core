@@ -36,7 +36,7 @@ describe("Reference Policy Negative Evaluation", () => {
       file: "../refused/release-with-approval/1.0.0/policy.json",
       signals: {
         eligible: false,
-        managerApproved: false,
+        signedApproval: false,
         fraudCheckPassed: false,
         amount: 50000,
       },
@@ -46,7 +46,7 @@ describe("Reference Policy Negative Evaluation", () => {
       file: "../refused/release-with-approval/1.1.0/policy.json",
       signals: {
         eligible: true,
-        managerApproved: false,
+        signedApproval: false,
         fraudCheckPassed: true,
         amount: 50000,
       },

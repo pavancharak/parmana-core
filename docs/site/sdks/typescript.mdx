@@ -386,8 +386,8 @@ resource and amount are in the request (`signals.approval`). It never returns th
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
 inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "amount", "eligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 Call it before every request and send `policy` exactly as returned. It throws `AuthorizationError` (403,

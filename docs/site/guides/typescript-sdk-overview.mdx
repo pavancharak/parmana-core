@@ -170,7 +170,7 @@ const refund = createBusinessTransaction({
     amount: 500,
     // Every refund needs the manager's signed approval for this order and
     // amount (signApproval on the manager's machine). Without it: refused.
-    managerApproved: true,
+    signedApproval: true,
     approvalArtifact: approval,
   },
 });

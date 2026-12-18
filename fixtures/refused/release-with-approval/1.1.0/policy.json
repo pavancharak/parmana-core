@@ -5,7 +5,7 @@
   "description": "Authorizes customer refunds. Refunds up to 10000 are approved automatically after the eligibility and fraud checks. Refunds above 10000 and up to 100000 also need a signed manager approval. Refunds above 100000 are refused.",
   "signalsSchema": {
     "eligible": "boolean",
-    "managerApproved": "boolean",
+    "signedApproval": "boolean",
     "fraudCheckPassed": "boolean",
     "amount": "number"
   },
@@ -13,7 +13,7 @@
     "amount": "parameters.amount"
   },
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "resourceId": "parameters.orderId",
       "value": "parameters.amount"
     }
@@ -101,7 +101,7 @@
             "value": 100000
           },
           {
-            "fact": "managerApproved",
+            "fact": "signedApproval",
             "operator": "is_true"
           }
         ]
@@ -120,7 +120,7 @@
       },
       "outcome": {
         "action": "reject",
-        "reason": "Refund rejected because amounts above 10000 require a signed manager approval. Retry as a new request with managerApproved true and the approval in signals.approvalArtifact."
+        "reason": "Refund rejected because amounts above 10000 require a signed manager approval. Retry as a new request with signedApproval true and the approval in signals.approvalArtifact."
       }
     },
     {

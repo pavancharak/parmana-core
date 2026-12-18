@@ -14,7 +14,7 @@
             "operator": "eq"
           },
           {
-            "fact": "managerApproved",
+            "fact": "signedApproval",
             "operator": "is_true"
           }
         ]
@@ -57,11 +57,11 @@
     }
   },
   "signalsSchema": {
-    "managerApproved": "boolean",
+    "signedApproval": "boolean",
     "eligible": "boolean"
   },
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "value": "parameters.amount",
       "resourceId": "target"
     }

@@ -78,12 +78,12 @@ describe("policy version taken from policy governance (G-66)", () => {
       policyVersion: version,
       schemaVersion: "1.0.0",
       approvalSignals: {
-        managerApproved: { resourceId: "parameters.orderId" },
+        signedApproval: { resourceId: "parameters.orderId" },
       },
       rules: [
         {
           id: "approve",
-          condition: { fact: "managerApproved", operator: "is_true" },
+          condition: { fact: "signedApproval", operator: "is_true" },
           outcome: {
             action: PolicyAction.APPROVE,
             reason: `approved under ${version}`,

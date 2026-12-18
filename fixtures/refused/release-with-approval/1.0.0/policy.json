@@ -5,7 +5,7 @@
   "description": "Authorizes customer refunds after validating refund eligibility, approval, fraud assessment, and refund amount limits.",
   "signalsSchema": {
     "eligible": "boolean",
-    "managerApproved": "boolean",
+    "signedApproval": "boolean",
     "fraudCheckPassed": "boolean",
     "amount": "number"
   },
@@ -24,7 +24,7 @@
             "value": true
           },
           {
-            "fact": "managerApproved",
+            "fact": "signedApproval",
             "operator": "eq",
             "value": true
           },
@@ -86,9 +86,9 @@
       "claim": "fact.fraudCheckPassed",
       "subject": "target"
     },
-    "managerApproved": {
+    "signedApproval": {
       "source": "trusted-test",
-      "claim": "fact.managerApproved",
+      "claim": "fact.signedApproval",
       "subject": "target"
     },
     "eligible": {

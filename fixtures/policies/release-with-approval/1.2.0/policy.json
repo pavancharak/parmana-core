@@ -5,7 +5,7 @@
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval for that order, covering that amount. The eligibility and fraud signals come from the caller, so they can only refuse a refund, never authorize one on their own. Refunds above 100000 are refused.",
   "signalsSchema": {
     "eligible": "boolean",
-    "managerApproved": "boolean",
+    "signedApproval": "boolean",
     "fraudCheckPassed": "boolean",
     "amount": "number"
   },
@@ -13,7 +13,7 @@
     "amount": "parameters.amount"
   },
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "resourceId": "parameters.orderId",
       "value": "parameters.amount"
     }
@@ -71,7 +71,7 @@
       "condition": {
         "all": [
           {
-            "fact": "managerApproved",
+            "fact": "signedApproval",
             "operator": "is_true"
           },
           {
@@ -106,7 +106,7 @@
       },
       "outcome": {
         "action": "reject",
-        "reason": "Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with managerApproved true, and every other policy condition satisfied."
+        "reason": "Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with signedApproval true, and every other policy condition satisfied."
       }
     }
   ],

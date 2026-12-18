@@ -91,7 +91,7 @@ Simplest path: set `authority.principalId` to your own caller id.
   },
   "signals": {
     "eligible": true,
-    "managerApproved": true,
+    "signedApproval": true,
     "fraudCheckPassed": true,
     "amount": 50,
     "approvalArtifact": {
@@ -108,7 +108,7 @@ Hard requirements, all fail-closed with a clear `400`/`403` if wrong:
 
 - **Every request needs a signed human approval** in `signals.approvalArtifact`, for this
   action and resource (and amount, where the policy names one), with the policy's approval
-  signal set `true`. `managerApproved: true` without it is refused. See
+  signal set `true`. `signedApproval: true` without it is refused. See
   [Human approval](/concepts/human-approval).
 - `businessTransactionId` **must be a real UUID**, not a slug.
 - `authority.authorityType` must be one of `USER`, `ROLE`, `SERVICE`, `ORGANIZATION`. An
@@ -134,7 +134,7 @@ Older versions that approved without a person (such as `disbursement@2.0.0` or
 | `agent-disbursement@1.1.0`    | An autonomous agent paying a vendor, within limits       | `humanApproved`, for `target`, up to `parameters.amount` |
 | `api-key-issuance@1.1.0`      | Issuing a new API key                                    | `humanApproved`, for `target`                            |
 | `connector-capability@1.1.0`  | Capability based connector authorization (reference)     | `humanApproved`, for `target`                            |
-| `release-with-approval@1.2.0` | Customer refunds (`erp:invoice-pay`)                     | `managerApproved`, for the order, up to the amount       |
+| `release-with-approval@1.2.0` | Customer refunds (`erp:invoice-pay`)                     | `signedApproval`, for the order, up to the amount        |
 | `database-change@3.1.0`       | Production DB changes                                    | `humanApproved`, for `target`                            |
 | `expense-reimbursement@1.1.0` | Employee expense reimbursement, the worked example below | `humanApproved`, for `target`, up to `parameters.amount` |
 | `llm-tool-call@1.1.0`         | A tool call an AI makes                                  | `humanApproval`, for the tool                            |

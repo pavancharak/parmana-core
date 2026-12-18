@@ -66,13 +66,13 @@ It ends with:
 
 ```text
 1. A refund of 5000 with no manager: refused, every refund needs one (the agent's own eligibility and fraud claims are not enough)
-  REFUSED   reject-manager-approval-required: Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with managerApproved true, and every other policy condition satisfied.
+  REFUSED   reject-manager-approval-required: Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with signedApproval true, and every other policy condition satisfied.
 
 2. A refund of 75000 with no manager: refused (the server also writes a signed Refusal Record a manager can review)
   REFUSED   reject-manager-approval-required: Refund rejected....
 
-3. The agent sends managerApproved: true with no approval: refused
-  REFUSED   approval check: managerApproved=true != verified false
+3. The agent sends signedApproval: true with no approval: refused
+  REFUSED   approval check: signedApproval=true != verified false
 
 The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, once.
 
@@ -83,13 +83,13 @@ The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, 
   PASSED    release stage, approval verified, not consumed
 
 5. The same approval sent again on another request: refused, an approval is used once
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 6. An approval up to 75000 used for 90000: refused, the amount comes from the request
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 7. An approval for another order: refused
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 8. A refund of 150000, even with an approval: refused by the policy maximum
   REFUSED   reject-above-maximum: Refund rejected because the requested refund amount exceeds the maximum of 100000, even with a manager approval.
@@ -100,7 +100,7 @@ The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, 
 Read it as the four rules of [Chapter 1](/build-book/01-how-parmana-works) in action:
 
 - The agent's own claims (eligible, fraud check passed) never approve a refund (steps 1 and 2).
-- Saying `managerApproved: true` is worth nothing without a signed approval (step 3).
+- Saying `signedApproval: true` is worth nothing without a signed approval (step 3).
 - A signed approval covers one action, one resource, up to one amount, once (steps 5 to 7).
 - The policy still applies to an approved request (step 8).
 

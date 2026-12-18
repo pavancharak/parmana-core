@@ -27,7 +27,7 @@ const BASE_OPTIONS = {
   },
   signals: {
     eligible: true,
-    managerApproved: true,
+    signedApproval: true,
     fraudCheckPassed: true,
     amount: 5,
   },

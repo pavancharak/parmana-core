@@ -39,7 +39,7 @@ import { MemoryApprovalNonceLedger } from "@parmana/storage";
 //   * eligible: a trusted source (named "eligibility-source" in the policy)
 //     must confirm the payment is eligible. Parmana asks the source
 //     itself; the caller's signals do not count.
-//   * managerApproved: a signed approval from a manager, for this payment
+//   * signedApproval: a signed approval from a manager, for this payment
 //     and at least this amount, used once.
 //
 // The payment source here is a STAND-IN: an in-process table of payments,
@@ -174,7 +174,7 @@ async function decide(
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),
     }),
-    managerApproved: refund.approval !== undefined,
+    signedApproval: refund.approval !== undefined,
   };
   const decision = engine.evaluate(policy, signals);
 
