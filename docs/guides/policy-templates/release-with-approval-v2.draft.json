@@ -1,21 +1,21 @@
 {
-  "policyId": "payments-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "2.0.0-draft",
   "schemaVersion": "2.0.0",
-  "capability": "payments:refund",
+  "capability": "billing:adjust",
   "description": "Draft, not in effect. Refunds a payment only when the payment source confirms it is refundable and a signed manager approval covers this exact amount. Tier 2 only: no automatic approval. The caller cannot declare any fact.",
   "owner": "TEST-OWNER",
   "signals": {
-    "paymentRefundable": {
+    "eligible": {
       "type": "boolean",
       "provenance": "sourced",
       "source": "razorpay",
-      "claim": "payment.refundable",
+      "claim": "subject.eligible",
       "subject": "target",
       "maxAgeSeconds": 60,
       "parameters": ["amount"]
     },
-    "refundAmount": {
+    "amount": {
       "type": "number",
       "provenance": "untrusted",
       "unit": "INR"
@@ -25,7 +25,7 @@
       "provenance": "approved",
       "approvalFor": {
         "resourceId": "target",
-        "value": "refundAmount"
+        "value": "amount"
       },
       "scope": "exact"
     }
@@ -37,10 +37,10 @@
   },
   "rules": [
     {
-      "id": "refuse-not-refundable",
+      "id": "refuse-not-eligible",
       "tier": "refuse",
       "when": {
-        "fact": "paymentRefundable",
+        "fact": "eligible",
         "operator": "is_false"
       },
       "outcome": {
@@ -54,7 +54,7 @@
       "when": {
         "all": [
           {
-            "fact": "paymentRefundable",
+            "fact": "eligible",
             "operator": "is_true"
           },
           {

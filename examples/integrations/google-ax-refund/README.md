@@ -2,7 +2,7 @@
 
 Runnable scenario for the parmana-core side of an agent refund that runs inside
 Google AX. An agent proposes a refund of a payment. The gate runs the live
-`policies/payment-refund/1.0.0` policy: a payment source must confirm the payment is
+`policies/release-with-approval/1.0.0` policy: a payment source must confirm the payment is
 refundable, the policy must approve, and a signed manager approval must cover the
 payment and amount. The approval is checked again at release, just before the
 connector would run.

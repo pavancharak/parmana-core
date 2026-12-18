@@ -32,7 +32,7 @@ A caller's own declarations never approve anything. The validator enforces this 
 
 ### 2.1 Fact kinds
 
-- **Bound.** The fact must equal a field of the request, for example `refundAmount` must equal `parameters.amount`. A bound fact ties a value to the request. It does not authorize anything.
+- **Bound.** The fact must equal a field of the request, for example `amount` must equal `parameters.amount`. A bound fact ties a value to the request. It does not authorize anything.
 - **Sourced.** The fact is what a registered source says. The source is asked for a claim about a subject (`target` or a parameter), and the answer is valid for `maxAgeSeconds` (1 to 86400 seconds).
 - **Approved.** The fact is true only when a signed human approval covers the request. `resourceId` names what the approval covers (`target` or a parameter path). `value`, when given, names the parameter the approval must match.
 - **Declared by the caller.** Any fact in `signalsSchema` that is none of the above. A rule may read it, but it can never be the only fact that approves (section 5).
@@ -129,32 +129,32 @@ This example follows section 4's order. It was validated with `PolicyValidator.v
   "schemaVersion": "1.0.0",
   "description": "Draft, not in effect. Order: refuse when Razorpay says the payment is not refundable; approve when Razorpay confirms it and a signed manager approval covers the exact amount (tier 2); reject otherwise. The caller cannot declare any fact.",
   "signalsSchema": {
-    "paymentRefundable": "boolean",
-    "managerApproved": "boolean",
-    "refundAmount": "number"
+    "eligible": "boolean",
+    "signedApproval": "boolean",
+    "amount": "number"
   },
   "boundSignals": {
-    "refundAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "signalSources": {
-    "paymentRefundable": {
+    "eligible": {
       "source": "razorpay",
-      "claim": "payment.refundable",
+      "claim": "subject.eligible",
       "subject": "target",
       "maxAgeSeconds": 60,
       "parameters": ["amount"]
     }
   },
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "resourceId": "target",
       "value": "parameters.amount"
     }
   },
   "rules": [
     {
-      "id": "refuse-not-refundable",
-      "condition": { "fact": "paymentRefundable", "operator": "is_false" },
+      "id": "refuse-not-eligible",
+      "condition": { "fact": "eligible", "operator": "is_false" },
       "outcome": {
         "action": "reject",
         "reason": "Refund refused. Razorpay does not confirm the payment is refundable for this amount."
@@ -164,8 +164,8 @@ This example follows section 4's order. It was validated with `PolicyValidator.v
       "id": "tier-2-with-exact-approval",
       "condition": {
         "all": [
-          { "fact": "paymentRefundable", "operator": "is_true" },
-          { "fact": "managerApproved", "operator": "is_true" }
+          { "fact": "eligible", "operator": "is_true" },
+          { "fact": "signedApproval", "operator": "is_true" }
         ]
       },
       "outcome": {
@@ -187,10 +187,10 @@ This example follows section 4's order. It was validated with `PolicyValidator.v
 
 Why each part is there:
 
-- `refuse-not-refundable` is first, so a source that says no always wins.
-- `paymentRefundable` is sourced, so Razorpay answers it, and the caller cannot declare it.
-- `managerApproved` is an approval, so only a signed approval covering this payment and amount makes it true.
-- `refundAmount` is bound to `parameters.amount`, so the amount checked is the amount executed.
+- `refuse-not-eligible` is first, so a source that says no always wins.
+- `eligible` is sourced, so Razorpay answers it, and the caller cannot declare it.
+- `signedApproval` is an approval, so only a signed approval covering this payment and amount makes it true.
+- `amount` is bound to `parameters.amount`, so the amount checked is the amount executed.
 - `reject-by-default` catches the rest.
 
 Tier 1 is not in the example, because the validator does not allow it (section 4).
@@ -207,5 +207,5 @@ Tier 1 is not in the example, because the validator does not allow it (section 4
 
 - `docs/internal/design/NEW-SYSTEM-DESIGN.md`: the tiers, the review model and the approval design.
 - `docs/internal/design/POLICY-V2-SPEC.md`: the policy language version 2.
-- `docs/ASSURANCE_DECISIONS.md`: owner decisions, including D14 to D23 for `payments:refund`.
+- `docs/ASSURANCE_DECISIONS.md`: owner decisions, including D14 to D23 for `billing:adjust`.
 - `docs/internal/designs/VENDOR-CODE-MOVE-PLAN.md`: the plan for vendor code and identifiers.

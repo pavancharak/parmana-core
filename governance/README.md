@@ -14,7 +14,7 @@ hash chain:
   "seq": 1,
   "prevEntryHash": null,
   "record": {
-    "policyName": "customer-refund",
+    "policyName": "release-with-approval",
     "policyVersion": "1.2.0",
     "proposedBy": "...",
     "approvedBy": "...",
@@ -124,7 +124,7 @@ The `$env:` value lasts only for this PowerShell window. Nothing is saved to dis
 To export one policy only, add `-- --policy <name>` after the command:
 
 ```powershell
-npm run policy-log:export -- --policy customer-refund
+npm run policy-log:export -- --policy release-with-approval
 ```
 
 ### Steps on macOS or Linux (bash)

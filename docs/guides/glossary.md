@@ -53,7 +53,7 @@ Read: [PolicyValidator](https://github.com/pavancharak/parmana-core/tree/main/pa
 
 **Rule.** One condition inside a policy, with an outcome such as approve or reject. Rules are evaluated in order.
 
-**Signal.** A fact a policy checks, such as `paymentRefundable` or `managerApproved`.
+**Signal.** A fact a policy checks, such as `eligible` or `signedApproval`.
 
 **Caller-declared signal.** A fact the caller states. Such a fact is trusted only where the policy has an independent check for it. Most signals are caller-declared, which is open gap G-51 (issue #368).
 Read: [CLAIMS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/CLAIMS.md) (search for "caller-declared").
@@ -61,7 +61,7 @@ Read: [CLAIMS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/int
 **Signal source.** An outside system that establishes a fact for a policy. Registered through maker-checker.
 Read: [business-signal-sources route](https://github.com/pavancharak/parmana-core/tree/main/packages/api/src/routes) and [claim 2.54](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/CLAIMS.md).
 
-**Payment source.** The read-only source that establishes `payment.refundable`. It is on the feature branch, not on `main`: [razorpay-payment-source.ts](https://github.com/pavancharak/parmana-core/blob/feat/razorpay-payment-signal/packages/runtime/src/business-validation/razorpay-payment-source.ts).
+**Payment source.** The read-only source that establishes `subject.eligible`. It is on the feature branch, not on `main`: [razorpay-payment-source.ts](https://github.com/pavancharak/parmana-core/blob/feat/razorpay-payment-signal/packages/runtime/src/business-validation/razorpay-payment-source.ts).
 
 **Approval.** A signed human decision that covers one action, one target, and one amount. Used once.
 Read: [ApprovalSignalVerifier.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/approval/src/ApprovalSignalVerifier.ts) and [claim 2.42](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/CLAIMS.md).
@@ -102,7 +102,7 @@ Read: [examples/live-checks/governance.ts](https://github.com/pavancharak/parman
 
 ## D. Capabilities, connectors and grants
 
-**Capability.** A named action an agent may request, such as `payments:refund`. Bound to an endpoint, a policy, and allowed parameters.
+**Capability.** A named action an agent may request, such as `billing:adjust`. Bound to an endpoint, a policy, and allowed parameters.
 Read: [external-connectors route](https://github.com/pavancharak/parmana-core/tree/main/packages/api/src/routes) and [ADR-0013](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/adr/ADR-0013-Generic-External-Connector.md).
 
 **Connector.** The service that performs an action in a business system, with its own credential. Lives outside core.
