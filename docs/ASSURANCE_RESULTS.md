@@ -1373,3 +1373,63 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 4. Tighten the connector check to the request-bound attestation method, which binds it to the authorization id. The connector now checks the per-request attestation but does not yet verify it against the authorization id.
 
 **Phase status change:** none.
+
+### 2026-12-18: domain-agnostic core, production approval of release-with-approval, and archive of refund-signed
+
+- **Commands:**
+  - `npx vitest run`, the full suite, at `4882d0d`, as part of the `git push` preflight (`npm run check && npm run examples`). The push was blocked by this run.
+  - `npx vitest run scripts/tests/policy-approval-log.test.ts` at `cbb66bf`.
+  - `npm run policy-log:verify` at `4882d0d` (container) and at `607f2fd` (owner's Windows checkout).
+  - `npx vitest run scripts/tests/verify-governance-dir.test.ts tests/architecture/live-policies-only-in-use.test.ts` on the owner's Windows checkout at `607f2fd`.
+  - `npm run policy-log:export` on the owner's Windows checkout at `607f2fd`, with `CI_DATABASE_URL` set to the read-only reader role.
+  - `npx tsx packages/cli/src/index.ts approval submit --pending f82625e3-09b9-4312-93c9-fdae64aa8df3 --action approve ...` on the owner's Windows checkout, against the production API.
+  - Read-only SQL in the production Supabase project: the approval record, the pending change, and the column types.
+  - `npm run build`, which includes the OpenAPI lint, at `4882d0d` (container).
+- **Runtime:** container: Node v24.24.0, Linux. Full suite duration 98.98 s. Owner's machine: Windows PowerShell 5.1. Durations not recorded for the owner's runs.
+- **Commit tested:** `4882d0d` (full suite and build). `cbb66bf` (archive and governance tests). `607f2fd` (owner's Windows checkout, the same five commits as `4882d0d` with different hashes).
+- **Branch:** `claude/sweet-gates-i8a2wq` (five commits, unpushed). `claude/retired-policy-archive` (`cbb66bf`, unpushed). `sweet-gates-patched` (owner's Windows checkout, `607f2fd`).
+- **Run by:** session (Claude Code). The owner ran the Windows commands. The checker, Mamta, ran the approval signing and submit on her own machine.
+
+**Results**
+
+| Measurement                                                                                                                           | Value                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full suite at `4882d0d`                                                                                                               | Test files: 564 passed, 4 failed, 1 skipped (569). Tests: 5314 passed, 7 failed, 2 expected fail, 1 skipped, 2 todo (5326). The failing files were the Alignment test file and three governance test files.                                           |
+| `policy-approval-log.test.ts` at `cbb66bf`                                                                                            | 20 passed, 1 failed (21). The failing test is "reports policy files with no approval or a different approved content". It fails on the base commit too: the expected order is not the sorted order.                                                   |
+| Five new archive tests at `cbb66bf`                                                                                                   | All pass: the archived file hashes to `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`; an archived match is accepted; a different hash is refused; an unknown version is refused; a key that is both live and archived is refused. |
+| `policy-log:verify` at `4882d0d` (container)                                                                                          | 55 approvals. Chain intact, every signature verifies. `policies/release-with-approval/1.0.0/policy.json` has no approval in the log.                                                                                                                  |
+| `policy-log:verify` at `607f2fd` (Windows)                                                                                            | 55 approvals. Chain intact, every signature verifies. The same policy has no approval.                                                                                                                                                                |
+| `policy-log:export` at `607f2fd` (Windows)                                                                                            | Refused, nothing written. One database record matches no policy in the repository: `e170aa36-f35d-49ab-a1ca-628ba7d47ba3` (refund-signed 1.0.0).                                                                                                      |
+| Approval submit for `f82625e3-09b9-4312-93c9-fdae64aa8df3` (Windows, production API)                                                  | Approved. Status: APPROVED. Earlier attempts: refused with `SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE` (the proposer's token), then `CHECKER_NOT_IN_SCOPE` (the checker was not in `POLICY_CHANGE_CHECKERS`). Both were fixed by the owner, not by code.   |
+| Stored `refund-signed` content, canonical SHA-256 (repository serializer and `PolicyChangeCrypto.hashPolicyContent`)                  | `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`, the same from both.                                                                                                                                                               |
+| `content_hash_after` of record `e170aa36-f35d-49ab-a1ca-628ba7d47ba3` (read in SQL)                                                   | `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`. Equal to the canonical hash above.                                                                                                                                                |
+| Hash of the stored `jsonb` as Postgres text (`::text`)                                                                                | Does not match (`false`). Expected: the approval hash is canonical, not textual. The first check used the wrong form, and it was corrected.                                                                                                           |
+| `verify-governance-dir` at `607f2fd` (Windows)                                                                                        | 1 of 2 failed: the ledger has no approval for `release-with-approval` 1.0.0 until the export runs.                                                                                                                                                    |
+| `live-policies-only-in-use` at `607f2fd` (Windows)                                                                                    | 1 of 2 failed: the owner's checkout holds `policies/payment-refund/`, tracked on another branch. In the container, where that folder is absent, this test passes.                                                                                     |
+| Pre-commit (gitleaks, lint, typecheck) at `cbb66bf`                                                                                   | Clean.                                                                                                                                                                                                                                                |
+| Earlier in this session, before this entry: OpenAPI lint; production `/health` and `/ready`; connector repository tests; CI smoke key | OpenAPI lint valid with 3 warnings. `/health` and `/ready` return 200. Connector tests: 361 passed, 13 skipped, at `ce40dd2`. A smoke key with no capabilities gets 401 with no key and 400 with an empty body.                                       |
+
+**Checks not run**
+
+- Full suite at `cbb66bf`: not run. The preflight blocks the push at `4882d0d`, and `cbb66bf` changes only governance files and one test file, which were run.
+- Export and verify with the archived `refund-signed` record present: not run. The container has no `CI_DATABASE_URL`.
+- Re-capture of the server-signed Alignment fixture: not run. It needs a server running this code and the owner's key.
+- Python SDK reference generator: not run. `pydoc_markdown` is not installed in the container.
+- Production deployment of the schema fix: not run. `main` is unchanged, and the fix has not been merged.
+- Mutation testing: not run. No mutation run is part of this change.
+- Live connector calls to a real provider: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Owner approves or changes `governance/decisions/2026-12-18-retired-policy-archive.md` and assigns its reference.
+2. Export and verify the `f82625e3` approval and the `e170aa36` record with the archive present, then commit the ledger files through a pull request.
+3. Alignment fixture re-capture (owner).
+4. Push the five commits on `claude/sweet-gates-i8a2wq` and `cbb66bf` after the preflight passes, or the owner decides otherwise.
+5. Rotate the PARMANA token that appeared in an earlier terminal output (owner).
+6. Rename old names in current documents and code (see `testing/documentation-update-2026-12-18-governance-and-domain-agnostic.md`).
+7. Fix or re-decide the expected order in the "reports policy files" test.
+8. Owner: review the untracked `infra/parmana-prod-signing/restore.tfplan` and `envelope.json` on the owner's checkout. Neither should be committed.
+
+**Phase status change:** none.
