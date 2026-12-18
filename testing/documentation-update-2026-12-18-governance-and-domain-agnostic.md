@@ -86,3 +86,19 @@ grep -rlE 'paymentRefundable|managerApproved|payments:refund|payments:execute|pa
 - **Found, not fixed:** the propose-policy examples (`python/examples/api_reference/propose_policy_change.py`, `typescript/examples/api-reference/proposePolicyChange.ts`, `openapi/code-samples/curl/proposePolicyChange.sh`, and the CLI spec example) read `policies/release-with-approval/1.3.0/policy.json`. Version 1.3.0 is not in `policies/`, so those paths were already stale. The renames only relabelled them. Fixing them means deciding which policy the examples should propose.
 - **Checks:** Python examples compile (`py_compile`, cache folders removed afterwards). Prettier passes on every changed Markdown and JSON file. `policies/…/policy.json` paths in changed files resolve, except the 1.3.0 and `razorpay-refund` paths above. `docs:portal` regenerated.
 - **Not run:** `docs:samples` again, the TypeScript and Python example runs, and the Python test suite.
+
+## Correction (dated 2026-12-18): status of the three "Not verified" items
+
+The three items in the "Not verified" section above are out of date. Read them as follows:
+
+1. **"Old names in about 95 files": done, except for records.** Current documents, examples and the generated OpenAPI bundle were renamed in commits `a0b31da` and `e7ca224`. Eight files still contain an old name, and each is intentional:
+   - `docs/developer-portal/api/endpoints.md` and its generated copy `docs/portal/api/endpoints.html`: one dated verification note that states the check ran before the rename.
+   - `docs/pitch/INVESTOR_PITCH.md`: a dated production-approval statement for `customer-refund` 1.1.0 (2026-09-27).
+   - `docs/portal/tutorials/fintech-integration.html` and its source heading: the anchor "gate vendor payments" is prose, not an identifier.
+   - `examples/tutorials/129-payment-refund-stand-in-source/README.md`: the folder path, kept so links work.
+   - Dated records (`docs/MASTER_DOCUMENT.md`, `docs/assurance/POLICY_BINDING_RAZORPAY.md`, the D16 row in `OPEN_ITEMS.md`, `docs/audit`, `docs/internal`, `docs/assurance/evidence`, `governance/security-reviews`, `governance/challenges`, the ledger, the signed archive, and the changelog, coverage and findings pages) keep their old names by design.
+   - The Python test files and the generated migration bundle were not changed (see the addendum above).
+2. **"Workflow files and developer-portal pages not re-read": partly done.** The developer-portal sources were renamed and checked for Prettier and for the policy paths they reference. The workflow files under `.github/workflows/` were still not re-read. The CI smoke-key change (`ddc4dda`) is the one to check first.
+3. **"Python SDK reference generator not run": still open.** `pydoc_markdown` is not installed in the container.
+
+The remaining open decision is GOV-9 in `docs/assurance/OPEN_ITEMS.md`: which policy the propose-policy examples should use.
