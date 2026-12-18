@@ -1464,3 +1464,32 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. `docs:samples` failures in `.mdx` files: owner decides whether to fix them in this line of work.
 
 **Phase status change:** none.
+
+### 2026-12-18: governance ledger, verifier fix and examples, pushed to claude/sweet-gates-i8a2wq
+
+- **Commands:** `npm run check`; `npm run examples`; `npm run check:policy-paths`; `npx vitest run typescript/test/Alignment.test.ts`; `npx vitest run scripts/tests/policy-approval-log.test.ts scripts/tests/verify-governance-dir.test.ts`; `npx vitest run tests/architecture/live-policies-only-in-use.test.ts`; `npm run policy-log:export` and `npm run policy-log:verify` on the owner's checkout.
+- **Commit tested:** `6eb506e`. Pushed to `origin/claude/sweet-gates-i8a2wq`.
+- **Runtime:** container, Node v24.24.0, Linux (pre-push preflight), local Postgres 16. Export and verify ran on the owner's Windows checkout.
+
+**Results**
+
+| Measurement                     | Value                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| Pre-push preflight              | Passed. Tests 5323 passed, 6 expected fail, 1 skipped, 2 todo. Examples completed. |
+| Alignment tests                 | 13 passed, 4 expected fail.                                                        |
+| Policy file paths               | 27 resolve.                                                                        |
+| Approval ledger                 | 57 approvals. Chain intact and every signature checks out.                         |
+| Governance tests (approval log) | 24 passed.                                                                         |
+
+**Checks not run**
+
+- Alignment fixture re-capture (GOV-4): needs a server running this code with the owner's key.
+- Live export from this environment: no reader credential here.
+
+**Phase status change:** none.
+
+**Open items**
+
+1. GOV-4: Alignment fixture re-capture (owner).
+2. Reader password rotation after it was pasted in chat (owner).
+3. GOV-8: untracked files on the owner's checkout.
