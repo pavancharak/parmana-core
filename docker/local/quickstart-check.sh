@@ -146,13 +146,16 @@ else
 fi
 
 # Step 5
+# UNVERIFIED: the expected refusal text below was written from the policy
+# (release-with-approval 1.0.0 reads the eligibility-source) and has not been
+# run against the Docker stack. Confirm it with the quickstart before merging.
 helper /app/docker/local/examples/refund-request.mjs --amount 50000 > "$work/refund.json"
 
 expect_equal "step 5: refused decision" \
   "$(curl -s -w '\nHTTP %{http_code}' -X POST http://127.0.0.1:3000/execute \
     -H "Authorization: Bearer $OPERATOR_KEY" -H "Content-Type: application/json" \
     --data @"$work/refund.json")" \
-  "$(printf '%s\n%s' '{"error":"Execution rejected: Rejected: business validation SOURCE_UNAVAILABLE. eligible: source \"razorpay\" is not registered.","code":"POLICY_DENIED"}' 'HTTP 403')"
+  "$(printf '%s\n%s' '{"error":"Execution rejected: Rejected: business validation SOURCE_UNAVAILABLE. eligible: source \"eligibility-source\" is not registered.","code":"POLICY_DENIED"}' 'HTTP 403')"
 
 # Step 6
 BTX=$(sed -n 's/.*"businessTransactionId": "\([^"]*\)".*/\1/p' "$work/refund.json" | head -1)

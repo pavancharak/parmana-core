@@ -1,6 +1,6 @@
 // Prints a complete POST /execute request body for an `erp:invoice-pay` under
-// the shipped `payment-refund` policy, with fresh UUIDs, for trying the self
-// hosted deployment. Runs inside the API image, so the host needs only
+// the shipped `release-with-approval` policy, with fresh UUIDs, for trying the
+// self hosted deployment. Runs inside the API image, so the host needs only
 // Docker:
 //
 //   docker compose run --rm --no-deps --entrypoint node setup \
@@ -8,29 +8,32 @@
 //     --amount 500 > refund.json
 //
 // Options:
-//   --amount <number>                 refund amount (required)
-//   --order-id <id>                   the order (default: a new one). A
-//                                     manager approval is for one order, so
-//                                     pass the order the approval names.
-//   --approval-file <path>            a signed manager approval, the JSON
-//                                     printed by scripts/sign-approval.ts.
-//                                     Sets managerApproved to true and sends
-//                                     the approval in signals.approvalArtifact.
-//   --manager-approved true|false     the managerApproved signal without an
-//                                     approval (default false). true without
-//                                     --approval-file is refused, which is
-//                                     useful to see.
+//   --amount <number>                 amount to release (required)
+//   --order-id <id>                   the order (default: a new one). The
+//                                     Intent target is erp://invoices/<order-id>,
+//                                     and an approval covers that one target.
+//                                     Pass the order the approval names.
+//   --approval-file <path>            a signed approval, the JSON printed by
+//                                     scripts/sign-approval.ts. Sends it in
+//                                     signals.approvalArtifact. Sign it with
+//                                     --capability erp:invoice-pay,
+//                                     --resource-id erp://invoices/<order-id>,
+//                                     and --max-amount at least --amount.
 //   --principal-id <id>               who the request acts for (default
 //                                     local-operator). An API key may only
 //                                     act for its own caller ID unless it
 //                                     lists other principal IDs.
 //
-// With the shipped payment-refund 1.0.0 policy, a refund needs two things:
-// the payment source confirms the payment is refundable (a signal this
-// script does not send; Parmana asks the source itself), and a signed
-// manager approval covering this exact amount (G-75). The script sends only
-// managerApproved and refundAmount, so the policy cannot approve from the
-// caller's claims alone.
+// The shipped release-with-approval 1.0.0 policy decides from facts that
+// Parmana gathers itself, not from the caller:
+//   - eligible: the eligibility source confirms the subject is eligible for
+//     this amount. This script sends no eligibility claim. Parmana asks the
+//     source, and refuses when it is not registered or does not confirm.
+//   - signedApproval: a signed approval covers this exact amount on this
+//     exact target (G-75). Without --approval-file the policy rejects.
+// The script sends only the approval artifact and the amount in the
+// Intent's parameters, so the caller cannot approve on its own claims.
+// --manager-approved is no longer accepted; it was a caller claim.
 
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -50,9 +53,10 @@ if (!Number.isFinite(amount) || amount <= 0) {
   fail("--amount must be a positive number.");
 }
 
-const managerApprovedOption = option("--manager-approved") ?? "false";
-if (managerApprovedOption !== "true" && managerApprovedOption !== "false") {
-  fail("--manager-approved must be true or false.");
+if (process.argv.includes("--manager-approved")) {
+  fail(
+    "--manager-approved was removed: release-with-approval does not accept caller claims. Pass --approval-file with a signed approval instead.",
+  );
 }
 
 const approvalFile = option("--approval-file");
@@ -103,11 +107,12 @@ const request = {
     parameters: { orderId, transactionId: `txn-${orderId}`, amount },
     createdAt: now,
   },
-  policy: { name: "payment-refund", version: "1.0.0", schemaVersion: "1.0.0" },
+  policy: {
+    name: "release-with-approval",
+    version: "1.0.0",
+    schemaVersion: "1.0.0",
+  },
   signals: {
-    managerApproved:
-      approvalArtifact !== undefined || managerApprovedOption === "true",
-    refundAmount: amount,
     ...(approvalArtifact !== undefined ? { approvalArtifact } : {}),
   },
 };
