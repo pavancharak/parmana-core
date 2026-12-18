@@ -113,6 +113,10 @@ const request = {
     schemaVersion: "1.0.0",
   },
   signals: {
+    // The policy binds signals.amount to parameters.amount. The server
+    // rejects the request if they differ, so the caller states the amount
+    // the Intent already carries. This is not a caller claim of a fact.
+    amount,
     ...(approvalArtifact !== undefined ? { approvalArtifact } : {}),
   },
 };
