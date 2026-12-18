@@ -8,21 +8,21 @@
 
 ## Three kinds of limit
 
-| Limit                                                             | Set by                             | Enforced by                                                          | Example refusal                                           |
-| ----------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Approved amount** (`maxAmount` on the approval)                 | The human approver, when they sign | The server verifies the approval's scope against `parameters.amount` | The approval covers 1000; the payment asks for 5000       |
-| **Bound amount** (`paymentAmount` must equal `parameters.amount`) | The policy (`boundSignals`)        | The server, before the rules run                                     | `paymentAmount=999` but `parameters.amount=1000`          |
-| **Policy threshold** (`riskScore` at most 20)                     | The policy owner (in the rule)     | The policy rules, in order                                           | `riskScore=25`: "exceeds the maximum permitted threshold" |
+| Limit                                                      | Set by                             | Enforced by                                                          | Example refusal                                           |
+| ---------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Approved amount** (`maxAmount` on the approval)          | The human approver, when they sign | The server verifies the approval's scope against `parameters.amount` | The approval covers 1000; the payment asks for 5000       |
+| **Bound amount** (`amount` must equal `parameters.amount`) | The policy (`boundSignals`)        | The server, before the rules run                                     | `amount=999` but `parameters.amount=1000`                 |
+| **Policy threshold** (`riskScore` at most 20)              | The policy owner (in the rule)     | The policy rules, in order                                           | `riskScore=25`: "exceeds the maximum permitted threshold" |
 
 Each is independent. A payment must pass all three. Meeting one does not waive another.
 
 ## What the policy says
 
-From `vendor-payment@2.1.0`:
+From `disbursement@2.1.0`:
 
-- `boundSignals`: `paymentAmount` is bound to `parameters.amount`; `vendorId` is bound to `target`.
+- `boundSignals`: `amount` is bound to `parameters.amount`; `vendorId` is bound to `target`.
 - `approvalSignals`: `humanApproved` is approved by a signed approval for `target`, with the value `parameters.amount`.
-- A rule approves only when `riskScore` is at most 20, and `paymentAmount` is greater than zero.
+- A rule approves only when `riskScore` is at most 20, and `amount` is greater than zero.
 - A rule rejects when `riskScore` is above 20.
 
 The approval's scope is the part a developer most often gets wrong. The approval is not "the payment is approved". It is "this approver approves up to this amount, on this target, for this window".
@@ -55,7 +55,7 @@ const transaction = createBusinessTransaction({
     humanApproved: true,
     approvalArtifact: approval,
     // ...
-    paymentAmount: 1000, // must equal parameters.amount
+    amount: 1000, // must equal parameters.amount
     riskScore: 5, // the policy's threshold is 20
     vendorId: "vendor://payments",
   },
@@ -84,18 +84,18 @@ refused: risk score above the policy limit
    Execution rejected: Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.
 ```
 
-**3. The bound amount does not match the request.** `paymentAmount` says 999; `parameters.amount` says 1000.
+**3. The bound amount does not match the request.** `amount` says 999; `parameters.amount` says 1000.
 
 ```text
-refused: bound paymentAmount differs from amount
+refused: bound amount differs from amount
    ExecutionRejectedError HTTP 403
-   Execution rejected: Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).
+   Execution rejected: Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).
 ```
 
 ## Run it
 
 ```bash
-# With the server running and vendor-payment approved (see the fintech tutorial):
+# With the server running and disbursement approved (see the fintech tutorial):
 GOVERNED_POLICY_VERSION=2.1.0 npx tsx docs/developer-portal/examples/governed-quickstart/typescript/limits.ts
 ```
 
@@ -122,7 +122,7 @@ try {
 
 - **An approver needs a larger amount.** A new approval, for the new amount, signed by the approver. The application does not change the amount on its own.
 - **The risk threshold is too strict for your business.** Change the policy. Changes are made through maker-checker, and the change is in effect only once approved.
-- **The bound amount is wrong in your code.** Build `paymentAmount` and `parameters.amount` from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.
+- **The bound amount is wrong in your code.** Build `amount` and `parameters.amount` from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.
 
 ## Production notes
 

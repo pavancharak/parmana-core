@@ -1433,3 +1433,34 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 8. Owner: review the untracked `infra/parmana-prod-signing/restore.tfplan` and `envelope.json` on the owner's checkout. Neither should be committed.
 
 **Phase status change:** none.
+
+### 2026-12-18: rename of identifiers in the developer portal sources
+
+- **Commands:** `npm run docs:portal`; `npx prettier --check` on the changed sources; `npm run docs:samples`.
+- **Runtime:** container, Node v24.24.0, Linux. `docs:samples` ran without a Parmana runtime on `127.0.0.1:3000`.
+- **Commit tested:** not yet committed when these checks ran. The working tree was based on `cbb66bf`.
+- **Branch:** `claude/retired-policy-archive`.
+- **Run by:** session (Claude Code).
+
+**Results**
+
+| Measurement                 | Value                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `docs:portal`               | Wrote 44 pages.                                                                       |
+| Prettier on changed sources | All pass.                                                                             |
+| `docs:samples`              | 182 blocks: 37 pass, 55 context, 70 dependency, 8 syntax, 12 fail, 0 timeout, 0 live. |
+
+**Checks not run**
+
+- Governed-quickstart examples against a server: not run. No server in the container.
+- TypeScript example files: not type-checked in this pass.
+- Baseline `docs:samples` on the unchanged tree: not run. The failures listed are in `.mdx` files that this change does not touch.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Owner decides on the remaining names in dated records (`COVERAGE.md`, `FINDINGS.md`, `CHANGELOG.md`) and in the prose heading "Gate vendor payments" (tutorial anchor).
+2. `docs:samples` failures in `.mdx` files: owner decides whether to fix them in this line of work.
+
+**Phase status change:** none.

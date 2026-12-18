@@ -46,7 +46,7 @@ Plain error bodies without a code are also common. Each row below was observed u
 | `403`  | `{"error":"Execution rejected: Rejected: …"}`                                                                 | An execution refused by the decision. The message names the reason.                                 |
 | `404`  | `{"error":"Business Transaction not found."}`                                                                 | Unknown transaction for this key.                                                                   |
 | `404`  | `{"error":"Execution Trust Record not found."}`                                                               | Unknown record.                                                                                     |
-| `404`  | `{"error":"Policy 'vendor-payment' version '2.1.0' was not found."}`                                          | No such version on this server.                                                                     |
+| `404`  | `{"error":"Policy 'disbursement' version '2.1.0' was not found."}`                                            | No such version on this server.                                                                     |
 | `409`  | `{"error":"Business Transaction '…' already exists."}`                                                        | The id was used. Nothing ran again.                                                                 |
 | `400`  | `{"error":"Request body must be a Refusal Record (refusalRecordId, …)."}`                                     | A verification body is missing fields. The message names them.                                      |
 | `404`  | `{"error":"Route not found.","code":"ROUTE_NOT_FOUND"}`                                                       | An unknown path, sent with a valid key. Added in this change; earlier builds returned an HTML page. |
@@ -55,15 +55,15 @@ Plain error bodies without a code are also common. Each row below was observed u
 
 A refused execution comes back as `403` with a message that begins `Execution rejected:`. The message is the reason. The observed reasons:
 
-| Reason (observed)                                                                                                                            | Cause                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Rejected: policy "vendor-payment"@"2.1.0" has no PolicyChangeApprovalRecord -- it has never completed the Policy Governance approval flow.` | The version was never approved through maker-checker.                                  |
-| `Rejected: policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`                | The request named an older version.                                                    |
-| `Rejected: declared signal(s) do not match independently verified state (humanApproved=true != verified humanApproved=false).`               | The verified human approval is false: expired, wrong target or amount, or not trusted. |
-| `Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).`                        | A bound signal differs from the request.                                               |
-| `Rejected: no approval verifier is configured, so the signed human approval this action needs cannot be checked.`                            | The server has no approval verifier configured (tutorial 120).                         |
-| `Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.`                                         | A policy rule rejected the request.                                                    |
-| `Vendor payment rejected because one or more required policy conditions were not satisfied.`                                                 | A required condition is not met, for example no approval attached.                     |
+| Reason (observed)                                                                                                                          | Cause                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `Rejected: policy "disbursement"@"2.1.0" has no PolicyChangeApprovalRecord -- it has never completed the Policy Governance approval flow.` | The version was never approved through maker-checker.                                  |
+| `Rejected: policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`                | The request named an older version.                                                    |
+| `Rejected: declared signal(s) do not match independently verified state (humanApproved=true != verified humanApproved=false).`             | The verified human approval is false: expired, wrong target or amount, or not trusted. |
+| `Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).`                             | A bound signal differs from the request.                                               |
+| `Rejected: no approval verifier is configured, so the signed human approval this action needs cannot be checked.`                          | The server has no approval verifier configured (tutorial 120).                         |
+| `Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.`                                       | A policy rule rejected the request.                                                    |
+| `Vendor payment rejected because one or more required policy conditions were not satisfied.`                                               | A required condition is not met, for example no approval attached.                     |
 
 ## Codes from source and the OpenAPI document
 

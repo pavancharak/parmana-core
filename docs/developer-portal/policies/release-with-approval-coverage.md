@@ -6,13 +6,13 @@ This page says which policy Parmana runs in production, what the automated tests
 
 ## The policy production runs
 
-Production runs one policy: `payment-refund`, version `1.0.0`. It governs the action `payments:refund`. Every other policy in the repository is retired. Retired policies are kept only as test fixtures, and they do not decide anything in production.
+Production runs one policy: `release-with-approval`, version `1.0.0`. It governs the action `billing:adjust`. Every other policy in the repository is retired. Retired policies are kept only as test fixtures, and they do not decide anything in production.
 
 The policy has three rules, checked in this order:
 
 | Rule                         | What it does                                                                                                                |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `refuse-not-refundable`      | Refuses the refund when the payment is not refundable. The signal comes from the payment source (Razorpay).                 |
+| `refuse-not-eligible`        | Refuses the refund when the payment is not refundable. The signal comes from the payment source (Razorpay).                 |
 | `tier-2-with-exact-approval` | Approves the refund only when a manager approval is present, and that approval is bound to the exact amount in the request. |
 | `reject-by-default`          | Rejects any request that no earlier rule approves.                                                                          |
 

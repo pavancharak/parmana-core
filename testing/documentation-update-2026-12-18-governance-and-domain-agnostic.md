@@ -67,3 +67,12 @@ Regenerate with:
 ```bash
 grep -rlE 'paymentRefundable|managerApproved|payments:refund|payments:execute|paytm:refund|billing:issue-refund|inbound:refund|customer-refund|payment-refund|paymentId|refundId|refundAmount|refundable' docs README.md governance schemas examples packages | grep -v -E 'docs/audit/|docs/internal/|CHANGELOG|/dist/'
 ```
+
+## Addendum: rename in the developer portal sources (`docs/developer-portal`)
+
+- **Scope:** identifiers only. Renamed: `payment-refund` and `customer-refund` to `release-with-approval`; `payment-refund-coverage.md` to `release-with-approval-coverage.md`; `vendor-payment` to `disbursement`; `paymentAmount`, `refundAmount` to `amount`; `paymentApproved` to `approved`; `paymentRefundable` to `eligible`; `managerApproved` to `signedApproval`; `refuse-not-refundable` to `refuse-not-eligible`; `payment.refundable` to `subject.eligible`; `payments:refund` to `billing:adjust`; `payments:execute` to `workflow:execute`. Plain-English "refund" and "refundable" were left alone where they describe the real payment question.
+- **Sources:** 34 Markdown, script, example and build files under `docs/developer-portal`. No `.mdx` file changed.
+- **Generated:** `npm run docs:portal` rebuilt `docs/portal` (44 pages). The rebuild also refreshed pages whose sources had changed earlier but whose HTML was stale (for example `CHANGELOG.html`). That is drift from before this change, not new content.
+- **Deliberately not renamed:** `docs/developer-portal/COVERAGE.md` and `FINDINGS.md` (dated records), `CHANGELOG.md`, and one dated verification line in `api/endpoints.md`, which now says the check ran before the rename and was not re-run.
+- **Checks:** Prettier passes on every changed source. `npm run docs:samples` ran with no runtime on port 3000 and `PARMANA_POLICY_DIR` unset. Results: 182 blocks, 37 pass, 55 context, 70 dependency, 8 syntax, 12 fail. The failures are in `.mdx` files this change did not touch. One policy failure names `disbursement` 2.1.0, which is absent from `policies/`. Baseline not measured.
+- **Not verified:** the governed-quickstart examples were not executed against a server, and the TypeScript example files were not type-checked.

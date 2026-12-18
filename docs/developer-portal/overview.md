@@ -55,7 +55,7 @@ Parmana answers those questions in signed records. An action that goes around Pa
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                    |
 | **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                    |
-| **Intent**                        | The action (`intent.action`, a capability such as `payments:refund`), the `target`, and the `parameters`.                                                         |
+| **Intent**                        | The action (`intent.action`, a capability such as `billing:adjust`), the `target`, and the `parameters`.                                                          |
 | **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.  |
 | **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                               |
 | **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval. |

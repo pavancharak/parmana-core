@@ -46,7 +46,7 @@ const plan = {
   vendorId: "vendor://payments",
   amount: 1000,
   currency: "USD",
-  policy: { name: "vendor-payment", version: "2.1.0" },
+  policy: { name: "disbursement", version: "2.1.0" },
 };
 await reviewQueue.submit(plan); // your workflow; the approver reads plan.purpose, plan.amount and plan.vendorId
 ```
@@ -89,15 +89,15 @@ const request = createBusinessTransaction({
   action: "test:fixture-execute",
   target: plan.vendorId,
   parameters: { amount: plan.amount, currency: plan.currency },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {
     humanApproved: true,
     approvalArtifact: approval, // the person's signature, carried as data
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: plan.amount,
+    amount: plan.amount,
     riskScore: 5,
     vendorId: plan.vendorId,
   },
