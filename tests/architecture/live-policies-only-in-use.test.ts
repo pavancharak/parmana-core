@@ -36,6 +36,20 @@ const RETIRED = [
 // exempt. Add a file here only with a reason in the same place.
 const ALLOWED_FILES = new Set(["scripts/tests/policy-approval-log.test.ts"]);
 
+// A policy name can be both live and retired: release-with-approval is live at
+// 1.0.0, and its older versions are retired. Code may read a live name only at
+// its live version. A reference that names no version (such as a path in a CLI
+// test) is not a read of a version, so it is not flagged for a live name.
+const LIVE_VERSIONS: Record<string, readonly string[]> = {
+  "release-with-approval": ["1.0.0"],
+};
+
+function readsLiveVersion(name: string, version: string | undefined): boolean {
+  const versions = LIVE_VERSIONS[name];
+  if (!versions) return false;
+  return version === undefined || versions.includes(version);
+}
+
 const SCANNED = [
   "packages",
   "examples",
@@ -61,7 +75,8 @@ describe("the live policies folder is read only for policies in use", () => {
   it("no code reads a retired policy from the live policies/ folder", () => {
     const offenders: string[] = [];
     const pattern = new RegExp(
-      `(^|[^/a-zA-Z0-9_-])policies[/"'\\\\]+(${RETIRED.join("|")})\\b`,
+      `(^|[^/a-zA-Z0-9_-])policies[/"'\\\\]+(${RETIRED.join("|")})\\b(?:[/"'\\\\]+(\\d+\\.\\d+\\.\\d+))?`,
+      "g",
     );
     for (const scanned of SCANNED) {
       const dir = path.join(root, scanned);
@@ -73,8 +88,10 @@ describe("the live policies folder is read only for policies in use", () => {
         const lines = text.split("\n");
         lines.forEach((line, index) => {
           if (/fixtures[/"'\\\\]+policies/.test(line)) return;
-          if (pattern.test(line)) {
+          for (const match of line.matchAll(pattern)) {
+            if (readsLiveVersion(match[2]!, match[3])) continue;
             offenders.push(`${path.relative(root, file)}:${index + 1}`);
+            break;
           }
         });
       }
