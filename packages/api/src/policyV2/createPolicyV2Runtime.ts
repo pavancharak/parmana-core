@@ -40,11 +40,73 @@ export function sourceClientFrom(
   return createPolicyV2SourceClient({ url, token });
 }
 
+const CLOSE_REVIEWS_ATTEMPTS = 3;
+
+/**
+ * Closes every open review as expired, and closes the alert for each one, written with the versions
+ * they were read at (as the sweeps do), so a reviewer's decision that lands in between is not
+ * overwritten. Both snapshots are written together, so a review is never closed without its alert.
+ */
+export async function closeOpenReviewsIn(
+  store: policyV2.persistence.PolicyV2Store,
+  at: Date,
+): Promise<number> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < CLOSE_REVIEWS_ATTEMPTS; attempt += 1) {
+    try {
+      const reviewState =
+        await store.load<policyV2.review.ReviewSnapshot>("review");
+      if (reviewState === undefined) return 0;
+      const alertState =
+        await store.load<policyV2.alerts.AlertSnapshot>("alerts");
+
+      const queue = new policyV2.review.ReviewQueue(() => at);
+      queue.load(reviewState.body);
+      const closed = queue.expireOpen("the operator kill switch was tripped");
+      if (closed.length === 0) return 0;
+
+      // Closing an alert sends nothing, so the notifier is never called here.
+      const board = new policyV2.alerts.AlertBoard(
+        () => at,
+        () => false,
+      );
+      if (alertState !== undefined) board.load(alertState.body);
+      for (const result of closed) {
+        const alert = board.findByRef(`review-${result.reviewId}`);
+        if (alert !== undefined && alert.status === "open") {
+          board.closeByProcess(
+            alert.id,
+            "The review was closed when the kill switch tripped.",
+            "system",
+          );
+        }
+      }
+
+      await store.commitSnapshots({
+        review: { body: queue.snapshot(), readVersion: reviewState.version },
+        alerts: {
+          body: board.snapshot(),
+          readVersion: alertState?.version ?? 0,
+        },
+      });
+      return closed.length;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
 export interface PolicyV2Runtime {
   readonly decisions: PolicyV2DecisionService;
   readonly register: PolicyV2RegisterService;
   readonly reviews: PolicyV2ReviewService;
   readonly sweeps: PolicyV2SweepService;
+  /**
+   * Closes every open review as expired, for the kill switch (ADR-0017). Returns the count closed.
+   * Retries a write that loses a race with a reviewer, then gives up and throws.
+   */
+  readonly closeOpenReviews: (at: Date) => Promise<number>;
   readonly replay: PolicyV2ReplayService;
   readonly console: PolicyV2ConsoleService;
   /** Amazon SNS reports from SES. Off unless PARMANA_POLICY_V2_SNS_EVENTS is true. */
@@ -104,6 +166,7 @@ export function createPolicyV2Runtime(
   const reviews = new PolicyV2ReviewService({ store });
 
   const sweeps = new PolicyV2SweepService({ store, channels, isSuppressed });
+  const closeOpenReviews = (at: Date) => closeOpenReviewsIn(store, at);
 
   const replay = new PolicyV2ReplayService({ store });
   const console = new PolicyV2ConsoleService({ store });
@@ -142,6 +205,7 @@ export function createPolicyV2Runtime(
     register,
     reviews,
     sweeps,
+    closeOpenReviews,
     replay,
     console,
     ...(bounces !== undefined ? { bounces } : {}),

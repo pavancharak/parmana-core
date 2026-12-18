@@ -1419,6 +1419,31 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 - Mutation testing: not run. No mutation run is part of this change.
 - Live connector calls to a real provider: not run.
 
+### 2026-12-17: Node version from `.nvmrc`, preflight and architecture tests
+
+- **Commands:** `npm run build:packages`; `npx vitest run tests/architecture/node-version-pinned.test.ts`; `npm run preflight` (run by the pre-push hook at `e2f6b52f`); the architecture suite on a fresh `main` checkout after `npm run build:packages`.
+- **Runtime:** Node v24.22.2 pinned in `.nvmrc`, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432 with 75 migrations applied (`npx tsx scripts/migrate-database.ts apply`), because the `db-check` Docker step was not available.
+- **Commit tested:** `e2f6b52f` (`.nvmrc` change, merged as PR #995). Architecture suite on `main` at `0062b26a`.
+- **Branch:** `claude/node-version-from-nvmrc` (merged); `main` for the architecture suite.
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                  | Value                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `node-version-pinned.test.ts` at `e2f6b52f`                  | 3 of 3 passed.                                                                                          |
+| Architecture suite, fresh `main` after `build:packages`      | 28 files passed. 635 tests passed.                                                                      |
+| Earlier architecture run on stale `dist/` (before the build) | 4 tests failed in `openapi-code-samples` and `sdk-docs-match-sdks`. Not reproduced after the build.     |
+| Full preflight at `e2f6b52f` (push)                          | Test files: 568 passed, 1 skipped (569). Tests: 5325 passed, 2 expected fail, 1 skipped, 2 todo (5330). |
+
+**Checks not run**
+
+- Mutation testing (Stryker): not run. No mutation run was part of this change.
+- Production server boot: not run.
+- Live connector calls: not run.
+- Assurance-plan runs (`docs/ASSURANCE_TESTING_PLAN.md`): not run. These checks are not assurance runs.
+- CI on `main` for the four architecture tests: not observed in this session. The failure was not reproduced locally.
+
 **Survivor classification:** not applicable. No mutation run.
 
 **Open items**
@@ -1455,6 +1480,37 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 - Governed-quickstart examples against a server: not run. No server in the container.
 - TypeScript example files: not type-checked in this pass.
 - Baseline `docs:samples` on the unchanged tree: not run. The failures listed are in `.mdx` files that this change does not touch.
+
+1. Confirm in CI that the four architecture tests pass on `main` without a stale `dist/`.
+2. Vercel Node.js version is still set outside `.nvmrc`. The owner sets it to `24.x` in the dashboard (`docs/internal/runbooks/NODE-VERSION.md`, section 3).
+
+**Phase status change:** none.
+
+### 2026-12-17: kill switch closes open reviews and their alerts
+
+- **Commands:** `npx vitest run packages/policy/tests/unit/review-kill-switch.test.ts packages/api/tests/unit/killswitch-trip-hook.test.ts packages/api/tests/unit/close-open-reviews.test.ts`; `npx vitest run packages/policy packages/api/tests/unit v2-kill-switch kill-switch-release-window postgres-kill-switch` (the last three are integration files under `packages/api/tests/integration`); typecheck; Prettier `--check` on the changed files; pre-push preflight at `0450ba41`.
+- **Runtime:** Node v24.22.2, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432 (the same instance as above).
+- **Commit tested:** `b9a74047` (review expiry and trip hook) and `0450ba41` (alert closing). Preflight at `0450ba41`.
+- **Branch:** `claude/kill-switch-closes-reviews` (PR #996, open, awaiting one approval).
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                                                 | Value                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Unit tests: trip hook, review expiry and close-open-reviews (3 files)                       | 7 passed.                                                                                               |
+| `packages/policy` + `packages/api/tests/unit` + kill-switch integration files at `0450ba41` | 189 files passed. 1,710 tests passed, 1 expected fail.                                                  |
+| Kill-switch integration, 4 files, against the local Postgres                                | 11 tests passed. Run before the alert-closing commit `0450ba41`, so it does not cover that change.      |
+| Typecheck at `0450ba41`                                                                     | Passed.                                                                                                 |
+| Prettier `--check` on the changed files                                                     | Passed.                                                                                                 |
+| Pre-push preflight at `0450ba41`                                                            | Test files: 571 passed, 1 skipped (572). Tests: 5332 passed, 2 expected fail, 1 skipped, 2 todo (5337). |
+
+**Checks not run**
+
+- Mutation testing (Stryker) on the review expiry and alert closing: not run.
+- Production server boot with the kill switch tripped: not run. The behaviour is tested through unit and integration tests, not a running process.
+- Live connector calls: not run.
+- Kill-switch integration against the final `0450ba41` code: not run. The 11-test run predates the alert-closing commit.
 
 **Survivor classification:** not applicable. No mutation run.
 
@@ -1493,3 +1549,39 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 1. GOV-4: Alignment fixture re-capture (owner).
 2. Reader password rotation after it was pasted in chat (owner).
 3. GOV-8: untracked files on the owner's checkout.
+4. A failing trip hook is logged and does not undo the trip. Open reviews may stay open after a hook failure. This is a known limit recorded in PR #996.
+5. PR #996 needs one approval from someone other than the author.
+6. Re-run the kill-switch integration files against `0450ba41` to close the gap noted above.
+
+**Phase status change:** none.
+
+### 2026-12-17: documentation update for the session changes
+
+- **Commands:** pre-push preflight at `71079fb9`, run by the pre-push hook; typecheck; the architecture suite was not re-run for this commit.
+- **Runtime:** Node v24.22.2, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432.
+- **Commit tested:** `71079fb9` (`docs: record the kill switch, Node version and review changes`).
+- **Branch:** `claude/document-session-changes`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                      | Value                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Pre-push preflight at `71079fb9` | Test files: 568 passed, 1 skipped (569). Tests: 5325 passed, 2 expected fail, 1 skipped, 2 todo (5330). Passed. |
+| Typecheck at `71079fb9`          | Passed, as part of the pre-push run.                                                                            |
+
+**Checks not run**
+
+- Mutation testing (Stryker): not run.
+- Production server boot: not run.
+- Live connector calls: not run.
+- Assurance-plan runs: not run. This is a documentation change.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. The documentation update record is `testing/documentation-update-2026-12-17-session-changes.md`. It follows `testing/templates/documentation-update.md`.
+2. PR for `claude/document-session-changes` has not been opened. Open one only if asked.
+
+**Phase status change:** none.
