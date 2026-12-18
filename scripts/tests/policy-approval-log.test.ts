@@ -20,6 +20,7 @@ import {
   recordFromRow,
   serializeLog,
   sha256Hex,
+  verifyRecordSignature,
   type LoggedApprovalRecord,
   type LogEntry,
 } from "../policy-approval-log/policyApprovalLog.js";
@@ -407,5 +408,40 @@ describe("the policy approval log", () => {
       "policies/example-post-message/1.1.0/policy.json has no approval in the log.",
       "policies/release-with-approval/1.2.0/policy.json does not match its latest logged approval.",
     ]);
+  });
+});
+
+describe("the approver key ID is part of the signed record", () => {
+  it("verifies a record signed with an approverKeyId, and reads the field back", async () => {
+    const draft = {
+      policyChangeApprovalRecordId: "pcar-approver",
+      pendingPolicyChangeId: "ppc-approver",
+      policyName: "release-with-approval",
+      policyVersion: "1.2.0",
+      proposedBy: "human-maker",
+      approvedBy: "human-checker",
+      approverKeyId: "approver-key-1",
+      proposedAt: new Date(Date.UTC(2026, 8, 1, 0, 9)),
+      approvedAt: new Date(Date.UTC(2026, 8, 1, 1, 9)),
+      contentHashAfter: "hash-approver",
+    } as PolicyChangeApprovalRecord;
+    const signature = await crypto.sign(draft);
+    const record = recordFromRow({
+      policy_change_approval_record_id: draft.policyChangeApprovalRecordId,
+      pending_policy_change_id: draft.pendingPolicyChangeId,
+      policy_name: draft.policyName,
+      policy_version: draft.policyVersion,
+      proposed_by: draft.proposedBy,
+      approved_by: draft.approvedBy,
+      approver_key_id: "approver-key-1",
+      proposed_at: draft.proposedAt.toISOString().replace("Z", "+00:00"),
+      approved_at: draft.approvedAt.toISOString().replace("Z", "+00:00"),
+      content_hash_before: null,
+      content_hash_after: draft.contentHashAfter,
+      previous_record_hash: null,
+      signature_json: JSON.parse(JSON.stringify(signature)),
+    });
+    expect(record.approverKeyId).toBe("approver-key-1");
+    expect(verifyRecordSignature(record, keys)).toBe(true);
   });
 });

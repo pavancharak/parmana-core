@@ -45,6 +45,7 @@ export interface LoggedApprovalRecord {
   readonly policyVersion: string;
   readonly proposedBy: string;
   readonly approvedBy: string;
+  readonly approverKeyId?: string;
   readonly proposedAt: string;
   readonly approvedAt: string;
   readonly contentHashBefore?: string;
@@ -107,6 +108,9 @@ export function recordFromRow(
     policyVersion: String(row.policy_version),
     proposedBy: String(row.proposed_by),
     approvedBy: String(row.approved_by),
+    ...(row.approver_key_id != null
+      ? { approverKeyId: String(row.approver_key_id) }
+      : {}),
     proposedAt: iso(row.proposed_at),
     approvedAt: iso(row.approved_at),
     ...(row.content_hash_before != null
@@ -139,6 +143,11 @@ export function signedView(record: LoggedApprovalRecord) {
     policyVersion: record.policyVersion,
     proposedBy: record.proposedBy,
     approvedBy: record.approvedBy,
+    // The server signs approverKeyId (PolicyChangeCrypto, since 9d0fda7). It is
+    // signed only when present, so the entries logged before it keep their bytes.
+    ...(record.approverKeyId !== undefined
+      ? { approverKeyId: record.approverKeyId }
+      : {}),
     proposedAt: record.proposedAt,
     approvedAt: record.approvedAt,
     contentHashBefore: record.contentHashBefore,
