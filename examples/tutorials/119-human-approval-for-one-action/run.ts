@@ -77,7 +77,7 @@ const PAYMENTS: Record<string, boolean> = {
 };
 const now = new Date();
 const paymentSource: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query) => {
     if (!(query.subject in PAYMENTS)) {
       return { kind: "not_found", reason: "no such payment" };

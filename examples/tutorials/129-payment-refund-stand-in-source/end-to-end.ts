@@ -52,7 +52,7 @@ import { withRequiredFields } from "../../shared/helpers/business-transaction.js
 // execute(), the same path a production request takes.
 //
 // Still stand-ins, and labelled as such in the output:
-//   * the "razorpay" signal source (an in-process table, not Razorpay's API);
+//   * the "eligibility-source" signal source (an in-process table, not Razorpay's API);
 //   * the manager's key (generated in memory, not a real approver);
 //   * the release-time signal check (NothingChanged, as in example 04).
 // Nothing here calls Razorpay. The receiving side is a local Express server.
@@ -66,16 +66,16 @@ const ACTION = "billing:adjust";
 const MANAGER = { approverId: "manager-priya", keyId: "manager-priya-key-1" };
 
 // ---------------------------------------------------------------------------
-// Stand-in payment source (claim payment.refundable, source "razorpay").
+// Stand-in payment source (claim subject.eligible, source "eligibility-source").
 // ---------------------------------------------------------------------------
-const PAYMENTS: Record<string, { refundable: boolean }> = {
-  "payments/pay_ABC123": { refundable: true },
-  "payments/pay_DEF456": { refundable: false },
+const PAYMENTS: Record<string, { eligible: boolean }> = {
+  "payments/pay_ABC123": { eligible: true },
+  "payments/pay_DEF456": { eligible: false },
 };
 const OFFLINE_TARGET = "payments/pay_OFFLINE";
 
 const razorpayStandIn: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query: BusinessSignalQuery) => {
     if (query.subject === OFFLINE_TARGET) {
       throw new Error("payment provider timed out");
@@ -87,7 +87,7 @@ const razorpayStandIn: BusinessSignalSource = {
     const now = new Date();
     return {
       kind: "observed",
-      value: payment.refundable,
+      value: payment.eligible,
       sourceIdentity: "razorpay:stand-in",
       observedAt: now,
       validUntil: new Date(now.getTime() + 60_000),
@@ -318,7 +318,7 @@ async function main(): Promise<void> {
   }
 
   // ---- Authorization and execution -------------------------------------
-  heading("1. Refund on a refundable payment, with manager approval");
+  heading("1. Refund on a eligible payment, with manager approval");
   const approval = await managerSigns("payments/pay_ABC123", 5_000);
   const happyTx = refundTransaction(
     "refund-001",
@@ -356,7 +356,7 @@ async function main(): Promise<void> {
     }),
   );
   await run(
-    "2d. Caller declares eligible=true on a non-refundable payment (must be refused)",
+    "2d. Caller declares eligible=true on a non-eligible payment (must be refused)",
     refundTransaction("refund-005", "payments/pay_DEF456", 5_000, {
       signals: {
         eligible: true,

@@ -50,7 +50,7 @@
   "signalSources": {
     "eligible": {
       "claim": "subject.eligible",
-      "source": "razorpay",
+      "source": "eligibility-source",
       "subject": "target",
       "parameters": ["amount"],
       "maxAgeSeconds": 60

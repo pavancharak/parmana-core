@@ -20,7 +20,7 @@ import {
 import { TrustedSignalResolver } from "../../src/business-validation/TrustedSignalResolver.js";
 
 /** The claim a payment source establishes for a refund. Served by a source outside core. */
-const PAYMENT_REFUNDABLE_CLAIM = "subject.eligible";
+const SUBJECT_ELIGIBLE_CLAIM = "subject.eligible";
 
 /**
  * Scenarios for a refund amount that is consistent and within limits but wrong
@@ -90,7 +90,7 @@ describe("refund amount scenarios", () => {
   // refundable, so the source check passes and the wrong amount is accepted.
   it("C: the payment source confirms a wrong amount is still refundable, so the source passes", async () => {
     // A test stub for a payment source that reports the payment as refundable. The real
-    // payment.refundable signal is served from parmana-connectors (src/signal/razorpay-payment-signal.ts),
+    // subject.eligible signal is served from parmana-connectors (src/signal/razorpay-payment-signal.ts),
     // and its own tests cover that logic. This test checks how Parmana handles a sourced "true".
     const source: BusinessSignalSource = {
       name: "payments",
@@ -105,7 +105,7 @@ describe("refund amount scenarios", () => {
 
     const answer = await source.resolve({
       signalKey: "eligible",
-      claim: PAYMENT_REFUNDABLE_CLAIM,
+      claim: SUBJECT_ELIGIBLE_CLAIM,
       subject: "pay_ABC123456",
       subjectPath: "target",
       action: "billing:adjust",

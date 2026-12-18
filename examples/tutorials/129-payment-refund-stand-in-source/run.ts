@@ -36,8 +36,8 @@ import { MemoryApprovalNonceLedger } from "@parmana/storage";
 // allowed. Uses the live policy policies/release-with-approval/1.0.0/policy.json.
 //
 // The policy needs two things the caller cannot declare:
-//   * eligible: a trusted source (named "razorpay" in the policy)
-//     must confirm the payment is refundable. Parmana asks the source
+//   * eligible: a trusted source (named "eligibility-source" in the policy)
+//     must confirm the payment is eligible. Parmana asks the source
 //     itself; the caller's signals do not count.
 //   * managerApproved: a signed approval from a manager, for this payment
 //     and at least this amount, used once.
@@ -68,15 +68,15 @@ new PolicyValidator().validate(policy);
 const ACTION = "billing:adjust";
 
 // The stand-in payment source. Keys are the Intent targets.
-const PAYMENTS: Record<string, { refundable: boolean }> = {
-  "payments/pay_ABC123": { refundable: true },
-  "payments/pay_DEF456": { refundable: false },
+const PAYMENTS: Record<string, { eligible: boolean }> = {
+  "payments/pay_ABC123": { eligible: true },
+  "payments/pay_DEF456": { eligible: false },
 };
 const OFFLINE_TARGET = "payments/pay_OFFLINE";
 
 const now = new Date();
 const paymentSource: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query) => {
     if (query.subject === OFFLINE_TARGET) {
       // The payment provider cannot be reached. Parmana fails closed.
@@ -88,7 +88,7 @@ const paymentSource: BusinessSignalSource = {
     }
     return {
       kind: "observed",
-      value: payment.refundable,
+      value: payment.eligible,
       sourceIdentity: "razorpay:stand-in",
       observedAt: now,
       validUntil: new Date(now.getTime() + 60_000),
@@ -247,13 +247,13 @@ console.log(
 console.log();
 
 await step(
-  "1. A refund on a payment the source says is fully refunded: refused, the source does not confirm it is refundable",
+  "1. A refund on a payment the source says is fully refunded: refused, the source does not confirm it is eligible",
   { target: "payments/pay_DEF456", amount: 5_000 },
   false,
 );
 
 await step(
-  "2. A refund on a refundable payment with no manager approval: refused, neither tier applies",
+  "2. A refund on a eligible payment with no manager approval: refused, neither tier applies",
   { target: "payments/pay_ABC123", amount: 5_000 },
   false,
 );
