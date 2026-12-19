@@ -1632,3 +1632,47 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 4. PR #999 is unchanged; no pull request has been opened for this work.
 
 **Phase status change:** none.
+
+### 2026-12-19: D40 runtime-produced record verified offline
+
+- **Commands:**
+  - `npm run build:packages` (exit 0), needed because tests import `dist/`
+  - `npx vitest run packages/runtime/tests/unit/zz-d40-runtime-vector.tmp.test.ts` (a temporary test that runs `RuntimeEngine` and writes the record; removed from the repository afterwards, copy kept outside)
+  - `node runtime-check.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy`, `verifyExecutionTrustRecord`, with tampered copies)
+- **Runtime:** Node v24.23.0, Linux. Vitest run 776 ms to 833 ms.
+- **Commit tested:** core `505eb9dc` (working tree clean at that commit, apart from the temporary test); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                         | Value                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Build                                               | exit 0                                                                               |
+| Temporary runtime test                              | 1 passed. Decision `AUTHORIZED`. Business condition carries `sourceAnswer`.          |
+| Runtime record through `verifyExecutionTrustRecord` | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                        | refused (valid: false)                                                               |
+| Tampered transaction amount                         | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source: not run. The test used a generated source key and the test-support approver.
+- Version 2 authorization from the runtime: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `505eb9dc`: not run in this entry.
+- Mutation testing: not run.
+
+**Defect found, not fixed**
+
+- `packages/runtime/src/business-validation/TrustedSignalResolver.ts` copies `sourceAnswer` into the integrity proof only inside the branch that also copies `sourceProof`. A source giving `sourceAnswer` without `sourceProof` loses the answer silently. The HTTP source always gives both, so production is not affected today. The fix is small, but it needs an owner decision on whether it ships now.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Decide whether to fix the resolver so `sourceAnswer` is kept regardless of `sourceProof`, with a test.
+2. Run the runtime check through the HTTP source and production key configuration.
+3. Run a version 2 authorization through the same check.
+4. Decide how the step-up nonce is checked across records.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
