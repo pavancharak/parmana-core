@@ -21,6 +21,38 @@ Two sources, in this order:
 
 ---
 
+## 1a. The one algorithm rule
+
+An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assurance/D29-DRAFT.md`, 10 December 2026). The algorithm is always the key's own type, so a key cannot be presented under a weaker one.
+
+**Where the rule lives.** `packages/crypto/src/providers/signature/ApprovalKeyAlgorithm.ts`:
+
+- `APPROVAL_KEY_ALGORITHMS`: the algorithms an approver key may use.
+- `approvalAlgorithmOf(key)`: the algorithm of a key, from its type. Undefined when approvals are not signed or verified with that type.
+- `approvalSignatureProviderFor(algorithm)`: the provider that signs and verifies with it.
+
+**Where it is applied.** Every approver path reads the rule, and none has its own list:
+
+- the code-configured list (`codeApprovalIssuers.ts`);
+- the stored-key lookup for maker checker (`createApprovalIssuerRegistry.ts`);
+- the approval-issuer route, which checks a key before it is stored (`routes/approval-issuers.ts`);
+- the approval verifier, including the downgrade check: an entry must name the algorithm its key is registered for (`packages/approval/src/ApprovalVerifier.ts`);
+- the policy approver layer: signing, verification and registration (`packages/policy/src/v2/approvals.ts`, `register.ts`).
+
+**Source keys** are checked by `algorithmOfKey` in `packages/policy/src/v2/sourceAnswer.ts`. It accepts the same two algorithms, but it is a separate list. Keep the two in step when an algorithm is added.
+
+**To add an algorithm:**
+
+1. Add its `SignatureAlgorithms` entry in `packages/shared/src/config/CryptoAlgorithms.ts`.
+2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`ApprovalKeyAlgorithm.ts`). The compiler stops you if it is missing.
+3. Update `algorithmOfKey` in `sourceAnswer.ts` if source keys should accept it too.
+4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test.
+5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries.
+
+**The verifier.** `parmana-verifier` does not check approvals or approver keys offline (`docs/FORMAT.md`), so this rule does not change it. If offline approval checks are added later (`docs/REMAINING-WORK.md` in that repo), they must use this same rule, including ML-DSA-65.
+
+---
+
 ## 2. Test mode
 
 `PARMANA_TEST_APPROVER_PUBLIC_KEY_FILE` trusts one local test approver, `local-test-approver`. It works only when `NODE_ENV=test`. Set anywhere else, the server refuses to start, so a key cannot be trusted from the environment in production.
