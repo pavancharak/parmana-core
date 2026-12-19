@@ -69,6 +69,36 @@ variable "image_tag" {
   description = "Tag of the image pushed to the ECR repository, for example a git commit SHA. Required when deploy_service is true."
 }
 
+# Which provider signs with the classical (Ed25519) key. Defaults to "local", so applying this
+# file changes nothing until the owner sets "aws-kms". See CRYPTO-INVENTORY.md section 8.9 item 8.
+variable "key_provider" {
+  type        = string
+  default     = "local"
+  description = "KEY_PROVIDER for the API: local (key files) or aws-kms (signing in KMS, private key never leaves KMS)."
+
+  validation {
+    condition     = contains(["local", "aws-kms"], var.key_provider)
+    error_message = "key_provider must be local or aws-kms."
+  }
+}
+
+variable "signing_key_arn" {
+  type        = string
+  default     = ""
+  description = "ARN of the KMS signing key (from infra/parmana-prod-signing). Required when key_provider is aws-kms."
+}
+
+locals {
+  kms_enabled = var.key_provider == "aws-kms"
+
+  # Added to the runtime environment only under aws-kms. The alias is the output
+  # parmana_signing_key_id of infra/parmana-prod-signing.
+  kms_runtime_env = local.kms_enabled ? {
+    AWS_REGION             = var.region
+    PARMANA_SIGNING_KEY_ID = "alias/parmana-${var.environment}"
+  } : {}
+}
+
 data "aws_caller_identity" "current" {}
 
 check "account_guard" {
@@ -228,6 +258,32 @@ resource "aws_iam_role_policy" "api_read_secrets" {
   })
 }
 
+# Under aws-kms, the API role may sign with the classical key, and nothing else. The grant
+# belongs here, not only in infra/parmana-prod-signing, because that stack names the Vercel
+# signer role, not this one. Without it the service refuses to sign.
+resource "aws_iam_role_policy" "api_kms_sign" {
+  count = local.kms_enabled ? 1 : 0
+  name  = "kms-sign-only"
+  role  = aws_iam_role.api_instance.id
+
+  lifecycle {
+    precondition {
+      condition     = var.signing_key_arn != ""
+      error_message = "key_provider is aws-kms, so signing_key_arn must be set to the KMS key ARN."
+    }
+  }
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "SignWithClassicalKeyOnly"
+      Effect   = "Allow"
+      Action   = ["kms:Sign", "kms:GetPublicKey", "kms:DescribeKey"]
+      Resource = [var.signing_key_arn]
+    }]
+  })
+}
+
 # ---------- Scaling ----------
 
 # Pinned to one instance. The execution session stores (GatewaySessionStore.ts and
@@ -261,16 +317,16 @@ resource "aws_apprunner_service" "api" {
       image_configuration {
         port = "3000"
 
-        runtime_environment_variables = {
+        runtime_environment_variables = merge({
           NODE_ENV           = "production"
           PARMANA_STORAGE    = "postgres"
-          KEY_PROVIDER       = "local"
+          KEY_PROVIDER       = var.key_provider
           PARMANA_POLICY_DIR = "./policies"
           PARMANA_KEY_DIR    = "./keys"
           # The RDS CA bundle is copied into the image by the Dockerfile. With it set, the
           # database certificate is verified (verify-full), not only encrypted.
           PARMANA_DATABASE_CA_FILE = "/etc/parmana/rds-ca.pem"
-        }
+        }, local.kms_runtime_env)
 
         runtime_environment_secrets = {
           DATABASE_URL              = data.aws_secretsmanager_secret.database_url.arn
