@@ -59,7 +59,7 @@ from .execution_authorization import (
 from .approval_artifact import (
     ApprovalScopeComparator,
     ApprovalScope,
-    ApprovalIssuer,
+    ApprovalArtifactIssuer,
     ApprovalPayload,
     SignedApproval,
     ApprovalPayloadV3,
@@ -81,7 +81,7 @@ from .policy_change import PendingPolicyChangeStatus, PendingPolicyChange
 from .replay_result import ReplayResult
 
 __all__ = [
-    "ApprovalIssuer",
+    "ApprovalArtifactIssuer",
     "ApprovalPayload",
     "ApprovalPayloadV3",
     "ApprovalScope",

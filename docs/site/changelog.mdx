@@ -12,6 +12,7 @@ every commit, run `git log` in the repository for the complete record.
 
 ## 2026-12-19 (unreleased)
 
+- **Changed: approvals embedded in an execution trust record are checked, and a failing one refuses the record.** A record may carry an `approvals` array. Each approval is checked offline, against the approver keys in the trust file's `approvers` section, with the key's validity window taken at the record's `createdAt`. The approval's request must match the record's intent. A record with a failing approval is refused, and a record with no `approvals` field is unchanged. The trust file gains an optional `approvers` section, and the verification result gains `checks.approvals`. See the format reference and the approval issuers runbook.
 - **Changed: approval signing accepts ML-DSA-65 keys.** `signApproval` in the TypeScript SDK and `sign_approval` in the Python SDK sign with an Ed25519 or ML-DSA-65 approver key. The signature names the key's own algorithm.
 - **Changed: version 2 approvals are verified under their key's algorithm.** The server checks a version 2 approval with the provider for the algorithm its signature names, and refuses a signature whose algorithm is not the one its key is registered for. Before this, the server's configured provider decided, so an ML-DSA-65 approval failed on an Ed25519 server.
 - **Changed: the Python verifier needs `cryptography` 48.0.0 or later** for ML-DSA-65. Version 47.0.0 cannot load an ML-DSA-65 public key from PEM.

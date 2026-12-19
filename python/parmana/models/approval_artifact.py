@@ -34,7 +34,7 @@ class ApprovalScope:
 
 
 @dataclass(frozen=True)
-class ApprovalIssuer:
+class ApprovalArtifactIssuer:
     approver_id: str
 
     key_id: str
@@ -46,7 +46,7 @@ class ApprovalPayload:
 
     approval_id: str
 
-    issuer: ApprovalIssuer
+    issuer: ApprovalArtifactIssuer
 
     issued_at: str
 
@@ -76,7 +76,7 @@ class SignedApproval:
 class ApprovalPayloadV3:
     approval_id: str
 
-    issuer: ApprovalIssuer
+    issuer: ApprovalArtifactIssuer
 
     issued_at: str
 

@@ -64,6 +64,8 @@ const registry = new Map<string, TypeSpec>();
 /** TS identifier -> Python identifier for known non-1:1 renames. */
 const NAME_OVERRIDES: Record<string, string> = {
   TransactionMetadata: "BusinessTransactionMetadata",
+  // The approval artifact's issuer, not the hand-maintained approver ApprovalIssuer.
+  ApprovalIssuer: "ApprovalArtifactIssuer",
 };
 
 /** TS type aliases that resolve to a plain Python type rather than a class. */
