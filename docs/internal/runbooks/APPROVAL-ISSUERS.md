@@ -49,6 +49,8 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks every declared algorithm automatically; it fails if one is only half wired.
 5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries.
 
+**Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `approvalAlgorithmOf` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
+
 **The verifier.** `parmana-verifier` does not check approvals or approver keys offline (`docs/FORMAT.md`), so this rule does not change it. If offline approval checks are added later (`docs/REMAINING-WORK.md` in that repo), they must use this same rule, including ML-DSA-65.
 
 ---
