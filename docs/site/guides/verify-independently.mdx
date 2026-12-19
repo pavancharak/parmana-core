@@ -103,7 +103,7 @@ console.log(result); // { valid, hashValid, hybridSignaturesValid, algorithmsChe
 ```
 
 Same logic exists as a CLI (`scripts/verify-trust-record.ts`) and, independently reimplemented
-in Python (`python/parmana/crypto/offline_verifier.py`, Ed25519 only today), see the
+in Python (`python/parmana/crypto/offline_verifier.py`, which checks Ed25519 and ML-DSA-65 signatures on whole-record hybrid records; its legacy single-signature and intent checks are Ed25519 only), see the
 troubleshoot note below.
 
 ## Verify
@@ -163,10 +163,10 @@ actually cover](/concepts/execution-trust-records).
   which the `verify` extra provides. On 1.4.0 and earlier, pass the record as the plain
   JSON the server returned, not a decoded model: a decoded record whose
   `previousChainHash` is `null` fails to verify there.
-  **Ed25519 only for now**: the
-  `cryptography` package version this SDK depends on has no `ml_dsa` module yet, so a
-  hybrid-signed record's ML-DSA-65 signature cannot be checked from Python until that
-  lands upstream; use the TypeScript version for a complete hybrid check today.
+  **Older SDK releases** may pin a `cryptography` version without ML-DSA-65 support. There, a
+  hybrid-signed record's ML-DSA-65 signature cannot be checked from Python. The current
+  repository checks ML-DSA-65 entries of whole-record hybrid records, and its legacy and
+  intent checks are Ed25519 only.
 
 ## Next
 

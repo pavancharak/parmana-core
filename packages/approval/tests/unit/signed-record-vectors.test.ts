@@ -308,6 +308,38 @@ const verifyApprovalWith = (
   );
 };
 
+describe("signed-record vectors: unknown keys", () => {
+  for (const vector of vectors.approvals) {
+    it(`refuses an approval whose key is not in the registry (${vector.algorithm})`, async () => {
+      const result = await verifyApprovalWith(vector.artifact, vector, [
+        {
+          keyId: "some-other-key",
+          publicKey: createPublicKey(vector.publicKeyPem),
+          revoked: false,
+          algorithm: vector.algorithm,
+        },
+      ]);
+      expect(result.valid).toBe(false);
+      expect(result.checks.issuerKnown).toBe(false);
+    });
+  }
+  for (const vector of vectors.sourceAnswers) {
+    it(`refuses a source answer whose key is not known (${vector.algorithm})`, async () => {
+      const now = new Date(Date.parse(vector.signedAt) + 30_000);
+      const result = await policyV2.sourceAnswer.verifySourceAnswer(
+        vector.envelope,
+        vector.issued,
+        {
+          keyFor: () => undefined,
+          nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => now),
+          now,
+        },
+      );
+      expect(result.ok).toBe(false);
+    });
+  }
+});
+
 describe("signed-record vectors: key lifecycle (approvals)", () => {
   for (const vector of vectors.approvals) {
     describe(vector.algorithm, () => {

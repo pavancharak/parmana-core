@@ -68,6 +68,8 @@ Signed-record vectors (phase 4): `packages/approval/tests/vectors/signed-records
 
 The vectors are not regenerated when keys rotate: a rotation adds a key and leaves recorded signatures unchanged. Regenerate only when the signed format changes.
 
+Unknown-key refusal is covered too. **Phase 4 is closed as of 19 December 2026 (D38).**
+
 ## Open decisions for the owner
 
 1. **Production path. Resolved by D34:** hybrid through KMS, with the Ed25519 primary in KMS and the ML-DSA-65 secondary in Secrets Manager. Enabling it by default still waits for a recorded real-KMS verification (KM-1).

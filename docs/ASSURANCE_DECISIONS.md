@@ -828,3 +828,32 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** D8 stays as it is. Any later change to a frozen file still needs owner review and a regenerated manifest. The owner's review of this change was given in reply to the options above, not by a diff review; if the owner wants the diff reviewed separately, the change is recorded in `docs/assurance/FROZEN_CORE.md` and can be reverted as option 2. Phase 4 of `docs/CRYPTO_AGILITY_PLAN.md` is not closed by this decision.
 
 ---
+
+## D38. Crypto agility phase 4 (migration tests): closed (owner decision, 19 December 2026)
+
+- **Reference:** D38
+- **Source:** `docs/CRYPTO_AGILITY_PLAN.md`, phase 4 and its exit criteria.
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** Is phase 4 closed? Its exit check is "fixtures pass in CI".
+
+**Options considered.**
+
+1. Close phase 4 now. The fixtures and the coverage checks run in CI on every change.
+2. Keep phase 4 open until a configuration change and a key rotation are each re-verified and recorded in the results log.
+
+**Recommendation.** Option 1. The phase's cases are covered by tests that run in CI on every change: tampered algorithm (downgrade), wrong key, unknown key, expired key, compromised key, revoked key, and rotation. Each declared algorithm has vectors for both record kinds. Option 2 would add a manual procedure that CI already performs on each run.
+
+**Owner decision.** The owner replied "best long term permanent fix" to the question. This record reads that as option 1. The reply came in answer to the question, not after a separate review of the test list.
+
+**Effect on the documents.**
+
+| Document                       | Change                                             |
+| ------------------------------ | -------------------------------------------------- |
+| `docs/CRYPTO_AGILITY_PLAN.md`  | Phase 4 note: closed as of 19 December 2026 (D38). |
+| `docs/assurance/OPEN_ITEMS.md` | CRYPTO-P4 row marked closed.                       |
+
+**Not changed by this decision.** The phase table's exit check text, and the other phases, are unchanged. Re-verification after a configuration change is performed by CI on each change; the vectors are not tied to any one configuration. Closing phase 4 does not change the owner decisions still open (production signing path, timestamp source, retention, downstream verifiers, retirement authority).
+
+---

@@ -63,7 +63,7 @@ recognizes the hybrid envelope and checks
 the record hash, the legacy Ed25519 signature, and every entry in `signatures`, offline,
 with only the record and the public keys. This repository's own
 `packages/crypto/src/OfflineVerifier.ts` (TypeScript) does the same, and
-`python/parmana/crypto/offline_verifier.py` (Python) checks Ed25519 only.
+`python/parmana/crypto/offline_verifier.py` (Python) checks Ed25519 and, for whole-record hybrid records, ML-DSA-65; its legacy single-signature and intent checks are Ed25519 only.
 
 **Hybrid-signature downgrade resistance, opt-in.** A genuinely hybrid-signed record's
 `signatures` array (the ML-DSA-65 half) can be stripped entirely with no cryptographic
