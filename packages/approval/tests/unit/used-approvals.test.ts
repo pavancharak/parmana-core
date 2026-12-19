@@ -106,6 +106,8 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     expect(used).toHaveLength(1);
     expect(used[0]).toEqual({
       signalKey: "signedApproval",
+      // The whole signed artifact, so the trust record can carry it (D39).
+      artifact: JSON.parse(JSON.stringify(artifact)),
       approvalId: artifact.payload.approvalId,
       approverId: "approver-1",
       keyId: "approver-1-key-1",

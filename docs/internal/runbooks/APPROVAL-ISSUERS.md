@@ -52,7 +52,7 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 
 **Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `algorithmOfKey` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
 
-**The verifier.** `parmana-verifier` checks version 3 approvals offline as a standalone Node function, `verifyApprovalSignature` (commit `628fbb1` on its `ccr-56be3a77-ya84iu` branch, `docs/FORMAT.md`). It applies this same rule, including ML-DSA-65, and it mirrors the version 3 rules here. It checks version 2 and version 3 approvals, with an optional nonce store, in Node and Python. It does not decide whether a record refuses on a failing approval; that is open (`docs/REMAINING-WORK.md` in that repo). Core's vectors for both versions are in `packages/approval/tests/vectors/signed-records.json` (`approvals` and `approvalsV2`).
+**The verifier.** `parmana-verifier` checks approvals offline, standalone, for versions 2 and 3, with the same rule, including ML-DSA-65 (`docs/FORMAT.md` there). A trust record embeds the approvals it relied on, and refuses the record when one fails (decision D39, `docs/assurance/D39-DRAFT.md`). Approver keys come from the trust file's `approvers` section, and an approval key must be valid when the record was created.
 
 ---
 

@@ -4,7 +4,7 @@
 - **Source:** the offline approval checks in `parmana-verifier` (commits `628fbb1`, `e4eb514`), `OPEN_ITEMS.md` (VERIFIER-APPROVAL), `REMAINING-WORK.md` in parmana-verifier, and the D29 authorization pattern (`D29-DRAFT.md`, `FORMAT.md` "Execution authorization")
 - **Date recorded:** 2026-12-19 (draft)
 - **Owner:** Pavan Charak
-- **Status:** Proposed. Not decided. Nothing in this draft is implemented.
+- **Status:** Decided 19 December 2026 (see `ASSURANCE_DECISIONS.md`, D39). Implemented in parmana-core and parmana-verifier (`84916ba`).
 
 ## Question
 
@@ -42,4 +42,4 @@ This is a breaking change for trust files and for any verifier that reads them, 
 
 ## Owner decision
 
-_Pending._ Record the answer to 1, 2 and 3 here, and in `ASSURANCE_DECISIONS.md` as D39.
+The owner replied "best long term permanent fix", which was read as option 1a, 2a and 3a. Recorded as D39 in `ASSURANCE_DECISIONS.md`.

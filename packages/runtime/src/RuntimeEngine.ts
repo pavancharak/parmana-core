@@ -1171,6 +1171,9 @@ export class RuntimeEngine {
       decision,
       authorization,
       execution,
+      ...(usedApprovals.length > 0 && {
+        approvals: usedApprovals.map((approval) => approval.artifact),
+      }),
     };
 
     await this.hookRunner.afterDecision(context);

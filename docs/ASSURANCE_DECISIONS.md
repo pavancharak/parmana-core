@@ -857,3 +857,37 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** The phase table's exit check text, and the other phases, are unchanged. Re-verification after a configuration change is performed by CI on each change; the vectors are not tied to any one configuration. Closing phase 4 does not change the owner decisions still open (production signing path, timestamp source, retention, downstream verifiers, retirement authority).
 
 ---
+
+## D39. A trust record embeds its approvals, and a failing approval refuses the record (owner decision, 19 December 2026)
+
+- **Reference:** D39
+- **Source:** `docs/assurance/D39-DRAFT.md`; the offline approval checks in `parmana-verifier` (`628fbb1`, `e4eb514`); the D29 authorization pattern.
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** Should a trust record carry the signed approvals its action relied on, and should a failing approval refuse the record? Also: where approver keys come from, and at which time an approval is checked.
+
+**Options considered (per the draft).**
+
+1. Embed the approvals in the record, and refuse the record when one fails (as D29 does for an authorization). Approver keys come from a signed `approvers` section of the trust file. The approval is checked at the record's `createdAt`.
+2. Keep the approvals out of the record, and report approval results separately without changing a record's verdict.
+
+**Recommendation.** Option 1, with the three sub-choices in the draft: approver keys in the trust file (1a), checked at `createdAt` (2a), and a failing approval refuses the record (3a).
+
+**Owner decision.** The owner replied "best long term permanent fix" to the recommendation. This record reads that as accepting option 1 and the three recommended sub-choices (1a, 2a, 3a). The reply came in answer to the recommendation, after the draft was written.
+
+**Effect.**
+
+| Document / code                                                                                                                                    | Change                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `packages/shared` `ExecutionTrustRecord`                                                                                                           | Optional `approvals` field.                                                                              |
+| `packages/policy` `UsedApproval`                                                                                                                   | Carries the signed artifact.                                                                             |
+| `packages/approval` `ApprovalSignalVerifier`                                                                                                       | Records the artifact it accepted.                                                                        |
+| `packages/runtime` `RuntimeContext`, `RuntimeEngine`, `BusinessTrustRecordBuilder`                                                                 | Passes the used approvals into the record.                                                               |
+| `packages/storage` Postgres record repository, `supabase/migrations/20261219120000_add_approvals_to_execution_trust_records.sql`, migration bundle | `approvals_json` column, read and written.                                                               |
+| `scripts/generate-verifier-vectors.ts`                                                                                                             | An `approval` mode, which writes a record with two real approvals and a negative record.                 |
+| parmana-verifier `84916ba`                                                                                                                         | Node and Python: the `approvers` section, the `approvals` check, `checks.approvals`, fixtures and tests. |
+
+**Not changed by this decision.** `ExecutionTrustRecordCanonicalView.ts` (a frozen file) is unchanged: the whole-record view already covers every top-level field, so the new field is signed without a change to it. `trustRecordHash` still covers the six canonical fields only, as before.
+
+**Still open.** Step-up authorizations and source answers are not covered by this decision.
