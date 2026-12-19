@@ -44,10 +44,10 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 **To add an algorithm:**
 
 1. Add its `SignatureAlgorithms` entry in `packages/shared/src/config/CryptoAlgorithms.ts`.
-2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`SignatureAlgorithmRule.ts`). The compiler stops you if it is missing.
+2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`SignatureAlgorithmRule.ts`). The compiler stops you if it is missing. `SignatureAlgorithmRule.ts` is in a frozen directory (`docs/assurance/FROZEN_CORE.md`), so this change needs owner review and a regenerated manifest.
 3. Nothing else to change for source keys: `algorithmOfKey` delegates to the rule.
 4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks every declared algorithm automatically; it fails if one is only half wired.
-5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries.
+5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries. Regenerate the known-answer and signed-record vectors with `npm run generate:algorithm-vectors` and `npm run generate:signed-record-vectors`, so each record covers the new algorithm.
 
 **Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `algorithmOfKey` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
 

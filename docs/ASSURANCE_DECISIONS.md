@@ -796,3 +796,35 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** The retention constant stays `IDEMPOTENCY_RETENTION_MS` (24 hours). The idempotency behaviour, the 422 response, the SDK header and the score policy are unchanged. D24 to D34 stay as decided.
 
 ---
+
+## D37. Frozen cryptographic core: accept the approver and source key rule (owner decision, 19 December 2026)
+
+- **Reference:** D37
+- **Source:** Failing check `tests/assurance/frozen-core.test.ts` on PR #999, after the approver and source key rule (D29, D32).
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** The approver and source key rule moved signature dispatch into `packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts`. That changed four frozen files (`OfflineVerifier.ts`, `Ed25519SignatureProvider.ts`, `Dilithium3SignatureProvider.ts`, `assertKeyType.ts`) and added one file to a frozen directory. Should the change be accepted under D8, with the manifest regenerated after review, or should the rule move out of the frozen set?
+
+**Options considered.**
+
+1. Accept the change. Review the diff, then regenerate `docs/assurance/frozen-core.manifest.json`.
+2. Revert the four frozen files and move the rule outside the frozen directories.
+
+**Recommendation.** Option 1. The change does not alter behaviour: the same two algorithms, the same constants, and one comment. Option 2 would bring back the duplicate dispatch table and the algorithm literals in frozen files, which the literal ratchet exists to stop.
+
+**Owner decision.** The owner replied "best long term permanent fix" to the two options. This record reads that as option 1. The reply was given in answer to the question above, not in a separate review of each file.
+
+**Effect on the documents.**
+
+| Document                                   | Change                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `docs/assurance/frozen-core.manifest.json` | Regenerated in commit `c9623b74`. Four hashes changed and `SignatureAlgorithmRule.ts` was added. |
+| `docs/assurance/FROZEN_CORE.md`            | Frozen list and a change record for this decision.                                               |
+| `docs/assurance/COVERAGE_REGISTER.md`      | Section 3 notes the change.                                                                      |
+| `docs/assurance/OPEN_ITEMS.md`             | D33-3 row updated. New rows for CRYPTO-P4 and VERIFIER-APPROVAL.                                 |
+| `docs/internal/crypto/CRYPTO-INVENTORY.md` | Approvals row and section G revised for the approver rule.                                       |
+
+**Not changed by this decision.** D8 stays as it is. Any later change to a frozen file still needs owner review and a regenerated manifest. The owner's review of this change was given in reply to the options above, not by a diff review; if the owner wants the diff reviewed separately, the change is recorded in `docs/assurance/FROZEN_CORE.md` and can be reverted as option 2. Phase 4 of `docs/CRYPTO_AGILITY_PLAN.md` is not closed by this decision.
+
+---
