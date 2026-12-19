@@ -1,13 +1,19 @@
 import {
   createPublicKey,
   generateKeyPairSync,
+  sign as signBytes,
   type KeyObject,
 } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   CryptoBootstrap,
+  KEY_VALIDITY_FILE,
+  KEY_VALIDITY_SIGNATURE_SUFFIX,
+  KeyValidityStore,
   SIGNATURE_ALGORITHMS,
   algorithmOfKey,
   type SignatureAlgorithm,
@@ -225,6 +231,210 @@ describe("signed-record vectors: approvals (version 3)", () => {
           algorithm: vector.algorithm,
         });
         expect(result.valid).toBe(false);
+      });
+    });
+  }
+});
+
+/*
+ * Lifecycle: a record signed while its key was valid must stop verifying
+ * when the key expires, is compromised or is revoked, and must keep
+ * verifying when unrelated keys rotate. The vectors are not regenerated
+ * for these checks.
+ */
+const anchor = generateKeyPairSync("ed25519");
+
+const keyValidity = (entries: Record<string, unknown>): KeyValidityStore => {
+  const dir = mkdtempSync(join(tmpdir(), "signed-record-keys-"));
+  const anchorFile = join(dir, "anchor.pem");
+  writeFileSync(
+    anchorFile,
+    anchor.publicKey.export({ format: "pem", type: "spki" }),
+  );
+  const body = JSON.stringify(entries);
+  const file = join(dir, KEY_VALIDITY_FILE);
+  writeFileSync(file, body);
+  writeFileSync(
+    `${file}${KEY_VALIDITY_SIGNATURE_SUFFIX}`,
+    signBytes(null, Buffer.from(body), anchor.privateKey),
+  );
+  return KeyValidityStore.load(dir, anchorFile);
+};
+
+const windowFor = (
+  vector: ApprovalVector,
+  overrides: Record<string, unknown>,
+): Record<string, unknown> => ({
+  [vector.keyId]: {
+    algorithm: vector.algorithm,
+    validFrom: "2026-01-01T00:00:00.000Z",
+    validUntil: null,
+    compromised: false,
+    ...overrides,
+  },
+});
+
+const verifyApprovalWith = (
+  artifact: unknown,
+  vector: ApprovalVector,
+  issuers: readonly {
+    keyId: string;
+    publicKey: KeyObject;
+    revoked: boolean;
+    algorithm?: string;
+  }[],
+  validity?: KeyValidityStore,
+) => {
+  const now = new Date(Date.parse(vector.signedAt) + 60_000);
+  const verifier = new ApprovalVerifier({
+    crypto: CryptoBootstrap.create(),
+    issuerRegistry: new StaticApprovalIssuerRegistry(
+      issuers.map((issuer) => ({
+        approverId: vector.approverId,
+        keyId: issuer.keyId,
+        publicKey: issuer.publicKey,
+        revoked: issuer.revoked,
+        capabilities: [vector.request.action],
+        algorithm: issuer.algorithm,
+      })),
+    ),
+    nonceStore: new MemoryNonceStore(),
+    keyValidity: validity,
+  });
+  return verifier.verify(
+    artifact as SignedApprovalV3,
+    vector.request as never,
+    now,
+  );
+};
+
+describe("signed-record vectors: key lifecycle (approvals)", () => {
+  for (const vector of vectors.approvals) {
+    describe(vector.algorithm, () => {
+      const keyObject = createPublicKey(vector.publicKeyPem);
+      const registered = [
+        {
+          keyId: vector.keyId,
+          publicKey: keyObject,
+          revoked: false,
+          algorithm: vector.algorithm,
+        },
+      ];
+
+      it("verifies when the key window covers the signing time", async () => {
+        const result = await verifyApprovalWith(
+          vector.artifact,
+          vector,
+          registered,
+          keyValidity(windowFor(vector, {})),
+        );
+        expect(result.valid).toBe(true);
+      });
+
+      it("refuses when the key window ended before the record was signed", async () => {
+        const result = await verifyApprovalWith(
+          vector.artifact,
+          vector,
+          registered,
+          keyValidity(
+            windowFor(vector, { validUntil: "2026-12-19T08:00:00.000Z" }),
+          ),
+        );
+        expect(result.valid).toBe(false);
+        expect(result.checks.keyWindowsValid).toBe(false);
+      });
+
+      it("refuses when the key is marked compromised", async () => {
+        const result = await verifyApprovalWith(
+          vector.artifact,
+          vector,
+          registered,
+          keyValidity(windowFor(vector, { compromised: true })),
+        );
+        expect(result.valid).toBe(false);
+        expect(result.checks.keyWindowsValid).toBe(false);
+      });
+
+      it("refuses when the registry revokes the key", async () => {
+        const result = await verifyApprovalWith(vector.artifact, vector, [
+          { ...registered[0], revoked: true },
+        ]);
+        expect(result.valid).toBe(false);
+      });
+
+      it("still verifies after an unrelated key is rotated in", async () => {
+        const rotatedIn = generateKeyPairSync(vector.algorithm as "ed25519");
+        const result = await verifyApprovalWith(vector.artifact, vector, [
+          ...registered,
+          {
+            keyId: `${vector.keyId}-rotated`,
+            publicKey: rotatedIn.publicKey,
+            revoked: false,
+            algorithm: vector.algorithm,
+          },
+        ]);
+        expect(result.valid).toBe(true);
+      });
+    });
+  }
+});
+
+describe("signed-record vectors: key lifecycle (source answers)", () => {
+  for (const vector of vectors.sourceAnswers) {
+    describe(vector.algorithm, () => {
+      const keyObject = createPublicKey(vector.publicKeyPem);
+      const at = new Date(vector.signedAt);
+      const now = new Date(at.getTime() + 30_000);
+      const verifyWith = (
+        keyFor: (
+          source: string,
+          keyId: string,
+        ) => KeyObject | "revoked" | undefined,
+        keyWindows?: {
+          refusalForKey: (
+            keyId: string,
+            algorithm: string,
+            t: number,
+          ) => string | null;
+        },
+      ) =>
+        policyV2.sourceAnswer.verifySourceAnswer(
+          vector.envelope,
+          vector.issued,
+          {
+            keyFor,
+            nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => now),
+            now,
+            keyWindows,
+          },
+        );
+      const registered = () => keyObject;
+
+      it("verifies when the key window covers the signing time", async () => {
+        const result = await verifyWith(registered, {
+          refusalForKey: () => null,
+        });
+        expect(result.ok).toBe(true);
+      });
+
+      it("refuses when the key window ended before the record was signed", async () => {
+        const result = await verifyWith(registered, {
+          refusalForKey: (_keyId, _algorithm, t) =>
+            t > Date.parse("2026-12-19T08:00:00.000Z") ? "expired" : null,
+        });
+        expect(result.ok).toBe(false);
+      });
+
+      it("refuses when the key is marked compromised", async () => {
+        const result = await verifyWith(registered, {
+          refusalForKey: () => "compromised",
+        });
+        expect(result.ok).toBe(false);
+      });
+
+      it("refuses when the key is revoked", async () => {
+        const result = await verifyWith(() => "revoked");
+        expect(result.ok).toBe(false);
       });
     });
   }

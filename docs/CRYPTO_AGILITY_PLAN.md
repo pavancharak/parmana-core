@@ -61,7 +61,12 @@ These are the standing rules in D32. Rules 1 to 3 and 6 to 10 are open, so the p
 
 On Node 22, ML-DSA and hybrid tests skip themselves. A skipped test is not a passed test. CI on the crypto packages must run on Node 24 with OpenSSL 3.5 and fail, not skip, when those tests cannot run.
 
-Signed-record vectors (phase 4, partly done): `packages/approval/tests/vectors/signed-records.json` holds one source answer (version 2) and one approval (version 3) for each declared algorithm, regenerated with `npm run generate:signed-record-vectors`. The test in `packages/approval/tests/unit/signed-record-vectors.test.ts` covers verify, tampered payload, downgrade to another algorithm and a signature from a different key. It fails if an algorithm has no record. Still open: expired-key cases, and re-running the vectors after each configuration change or key rotation.
+Signed-record vectors (phase 4): `packages/approval/tests/vectors/signed-records.json` holds one source answer (version 2) and one approval (version 3) for each declared algorithm, regenerated with `npm run generate:signed-record-vectors`. The test in `packages/approval/tests/unit/signed-record-vectors.test.ts` runs on every CI run and covers:
+
+- verify, tampered payload, downgrade to another algorithm, and a signature from a different key;
+- key lifecycle: a window that ended before signing, a compromised key, a revoked key, and an unrelated key rotated in (the old record still verifies).
+
+The vectors are not regenerated when keys rotate: a rotation adds a key and leaves recorded signatures unchanged. Regenerate only when the signed format changes.
 
 ## Open decisions for the owner
 
