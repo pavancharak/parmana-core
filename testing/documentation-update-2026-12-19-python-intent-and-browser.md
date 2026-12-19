@@ -9,14 +9,14 @@
 
 ## Documents updated
 
-| Document | Change |
-| --- | --- |
-| `docs/site/build-book/07-verify-and-audit.mdx` | Python intent check accepts Ed25519 and ML-DSA-65. |
-| `docs/site/guides/verify-independently.mdx` | Python intent sentence and troubleshoot note corrected (two places). |
-| `docs/site/security/overview.mdx` | Python intent check accepts ML-DSA-65. |
-| `docs/site/changelog.mdx` | Entry under 2026-12-19 (unreleased). |
-| `docs/site/verification/verify-in-browser.mdx` | Signature row describes the ed25519-only check. |
-| `docs/assurance/OPEN_ITEMS.md` | PY-INTENT marked closed. |
+| Document                                                                                                  | Change                                                                             |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `docs/site/build-book/07-verify-and-audit.mdx`                                                            | Python intent check accepts Ed25519 and ML-DSA-65.                                 |
+| `docs/site/guides/verify-independently.mdx`                                                               | Python intent sentence and troubleshoot note corrected (two places).               |
+| `docs/site/security/overview.mdx`                                                                         | Python intent check accepts ML-DSA-65.                                             |
+| `docs/site/changelog.mdx`                                                                                 | Entry under 2026-12-19 (unreleased).                                               |
+| `docs/site/verification/verify-in-browser.mdx`                                                            | Signature row describes the ed25519-only check.                                    |
+| `docs/assurance/OPEN_ITEMS.md`                                                                            | PY-INTENT marked closed.                                                           |
 | `docs/site/sdks/reference/python/crypto/offline_verifier.mdx`, `docs/site/llms-full.txt`, `docs/portal/*` | Regenerated (`generate:python-sdk-reference`, `docs:portal`, `generate:llms-txt`). |
 
 Correction: earlier wording said the Python record verifier's "legacy single-signature check" is Ed25519 only. The Python record verifier accepts only schema version 3 with a `signatures` array, so that claim was removed from the docs touched here. `docs/site/security/overview.mdx` still mentions the "legacy Ed25519 signature" field in its record description; that wording was not reviewed in this change.

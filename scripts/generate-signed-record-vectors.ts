@@ -124,7 +124,11 @@ async function main(): Promise<void> {
       capability: "hubspot:deal-update",
       resourceId: "9005",
       requestDigest: artifact.payload.requestDigest,
-      scope: { field: "amountDeltaAbs", comparator: "lte" as const, value: 50_000 },
+      scope: {
+        field: "amountDeltaAbs",
+        comparator: "lte" as const,
+        value: 50_000,
+      },
       nonce: `id-v2-${algorithm}`,
     };
     const provider = signatureProviderFor(algorithm);
