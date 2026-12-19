@@ -8,9 +8,11 @@
  *   npx tsx scripts/generate-d40-vectors.ts <out-dir>
  *
  * Writes <out-dir>/source-answer.json (the trust file's sources section and the
- * business condition with its signed answer) and <out-dir>/policy-change.json
- * (the trust file's keys and approvers, and the approval record). Ephemeral
- * private keys are written to <out-dir> as *.private.pem. Never commit <out-dir>:
+ * business condition with its signed answer), <out-dir>/policy-change.json
+ * (the trust file's keys and approvers, and the approval record) and
+ * <out-dir>/execution-record.json (a whole schema version 3 record whose
+ * authorization carries the signed answer; the record is assembled here, not by
+ * the runtime). Ephemeral private keys are written to <out-dir> as *.private.pem. Never commit <out-dir>:
  * the script refuses any directory inside this repository.
  *
  * The key ids and the fixed times are stable so that the verifier's cases can

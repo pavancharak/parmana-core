@@ -1585,3 +1585,50 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. PR for `claude/document-session-changes` has not been opened. Open one only if asked.
 
 **Phase status change:** none.
+
+### 2026-12-19: D40 offline checks for a whole record, step-up and source answers
+
+- **Commands:**
+  - `npx tsx scripts/generate-d40-vectors.ts /root/scratch-d40-vectors/out2` (core, outside the repository)
+  - `node` checks against `parmana-verifier/src` (`verifyBusinessConditions`, `verifyPolicyChangeApproval`, `verifyExecutionTrustRecord`), run from `/root/scratch-d40-check/` with tampered copies
+  - `npm test` in `parmana-verifier` (Node)
+  - `python3 -m pytest -q` in `parmana-verifier/python` (Python)
+  - `npx prettier --check` on the changed docs and `scripts/generate-d40-vectors.ts`
+- **Runtime:** Node v24.23.0 (verifier), Linux. Durations not recorded, except Node suite 860 ms and Python suite 2.71 s.
+- **Commit tested:** core `81cb0cba` (generator); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                                 | Value                                                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Source answer (core-produced) through `verifyBusinessConditions`            | valid; 1 checked; no errors                                                           |
+| Policy change approval (core-produced) through `verifyPolicyChangeApproval` | valid; recordSignature and stepUpAuthorization true; nonce reported as not checked    |
+| Tampered source answer value                                                | refused (valid: false)                                                                |
+| Tampered policy change `policyVersion`                                      | refused (valid: false)                                                                |
+| Whole execution trust record with source answer (script-built)              | valid; trustRecordHash, signatures, authorization, sourceAnswers true; approvals null |
+| Tampered source answer in that record                                       | refused (valid: false)                                                                |
+| Tampered transaction amount in that record                                  | refused (valid: false)                                                                |
+| Verifier Node suite (`npm test`)                                            | 210 tests, 210 pass, 0 fail                                                           |
+| Verifier Python suite (`pytest`)                                            | 186 passed                                                                            |
+| Prettier on changed files                                                   | passed (see the documentation update record)                                          |
+
+**Checks not run**
+
+- Runtime-produced execution authorization and record through the offline verifier: not run. The record above was assembled by the generator script, and its authorization payload has only `version`, `authorizedAt` and `businessConditions`.
+- Step-up nonce across records: not checked by design; the verifier reports it as not checked.
+- Core `approvers` enforcement for checker keys: not implemented in core.
+- Core full vitest suite at `81cb0cba`: not run in this entry. The last full core unit and Postgres runs are recorded in the D40 work and the 19 December changelog.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Verify a runtime-produced record offline, once the generator uses the runtime path.
+2. Decide whether the step-up nonce should be checked across records, and how.
+3. Decide whether core should enforce that checker keys appear in the trust file's `approvers` section.
+4. PR #999 is unchanged; no pull request has been opened for this work.
+
+**Phase status change:** none.

@@ -929,4 +929,6 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 
 **Limits, stated.** The step-up nonce is single-use across records, so an offline check cannot enforce it; it is reported as not checked. A condition with no `sourceAnswer` is not checked offline. A record created before this decision has no `sourceAnswer` or `stepUpAuthorization`, and is reported as not checked, not refused.
 
-**Still open.** Nothing in D29 remains open for these two envelopes. D29's version 1 cutover and the approver-key items stay as recorded in `D29-DRAFT.md`.
+**Checked, 19 December 2026.** A whole execution trust record with a source answer on its authorization verifies offline: `scripts/generate-d40-vectors.ts` (commit `81cb0cba`) produced it, and `parmana-verifier` (`ae05963`) reported `trustRecordHash`, `signatures`, `authorization` and `sourceAnswers` all true. Tampering with the answer or the transaction is refused. The authorization in that vector is minimal, and the record was assembled by the script rather than the runtime. See `testing/documentation-update-2026-12-19-d40.md`.
+
+**Still open.** (1) A record produced by the runtime, rather than the script, has not been verified offline. (2) The step-up nonce is not checked across records. (3) Core does not enforce that checker keys appear in the trust file's `approvers` section. D29's version 1 cutover and the approver-key items stay as recorded in `D29-DRAFT.md`.
