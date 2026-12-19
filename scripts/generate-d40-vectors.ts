@@ -251,6 +251,83 @@ writeFileSync(
   JSON.stringify(policyChangeVector, null, 2) + "\n",
 );
 
+// ---------------------------------------------------------------------------
+// 3. A whole execution trust record (schema version 3) whose authorization
+//    carries the source answer on its business condition, signed by Parmana.
+// ---------------------------------------------------------------------------
+
+const authorizationPayload = {
+  version: 2,
+  authorizedAt: "2026-12-19T09:10:00.000Z",
+  businessConditions: [sourceAnswerVector.condition],
+};
+
+const authorizationSignature = sign(
+  null,
+  bytesOf(authorizationPayload),
+  parmana.privateKey,
+).toString("base64");
+
+const authorization = {
+  payload: authorizationPayload,
+  signatures: [
+    {
+      algorithm: "ed25519",
+      keyId: "parmana-default",
+      signature: authorizationSignature,
+    },
+  ],
+};
+
+// trustRecordHash covers six fields (CanonicalSerializer, as TrustRecordHasher does).
+const hashedFields = {
+  trustRecordId: "etr-d40-1",
+  businessTransactionId: "btx-d40-1",
+  transaction: { transactionId: "tx-d40-1", amount: 100 },
+  authorization,
+  executions: [],
+  createdAt: "2026-12-19T09:15:00.000Z",
+};
+
+const trustRecordHash = createHash("sha256")
+  .update(bytesOf(hashedFields))
+  .digest("hex");
+
+const unsignedRecord = {
+  ...hashedFields,
+  hashAlgorithm: "sha256",
+  trustRecordHash,
+};
+
+// The whole-record signature covers every top-level field except signature,
+// signatures, schemaVersion, verifications and receipts, plus schemaVersion.
+const wholeRecordSignature = sign(
+  null,
+  bytesOf({ ...unsignedRecord, schemaVersion: 3 }),
+  parmana.privateKey,
+).toString("base64");
+
+const executionRecordVector = {
+  keys: policyChangeVector.keys,
+  sources: sourceAnswerVector.sources,
+  record: {
+    ...unsignedRecord,
+    schemaVersion: 3,
+    signatures: [
+      {
+        algorithm: "ed25519",
+        keyId: "parmana-default",
+        signature: wholeRecordSignature,
+      },
+    ],
+  },
+};
+
+writeFileSync(
+  path.join(outDir, "execution-record.json"),
+  JSON.stringify(executionRecordVector, null, 2) + "\n",
+);
+
 console.log(
-  `wrote ${path.join(outDir, "source-answer.json")} and ${path.join(outDir, "policy-change.json")}`,
+  `wrote ${path.join(outDir, "source-answer.json")}, ${path.join(outDir, "policy-change.json")} and ${path.join(outDir, "execution-record.json")}`,
 );
