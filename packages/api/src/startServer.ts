@@ -7,6 +7,7 @@ import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
 
 import { assertStorageConfigured } from "./bootstrap/assertStorageConfigured.js";
+import { assertKmsOnlySigning } from "./bootstrap/assertKmsOnlySigning.js";
 import {
   assertKmsSigningKeyReachable,
   assertSecondaryKeySecretReachable,
@@ -85,6 +86,7 @@ export async function startServer(
 
   assertStorageConfigured();
   await loadKeyMaterialFromSecretsManager(loadConfig().keys.keyDirectory);
+  assertKmsOnlySigning();
   assertSigningKeyMaterialConfigured();
   await assertKmsSigningKeyReachable();
   await assertSecondaryKeySecretReachable();
