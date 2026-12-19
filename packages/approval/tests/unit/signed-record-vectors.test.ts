@@ -69,6 +69,7 @@ interface Vectors {
   readonly signedAt: string;
   readonly sourceAnswers: readonly SourceVector[];
   readonly approvals: readonly ApprovalVector[];
+  readonly approvalsV2: readonly ApprovalVector[];
 }
 
 const vectors = JSON.parse(
@@ -229,6 +230,45 @@ describe("signed-record vectors: approvals (version 3)", () => {
         const result = await verifyApproval(vector.artifact, vector, {
           publicKey: freshKey(vector.algorithm),
           algorithm: vector.algorithm,
+        });
+        expect(result.valid).toBe(false);
+      });
+    });
+  }
+});
+
+describe("signed-record vectors: approvals (version 2, verify only)", () => {
+  for (const vector of vectors.approvalsV2) {
+    describe(vector.algorithm, () => {
+      const keyObject = createPublicKey(vector.publicKeyPem);
+
+      it("verifies", async () => {
+        const result = await verifyApproval(vector.artifact, vector, {
+          publicKey: keyObject,
+          algorithm: vector.algorithm,
+        });
+        expect(result.valid).toBe(true);
+      });
+
+      it("refuses a tampered payload", async () => {
+        const artifact = vector.artifact as unknown as {
+          payload: Record<string, unknown>;
+        };
+        const tampered = {
+          ...artifact,
+          payload: { ...artifact.payload, resourceId: "9999" },
+        };
+        const result = await verifyApproval(tampered, vector, {
+          publicKey: keyObject,
+          algorithm: vector.algorithm,
+        });
+        expect(result.valid).toBe(false);
+      });
+
+      it("refuses a downgrade: the key registered under another algorithm", async () => {
+        const result = await verifyApproval(vector.artifact, vector, {
+          publicKey: keyObject,
+          algorithm: otherAlgorithm(vector.algorithm),
         });
         expect(result.valid).toBe(false);
       });

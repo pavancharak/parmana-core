@@ -21,7 +21,12 @@ import { generateKeyPairSync } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { ApprovalArtifactSigner, SIGNATURE_ALGORITHMS } from "@parmana/crypto";
+import {
+  ApprovalArtifactSigner,
+  CanonicalSerializer,
+  SIGNATURE_ALGORITHMS,
+  signatureProviderFor,
+} from "@parmana/crypto";
 import { policyV2, type SourceAnswerMessage } from "@parmana/policy";
 
 export const SIGNED_AT = "2026-12-19T09:00:00.000Z";
@@ -42,6 +47,7 @@ const approvalFacts = { action: "hubspot:deal-update" };
 async function main(): Promise<void> {
   const sourceRecords = [];
   const approvalRecords = [];
+  const approvalV2Records = [];
 
   for (const algorithm of SIGNATURE_ALGORITHMS) {
     const keyId = `vector-${algorithm}`;
@@ -105,6 +111,42 @@ async function main(): Promise<void> {
       },
       artifact,
     });
+
+    // Version 2 approval (single signature). Core no longer issues these, but
+    // it still verifies them, so the verifiers need vectors. The signature is
+    // over the canonical bytes of the version 2 payload, as core's verifier reads it.
+    const payloadV2 = {
+      version: 2 as const,
+      approvalId: `id-v2-${algorithm}`,
+      issuer: { approverId: "manager-vector", keyId },
+      issuedAt: SIGNED_AT,
+      expiresAt: "2026-12-19T10:00:00.000Z",
+      capability: "hubspot:deal-update",
+      resourceId: "9005",
+      requestDigest: artifact.payload.requestDigest,
+      scope: { field: "amountDeltaAbs", comparator: "lte" as const, value: 50_000 },
+      nonce: `id-v2-${algorithm}`,
+    };
+    const provider = signatureProviderFor(algorithm);
+    if (provider === undefined) {
+      throw new Error(`no provider for ${algorithm}`);
+    }
+    const value = await provider.sign(
+      new CanonicalSerializer().serialize(payloadV2),
+      pair.privateKey,
+    );
+    approvalV2Records.push({
+      algorithm,
+      keyId,
+      publicKeyPem,
+      signedAt: SIGNED_AT,
+      approverId: "manager-vector",
+      request: approvalRecords[approvalRecords.length - 1]!.request,
+      artifact: {
+        payload: payloadV2,
+        signature: { algorithm, keyId, value, signedAt: SIGNED_AT },
+      },
+    });
   }
 
   const out = resolve(
@@ -119,6 +161,7 @@ async function main(): Promise<void> {
         signedAt: SIGNED_AT,
         sourceAnswers: sourceRecords,
         approvals: approvalRecords,
+        approvalsV2: approvalV2Records,
       },
       null,
       2,

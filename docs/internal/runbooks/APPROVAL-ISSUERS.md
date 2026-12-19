@@ -52,7 +52,7 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 
 **Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `algorithmOfKey` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
 
-**The verifier.** `parmana-verifier` checks version 3 approvals offline as a standalone Node function, `verifyApprovalSignature` (commit `628fbb1` on its `ccr-56be3a77-ya84iu` branch, `docs/FORMAT.md`). It applies this same rule, including ML-DSA-65, and it mirrors the version 3 rules here. It does not check version 2 approvals, the nonce, or whether a record refuses on a failing approval; those are open (`docs/REMAINING-WORK.md` in that repo). A Python check does not exist yet.
+**The verifier.** `parmana-verifier` checks version 3 approvals offline as a standalone Node function, `verifyApprovalSignature` (commit `628fbb1` on its `ccr-56be3a77-ya84iu` branch, `docs/FORMAT.md`). It applies this same rule, including ML-DSA-65, and it mirrors the version 3 rules here. It checks version 2 and version 3 approvals, with an optional nonce store, in Node and Python. It does not decide whether a record refuses on a failing approval; that is open (`docs/REMAINING-WORK.md` in that repo). Core's vectors for both versions are in `packages/approval/tests/vectors/signed-records.json` (`approvals` and `approvalsV2`).
 
 ---
 
