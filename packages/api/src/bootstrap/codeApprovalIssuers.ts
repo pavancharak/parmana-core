@@ -6,7 +6,7 @@ import {
   StaticApprovalIssuerRegistry,
   type TrustedApprovalIssuer,
 } from "@parmana/approval";
-import { APPROVAL_KEY_ALGORITHMS, approvalAlgorithmOf } from "@parmana/crypto";
+import { SIGNATURE_ALGORITHMS, algorithmOfKey } from "@parmana/crypto";
 import { loadConfig } from "@parmana/shared";
 
 import { localModeEnabled } from "./localMode.js";
@@ -30,7 +30,7 @@ export interface ConfiguredApprovalIssuer {
 
   /**
    * The approver's public key as PEM, written here in the entry. Its
-   * algorithm is the key's own type (one of APPROVAL_KEY_ALGORITHMS).
+   * algorithm is the key's own type (one of SIGNATURE_ALGORITHMS).
    * Public keys are not secret, and this list is reviewed code. This is
    * the way to provision an approver where the server cannot read
    * files you add, such as on Vercel. When absent, the key is read from
@@ -221,7 +221,7 @@ export function createCodeApprovalIssuerRegistry(): StaticApprovalIssuerRegistry
  * approval-issuers/ in the key directory, which is looked up only when
  * a file is needed. Fails closed at startup: a missing file, an
  * unparseable key, a key whose algorithm this server does not verify
- * approvals with (see approvalAlgorithmOf), or the same approver and key
+ * approvals with (see algorithmOfKey), or the same approver and key
  * id twice stops the server.
  */
 export function buildApprovalIssuerRegistry(
@@ -272,11 +272,11 @@ export function buildApprovalIssuerRegistry(
         );
       }
 
-      const algorithm = approvalAlgorithmOf(publicKey);
+      const algorithm = algorithmOfKey(publicKey);
 
       if (algorithm === undefined) {
         throw new Error(
-          `Approval issuer ${approverId} key ${keyId}: the public key is ${publicKey.asymmetricKeyType}, but approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+          `Approval issuer ${approverId} key ${keyId}: the public key is ${publicKey.asymmetricKeyType}, but approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
         );
       }
 

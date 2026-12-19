@@ -12,9 +12,9 @@
 import { createHash, createPublicKey, type KeyObject } from "node:crypto";
 
 import {
-  APPROVAL_KEY_ALGORITHMS,
-  approvalAlgorithmOf,
-  approvalSignatureProviderFor,
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey,
+  signatureProviderFor,
 } from "@parmana/crypto";
 
 import {
@@ -123,11 +123,11 @@ export class ApproverKeys {
 
 /**
  * True when a key may be used as an approver key: an Ed25519 or ML-DSA-65 key, the
- * algorithms in APPROVAL_KEY_ALGORITHMS. The algorithm is the key's own type, so every
- * approver registry and the verifier decide it in one place (approvalAlgorithmOf).
+ * algorithms in SIGNATURE_ALGORITHMS. The algorithm is the key's own type, so every
+ * approver registry and the verifier decide it in one place (algorithmOfKey).
  */
 export function isApproverKey(key: KeyObject): boolean {
-  return approvalAlgorithmOf(key) !== undefined;
+  return algorithmOfKey(key) !== undefined;
 }
 
 /** Reads a registered approver public key, which must be an approval algorithm. Throws if it is not. */
@@ -135,7 +135,7 @@ export function readApproverPublicKey(pem: string): KeyObject {
   const key = createPublicKey(pem);
   if (!isApproverKey(key)) {
     throw new Error(
-      `The public key must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+      `The public key must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
     );
   }
   return key;
@@ -159,12 +159,10 @@ export async function signApproval(input: {
   readonly nonce: string;
   readonly now: Date;
 }): Promise<SignedApproval> {
-  const signer = approvalSignatureProviderFor(
-    approvalAlgorithmOf(input.privateKey) ?? "",
-  );
+  const signer = signatureProviderFor(algorithmOfKey(input.privateKey) ?? "");
   if (signer === undefined) {
     throw new Error(
-      `Approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}. This key is ${input.privateKey.asymmetricKeyType}.`,
+      `Approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}. This key is ${input.privateKey.asymmetricKeyType}.`,
     );
   }
   const digest = viewDigest(input.view);
@@ -286,11 +284,11 @@ export async function verifyApproval(
       `Approver "${payload.approverId}" has been revoked.`,
     );
 
-  const verifier = approvalSignatureProviderFor(approvalAlgorithmOf(key) ?? "");
+  const verifier = signatureProviderFor(algorithmOfKey(key) ?? "");
   if (verifier === undefined)
     return refuse(
       "WRONG_ALGORITHM",
-      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
     );
 
   let valid: boolean;

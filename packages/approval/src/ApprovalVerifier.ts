@@ -1,13 +1,12 @@
 import {
-  approvalAlgorithmOf,
-  approvalSignatureProviderFor,
+  algorithmOfKey,
+  signatureProviderFor,
   KeyValidityStore,
   SignatureVerifier,
 } from "@parmana/crypto";
 import type { CryptoProvider } from "@parmana/crypto";
 import { approvalRequestDigest } from "@parmana/crypto";
 import type { ApprovalRequestFacts } from "@parmana/crypto";
-import type { SignatureProvider } from "@parmana/crypto";
 import {
   isVersion3Approval,
   type AnySignedApproval,
@@ -305,13 +304,13 @@ export class ApprovalVerifier {
     const entryVerified = await Promise.all(
       entries.map(async (entry, index) => {
         const issuer = resolved[index];
-        const provider = approvalSignatureProviderFor(entry.algorithm);
+        const provider = signatureProviderFor(entry.algorithm);
 
         // Downgrade guard: the entry must name the algorithm the key is registered for.
         if (
           issuer === undefined ||
           provider === undefined ||
-          (issuer.algorithm ?? approvalAlgorithmOf(issuer.publicKey)) !==
+          (issuer.algorithm ?? algorithmOfKey(issuer.publicKey)) !==
             entry.algorithm
         ) {
           return false;

@@ -5,12 +5,12 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Drift guard for signature algorithms. The rule lives in one place
- * (approvalAlgorithmOf, APPROVAL_KEY_ALGORITHMS in @parmana/crypto). Code
- * outside it should name an algorithm through SignatureAlgorithms, not with
- * a string literal, so a new algorithm reaches every path.
+ * (SignatureAlgorithmRule.ts in @parmana/crypto). Code outside it should
+ * name an algorithm through SignatureAlgorithms, not with a string literal,
+ * so a new algorithm reaches every path.
  *
- * This is a ratchet, not a ban. The files below already compare algorithm
- * names as literals. The test fails when:
+ * This is a ratchet. The only allowed literal file is the definition in
+ * CryptoAlgorithms.ts. The test fails when:
  *   - a file not listed here names an algorithm as a literal (new drift), or
  *   - a listed file no longer does (remove it from the list).
  * So the list can only shrink as the duplicates are consolidated.
@@ -20,33 +20,14 @@ const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 const LITERAL = /["'](ed25519|ml-dsa-65)["']/;
 
-/** Files that name an algorithm as a literal today. Shrink this list; never grow it without a review. */
+/**
+ * The only file that may name an algorithm as a literal: the definition
+ * itself. Every other file uses SignatureAlgorithms or the rule in
+ * SignatureAlgorithmRule.ts.
+ */
 const EXISTING_LITERAL_FILES = new Set([
-  "packages/api/src/bootstrap/assertSigningKeyMaterialConfigured.ts",
-  "packages/api/src/bootstrap/createGatewayKeyPair.ts",
-  "packages/api/src/bootstrap/createReleaseVerifier.ts",
-  "packages/api/src/bootstrap/createSandboxOptions.ts",
-  "packages/api/src/business-sources/HttpBusinessSignalSource.ts",
-  "packages/api/src/inbound/bypassProbeFromEnv.ts",
-  "packages/api/src/inbound/inboundSigners.ts",
-  "packages/api/src/routes/business-signal-sources.ts",
-  "packages/crypto/src/ApprovalArtifactCrypto.ts",
-  "packages/crypto/src/KeyGeneration.ts",
-  "packages/crypto/src/KeyValidityStore.ts",
-  "packages/crypto/src/OfflineVerifier.ts",
-  "packages/crypto/src/PolicyChangeStepUpAuthorizationCrypto.ts",
-  "packages/crypto/src/providers/key/FileKeyProvider.ts",
-  "packages/crypto/src/providers/signature/Dilithium3SignatureProvider.ts",
-  "packages/crypto/src/providers/signature/Ed25519SignatureProvider.ts",
-  "packages/crypto/src/providers/signature/assertKeyType.ts",
-  "packages/crypto/src/support/MlDsaSupport.ts",
-  "packages/envelope-verifier/src/EnvelopeVerifier.ts",
-  "packages/policy/src/v2/sourceAnswer.ts",
-  "packages/shared/src/config/ConfigValidation.ts",
   "packages/shared/src/config/CryptoAlgorithms.ts",
-  "packages/shared/src/domain/policy-change-step-up-authorization.ts",
 ]);
-
 function sourceFiles(): string[] {
   const out: string[] = [];
   const packagesDir = path.join(ROOT, "packages");

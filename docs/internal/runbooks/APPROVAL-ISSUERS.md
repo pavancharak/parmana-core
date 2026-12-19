@@ -25,11 +25,11 @@ Two sources, in this order:
 
 An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assurance/D29-DRAFT.md`, 10 December 2026). The algorithm is always the key's own type, so a key cannot be presented under a weaker one.
 
-**Where the rule lives.** `packages/crypto/src/providers/signature/ApprovalKeyAlgorithm.ts`:
+**Where the rule lives.** `packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts`:
 
-- `APPROVAL_KEY_ALGORITHMS`: the algorithms an approver key may use.
-- `approvalAlgorithmOf(key)`: the algorithm of a key, from its type. Undefined when approvals are not signed or verified with that type.
-- `approvalSignatureProviderFor(algorithm)`: the provider that signs and verifies with it.
+- `SIGNATURE_ALGORITHMS`: the algorithms an approver key may use.
+- `algorithmOfKey(key)`: the algorithm of a key, from its type. Undefined when approvals are not signed or verified with that type.
+- `signatureProviderFor(algorithm)`: the provider that signs and verifies with it.
 
 **Where it is applied.** Every approver path reads the rule, and none has its own list:
 
@@ -44,12 +44,12 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 **To add an algorithm:**
 
 1. Add its `SignatureAlgorithms` entry in `packages/shared/src/config/CryptoAlgorithms.ts`.
-2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`ApprovalKeyAlgorithm.ts`). The compiler stops you if it is missing.
+2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`SignatureAlgorithmRule.ts`). The compiler stops you if it is missing.
 3. Nothing else to change for source keys: `algorithmOfKey` delegates to the rule.
 4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks every declared algorithm automatically; it fails if one is only half wired.
 5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries.
 
-**Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `approvalAlgorithmOf` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
+**Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `algorithmOfKey` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
 
 **The verifier.** `parmana-verifier` does not check approvals or approver keys offline (`docs/FORMAT.md`), so this rule does not change it. If offline approval checks are added later (`docs/REMAINING-WORK.md` in that repo), they must use this same rule, including ML-DSA-65.
 

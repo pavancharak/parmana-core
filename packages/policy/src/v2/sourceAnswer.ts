@@ -10,10 +10,15 @@
 
 import { createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 
-import { APPROVAL_KEY_ALGORITHMS, approvalAlgorithmOf } from "@parmana/crypto";
+import {
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey as signatureAlgorithmOf,
+  isSignatureAlgorithm,
+} from "@parmana/crypto";
+import type { SignatureAlgorithm } from "@parmana/shared";
 
 /** The signature algorithms a source key may be for. */
-export type SourceSignatureAlgorithm = "ed25519" | "ml-dsa-65";
+export type SourceSignatureAlgorithm = SignatureAlgorithm;
 
 /** One signature over the canonical answer, naming its algorithm and key. */
 export interface SourceSignatureEntry {
@@ -112,10 +117,10 @@ export const MAX_CLOCK_SKEW_MS = 60_000;
 /** The algorithm a key is for. Throws for any key this contract does not verify. */
 export function algorithmOfKey(key: KeyObject): SourceSignatureAlgorithm {
   // The one rule for approver and source keys (@parmana/crypto), so the two cannot drift.
-  const algorithm = approvalAlgorithmOf(key);
+  const algorithm = signatureAlgorithmOf(key);
   if (algorithm === undefined) {
     throw new Error(
-      `A source's key must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+      `A source's key must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
     );
   }
   return algorithm;
@@ -183,7 +188,8 @@ function isEntry(value: unknown): value is SourceSignatureEntry {
   if (typeof value !== "object" || value === null) return false;
   const e = value as Record<string, unknown>;
   return (
-    (e["algorithm"] === "ed25519" || e["algorithm"] === "ml-dsa-65") &&
+    typeof e["algorithm"] === "string" &&
+    isSignatureAlgorithm(e["algorithm"]) &&
     typeof e["keyId"] === "string" &&
     typeof e["signature"] === "string" &&
     (e["signature"] as string).length > 0

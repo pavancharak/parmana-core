@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { SignatureAlgorithms } from "@parmana/shared";
 
 import {
-  APPROVAL_KEY_ALGORITHMS,
-  approvalAlgorithmOf,
-  approvalSignatureProviderFor,
-} from "../../src/providers/signature/ApprovalKeyAlgorithm.js";
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey,
+  signatureProviderFor,
+} from "../../src/providers/signature/SignatureAlgorithmRule.js";
 import { isMlDsa65Supported } from "../../src/support/MlDsaSupport.js";
 
 /**
@@ -17,7 +17,7 @@ import { isMlDsa65Supported } from "../../src/support/MlDsaSupport.js";
  */
 describe("approval key algorithms", () => {
   it("lists exactly the declared signature algorithms", () => {
-    expect([...APPROVAL_KEY_ALGORITHMS].sort()).toEqual(
+    expect([...SIGNATURE_ALGORITHMS].sort()).toEqual(
       Object.values(SignatureAlgorithms).sort(),
     );
   });
@@ -27,18 +27,18 @@ describe("approval key algorithms", () => {
 
     describe.skipIf(isMlDsa && !isMlDsa65Supported())(algorithm, () => {
       it("has a provider whose algorithm matches", () => {
-        const provider = approvalSignatureProviderFor(algorithm);
+        const provider = signatureProviderFor(algorithm);
         expect(provider?.algorithm).toBe(algorithm);
       });
 
       it("recognises a key of this type, public and private", () => {
         const pair = generateKeyPairSync(algorithm as "ed25519");
-        expect(approvalAlgorithmOf(pair.publicKey)).toBe(algorithm);
-        expect(approvalAlgorithmOf(pair.privateKey)).toBe(algorithm);
+        expect(algorithmOfKey(pair.publicKey)).toBe(algorithm);
+        expect(algorithmOfKey(pair.privateKey)).toBe(algorithm);
       });
 
       it("signs and verifies, and refuses a tampered message", async () => {
-        const provider = approvalSignatureProviderFor(algorithm);
+        const provider = signatureProviderFor(algorithm);
         const pair = generateKeyPairSync(algorithm as "ed25519");
         const data = new TextEncoder().encode("approval payload");
 
@@ -57,7 +57,7 @@ describe("approval key algorithms", () => {
 
   it("refuses a key type that is not an approval algorithm", () => {
     const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
-    expect(approvalAlgorithmOf(rsa.publicKey)).toBeUndefined();
-    expect(approvalSignatureProviderFor("rsa")).toBeUndefined();
+    expect(algorithmOfKey(rsa.publicKey)).toBeUndefined();
+    expect(signatureProviderFor("rsa")).toBeUndefined();
   });
 });

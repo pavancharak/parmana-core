@@ -23,7 +23,7 @@ export interface TrustedApprovalIssuer {
 
   /**
    * The key's registered signature algorithm (D29 step 4). Absent means
-   * the algorithm of the key's own type (approvalAlgorithmOf).
+   * the algorithm of the key's own type (algorithmOfKey).
    */
   readonly algorithm?: string;
 
@@ -49,7 +49,7 @@ export interface ResolvedApprovalIssuer {
    * The signature algorithm this key is registered for (D29 step 4). A
    * version-3 signature entry must name this algorithm, so a key cannot be
    * presented under a weaker one. Absent means the algorithm of the key's
-   * own type (approvalAlgorithmOf).
+   * own type (algorithmOfKey).
    */
   readonly algorithm?: string;
 

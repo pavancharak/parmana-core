@@ -3,6 +3,7 @@ import { createPublicKey, verify } from "node:crypto";
 import { join } from "node:path";
 
 import type { ExecutionTrustRecord } from "@parmana/shared";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 /**
  * Validity windows for the keys this process verifies against (decision D30, phase 1).
@@ -11,7 +12,7 @@ import type { ExecutionTrustRecord } from "@parmana/shared";
  *
  *   {
  *     "verification-2026": {
- *       "algorithm": "ed25519",
+ *       "algorithm": "<algorithm>",
  *       "validFrom": "2026-01-01T00:00:00.000Z",
  *       "validUntil": "2027-01-01T00:00:00.000Z",
  *       "compromised": false
@@ -274,7 +275,7 @@ function verifyWindowsSignature(
 
   const publicKey = createPublicKey(readFileSync(trustAnchorFile, "utf8"));
 
-  if (publicKey.asymmetricKeyType !== "ed25519") {
+  if (publicKey.asymmetricKeyType !== SignatureAlgorithms.ED25519) {
     throw new Error(
       `${KEY_VALIDITY_TRUST_ANCHOR_ENV} must name an Ed25519 public key.`,
     );

@@ -12,7 +12,7 @@ import {
   type ApprovalIssuerChange,
   type ApprovalIssuerRepository,
 } from "@parmana/shared";
-import { approvalAlgorithmOf } from "@parmana/crypto";
+import { algorithmOfKey } from "@parmana/crypto";
 
 import {
   requireHumanCaller,
@@ -62,7 +62,7 @@ function isValidStatus(value: unknown): value is PendingPolicyChangeStatus {
 
 /**
  * The key as canonical SPKI PEM, or undefined when its algorithm is not one
- * approvals are signed and verified with (APPROVAL_KEY_ALGORITHMS).
+ * approvals are signed and verified with (SIGNATURE_ALGORITHMS).
  */
 function normalizeApproverPublicKey(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length > 4096) {
@@ -72,7 +72,7 @@ function normalizeApproverPublicKey(value: unknown): string | undefined {
   try {
     const key = crypto.createPublicKey(value);
 
-    if (key.type !== "public" || approvalAlgorithmOf(key) === undefined) {
+    if (key.type !== "public" || algorithmOfKey(key) === undefined) {
       return undefined;
     }
 

@@ -3,11 +3,8 @@ import crypto from "node:crypto";
 import {
   CanonicalSerializer,
   currentSigningKeyId,
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
   SignerBootstrap,
   type Signer,
-  type SignatureProvider,
 } from "@parmana/crypto";
 import {
   createPinnedHttpsTransport,
@@ -29,6 +26,7 @@ import {
   type JsonValue,
   type SignatureEntry,
 } from "@parmana/shared";
+import { algorithmOfKey, signatureProviderFor } from "@parmana/crypto";
 
 /**
  * The wire protocol between Parmana and a business signal source
@@ -102,23 +100,6 @@ export interface BusinessSignalAnswerEnvelope {
   readonly answer: BusinessSignalAnswerMessage;
   /** Each entry is verified under the registered key's algorithm and key id. */
   readonly signatures?: readonly SignatureEntry[];
-}
-
-/** The algorithm a registered source key is for. Undefined for anything Parmana does not verify. */
-function algorithmOfKey(
-  key: crypto.KeyObject,
-): "ed25519" | "ml-dsa-65" | undefined {
-  if (key.asymmetricKeyType === "ed25519") return "ed25519";
-  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
-  return undefined;
-}
-
-function providerForAlgorithm(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
 }
 
 export interface HttpBusinessSignalSourceOptions {
@@ -376,7 +357,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
         );
       }
 
-      const provider = providerForAlgorithm(algorithm);
+      const provider = signatureProviderFor(algorithm);
       if (
         provider === undefined ||
         typeof entry.signature !== "string" ||
