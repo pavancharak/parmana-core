@@ -13,9 +13,12 @@ import { CanonicalSerializer } from "./CanonicalSerializer.js";
 import { SignatureVerifier } from "./SignatureVerifier.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
-import { Dilithium3SignatureProvider } from "./providers/signature/Dilithium3SignatureProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
 import type { SignatureProvider } from "./providers/SignatureProvider.js";
+import {
+  algorithmOfKey,
+  signatureProviderFor,
+} from "./providers/signature/SignatureAlgorithmRule.js";
 
 /** Allowed clock drift when checking authorizedAt against now. */
 const STEP_UP_CLOCK_SKEW_MS = 60_000;
@@ -25,15 +28,11 @@ const SUPPORTED_PAYLOAD_VERSION_2 = 2;
 
 /** The algorithm a checker's public key is for, from the key itself. Undefined for anything this server does not verify. */
 function algorithmOf(publicKey: KeyObject): string | undefined {
-  if (publicKey.asymmetricKeyType === "ed25519") return "ed25519";
-  if (publicKey.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
-  return undefined;
+  return algorithmOfKey(publicKey);
 }
 
 function providerFor(algorithm: string): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
+  return signatureProviderFor(algorithm);
 }
 
 /**

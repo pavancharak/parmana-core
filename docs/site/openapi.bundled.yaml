@@ -7680,8 +7680,8 @@ paths:
         - url: https://parmana-api-real.vercel.app
           description: Production. Use a key issued by the operator.
       description: >
-        Proposes trusting a new approver key (`add`, with its Ed25519 public
-        key) or revoking one added this
+        Proposes trusting a new approver key (`add`, with its public key,
+        Ed25519 or ML-DSA-65) or revoking one added this
 
         way (`revoke`). Nothing changes until a different person approves it.
         Keys in the server code change
@@ -7736,7 +7736,7 @@ paths:
           description: "`action` is not `add` or `revoke`, `approverId` or `keyId` is not
             1 to 128 letters, digits, dots, underscores or hyphens, `reason` is
             missing or over 2000 characters, or `publicKeyPem` is not an Ed25519
-            public key (on add) or is present (on revoke)."
+            or ML-DSA-65 public key (on add) or is present (on revoke)."
           content:
             application/json:
               schema:
@@ -7745,8 +7745,8 @@ paths:
                 badKey:
                   summary: Real captured response
                   value:
-                    error: publicKeyPem must be an Ed25519 public key in PEM, as made by
-                      scripts/generate-approver-key.ts.
+                    error: publicKeyPem must be an Ed25519 or ML-DSA-65 public key in PEM, as made
+                      by scripts/generate-approver-key.ts.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -14381,8 +14381,8 @@ components:
           type: string
         publicKeyPem:
           type: string
-          description: The approver's Ed25519 public key (PEM). Approvals signed with it
-            count only while the key is active.
+          description: The approver's public key (PEM), Ed25519 or ML-DSA-65. Approvals
+            signed with it count only while the key is active.
     TransactionStatusEvent:
       type: object
       description: One append-only status event of a Business Transaction (decision D23).

@@ -10,7 +10,7 @@ This guide is for the engineer who builds the source integration. It is step 4 o
 - The answer it gets back is checked by `verifySourceAnswer(answer, expected, { keyFor, nonces, now })` (`packages/policy/src/v2/sourceAnswer.ts`). A failed check refuses the decision, and the refusal names the check.
 - If `deps.sources` throws, the decision refuses with `SOURCE_UNAVAILABLE`.
 - The deployment provides `deps.sources`. Today it is a function that throws, in `packages/api/src/policyV2/createPolicyV2Runtime.ts`, inside the `new PolicyV2DecisionService({...})` call.
-- `signAnswer(payload, privateKey)` and `readEd25519PublicKey(pem)` are exported from `packages/policy/src/v2/sourceAnswer.ts`.
+- `signSourceAnswer(answer, privateKey, keyId)` and `readSourceKey(pem)` (Ed25519 or ML-DSA-65) are exported from `packages/policy/src/v2/sourceAnswer.ts`. `readEd25519PublicKey` was removed on 2026-12-19.
 
 So the integration is a **client** that Parmana calls, and an **adapter** that answers. Parmana does not receive answers at an endpoint.
 

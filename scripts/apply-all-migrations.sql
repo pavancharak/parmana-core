@@ -3789,3 +3789,34 @@ UPDATE inbound_outcomes SET status = 'completed' WHERE status = 'refunded';
 ALTER TABLE inbound_outcomes
     ADD CONSTRAINT inbound_outcomes_status_check
     CHECK (status IN ('completed', 'refused', 'error'));
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261219120000_add_approvals_to_execution_trust_records.sql
+-- =============================================================================
+-- Persist the signed approvals a trust record relied on (decision D39)
+--
+-- approvals_json: ExecutionTrustRecord.approvals, the signed Approval
+-- Artifacts the approval signals verified before the authorization was
+-- issued. Nullable: absent for a record with no approval, and for any record
+-- built before this column existed. The whole-record signature covers it.
+-- =============================================================================
+
+ALTER TABLE execution_trust_records
+ADD COLUMN IF NOT EXISTS approvals_json JSONB;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql
+-- =============================================================================
+-- Policy change approval records carry the checker's step-up authorization (D40).
+--
+-- step_up_authorization_json holds the version 1 or version 2 step-up
+-- authorization that PolicyChangeApprovalService verified when the change
+-- was approved. It is part of the record's signed bytes, so the record shows
+-- which checker key authorized the approval. NULL on records written before
+-- D40, which are not re-signed.
+-- =============================================================================
+
+ALTER TABLE policy_change_approval_records
+ADD COLUMN IF NOT EXISTS step_up_authorization_json JSONB;

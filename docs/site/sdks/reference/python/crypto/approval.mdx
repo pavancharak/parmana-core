@@ -11,7 +11,7 @@ limited time, once.
 The result is accepted by any policy that declares approvalSignals exactly as
 one made by the server's ApprovalArtifactSigner (packages/crypto/src/
 ApprovalArtifactCrypto.ts), scripts/sign-approval.ts or the TypeScript SDK's
-signApproval(): the same payload, the same canonical JSON, the same Ed25519
+signApproval(): the same payload, the same canonical JSON, the same Ed25519 or ML-DSA-65
 signature. The agent sends it in the signal the policy names (by default
 signals.approvalArtifact), with the approval signal set to true. The private
 key never leaves the process that calls this function.
@@ -48,8 +48,9 @@ Sign an approval of one action on one resource.
 ## Parameters
 
 private_key_pem:
-The approver's Ed25519 private key, PEM (PKCS `8`), as made by
-scripts/generate-approver-key.ts.
+The approver's private key, PEM (PKCS `8`), as made by
+scripts/generate-approver-key.ts: Ed25519 (the default) or
+ML-DSA-65. The signature's algorithm is the key's own type.
 
 approver_id, key_id:
 The approver and key as registered on the server.

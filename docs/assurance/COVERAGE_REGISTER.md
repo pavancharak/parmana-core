@@ -37,6 +37,8 @@ Not frozen: `ExecutionCorrespondenceOffline.ts`, which is new and additive.
 
 Confirmed by the owner under D8. Enforced by `tests/assurance/frozen-core.test.ts` against `docs/assurance/frozen-core.manifest.json`. A change to a frozen file fails the test until the manifest is regenerated. The manifest and the test are owned in `.github/CODEOWNERS`, and `packages/crypto/` already requires the owner's review.
 
+Changed on 19 December 2026 under D37: `SignatureAlgorithmRule.ts` was added, and four frozen files changed. See the change record in `docs/assurance/FROZEN_CORE.md`.
+
 ## 4. Open items
 
 | Item                                  | Decision | Status                                                                          |

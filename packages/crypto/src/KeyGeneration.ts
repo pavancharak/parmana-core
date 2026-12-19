@@ -1,6 +1,10 @@
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 
-import { AuthorityType } from "@parmana/shared";
+import {
+  AuthorityType,
+  SignatureAlgorithms,
+  type SignatureAlgorithm,
+} from "@parmana/shared";
 
 /** Re-exported so the CLI can name credential holder types without its own shared dependency. */
 export { AuthorityType };
@@ -117,7 +121,9 @@ export function generateCallerKey({
   if (generateStepUpKey) {
     // A separate key pair, not derived from rawKey, so one leak does not
     // reveal the other.
-    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const { publicKey, privateKey } = generateKeyPairSync(
+      SignatureAlgorithms.ED25519,
+    );
 
     entry.stepUpPublicKey = publicKey
       .export({ format: "pem", type: "spki" })
@@ -157,15 +163,15 @@ export function approverKeyFileStem(approverId: string, keyId: string): string {
 }
 
 /** Approver key algorithms the approval tool can make: Ed25519 (default) or ML-DSA-65. */
-export type ApproverKeyAlgorithm = "ed25519" | "ml-dsa-65";
+export type ApproverKeyAlgorithm = SignatureAlgorithm;
 
 export function generateApproverKeyPair(
-  algorithm: ApproverKeyAlgorithm = "ed25519",
+  algorithm: ApproverKeyAlgorithm = SignatureAlgorithms.ED25519,
 ): GeneratedApproverKeyPair {
   const { publicKey, privateKey } =
-    algorithm === "ml-dsa-65"
-      ? generateKeyPairSync("ml-dsa-65")
-      : generateKeyPairSync("ed25519");
+    algorithm === SignatureAlgorithms.ML_DSA_65
+      ? generateKeyPairSync(SignatureAlgorithms.ML_DSA_65)
+      : generateKeyPairSync(SignatureAlgorithms.ED25519);
 
   return {
     privateKeyPem: privateKey

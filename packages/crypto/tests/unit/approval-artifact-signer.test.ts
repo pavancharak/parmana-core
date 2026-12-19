@@ -141,6 +141,6 @@ describe("ApprovalArtifactSigner with an ML-DSA-65 approver key (D29 step 7)", (
     const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
     await expect(
       new ApprovalArtifactSigner().sign(input, privateKey),
-    ).rejects.toThrow(/Ed25519 or ML-DSA-65/);
+    ).rejects.toThrow(/one of ed25519, ml-dsa-65/);
   });
 });

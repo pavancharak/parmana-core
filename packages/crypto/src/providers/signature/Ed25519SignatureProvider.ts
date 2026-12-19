@@ -10,7 +10,7 @@ import {
 } from "../../SignatureCommitment.js";
 import { canonicalSignatureBytes } from "./canonicalSignatureBytes.js";
 
-const NODE_KEY_TYPE = "ed25519";
+const NODE_KEY_TYPE = SignatureAlgorithms.ED25519;
 
 /**
  * Ed25519 Signature Provider.

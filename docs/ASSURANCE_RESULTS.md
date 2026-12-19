@@ -1585,3 +1585,173 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. PR for `claude/document-session-changes` has not been opened. Open one only if asked.
 
 **Phase status change:** none.
+
+### 2026-12-19: D40 offline checks for a whole record, step-up and source answers
+
+- **Commands:**
+  - `npx tsx scripts/generate-d40-vectors.ts /root/scratch-d40-vectors/out2` (core, outside the repository)
+  - `node` checks against `parmana-verifier/src` (`verifyBusinessConditions`, `verifyPolicyChangeApproval`, `verifyExecutionTrustRecord`), run from `/root/scratch-d40-check/` with tampered copies
+  - `npm test` in `parmana-verifier` (Node)
+  - `python3 -m pytest -q` in `parmana-verifier/python` (Python)
+  - `npx prettier --check` on the changed docs and `scripts/generate-d40-vectors.ts`
+- **Runtime:** Node v24.23.0 (verifier), Linux. Durations not recorded, except Node suite 860 ms and Python suite 2.71 s.
+- **Commit tested:** core `81cb0cba` (generator); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                                 | Value                                                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Source answer (core-produced) through `verifyBusinessConditions`            | valid; 1 checked; no errors                                                           |
+| Policy change approval (core-produced) through `verifyPolicyChangeApproval` | valid; recordSignature and stepUpAuthorization true; nonce reported as not checked    |
+| Tampered source answer value                                                | refused (valid: false)                                                                |
+| Tampered policy change `policyVersion`                                      | refused (valid: false)                                                                |
+| Whole execution trust record with source answer (script-built)              | valid; trustRecordHash, signatures, authorization, sourceAnswers true; approvals null |
+| Tampered source answer in that record                                       | refused (valid: false)                                                                |
+| Tampered transaction amount in that record                                  | refused (valid: false)                                                                |
+| Verifier Node suite (`npm test`)                                            | 210 tests, 210 pass, 0 fail                                                           |
+| Verifier Python suite (`pytest`)                                            | 186 passed                                                                            |
+| Prettier on changed files                                                   | passed (see the documentation update record)                                          |
+
+**Checks not run**
+
+- Runtime-produced execution authorization and record through the offline verifier: not run. The record above was assembled by the generator script, and its authorization payload has only `version`, `authorizedAt` and `businessConditions`.
+- Step-up nonce across records: not checked by design; the verifier reports it as not checked.
+- Core `approvers` enforcement for checker keys: not implemented in core.
+- Core full vitest suite at `81cb0cba`: not run in this entry. The last full core unit and Postgres runs are recorded in the D40 work and the 19 December changelog.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Verify a runtime-produced record offline, once the generator uses the runtime path.
+2. Decide whether the step-up nonce should be checked across records, and how.
+3. Decide whether core should enforce that checker keys appear in the trust file's `approvers` section.
+4. PR #999 is unchanged; no pull request has been opened for this work.
+
+**Phase status change:** none.
+
+### 2026-12-19: D40 runtime-produced record verified offline
+
+- **Commands:**
+  - `npm run build:packages` (exit 0), needed because tests import `dist/`
+  - `npx vitest run packages/runtime/tests/unit/zz-d40-runtime-vector.tmp.test.ts` (a temporary test that runs `RuntimeEngine` and writes the record; removed from the repository afterwards, copy kept outside)
+  - `node runtime-check.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy`, `verifyExecutionTrustRecord`, with tampered copies)
+- **Runtime:** Node v24.23.0, Linux. Vitest run 776 ms to 833 ms.
+- **Commit tested:** core `505eb9dc` (working tree clean at that commit, apart from the temporary test); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                         | Value                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Build                                               | exit 0                                                                               |
+| Temporary runtime test                              | 1 passed. Decision `AUTHORIZED`. Business condition carries `sourceAnswer`.          |
+| Runtime record through `verifyExecutionTrustRecord` | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                        | refused (valid: false)                                                               |
+| Tampered transaction amount                         | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source: not run. The test used a generated source key and the test-support approver.
+- Version 2 authorization from the runtime: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `505eb9dc`: not run in this entry.
+- Mutation testing: not run.
+
+**Defect found, not fixed**
+
+- `packages/runtime/src/business-validation/TrustedSignalResolver.ts` copies `sourceAnswer` into the integrity proof only inside the branch that also copies `sourceProof`. A source giving `sourceAnswer` without `sourceProof` loses the answer silently. The HTTP source always gives both, so production is not affected today. The fix is small, but it needs an owner decision on whether it ships now.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Decide whether to fix the resolver so `sourceAnswer` is kept regardless of `sourceProof`, with a test.
+2. Run the runtime check through the HTTP source and production key configuration.
+3. Run a version 2 authorization through the same check.
+4. Decide how the step-up nonce is checked across records.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
+
+### 2026-12-19: resolver keeps a source's signed answer without sourceProof
+
+- **Commands:**
+  - `npx vitest run packages/runtime/tests/unit/trusted-signal-resolver.test.ts` (with and without the change, to show the new test covers the defect)
+  - `npm run build:packages` (exit 0)
+  - `npx vitest run packages/runtime packages/api/tests/unit/http-business-signal-source.test.ts packages/api/tests/unit/policyV2SourceEndToEnd.test.ts`
+  - `npm run typecheck` (exit 0)
+  - `npx prettier --check` on the changed files
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** the working tree on `fb85261e` plus this fix; the fix is committed with the documentation update that follows.
+- **Branch:** `ccr-56be3a77-ya84iu`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                       | Value                                     |
+| --------------------------------- | ----------------------------------------- |
+| Resolver tests with the change    | 22 of 22 pass                             |
+| Resolver tests without the change | new test fails (1 failed, 21 passed)      |
+| Runtime and HTTP source suites    | 51 files passed; 395 tests passed, 2 todo |
+| Typecheck                         | exit 0                                    |
+| Prettier on changed files         | passed                                    |
+
+**Checks not run**
+
+- Core full vitest suite: not run in this entry.
+- Production keys and the HTTP source through the runtime check: not run.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Re-run the runtime record check (`505eb9dc`-era temporary test) with a source giving `sourceAnswer` alone, to confirm the record now carries it without `sourceProof`. Not run in this entry.
+2. Run the runtime check through the HTTP source and production keys.
+3. Run a version 2 authorization through the check.
+4. Decide the cross-record step-up nonce check.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
+
+### 2026-12-19: runtime record check with a sourceAnswer-only source
+
+- **Commands:**
+  - Temporary test `packages/runtime/tests/unit/zz-sa-only.tmp.test.ts` (copy of the earlier runtime export test with `sourceProof` and `sourceProofVerified` removed). Run with `D40_RUNTIME_OUT=/root/scratch-d40-runtime/out-sa npx vitest run packages/runtime/tests/unit/zz-sa-only.tmp.test.ts`. Removed from the repository afterwards.
+  - `node runtime-check-sa.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy` and `verifyExecutionTrustRecord`, with tampered copies).
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** core `5f113efd` (resolver fix in place; working tree clean at that commit); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                            | Value                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Temporary runtime test (source gives `sourceAnswer`, no `sourceProof`) | 1 passed. Decision `AUTHORIZED`.                                                     |
+| Business condition in the runtime record                               | carries `sourceAnswer`, with 1 signature                                             |
+| Runtime record through `verifyExecutionTrustRecord`                    | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                                           | refused (valid: false)                                                               |
+| Tampered transaction amount                                            | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source through the runtime check: not run.
+- Version 2 runtime authorization: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `5f113efd`: not run in this entry.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Run the runtime check through the HTTP business source and production keys.
+2. Run a version 2 authorization through the check.
+3. Decide how the step-up nonce is checked across records.
+4. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.

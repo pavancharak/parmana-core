@@ -11,10 +11,14 @@ import type {
 import { CanonicalSerializer } from "./CanonicalSerializer.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
-import { Dilithium3SignatureProvider } from "./providers/signature/Dilithium3SignatureProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
 import type { CryptoProvider } from "./providers/CryptoProvider.js";
 import type { SignatureProvider } from "./providers/SignatureProvider.js";
+import {
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey,
+  signatureProviderFor,
+} from "./providers/signature/SignatureAlgorithmRule.js";
 
 /**
  * Approval Artifact keys belong to people (a manager, a finance lead),
@@ -77,15 +81,13 @@ export interface ApprovalSigningKey {
 
 /** The signature provider for an approver's private key. Ed25519 or ML-DSA-65 only. */
 function providerForPrivateKey(privateKey: KeyObject): SignatureProvider {
-  if (privateKey.asymmetricKeyType === "ed25519") {
-    return new Ed25519SignatureProvider();
+  const provider = signatureProviderFor(algorithmOfKey(privateKey) ?? "");
+  if (provider === undefined) {
+    throw new Error(
+      `An approver key must be one of ${SIGNATURE_ALGORITHMS.join(", ")} to sign an approval.`,
+    );
   }
-  if (privateKey.asymmetricKeyType === "ml-dsa-65") {
-    return new Dilithium3SignatureProvider();
-  }
-  throw new Error(
-    "An approver key must be Ed25519 or ML-DSA-65 to sign an approval.",
-  );
+  return provider;
 }
 
 /**

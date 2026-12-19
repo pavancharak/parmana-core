@@ -30,6 +30,8 @@ class AuthorizationBusinessCondition:
 
     valid_until: str
 
+    source_answer: SignedSourceAnswerRecord | None = None
+
 
 @dataclass(frozen=True)
 class AuthorizationGrantBound:
@@ -130,5 +132,12 @@ class ExecutionAuthorizationPayloadV2:
 @dataclass(frozen=True)
 class SignedExecutionAuthorizationV2:
     payload: ExecutionAuthorizationPayloadV2
+
+    signatures: list[SignatureEntry]
+
+
+@dataclass(frozen=True)
+class SignedSourceAnswerRecord:
+    answer: dict[str, Any]
 
     signatures: list[SignatureEntry]

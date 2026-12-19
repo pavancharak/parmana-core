@@ -7,7 +7,7 @@
  * the record and the public keys you pass in. Get a deployment's public key
  * once with `client.publicKey("default")` and keep it.
  *
- * Supports Ed25519, including the large message commitment AWS KMS uses for
+ * Supports Ed25519 and ML-DSA-65 intents, including the large message commitment AWS KMS uses for
  * a canonical form over 4096 bytes (docs/internal/adr/ADR-0010). A hybrid
  * record (a `signatures` array with one Ed25519 and one ML-DSA-65 entry) is
  * verified in full, including the schema version 3 whole-record message.
@@ -18,7 +18,7 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 
 import { canonicalSerialize } from "./canonical.js";
 
-const SUPPORTED_ALGORITHMS = new Set(["ed25519"]);
+const SUPPORTED_ALGORITHMS = new Set(["ed25519", "ml-dsa-65"]);
 
 const KMS_RAW_MESSAGE_LIMIT_BYTES = 4096;
 
@@ -310,7 +310,12 @@ function verifySigned(
         throw new Error("signature.value is missing or not a string");
       }
 
-      signatureValid = verifyEd25519(
+      // Dispatch on the algorithm the signature names. Each verifier refuses
+      // a key of another type, so a label cannot be used to downgrade a key.
+      const verifySignature =
+        algorithm === "ed25519" ? verifyEd25519 : verifyMlDsa65;
+
+      signatureValid = verifySignature(
         publicKeys[keyId] as string,
         Buffer.from(value, "base64"),
         canonical,

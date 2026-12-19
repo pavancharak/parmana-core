@@ -191,6 +191,26 @@ describe("TrustedSignalResolver", () => {
     );
   });
 
+  it("keeps the source's signed answer even when it gives no sourceProof", async () => {
+    const signedAnswer = {
+      answer: { version: 2, signalKey: "eligible", value: true },
+      signatures: [
+        {
+          algorithm: "ed25519" as const,
+          keyId: "orders-2026",
+          signature: "sig",
+        },
+      ],
+    };
+    const result = await resolver([
+      source(observed(true, { sourceAnswer: signedAnswer })),
+    ]).resolve(request());
+
+    const [signal] = result.assessment.signals ?? [];
+    expect(signal?.integrityProof.sourceAnswer).toEqual(signedAnswer);
+    expect(signal?.integrityProof).not.toHaveProperty("sourceProof");
+  });
+
   it("is INVALID when the caller proposed a different value than the source reports", async () => {
     const result = await resolver([source(observed(false))]).resolve(
       request({ proposed: { eligible: true } as never }),

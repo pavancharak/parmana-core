@@ -6,7 +6,7 @@ import type { SignatureProvider } from "../SignatureProvider.js";
 import { assertKeyType } from "./assertKeyType.js";
 import { canonicalSignatureBytes } from "./canonicalSignatureBytes.js";
 
-const NODE_KEY_TYPE = "ml-dsa-65";
+const NODE_KEY_TYPE = SignatureAlgorithms.ML_DSA_65;
 
 /**
  * Dilithium3 (ML-DSA-65) Signature Provider.

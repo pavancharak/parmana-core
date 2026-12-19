@@ -872,7 +872,7 @@
                 "changes"
               ]
             },
-            "description": "operationId: proposeApprovalIssuerChange\n\nProposes trusting a new approver key (`add`, with its Ed25519 public key) or revoking one added this\nway (`revoke`). Nothing changes until a different person approves it. Keys in the server code change\nonly through a pull request. A key id can be added once: to rotate, add a new key id, then revoke the\nold one. Needs a human key."
+            "description": "operationId: proposeApprovalIssuerChange\n\nProposes trusting a new approver key (`add`, with its public key, Ed25519 or ML-DSA-65) or revoking one added this\nway (`revoke`). Nothing changes until a different person approves it. Keys in the server code change\nonly through a pull request. A key id can be added once: to rotate, add a new key id, then revoke the\nold one. Needs a human key."
           }
         },
         {
