@@ -26,7 +26,11 @@ import {
   type JsonValue,
   type SignatureEntry,
 } from "@parmana/shared";
-import { algorithmOfKey, signatureProviderFor } from "@parmana/crypto";
+import {
+  algorithmOfKey,
+  KeyValidityStore,
+  signatureProviderFor,
+} from "@parmana/crypto";
 
 /**
  * The wire protocol between Parmana and a business signal source
@@ -111,6 +115,13 @@ export interface HttpBusinessSignalSourceOptions {
   /** Defaults to createPinnedHttpsTransport(). */
   readonly transport?: ReleaseTransport;
   readonly now?: () => Date;
+  /**
+   * The windows of business signal source keys (D29 step 10), from
+   * source-key-validity.json. When a file was loaded, a source's key must be
+   * listed, not compromised, and in its window when the answer is received.
+   * Absent: no windows, as before.
+   */
+  readonly keyValidity?: KeyValidityStore;
 }
 
 /**
@@ -335,6 +346,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
     }
 
     const bytes = Buffer.from(this.serializer.serialize(answer));
+    const receivedAt = (this.options.now ?? (() => new Date()))().getTime();
     let firstValue: string | undefined;
 
     for (const entry of signatures) {
@@ -354,6 +366,18 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       ) {
         throw new Error(
           `the source's answer is signed with key "${String(entry.keyId)}", not the registered "${this.registration.keyId}"`,
+        );
+      }
+
+      const windowRefusal = this.options.keyValidity?.refusalForKey(
+        entry.keyId,
+        entry.algorithm,
+        receivedAt,
+      );
+
+      if (windowRefusal !== undefined && windowRefusal !== null) {
+        throw new Error(
+          `the source's signing key is outside its validity window: ${windowRefusal}`,
         );
       }
 
