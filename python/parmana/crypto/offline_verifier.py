@@ -19,7 +19,9 @@ A hybrid-signed record's `signatures` array (one Ed25519 entry and one
 ML-DSA-65 entry, `ml-dsa-65`) is verified over the message for its schema
 version. Version 3 (whole-record) covers every top-level field except the
 signatures, the schema version, `verifications` and `receipts`. Verifying
-ML-DSA-65 needs `cryptography` 48.0.0 or later. Version 47.0.0 has the `mldsa` class but cannot load an ML-DSA-65 public key from PEM, so a hybrid record fails under it.
+ML-DSA-65 needs `cryptography` 48.0.0 or later. Version 47.0.0 has the
+`mldsa` class but cannot load an ML-DSA-65 public key from PEM, so a hybrid
+record fails under it.
 """
 
 from __future__ import annotations
@@ -54,10 +56,9 @@ def _as_json(value: Any) -> dict[str, Any]:
     return cast("dict[str, Any]", value)
 
 
-# Algorithms the legacy (single) signature and the intent verifier accept. ML-DSA-65
-# is accepted only inside a hybrid `signatures` array, checked by
-# _verify_hybrid_entries.
-_SUPPORTED_ALGORITHMS = {"ed25519"}
+# Algorithms the signature checks and the intent verifier accept. Each
+# is checked against the key's own type, so a label cannot downgrade a key.
+_SUPPORTED_ALGORITHMS = {"ed25519", "ml-dsa-65"}
 
 # Schema versions, mirroring packages/crypto/src/ExecutionTrustRecordCanonicalView.ts.
 _WHOLE_RECORD_SCHEMA_VERSION = 3
@@ -406,19 +407,22 @@ def verify_execution_intent_offline(
         try:
             public_key = load_pem_public_key(public_keys[key_id].encode("utf-8"))
 
-            if not isinstance(public_key, Ed25519PublicKey):
-                raise ValueError("supplied public key is not an Ed25519 key")
-
             if not isinstance(signature_value, str):
                 raise ValueError("signature.value is missing or not a string")
 
             import base64
 
-            _verify_ed25519_with_commitment(
-                public_key,
-                base64.b64decode(signature_value),
-                canonical_serialize(canonical),
-            )
+            signature_bytes = base64.b64decode(signature_value)
+            message = canonical_serialize(canonical)
+
+            if algorithm == "ed25519":
+                if not isinstance(public_key, Ed25519PublicKey):
+                    raise ValueError("supplied public key is not an Ed25519 key")
+                _verify_ed25519_with_commitment(public_key, signature_bytes, message)
+            else:
+                if not isinstance(public_key, MLDSA65PublicKey):
+                    raise ValueError("supplied public key is not an ML-DSA-65 key")
+                public_key.verify(signature_bytes, message)
             signature_valid = True
         except InvalidSignature:
             errors.append(

@@ -138,12 +138,12 @@ def test_a_missing_public_key_for_the_key_id_is_reported():
 
 def test_an_unsupported_algorithm_is_reported_and_not_verified():
     other = copy.deepcopy(SERVER_INTENT)
-    other["signature"]["algorithm"] = "ml-dsa-65"
+    other["signature"]["algorithm"] = "ecdsa-p256"
 
     result = verify_execution_intent_offline(other, {"default": SERVER_KEY})
 
     assert result.valid is False
-    assert "unsupported algorithm: ml-dsa-65." in result.errors
+    assert "unsupported algorithm: ecdsa-p256." in result.errors
 
 
 @pytest.mark.skipif(not _npx_available(), reason="npx not available on PATH")
