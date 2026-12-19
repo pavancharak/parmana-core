@@ -193,8 +193,10 @@ describe("execution control, version 2 releases (D29 step 9)", () => {
     const f = await fixture(2);
     const request = connectorRequest(f);
 
-    await f.connector.execute(request);
-    await expect(f.connector.execute(request)).rejects.toThrow("reused");
+    await f.connector.execute(request, f.gatewayAuthentication);
+    await expect(
+      f.connector.execute(request, f.gatewayAuthentication),
+    ).rejects.toThrow("reused");
     expect(f.credentialUses()).toBe(1);
   });
 
