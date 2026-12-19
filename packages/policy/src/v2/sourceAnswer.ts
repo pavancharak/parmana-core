@@ -10,6 +10,8 @@
 
 import { createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 
+import { APPROVAL_KEY_ALGORITHMS, approvalAlgorithmOf } from "@parmana/crypto";
+
 /** The signature algorithms a source key may be for. */
 export type SourceSignatureAlgorithm = "ed25519" | "ml-dsa-65";
 
@@ -109,9 +111,14 @@ export const MAX_CLOCK_SKEW_MS = 60_000;
 
 /** The algorithm a key is for. Throws for any key this contract does not verify. */
 export function algorithmOfKey(key: KeyObject): SourceSignatureAlgorithm {
-  if (key.asymmetricKeyType === "ed25519") return "ed25519";
-  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
-  throw new Error("A source's key must be Ed25519 or ML-DSA-65.");
+  // The one rule for approver and source keys (@parmana/crypto), so the two cannot drift.
+  const algorithm = approvalAlgorithmOf(key);
+  if (algorithm === undefined) {
+    throw new Error(
+      `A source's key must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+    );
+  }
+  return algorithm;
 }
 
 /**

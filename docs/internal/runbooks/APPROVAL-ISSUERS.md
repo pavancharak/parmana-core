@@ -39,14 +39,14 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 - the approval verifier, including the downgrade check: an entry must name the algorithm its key is registered for (`packages/approval/src/ApprovalVerifier.ts`);
 - the policy approver layer: signing, verification and registration (`packages/policy/src/v2/approvals.ts`, `register.ts`).
 
-**Source keys** are checked by `algorithmOfKey` in `packages/policy/src/v2/sourceAnswer.ts`. It accepts the same two algorithms, but it is a separate list. Keep the two in step when an algorithm is added.
+**Source keys** are checked by `algorithmOfKey` in `packages/policy/src/v2/sourceAnswer.ts`, which delegates to the same rule. Approver and source keys therefore always accept the same algorithms.
 
 **To add an algorithm:**
 
 1. Add its `SignatureAlgorithms` entry in `packages/shared/src/config/CryptoAlgorithms.ts`.
 2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`ApprovalKeyAlgorithm.ts`). The compiler stops you if it is missing.
-3. Update `algorithmOfKey` in `sourceAnswer.ts` if source keys should accept it too.
-4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test.
+3. Nothing else to change for source keys: `algorithmOfKey` delegates to the rule.
+4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks every declared algorithm automatically; it fails if one is only half wired.
 5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries.
 
 **The verifier.** `parmana-verifier` does not check approvals or approver keys offline (`docs/FORMAT.md`), so this rule does not change it. If offline approval checks are added later (`docs/REMAINING-WORK.md` in that repo), they must use this same rule, including ML-DSA-65.

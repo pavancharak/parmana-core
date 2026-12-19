@@ -42,7 +42,7 @@ These are the standing rules in D32. Rules 1 to 3 and 6 to 10 are open, so the p
 
 1. **Production is classical-only.** D32 rule 4 is adopted, but production signs with Ed25519 through KMS in single mode. KMS cannot sign ML-DSA or hybrid. Closing this requires phase 3, and the owner must decide the production path (see open decisions).
 2. **Version 1 authorizations use one algorithm.** Version 2 authorizations, approvals, step-up and source answers already carry a `signatures` array (D29, steps 1 to 7 on `main`). Version 1 authorizations are still verified under one configured algorithm, they stop being created at the cutover to version 2 signing, and they stay verifiable.
-3. **No test vectors in CI.** Rule 6 is only partly met.
+3. **Test coverage per declared algorithm.** Closed for the approval and source rule: `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks that every declared algorithm has a provider, recognises its keys, and round-trips a signature. Fixture records per algorithm are still not in CI (phase 4), and ML-DSA suites still skip on runners where ML-DSA is unavailable, except on CI, which fails instead (`ml-dsa-required-on-ci.test.ts`).
 4. **No trusted timestamp source.** Rule 5's anchoring is not built.
 
 ## Phases
