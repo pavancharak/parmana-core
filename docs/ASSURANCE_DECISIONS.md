@@ -891,3 +891,42 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** `ExecutionTrustRecordCanonicalView.ts` (a frozen file) is unchanged: the whole-record view already covers every top-level field, so the new field is signed without a change to it. `trustRecordHash` still covers the six canonical fields only, as before.
 
 **Still open.** Step-up authorizations and source answers are not covered by this decision.
+
+## D40. Business source answers and step-up authorizations are carried for offline checks (owner decision, 19 December 2026)
+
+- **Reference:** D40
+- **Source:** `docs/assurance/D29-DRAFT.md` (steps 9 to 12 and the open items); D39 (the approval pattern); the offline checks in `parmana-verifier` (`2928791`, `ae05963`).
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** D29 left two envelopes outside offline verification: the business source's signed answer, and the checker's step-up authorization for a policy change. Should each be carried in the record it supports, so a verifier can check it against the source's or the checker's registered key?
+
+**Options considered.**
+
+1. Carry each signed artifact in the record that relies on it, and refuse the record when one fails (the D29 and D39 pattern). Source keys come from a signed `sources` section of the trust file, and checker keys from the existing `approvers` section.
+2. Keep the artifacts out of the records. Their checks stay in the server, which is what happens today.
+
+**Owner decision.** The owner replied "go ahead with the step-up and source answer format" to the proposal under option 1. This record reads that as accepting option 1.
+
+**Where each artifact is carried (a correction to the proposal).** The proposal said the source answer would go on the trust record's trusted signal. A trust record does not hold trusted signals: the authorization carries only the signal's business conditions. So the source answer is carried on each business condition of the authorization, as `sourceAnswer`. The authorization is signed by Parmana, so the answer is covered by that signature. The step-up authorization is carried on the policy change approval record, which is the record it authorized.
+
+**Effect.**
+
+| Document / code                                                                                                                                                                | Change                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared` `AuthorizationBusinessCondition`, `SignedSourceAnswerRecord`                                                                                                 | Optional `sourceAnswer` on each business condition.                                                                                |
+| `packages/shared` `TrustedSignalIntegrityProof`, runtime `BusinessSignalSourceAnswer`, `TrustedSignalResolver`, `RuntimeEngine`                                                | The verified signed answer travels from the source to the authorization's business condition.                                      |
+| `packages/api` `HttpBusinessSignalSource`                                                                                                                                      | Keeps the verified signed answer on each observed answer, when every entry names a key id.                                         |
+| `packages/shared` `PolicyChangeApprovalRecord`                                                                                                                                 | Optional `stepUpAuthorization`.                                                                                                    |
+| `packages/crypto` `PolicyChangeCrypto`                                                                                                                                         | The canonical view includes `stepUpAuthorization` only when present, so records without it sign as before.                         |
+| `packages/api` `governanceGuards` (`requireStepUpAuthorizationEnvelope`), `pending-policy-changes` route, `PolicyChangeApprovalService`                                        | The approve route stores the verified authorization on the record.                                                                 |
+| `packages/storage` Postgres approval record repository, `supabase/migrations/20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql`, migration bundle | `step_up_authorization_json` column, read and written.                                                                             |
+| `python/parmana/models` (generated)                                                                                                                                            | `SignedSourceAnswerRecord`, and the new fields.                                                                                    |
+| `scripts/generate-d40-vectors.ts`                                                                                                                                              | Writes a signed source answer and a signed approval record with its step-up authorization, for the verifier's tests.               |
+| parmana-verifier `2928791` (Node), `ae05963` (Python, docs)                                                                                                                    | The `sources` section, `sourceAnswers` check, `verifyPolicyChangeApproval`, shared signature helpers, tests, and format reference. |
+
+**Not changed by this decision.** `CanonicalSerializer.ts` and `TrustRecordHasher.ts` (frozen files) are unchanged. `ExecutionTrustRecordCanonicalView.ts` is unchanged, since the whole-record signature already covers the authorization.
+
+**Limits, stated.** The step-up nonce is single-use across records, so an offline check cannot enforce it; it is reported as not checked. A condition with no `sourceAnswer` is not checked offline. A record created before this decision has no `sourceAnswer` or `stepUpAuthorization`, and is reported as not checked, not refused.
+
+**Still open.** Nothing in D29 remains open for these two envelopes. D29's version 1 cutover and the approver-key items stay as recorded in `D29-DRAFT.md`.
