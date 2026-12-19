@@ -36,8 +36,9 @@ An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assuranc
 - the code-configured list (`codeApprovalIssuers.ts`);
 - the stored-key lookup for maker checker (`createApprovalIssuerRegistry.ts`);
 - the approval-issuer route, which checks a key before it is stored (`routes/approval-issuers.ts`);
-- the approval verifier, including the downgrade check: an entry must name the algorithm its key is registered for (`packages/approval/src/ApprovalVerifier.ts`);
-- the policy approver layer: signing, verification and registration (`packages/policy/src/v2/approvals.ts`, `register.ts`).
+- the approval verifier, for version 2 and version 3 approvals, including the downgrade check: a signature must name the algorithm its key is registered for (`packages/approval/src/ApprovalVerifier.ts`). A version 2 signature is checked with the provider for its own algorithm, not the server's configured provider;
+- the policy approver layer: signing, verification and registration (`packages/policy/src/v2/approvals.ts`, `register.ts`);
+- the SDKs: `signApproval` (TypeScript, `typescript/src/crypto/approval.ts`) and `sign_approval` (Python, `python/parmana/crypto/approval.py`) take the algorithm from the key's own type.
 
 **Source keys** are checked by `algorithmOfKey` in `packages/policy/src/v2/sourceAnswer.ts`, which delegates to the same rule. Approver and source keys therefore always accept the same algorithms.
 

@@ -564,7 +564,7 @@ const approval = signApproval({
 <ul>
 <li>Without <code>maxAmount</code>, the approval names exactly <code>resourceId</code>. With <code>maxAmount</code>, it approves any amount up to that value on that resource, under the policy&#39;s <code>approvalSignals</code> value path.</li>
 <li>An approval is usable once. A second use is refused (tutorial 129 shows the refusal in its own run).</li>
-<li><code>signApproval</code> throws if <code>ttlSeconds</code> is not a whole number from 1 to 86400, if <code>capability</code> does not match <code>namespace:name</code>, if <code>resourceId</code> is empty, or if the key is not Ed25519.</li>
+<li><code>signApproval</code> throws if <code>ttlSeconds</code> is not a whole number from 1 to 86400, if <code>capability</code> does not match <code>namespace:name</code>, if <code>resourceId</code> is empty, or if the key is not Ed25519 or ML-DSA-65. The signature names the key&#39;s own algorithm.</li>
 </ul>
 <h2 id="policy-change-step-up-signpolicychangestepup">Policy change step-up: <code>signPolicyChangeStepUp</code><a class="anchor" href="#policy-change-step-up-signpolicychangestepup" aria-label="Link to this section">#</a></h2>
 <p>The checker signs a step-up envelope locally and sends it with their own API key.</p>

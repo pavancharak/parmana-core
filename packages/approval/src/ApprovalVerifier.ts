@@ -1,3 +1,4 @@
+import type { KeyObject } from "node:crypto";
 import {
   algorithmOfKey,
   signatureProviderFor,
@@ -134,8 +135,6 @@ const FAILED_BEFORE_SIGNATURE: ApprovalVerificationResult = {
  * format, exactly as Phase 3A specified.
  */
 export class ApprovalVerifier {
-  private readonly signatureVerifier: SignatureVerifier;
-
   constructor(
     private readonly options: {
       readonly crypto: CryptoProvider;
@@ -148,8 +147,33 @@ export class ApprovalVerifier {
        */
       readonly keyValidity?: KeyValidityStore;
     },
-  ) {
-    this.signatureVerifier = new SignatureVerifier(options.crypto);
+  ) {}
+
+  /**
+   * Version 2 signature check. Uses the provider for the algorithm the
+   * signature names, not the server's configured provider, so an approver
+   * key verifies the same way under every configuration. The same
+   * downgrade guard as version 3 applies: the signature must name the
+   * algorithm its key is registered for.
+   */
+  private async verifyVersion2Signature(
+    artifact: SignedApproval,
+    issuer: { readonly publicKey: KeyObject; readonly algorithm?: string },
+  ): Promise<boolean> {
+    const algorithm = artifact.signature.algorithm;
+    const provider = signatureProviderFor(algorithm);
+
+    if (
+      provider === undefined ||
+      (issuer.algorithm ?? algorithmOfKey(issuer.publicKey)) !== algorithm
+    ) {
+      return false;
+    }
+
+    return new SignatureVerifier({
+      hash: this.options.crypto.hash,
+      signature: provider,
+    }).verify(artifact.payload, artifact.signature.value, issuer.publicKey);
   }
 
   async verify(
@@ -193,11 +217,7 @@ export class ApprovalVerifier {
     // distinct error path -- signatureVerified is simply false.
     const signatureVerified =
       resolvedIssuer !== undefined
-        ? await this.signatureVerifier.verify(
-            artifact.payload,
-            artifact.signature.value,
-            resolvedIssuer.publicKey,
-          )
+        ? await this.verifyVersion2Signature(artifact, resolvedIssuer)
         : false;
 
     const notExpired = now.getTime() < Date.parse(artifact.payload.expiresAt);

@@ -122,3 +122,34 @@ describe("signApproval", () => {
     ).toThrow(/Ed25519/);
   });
 });
+
+describe("signApproval with an ML-DSA-65 key", () => {
+  it("labels the signature ml-dsa-65 and signs the canonical payload", () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ml-dsa-65");
+
+    const approval = signApproval({
+      privateKeyPem: String(
+        privateKey.export({ type: "pkcs8", format: "pem" }),
+      ),
+      approverId: "manager-priya",
+      keyId: "manager-priya-key-1",
+      capability: "billing:adjust",
+      requestFacts: { action: "billing:adjust" },
+      resourceId: "ORD-1042",
+      maxAmount: 75000,
+    });
+
+    expect(approval.signature).toMatchObject({
+      algorithm: "ml-dsa-65",
+      keyId: "manager-priya-key-1",
+    });
+    expect(
+      verify(
+        null,
+        canonicalSerialize(approval.payload),
+        publicKey,
+        Buffer.from(approval.signature.value, "base64"),
+      ),
+    ).toBe(true);
+  });
+});
