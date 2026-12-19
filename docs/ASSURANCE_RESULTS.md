@@ -1676,3 +1676,44 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 5. Decide whether core enforces checker-key membership in `approvers`.
 
 **Phase status change:** none.
+
+### 2026-12-19: resolver keeps a source's signed answer without sourceProof
+
+- **Commands:**
+  - `npx vitest run packages/runtime/tests/unit/trusted-signal-resolver.test.ts` (with and without the change, to show the new test covers the defect)
+  - `npm run build:packages` (exit 0)
+  - `npx vitest run packages/runtime packages/api/tests/unit/http-business-signal-source.test.ts packages/api/tests/unit/policyV2SourceEndToEnd.test.ts`
+  - `npm run typecheck` (exit 0)
+  - `npx prettier --check` on the changed files
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** the working tree on `fb85261e` plus this fix; the fix is committed with the documentation update that follows.
+- **Branch:** `ccr-56be3a77-ya84iu`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                       | Value                                     |
+| --------------------------------- | ----------------------------------------- |
+| Resolver tests with the change    | 22 of 22 pass                             |
+| Resolver tests without the change | new test fails (1 failed, 21 passed)      |
+| Runtime and HTTP source suites    | 51 files passed; 395 tests passed, 2 todo |
+| Typecheck                         | exit 0                                    |
+| Prettier on changed files         | passed                                    |
+
+**Checks not run**
+
+- Core full vitest suite: not run in this entry.
+- Production keys and the HTTP source through the runtime check: not run.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Re-run the runtime record check (`505eb9dc`-era temporary test) with a source giving `sourceAnswer` alone, to confirm the record now carries it without `sourceProof`. Not run in this entry.
+2. Run the runtime check through the HTTP source and production keys.
+3. Run a version 2 authorization through the check.
+4. Decide the cross-record step-up nonce check.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.

@@ -317,9 +317,11 @@ export class TrustedSignalResolver {
             sourceKeyId: answer.sourceKeyId,
           }),
           sourceProofVerified: answer.sourceProofVerified === true,
-          ...(answer.sourceAnswer !== undefined && {
-            sourceAnswer: answer.sourceAnswer,
-          }),
+        }),
+        // The signed answer is kept whenever the source gives one, even without a
+        // sourceProof: losing it would leave the authorization unable to show the fact.
+        ...(answer.sourceAnswer !== undefined && {
+          sourceAnswer: answer.sourceAnswer,
         }),
       },
     };
