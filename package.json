@@ -24,6 +24,7 @@
     "generate:hybrid-secondary-key": "tsx scripts/generate-keypair.ts --algorithm ml-dsa-65 --key-id default-secondary",
     "generate:api-key": "tsx scripts/generate-api-key.ts",
     "generate:algorithm-vectors": "tsx scripts/generate-algorithm-vectors.ts",
+    "generate:signed-record-vectors": "tsx scripts/generate-signed-record-vectors.ts",
     "generate:migration-bundle": "tsx scripts/generate-migration-bundle.ts",
     "db:migrate": "tsx scripts/migrate-database.ts",
     "report:stuck-outcomes": "tsx scripts/report-stuck-outcomes.ts",
