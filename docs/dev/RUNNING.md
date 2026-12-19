@@ -61,6 +61,23 @@ The Compose file's header explains each startup step. Use `PARMANA_PORT` to chan
 
 **Technical guide.** A 20-page PDF covers how a request moves through Parmana, how policies and human approvals work, how to verify signed records offline, and the security model with its limits: [docs/site/parmana-technical-guide.pdf](../site/parmana-technical-guide.pdf).
 
+## Integration test database without Docker
+
+The integration tests (`npm test`) read `.env.test`, which points at a Postgres database on `127.0.0.1:54329`. With Docker Compose, that database is created for you. Without Docker, you must create it yourself, and the app role must be a **superuser**.
+
+Compose creates the app role as a superuser (`POSTGRES_USER: parmana` in `docker-compose.yml`). The tests depend on that: the migrations create roles, and some tests switch to the `anon` and `parmana_policy_reader` roles. A plain role lacks the rights for both, and the tests fail with `permission denied to create role` or `permission denied to set role`.
+
+```bash
+sudo -u postgres psql -c "CREATE ROLE parmana LOGIN SUPERUSER PASSWORD 'parmana-local';"
+sudo -u postgres psql -c "CREATE DATABASE parmana OWNER parmana;"
+PGHOST=127.0.0.1 PGPORT=54329 PGUSER=parmana PGPASSWORD=parmana-local PGDATABASE=parmana \
+  MIGRATIONS_DIR="$PWD/supabase/migrations" ROLES_FILE="$PWD/docker/local/postgres-roles.sql" \
+  bash docker/local/migrate.sh
+node scripts/db-check.mjs
+```
+
+Use a password other than `parmana-local` anywhere except a throwaway test machine. `scripts/db-check.mjs` confirms that every migration is applied before the tests run.
+
 ## Running it
 
 - **Production:** [Deploy to production](https://docs.parmanasystems.com/deployment/production) covers the required configuration, the fail-closed startup checks, and how to confirm a deployment.

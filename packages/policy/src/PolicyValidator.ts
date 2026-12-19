@@ -567,6 +567,17 @@ export class PolicyValidator {
       }
 
       if (
+        declaration.maxValiditySeconds !== undefined &&
+        (!Number.isInteger(declaration.maxValiditySeconds) ||
+          declaration.maxValiditySeconds <= 0 ||
+          declaration.maxValiditySeconds > 86_400)
+      ) {
+        throw new PolicyValidationError(
+          `${label}.maxValiditySeconds must be a whole number from 1 to 86400.`,
+        );
+      }
+
+      if (
         declaration.resourceId !== "target" &&
         !PARAMETER_PATH.test(String(declaration.resourceId))
       ) {

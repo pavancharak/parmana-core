@@ -60,6 +60,13 @@ export interface ApprovalVerificationRequest {
   readonly consumeNonce?: boolean;
 
   /**
+   * The longest validity, in seconds, the artifact may have (its expiresAt
+   * minus its issuedAt). When given, an artifact that lasts longer is refused.
+   * ApprovalSignalVerifier passes the policy's maxValiditySeconds.
+   */
+  readonly maxValiditySeconds?: number;
+
+  /**
    * Whether to read, without recording, whether the nonce is already consumed (decision D24). An approval whose
    * nonce is already recorded fails this check. The status write that consumes it records the nonce later, in the same
    * transaction as APPROVED, and refuses the write if another transaction recorded it first. Ignored when consumeNonce
@@ -83,6 +90,7 @@ export interface ApprovalVerificationResult {
     readonly issuerKnown: boolean;
     readonly signatureVerified: boolean;
     readonly notExpired: boolean;
+    readonly validityWithinLimit?: boolean;
     readonly notRevoked: boolean;
     readonly capabilityMatches: boolean;
     readonly capabilityGranted: boolean;
@@ -251,10 +259,15 @@ export class ApprovalVerifier {
     // ground never burns its nonce, preserving a legitimate retry
     // with a corrected request.
     //
+    // A v1 artifact records no issuedAt, so its length cannot be measured.
+    // With a policy cap it is refused (fail closed).
+    const validityWithinLimit = request.maxValiditySeconds === undefined;
+
     const priorChecksPassed =
       issuerKnown &&
       signatureVerified &&
       notExpired &&
+      validityWithinLimit &&
       notRevoked &&
       capabilityMatches &&
       capabilityGranted &&
@@ -282,6 +295,9 @@ export class ApprovalVerifier {
         issuerKnown,
         signatureVerified,
         notExpired,
+        ...(request.maxValiditySeconds !== undefined
+          ? { validityWithinLimit }
+          : {}),
         notRevoked,
         capabilityMatches,
         capabilityGranted,
@@ -351,6 +367,11 @@ export class ApprovalVerifier {
 
     const notExpired = now.getTime() < Date.parse(payload.expiresAt);
 
+    const validityWithinLimit =
+      request.maxValiditySeconds === undefined ||
+      Date.parse(payload.expiresAt) - Date.parse(payload.issuedAt) <=
+        request.maxValiditySeconds * 1000;
+
     const notRevoked =
       issuerKnown && resolved.every((issuer) => issuer?.revoked === false);
 
@@ -383,6 +404,7 @@ export class ApprovalVerifier {
       issuerKnown &&
       signatureVerified &&
       notExpired &&
+      validityWithinLimit &&
       notRevoked &&
       capabilityMatches &&
       capabilityGranted &&
@@ -412,6 +434,9 @@ export class ApprovalVerifier {
         issuerKnown,
         signatureVerified,
         notExpired,
+        ...(request.maxValiditySeconds !== undefined
+          ? { validityWithinLimit }
+          : {}),
         notRevoked,
         capabilityMatches,
         capabilityGranted,
