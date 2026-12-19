@@ -141,6 +141,17 @@ function mapType(node: ts.TypeNode): MappedType {
       };
     }
 
+    // D39: a trust record embeds approvals, each version 2 or version 3
+    // (AnySignedApproval in domain/approval-artifact.ts). Both are referenced.
+    if (typeName === "AnySignedApproval") {
+      const v2 = ref("SignedApproval");
+      const v3 = ref("SignedApprovalV3");
+      return {
+        py: `${v2.py} | ${v3.py}`,
+        refs: new Set([...v2.refs, ...v3.refs]),
+      };
+    }
+
     return ref(typeName);
   }
 
@@ -370,6 +381,7 @@ const DOMAIN_FILES = [
   "refusal-record.ts",
   "execution-intent.ts",
   "pending-policy-change.ts",
+  "approval-artifact.ts",
 ];
 
 for (const file of DOMAIN_FILES) {
@@ -534,6 +546,19 @@ const MODULES: ModuleSpec[] = [
       "SignedExecutionAuthorizationV2",
     ],
     docSource: "domain/execution-authorization.ts",
+  },
+  {
+    file: "approval_artifact",
+    types: [
+      "ApprovalScopeComparator",
+      "ApprovalScope",
+      "ApprovalIssuer",
+      "ApprovalPayload",
+      "SignedApproval",
+      "ApprovalPayloadV3",
+      "SignedApprovalV3",
+    ],
+    docSource: "domain/approval-artifact.ts",
   },
   {
     file: "refusal_record",
