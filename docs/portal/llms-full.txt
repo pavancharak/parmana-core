@@ -150,19 +150,19 @@ Parmana answers those questions in signed records. An action that goes around Pa
 
 ## Core concepts
 
-| Concept                           | Meaning                                                                                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                    |
-| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                    |
-| **Intent**                        | The action (`intent.action`, a capability such as `billing:adjust`), the `target`, and the `parameters`.                                                          |
-| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.  |
-| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                               |
-| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval. |
-| **Human approval**                | An Ed25519-signed artifact from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use.         |
-| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                  |
-| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.              |
-| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.               |
-| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                 |
+| Concept                           | Meaning                                                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                                     |
+| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                                     |
+| **Intent**                        | The action (`intent.action`, a capability such as `billing:adjust`), the `target`, and the `parameters`.                                                                           |
+| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.                   |
+| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                                                |
+| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval.                  |
+| **Human approval**                | An artifact signed with an Ed25519 or ML-DSA-65 key from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use. |
+| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                                   |
+| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.                               |
+| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.                                |
+| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                                  |
 
 ## Who should use Parmana?
 
@@ -842,7 +842,7 @@ Terms are in alphabetical order. Where a term has a page with more detail, the e
 
 ## Approval artifact
 
-The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's Ed25519 key. The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
+The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's key (Ed25519 or ML-DSA-65). The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
 
 ## Authority
 
@@ -1383,7 +1383,7 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 | **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
 | **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                          | The gateway's statement about a release. Its public half is in the key directory.                         |
 | **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)     | A signed statement that a verified record existed, with its hash.                                         |
-| **Approval artifact**       | the approver's own key                                              | Ed25519                                          | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
+| **Approval artifact**       | the approver's own key                                              | Ed25519 or ML-DSA-65                             | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
 | **Policy step-up envelope** | the checker's own key                                               | Ed25519                                          | A checker's approval of one policy change, valid for 120 seconds.                                         |
 | **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default) | The stored approval of a policy version, written when the checker's approval succeeds.                    |
 

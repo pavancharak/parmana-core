@@ -16,7 +16,8 @@ import {
   validatePolicyV2,
   type ValidationRegister,
 } from "./validatePolicyV2.js";
-import { canonicalize, readEd25519PublicKey } from "./sourceAnswer.js";
+import { canonicalize, readSourceKey } from "./sourceAnswer.js";
+import { readApproverPublicKey } from "./approvals.js";
 
 export type Role =
   | "second-approver"
@@ -368,7 +369,7 @@ export class PolicyRegister {
       );
     }
     try {
-      readEd25519PublicKey(input.publicKeyPem);
+      readSourceKey(input.publicKeyPem);
     } catch (error) {
       throw new RegisterError(
         error instanceof Error
@@ -827,7 +828,7 @@ export class PolicyRegister {
     if (!isNonEmpty(input.publicKeyPem))
       throw new RegisterError("An approver key needs a public key.");
     try {
-      readEd25519PublicKey(input.publicKeyPem);
+      readApproverPublicKey(input.publicKeyPem);
     } catch (error) {
       throw new RegisterError(
         error instanceof Error
@@ -1265,7 +1266,7 @@ export class PolicyRegister {
     if (record.status === "untrusted" || record.status === "retired")
       return "revoked";
     if (record.status === "pending") return undefined;
-    return readEd25519PublicKey(record.publicKeyPem);
+    return readSourceKey(record.publicKeyPem);
   }
 
   /** The whole register as plain data, for storage. */

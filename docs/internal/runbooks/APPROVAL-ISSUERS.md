@@ -15,7 +15,7 @@ Two sources, in this order:
 1. **Reviewed code.** `TRUSTED_APPROVAL_ISSUERS` in `codeApprovalIssuers.ts`. Each entry names the `approverId`, the `keyId`, the public key as PEM (`publicKeyPem`), and whether it is `revoked`. Public keys are not secret, and this list is reviewed like any other code change.
 2. **A key file** (fallback). `$PARMANA_KEY_DIR/approval-issuers/<approverId>__<keyId>.public.pem`. On Vercel the key directory is filled only from `PARMANA_KEY_MATERIAL_JSON`, which cannot create that subfolder, so use source (1) on Vercel.
 
-**Startup refuses** a trusted issuer whose file is missing, whose key does not parse, whose key is not Ed25519, or that appears twice. The message names the issuer.
+**Startup refuses** a trusted issuer whose file is missing, whose key does not parse, whose key is not an approval algorithm (Ed25519 or ML-DSA-65), or that appears twice. The message names the issuer.
 
 **Current state** (check the file, do not trust this page): one entry, `manager-charak1987` / `manager-charak1987-key-1`, with `revoked: true`. No active issuer is in the code list.
 
@@ -75,7 +75,7 @@ Until these are closed, the claim the system can make is that an execution match
 ## 6. Checklist before adding an issuer
 
 - The key pair was generated on a machine you control, and the private key stays with the approver.
-- The public key is Ed25519 and parses (startup will refuse otherwise).
+- The public key is Ed25519 or ML-DSA-65 and parses (startup will refuse otherwise).
 - The `approverId` and `keyId` follow the naming rule.
 - A second person has reviewed the reason for the addition.
 - The change is recorded in the PR or the approval record, with the reason.

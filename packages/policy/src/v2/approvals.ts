@@ -9,14 +9,17 @@
  * Used by the runtime: the decision service checks approvals against the approver keys held in the register.
  */
 
-import { createHash, verify, type KeyObject } from "node:crypto";
+import { createHash, createPublicKey, type KeyObject } from "node:crypto";
 
-import { Ed25519SignatureProvider } from "@parmana/crypto";
+import {
+  APPROVAL_KEY_ALGORITHMS,
+  approvalAlgorithmOf,
+  approvalSignatureProviderFor,
+} from "@parmana/crypto";
 
 import {
   canonicalize,
   MAX_CLOCK_SKEW_MS,
-  readEd25519PublicKey,
   type NonceStore,
 } from "./sourceAnswer.js";
 
@@ -101,7 +104,7 @@ export class ApproverKeys {
 
   register(approverId: string, keyId: string, publicKeyPem: string): void {
     this.keys.set(`${approverId}/${keyId}`, {
-      publicKey: readEd25519PublicKey(publicKeyPem),
+      publicKey: readApproverPublicKey(publicKeyPem),
       revoked: false,
     });
   }
@@ -119,15 +122,23 @@ export class ApproverKeys {
 }
 
 /**
- * The only algorithm an approver key may use. ML-DSA-65 approver keys are not offered: approvals
- * stay on Ed25519 until the owner decides otherwise (CRYPTO-INVENTORY.md, section 8.8 G). The
- * approver registries and the verifier all check this one constant.
+ * True when a key may be used as an approver key: an Ed25519 or ML-DSA-65 key, the
+ * algorithms in APPROVAL_KEY_ALGORITHMS. The algorithm is the key's own type, so every
+ * approver registry and the verifier decide it in one place (approvalAlgorithmOf).
  */
-export const APPROVER_KEY_TYPE = "ed25519";
-
-/** True when a key may be used as an approver key. */
 export function isApproverKey(key: KeyObject): boolean {
-  return key.asymmetricKeyType === APPROVER_KEY_TYPE;
+  return approvalAlgorithmOf(key) !== undefined;
+}
+
+/** Reads a registered approver public key, which must be an approval algorithm. Throws if it is not. */
+export function readApproverPublicKey(pem: string): KeyObject {
+  const key = createPublicKey(pem);
+  if (!isApproverKey(key)) {
+    throw new Error(
+      `The public key must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
+    );
+  }
+  return key;
 }
 
 /**
@@ -135,7 +146,6 @@ export function isApproverKey(key: KeyObject): boolean {
  * approver confirmed exactly the view being signed, the value is the one displayed,
  * and the validity is within the cap.
  */
-const approvalSigner = new Ed25519SignatureProvider();
 
 export async function signApproval(input: {
   readonly view: ApprovalView;
@@ -149,9 +159,12 @@ export async function signApproval(input: {
   readonly nonce: string;
   readonly now: Date;
 }): Promise<SignedApproval> {
-  if (!isApproverKey(input.privateKey)) {
+  const signer = approvalSignatureProviderFor(
+    approvalAlgorithmOf(input.privateKey) ?? "",
+  );
+  if (signer === undefined) {
     throw new Error(
-      `Approval keys must be ${APPROVER_KEY_TYPE}. This key is ${input.privateKey.asymmetricKeyType}.`,
+      `Approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}. This key is ${input.privateKey.asymmetricKeyType}.`,
     );
   }
   const digest = viewDigest(input.view);
@@ -193,7 +206,7 @@ export async function signApproval(input: {
     ).toISOString(),
     nonce: input.nonce,
   };
-  const signature = await approvalSigner.sign(
+  const signature = await signer.sign(
     Buffer.from(canonicalize(payload)),
     input.privateKey,
   );
@@ -273,19 +286,19 @@ export async function verifyApproval(
       `Approver "${payload.approverId}" has been revoked.`,
     );
 
-  if (!isApproverKey(key))
+  const verifier = approvalSignatureProviderFor(approvalAlgorithmOf(key) ?? "");
+  if (verifier === undefined)
     return refuse(
       "WRONG_ALGORITHM",
-      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be ${APPROVER_KEY_TYPE}.`,
+      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
     );
 
   let valid: boolean;
   try {
-    valid = verify(
-      null,
+    valid = await verifier.verify(
       Buffer.from(canonicalize(payload)),
+      signature,
       key,
-      Buffer.from(signature, "base64"),
     );
   } catch {
     valid = false;

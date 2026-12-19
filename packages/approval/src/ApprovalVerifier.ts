@@ -1,6 +1,6 @@
 import {
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
+  approvalAlgorithmOf,
+  approvalSignatureProviderFor,
   KeyValidityStore,
   SignatureVerifier,
 } from "@parmana/crypto";
@@ -22,15 +22,6 @@ import { evaluateApprovalScope } from "./ApprovalScopeEvaluator.js";
 
 /** The payload versions this verifier accepts. Version 2 is the single-signature envelope; version 3 the signatures array (D29 step 4). */
 const SUPPORTED_PAYLOAD_VERSION = 2;
-
-/** The signature provider for an algorithm, or undefined when this server does not verify it. */
-function signatureProviderFor(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
-}
 
 /**
  * The request an Approval Artifact is being checked against --
@@ -314,13 +305,14 @@ export class ApprovalVerifier {
     const entryVerified = await Promise.all(
       entries.map(async (entry, index) => {
         const issuer = resolved[index];
-        const provider = signatureProviderFor(entry.algorithm);
+        const provider = approvalSignatureProviderFor(entry.algorithm);
 
         // Downgrade guard: the entry must name the algorithm the key is registered for.
         if (
           issuer === undefined ||
           provider === undefined ||
-          (issuer.algorithm ?? "ed25519") !== entry.algorithm
+          (issuer.algorithm ?? approvalAlgorithmOf(issuer.publicKey)) !==
+            entry.algorithm
         ) {
           return false;
         }

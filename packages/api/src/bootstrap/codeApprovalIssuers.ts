@@ -6,7 +6,7 @@ import {
   StaticApprovalIssuerRegistry,
   type TrustedApprovalIssuer,
 } from "@parmana/approval";
-import { policyV2 } from "@parmana/policy";
+import { APPROVAL_KEY_ALGORITHMS, approvalAlgorithmOf } from "@parmana/crypto";
 import { loadConfig } from "@parmana/shared";
 
 import { localModeEnabled } from "./localMode.js";
@@ -29,7 +29,8 @@ export interface ConfiguredApprovalIssuer {
   readonly capabilities: readonly string[];
 
   /**
-   * The approver's Ed25519 public key as PEM, written here in the entry.
+   * The approver's public key as PEM, written here in the entry. Its
+   * algorithm is the key's own type (one of APPROVAL_KEY_ALGORITHMS).
    * Public keys are not secret, and this list is reviewed code. This is
    * the way to provision an approver where the server cannot read
    * files you add, such as on Vercel. When absent, the key is read from
@@ -219,10 +220,9 @@ export function createCodeApprovalIssuerRegistry(): StaticApprovalIssuerRegistry
  * entry's publicKeyPem when present, otherwise from its file under
  * approval-issuers/ in the key directory, which is looked up only when
  * a file is needed. Fails closed at startup: a missing file, an
- * unparseable key, a key that is not Ed25519 (the code-configured list
- * accepts Ed25519 only; approvers registered through maker checker may
- * use ML-DSA-65), or the same
- * approver and key id twice stops the server.
+ * unparseable key, a key whose algorithm this server does not verify
+ * approvals with (see approvalAlgorithmOf), or the same approver and key
+ * id twice stops the server.
  */
 export function buildApprovalIssuerRegistry(
   entries: readonly ConfiguredApprovalIssuer[],
@@ -272,13 +272,22 @@ export function buildApprovalIssuerRegistry(
         );
       }
 
-      if (!policyV2.approvals.isApproverKey(publicKey)) {
+      const algorithm = approvalAlgorithmOf(publicKey);
+
+      if (algorithm === undefined) {
         throw new Error(
-          `Approval issuer ${approverId} key ${keyId}: the public key is ${publicKey.asymmetricKeyType}, but approval keys must be Ed25519.`,
+          `Approval issuer ${approverId} key ${keyId}: the public key is ${publicKey.asymmetricKeyType}, but approval keys must be one of: ${APPROVAL_KEY_ALGORITHMS.join(", ")}.`,
         );
       }
 
-      return { approverId, keyId, publicKey, revoked, capabilities };
+      return {
+        approverId,
+        keyId,
+        publicKey,
+        revoked,
+        capabilities,
+        algorithm,
+      };
     },
   );
 

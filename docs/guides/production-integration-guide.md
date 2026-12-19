@@ -39,7 +39,7 @@ Each item is a gate. Do not move a real business action through Parmana until th
 These are not optional. The repository's OPEN-ITEMS document has a "Key-list ceremony" section.
 
 - **Named, individual operators.** Each operator has their own key. The kill switch's two-person reset only works if the two operators are different people, so do not share keys.
-- **Approver keys.** Each approver generates an Ed25519 key with [`scripts/generate-approver-key.ts`](https://github.com/pavancharak/parmana-core/blob/main/scripts/generate-approver-key.ts), keeps the private key on their own machine, and registers the public key through the approval-issuer flow (`propose-issuer`, then `approve-issuer`). Only issuers in `TRUSTED_APPROVAL_ISSUERS` can sign.
+- **Approver keys.** Each approver generates an Ed25519 or ML-DSA-65 key with [`scripts/generate-approver-key.ts`](https://github.com/pavancharak/parmana-core/blob/main/scripts/generate-approver-key.ts), keeps the private key on their own machine, and registers the public key through the approval-issuer flow (`propose-issuer`, then `approve-issuer`). Only issuers in `TRUSTED_APPROVAL_ISSUERS` can sign.
 - **Checker scope.** `POLICY_CHANGE_CHECKERS` lists, per policy, the callers allowed to approve it. An unset value lists no one, so approval is refused until it is configured.
 - **Step-up keys.** Each checker has a step-up key, held on their machine. The step-up envelope expires in at most 120 seconds.
 - **The kill switch's second operator.** Production sets `KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR=true`, so a reset needs two different operators. Right now a stand-in entry exists for `operator-b`. Replace it with a real operator's key before relying on the second-operator reset (gap G-122).
