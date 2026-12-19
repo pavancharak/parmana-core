@@ -24,6 +24,7 @@ import {
   type BusinessSignalSourceRepository,
   type EndpointAddressLookup,
   type JsonValue,
+  type SignedSourceAnswerRecord,
   type SignatureEntry,
 } from "@parmana/shared";
 import {
@@ -74,6 +75,12 @@ export interface SignedBusinessSignalQuery {
     readonly keyId: string;
     readonly value: string;
   };
+}
+
+/** A verified source answer: the first signature's value, and every entry as verified. */
+interface VerifiedSourceAnswer {
+  readonly value: string;
+  readonly signatures: SignedSourceAnswerRecord["signatures"];
 }
 
 /**
@@ -284,6 +291,14 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       throw new Error("the source's observed answer has no value");
     }
 
+    // D40: keep the signed answer, so a verifier can check it offline. Only when every
+    // entry names a key id, because a signature without one cannot be matched later.
+    const keepSignedAnswer =
+      verified !== undefined &&
+      (envelope.signatures ?? []).every(
+        (entry) => typeof entry.keyId === "string",
+      );
+
     return {
       kind: "observed",
       value: answer.value,
@@ -297,6 +312,12 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
         }),
         sourceProofVerified: true,
       }),
+      ...(keepSignedAnswer && {
+        sourceAnswer: {
+          answer: answer as unknown as Readonly<Record<string, JsonValue>>,
+          signatures: verified.signatures,
+        },
+      }),
     };
   }
 
@@ -308,7 +329,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
   private async verifySignature(
     answer: BusinessSignalAnswerMessage,
     envelope: BusinessSignalAnswerEnvelope,
-  ): Promise<{ value: string }> {
+  ): Promise<VerifiedSourceAnswer> {
     if (this.publicKey === undefined) {
       throw new Error(
         "the source has no registered key, so its answer is unsigned and cannot be trusted",
@@ -326,7 +347,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
   private async verifySignatureEntries(
     answer: BusinessSignalAnswerMessage,
     signatures: BusinessSignalAnswerEnvelope["signatures"],
-  ): Promise<{ value: string }> {
+  ): Promise<VerifiedSourceAnswer> {
     const publicKey = this.publicKey;
     if (publicKey === undefined) {
       throw new Error("the source has no registered key");
@@ -395,7 +416,14 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       firstValue ??= entry.signature;
     }
 
-    return { value: firstValue as string };
+    return {
+      value: firstValue as string,
+      signatures: signatures.map((entry) => ({
+        algorithm,
+        keyId: String(entry.keyId),
+        signature: entry.signature as string,
+      })),
+    };
   }
 }
 

@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 
 import {
   ConflictError,
+  type AnyPolicyChangeStepUpAuthorization,
   type PolicyChangeApprovalRecord,
   type PolicyChangeApprovalRecordRepository,
   type Signature,
@@ -60,6 +61,9 @@ export class PostgresPolicyChangeApprovalRecordRepository implements PolicyChang
       JSON.stringify(record.signature),
       record.previousRecordHash ?? null,
       record.approverKeyId ?? null,
+      record.stepUpAuthorization !== undefined
+        ? JSON.stringify(record.stepUpAuthorization)
+        : null,
     ]);
   }
 
@@ -143,9 +147,10 @@ const INSERT_APPROVAL_RECORD_SQL = `
   INSERT INTO policy_change_approval_records
     (policy_change_approval_record_id, pending_policy_change_id, policy_name, policy_version,
      proposed_by, approved_by, proposed_at, approved_at, content_hash_before,
-     content_hash_after, signature_json, previous_record_hash, approver_key_id)
+     content_hash_after, signature_json, previous_record_hash, approver_key_id,
+     step_up_authorization_json)
   VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13)
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14::jsonb)
 `;
 
 const SELECT_BY_ID_SQL = `
@@ -201,6 +206,7 @@ interface PolicyChangeApprovalRecordRow {
   readonly signature_json: Signature;
   readonly previous_record_hash: string | null;
   readonly approver_key_id: string | null;
+  readonly step_up_authorization_json: AnyPolicyChangeStepUpAuthorization | null;
 }
 
 function toPolicyChangeApprovalRecord(
@@ -228,6 +234,10 @@ function toPolicyChangeApprovalRecord(
 
     ...(row.approver_key_id != null
       ? { approverKeyId: row.approver_key_id }
+      : {}),
+
+    ...(row.step_up_authorization_json != null
+      ? { stepUpAuthorization: row.step_up_authorization_json }
       : {}),
 
     signature: row.signature_json,

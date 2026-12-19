@@ -1118,6 +1118,10 @@ export class RuntimeEngine {
               subject: signal.subject,
               value: signal.observedValue,
               validUntil: signal.validUntil.toISOString(),
+              // D40: the source's own signed answer, so a verifier can check it offline.
+              ...(signal.integrityProof.sourceAnswer !== undefined && {
+                sourceAnswer: signal.integrityProof.sourceAnswer,
+              }),
             })),
           }),
         ...(authority.grant !== undefined && {

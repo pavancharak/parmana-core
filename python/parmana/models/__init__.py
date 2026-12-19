@@ -55,6 +55,7 @@ from .execution_authorization import (
     SignedExecutionAuthorization,
     ExecutionAuthorizationPayloadV2,
     SignedExecutionAuthorizationV2,
+    SignedSourceAnswerRecord,
 )
 from .approval_artifact import (
     ApprovalScopeComparator,
@@ -139,6 +140,7 @@ __all__ = [
     "SignedApprovalV3",
     "SignedExecutionAuthorization",
     "SignedExecutionAuthorizationV2",
+    "SignedSourceAnswerRecord",
     "TrustedSignal",
     "TrustedSignalIntegrityProof",
     "Verification",

@@ -546,6 +546,7 @@ const MODULES: ModuleSpec[] = [
       "SignedExecutionAuthorization",
       "ExecutionAuthorizationPayloadV2",
       "SignedExecutionAuthorizationV2",
+      "SignedSourceAnswerRecord",
     ],
     docSource: "domain/execution-authorization.ts",
   },

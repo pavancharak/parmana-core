@@ -1,4 +1,4 @@
-import type { JsonValue } from "@parmana/shared";
+import type { JsonValue, SignedSourceAnswerRecord } from "@parmana/shared";
 
 /**
  * What the runtime asks a business system about one fact (RFC-0023).
@@ -50,6 +50,8 @@ export type BusinessSignalSourceAnswer =
        * the source's registered key. Never set it for an unchecked proof.
        */
       readonly sourceProofVerified?: boolean;
+      /** The source's signed answer, verbatim, when it has one (D40). */
+      readonly sourceAnswer?: SignedSourceAnswerRecord;
     }
   | {
       /** The source has no such fact for this subject. */

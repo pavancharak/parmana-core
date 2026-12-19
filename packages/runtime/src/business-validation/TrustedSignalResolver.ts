@@ -317,6 +317,9 @@ export class TrustedSignalResolver {
             sourceKeyId: answer.sourceKeyId,
           }),
           sourceProofVerified: answer.sourceProofVerified === true,
+          ...(answer.sourceAnswer !== undefined && {
+            sourceAnswer: answer.sourceAnswer,
+          }),
         }),
       },
     };

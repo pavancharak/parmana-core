@@ -957,6 +957,33 @@ describe("HttpBusinessSignalSource key windows (D29 step 10, version 2)", () => 
     });
   });
 
+  it("keeps the verified signed answer on an observed answer (D40)", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswer(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+    );
+
+    const answer = await http.resolve(QUERY);
+
+    expect(answer).toMatchObject({
+      kind: "observed",
+      sourceAnswer: {
+        answer: expect.objectContaining({
+          signalKey: QUERY.signalKey,
+          subject: QUERY.subject,
+          status: "observed",
+        }),
+        signatures: [
+          {
+            algorithm: "ed25519",
+            keyId: "erp-2026",
+            signature: expect.any(String),
+          },
+        ],
+      },
+    });
+  });
+
   it("refuses an answer from a key marked compromised", async () => {
     const { source: http } = source(
       (query) => ({ body: signedAnswer(query) }),

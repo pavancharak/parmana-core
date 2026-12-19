@@ -7,6 +7,7 @@ import {
   NonHumanCallerDeniedError,
   PendingPolicyChangeStatus,
   StepUpAuthorizationInvalidError,
+  type AnyPolicyChangeStepUpAuthorization,
 } from "@parmana/shared";
 
 import { isHumanCaller } from "./isHumanCaller.js";
@@ -129,6 +130,29 @@ export async function requireStepUpAuthorization(
     readonly action: "approve" | "reject";
   },
 ): Promise<string> {
+  const { approverKeyId } = await requireStepUpAuthorizationEnvelope(
+    req,
+    stepUpVerifier,
+    expected,
+  );
+  return approverKeyId;
+}
+
+/**
+ * The same guard as requireStepUpAuthorization, and also returns the verified
+ * authorization, so the approval record can carry it (D40).
+ */
+export async function requireStepUpAuthorizationEnvelope(
+  req: Request,
+  stepUpVerifier: PolicyChangeStepUpVerifier | undefined,
+  expected: {
+    readonly pendingPolicyChangeId: string;
+    readonly action: "approve" | "reject";
+  },
+): Promise<{
+  readonly approverKeyId: string;
+  readonly stepUpAuthorization: AnyPolicyChangeStepUpAuthorization;
+}> {
   const { stepUpAuthorization } = req.body ?? {};
 
   /**
@@ -180,8 +204,14 @@ export async function requireStepUpAuthorization(
   // never a client-supplied field). The approve route records it, so an
   // auditor can match the approver to a registered person. The envelope's
   // own keyId is a client-supplied label and is deliberately not used.
-  return crypto
+  const approverKeyId = crypto
     .createHash("sha256")
     .update(publicKey.export({ type: "spki", format: "der" }))
     .digest("hex");
+
+  return {
+    approverKeyId,
+    stepUpAuthorization:
+      stepUpAuthorization as AnyPolicyChangeStepUpAuthorization,
+  };
 }
