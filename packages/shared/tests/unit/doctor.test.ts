@@ -939,3 +939,68 @@ describe("outbound destinations (self-hosted: a closed deployment lists where it
     ).toBe("pass");
   });
 });
+
+describe("configuration doctor, KMS-only signing", () => {
+  const FLAG = "PARMANA_REQUIRE_KMS_SIGNING";
+  const kmsSettings = {
+    KEY_PROVIDER: "aws-kms",
+    PARMANA_SIGNING_KEY_ID: "alias/parmana-prod",
+    PARMANA_KEY_MATERIAL_JSON: JSON.stringify({
+      gateway: { private: "placeholder" },
+    }),
+  };
+  const gatewayOnlyDir = {
+    directoryExists: (path: string) => path === "/policies" || path === "/keys",
+    listDirectory: (path: string) => {
+      if (path === "/policies") return ["refund.json"];
+      if (path === "/keys") return ["gateway.private.pem"];
+      return [];
+    },
+  };
+
+  function flagChecks(checks: DoctorCheck[]): DoctorCheck[] {
+    return checks.filter((item) => item.name === FLAG);
+  }
+
+  it("warns in production when the flag is unset", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(env(), readers(), PRODUCTION),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.level).toBe("warn");
+  });
+
+  it("is silent outside production when the flag is unset", () => {
+    expect(flagChecks(diagnoseConfiguration(env(), readers()))).toEqual([]);
+  });
+
+  it("passes a KMS-only configuration", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(
+        env({ [FLAG]: "true", ...kmsSettings }),
+        readers({ ...gatewayOnlyDir }),
+        PRODUCTION,
+      ),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.level).toBe("pass");
+  });
+
+  it("fails each rule the configuration breaks", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(
+        env({ [FLAG]: "true", KEY_PROVIDER: "local" }),
+        readers(),
+        PRODUCTION,
+      ),
+    );
+    const bad = found.filter((item) => item.level === "fail");
+    expect(bad.length).toBeGreaterThanOrEqual(2);
+    expect(bad.some((item) => item.message.includes("KEY_PROVIDER"))).toBe(
+      true,
+    );
+    expect(
+      bad.some((item) => item.message.includes("default.private.pem")),
+    ).toBe(true);
+  });
+});
