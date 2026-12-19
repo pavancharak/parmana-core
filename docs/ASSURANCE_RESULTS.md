@@ -1717,3 +1717,41 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 5. Decide whether core enforces checker-key membership in `approvers`.
 
 **Phase status change:** none.
+
+### 2026-12-19: runtime record check with a sourceAnswer-only source
+
+- **Commands:**
+  - Temporary test `packages/runtime/tests/unit/zz-sa-only.tmp.test.ts` (copy of the earlier runtime export test with `sourceProof` and `sourceProofVerified` removed). Run with `D40_RUNTIME_OUT=/root/scratch-d40-runtime/out-sa npx vitest run packages/runtime/tests/unit/zz-sa-only.tmp.test.ts`. Removed from the repository afterwards.
+  - `node runtime-check-sa.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy` and `verifyExecutionTrustRecord`, with tampered copies).
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** core `5f113efd` (resolver fix in place; working tree clean at that commit); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                            | Value                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Temporary runtime test (source gives `sourceAnswer`, no `sourceProof`) | 1 passed. Decision `AUTHORIZED`.                                                     |
+| Business condition in the runtime record                               | carries `sourceAnswer`, with 1 signature                                             |
+| Runtime record through `verifyExecutionTrustRecord`                    | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                                           | refused (valid: false)                                                               |
+| Tampered transaction amount                                            | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source through the runtime check: not run.
+- Version 2 runtime authorization: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `5f113efd`: not run in this entry.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Run the runtime check through the HTTP business source and production keys.
+2. Run a version 2 authorization through the check.
+3. Decide how the step-up nonce is checked across records.
+4. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
