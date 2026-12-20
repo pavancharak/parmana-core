@@ -21,7 +21,10 @@ export interface TrustedApprovalIssuer {
   readonly publicKey: KeyObject;
   readonly revoked: boolean;
 
-  /** The key's registered signature algorithm (D29 step 4). Absent means Ed25519. */
+  /**
+   * The key's registered signature algorithm (D29 step 4). Absent means
+   * the algorithm of the key's own type (algorithmOfKey).
+   */
   readonly algorithm?: string;
 
   /**
@@ -45,8 +48,8 @@ export interface ResolvedApprovalIssuer {
   /**
    * The signature algorithm this key is registered for (D29 step 4). A
    * version-3 signature entry must name this algorithm, so a key cannot be
-   * presented under a weaker one. Absent means Ed25519, the only algorithm
-   * approver keys had before version 3.
+   * presented under a weaker one. Absent means the algorithm of the key's
+   * own type (algorithmOfKey).
    */
   readonly algorithm?: string;
 

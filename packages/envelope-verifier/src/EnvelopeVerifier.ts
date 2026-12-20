@@ -4,13 +4,10 @@ import {
   AuthorizationEnvelopeVerifier,
   AuthorizationVerifier,
   CryptoBootstrap,
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
   type KeyExpiryStore,
   type KeyProvider,
   type KeyValidityStore,
   type ResolvedVerificationKey,
-  type SignatureProvider,
 } from "@parmana/crypto";
 
 import {
@@ -22,20 +19,12 @@ import {
 } from "@parmana/shared";
 
 import type { NonceStore } from "./NonceStore.js";
+import { signatureProviderFor } from "@parmana/crypto";
 
 const DEFAULT_MAX_TTL_SECONDS = 300;
 
 /** Allowed clock drift between the issuer and this verifier. Matches the step-up path. */
 const CLOCK_SKEW_MS = 60_000;
-
-/** The signature provider for each algorithm a version-2 entry may name. */
-function signatureProviderFor(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
-}
 
 /**
  * Result of the side-effect-free envelope checks:

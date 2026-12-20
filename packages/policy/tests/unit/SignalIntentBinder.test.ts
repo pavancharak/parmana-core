@@ -19,7 +19,7 @@ describe("SignalIntentBinder", () => {
     policyVersion: "2.0.0",
     schemaVersion: "1.0.0",
     boundSignals: {
-      paymentAmount: "parameters.amount",
+      amount: "parameters.amount",
       vendorId: "target",
     },
     rules: [
@@ -41,7 +41,7 @@ describe("SignalIntentBinder", () => {
 
     const violations = binder.findViolations(
       policyWithoutBindings,
-      { paymentAmount: 999999999, vendorId: "ATTACKER" },
+      { amount: 999999999, vendorId: "ATTACKER" },
       { target: "SOMEONE-ELSE", parameters: { amount: 1 } },
     );
 
@@ -53,7 +53,7 @@ describe("SignalIntentBinder", () => {
 
     const violations = binder.findViolations(
       policyWithBindings,
-      { paymentAmount: 5000, vendorId: "VENDOR-1001" },
+      { amount: 5000, vendorId: "VENDOR-1001" },
       { target: "VENDOR-1001", parameters: { amount: 5000 } },
     );
 
@@ -67,7 +67,7 @@ describe("SignalIntentBinder", () => {
       policyWithBindings,
       // Caller-declared signals: a small, fully-verified $5,000
       // payment to a known vendor.
-      { paymentAmount: 5000, vendorId: "VENDOR-1001" },
+      { amount: 5000, vendorId: "VENDOR-1001" },
       // What Intent actually executes: $999,999,999 to an
       // attacker-controlled account.
       {
@@ -79,7 +79,7 @@ describe("SignalIntentBinder", () => {
     expect(violations).toHaveLength(2);
 
     expect(violations).toContainEqual({
-      signalKey: "paymentAmount",
+      signalKey: "amount",
       intentPath: "parameters.amount",
       signalValue: 5000,
       intentValue: 999999999,
@@ -98,7 +98,7 @@ describe("SignalIntentBinder", () => {
 
     const violations = binder.findViolations(
       policyWithBindings,
-      { paymentAmount: 5000 }, // vendorId omitted entirely
+      { amount: 5000 }, // vendorId omitted entirely
       { target: "VENDOR-1001", parameters: { amount: 5000 } },
     );
 

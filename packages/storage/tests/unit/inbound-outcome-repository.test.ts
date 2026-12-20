@@ -10,10 +10,10 @@ function outcome(
     decisionId: "dec-1",
     partnerId: "partner-a",
     orderId: "4412",
-    paymentId: "pay_ABC123",
+    subjectId: "pay_ABC123",
     amountInr: 800,
-    status: "refunded",
-    refundId: "rfnd_1",
+    status: "completed",
+    completionId: "rfnd_1",
     recordedAt: new Date("2026-11-02T10:00:00.000Z"),
     ...overrides,
   };
@@ -23,16 +23,16 @@ describe("MemoryInboundOutcomeRepository", () => {
   it("stores an outcome and finds it by decision", async () => {
     const repo = new MemoryInboundOutcomeRepository();
     expect(await repo.append(outcome())).toBe(true);
-    expect((await repo.findByDecisionId("dec-1"))?.refundId).toBe("rfnd_1");
+    expect((await repo.findByDecisionId("dec-1"))?.completionId).toBe("rfnd_1");
   });
 
   it("returns false and keeps the first outcome for a second record on the same decision", async () => {
     const repo = new MemoryInboundOutcomeRepository();
     await repo.append(outcome());
     expect(
-      await repo.append(outcome({ status: "error", refundId: undefined })),
+      await repo.append(outcome({ status: "error", completionId: undefined })),
     ).toBe(false);
-    expect((await repo.findByDecisionId("dec-1"))?.status).toBe("refunded");
+    expect((await repo.findByDecisionId("dec-1"))?.status).toBe("completed");
   });
 
   it("returns null for a decision with no outcome", async () => {

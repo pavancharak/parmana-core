@@ -9,16 +9,16 @@ import type { NextFunction, Request, Response } from "express";
  * and the payment ID and amount agree with the decision. One outcome per decision.
  */
 
-export type InboundOutcomeStatus = "refunded" | "refused" | "error";
+export type InboundOutcomeStatus = "completed" | "refused" | "error";
 
 export interface InboundOutcomeRecord {
   readonly decisionId: string;
   readonly partnerId: string;
   readonly orderId: string;
-  readonly paymentId: string;
+  readonly subjectId: string;
   readonly amountInr: number;
   readonly status: InboundOutcomeStatus;
-  readonly refundId?: string;
+  readonly completionId?: string;
   readonly reason?: string;
   readonly recordedAt: string;
 }
@@ -28,7 +28,7 @@ export interface InboundOutcomeDependencies {
   readonly findDecision: (decisionId: string) => Promise<{
     readonly decisionId: string;
     readonly partnerId: string;
-    readonly paymentId: string;
+    readonly subjectId: string;
     readonly limitInr: number;
   } | null>;
   /** Returns false if an outcome for this decision already exists. */
@@ -37,7 +37,7 @@ export interface InboundOutcomeDependencies {
 }
 
 const STATUSES: readonly InboundOutcomeStatus[] = [
-  "refunded",
+  "completed",
   "refused",
   "error",
 ];
@@ -62,18 +62,18 @@ export function createInboundOutcomeRouter(
         const decisionId =
           typeof body.decisionId === "string" ? body.decisionId : "";
         const orderId = typeof body.orderId === "string" ? body.orderId : "";
-        const paymentId =
-          typeof body.paymentId === "string" ? body.paymentId : "";
-        const refundId =
-          typeof body.refundId === "string" ? body.refundId : undefined;
+        const subjectId =
+          typeof body.subjectId === "string" ? body.subjectId : "";
+        const completionId =
+          typeof body.completionId === "string" ? body.completionId : undefined;
         const reason =
           typeof body.reason === "string" ? body.reason : undefined;
         const status = STATUSES.find((s) => s === body.status);
         const amountInr = body.amountInr;
 
-        if (!decisionId || !orderId || !paymentId || !status) {
+        if (!decisionId || !orderId || !subjectId || !status) {
           res.status(400).json({
-            error: "decisionId, orderId, paymentId and a status are required",
+            error: "decisionId, orderId, subjectId and a status are required",
           });
           return;
         }
@@ -87,10 +87,10 @@ export function createInboundOutcomeRouter(
           });
           return;
         }
-        if (status === "refunded" && !refundId) {
+        if (status === "completed" && !completionId) {
           res
             .status(400)
-            .json({ error: "a refunded outcome needs the refundId" });
+            .json({ error: "a completed outcome needs the completionId" });
           return;
         }
 
@@ -103,7 +103,7 @@ export function createInboundOutcomeRouter(
           res.status(403).json({ error: "not_your_decision" });
           return;
         }
-        if (decision.paymentId !== paymentId) {
+        if (decision.subjectId !== subjectId) {
           res.status(422).json({ error: "payment_mismatch" });
           return;
         }
@@ -116,10 +116,10 @@ export function createInboundOutcomeRouter(
           decisionId,
           partnerId,
           orderId,
-          paymentId,
+          subjectId,
           amountInr,
           status,
-          ...(refundId ? { refundId } : {}),
+          ...(completionId ? { completionId } : {}),
           ...(reason ? { reason } : {}),
           recordedAt: now().toISOString(),
         };

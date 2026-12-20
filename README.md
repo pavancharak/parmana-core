@@ -54,7 +54,7 @@ The first three stages provide pre-execution control. The fourth provides post-e
 
 ## Worked example: a refund
 
-The shipped `payment-refund` policy ([policies/payment-refund/1.0.0/policy.json](policies/payment-refund/1.0.0/policy.json)) covers refunds. Its rules, in order:
+The shipped `release-with-approval` policy ([policies/release-with-approval/1.0.0/policy.json](policies/release-with-approval/1.0.0/policy.json)) covers refunds. Its rules, in order:
 
 1. **Refused.** The payment source says the payment is not refundable. The action is rejected.
 2. **Approved with a signed manager approval.** The source confirms the payment is refundable, and a signed manager approval covers the exact amount. The approval is for that amount only and can be used once.

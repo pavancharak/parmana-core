@@ -20,7 +20,7 @@ import {
 import { TrustedSignalResolver } from "../../src/business-validation/TrustedSignalResolver.js";
 
 /** The claim a payment source establishes for a refund. Served by a source outside core. */
-const PAYMENT_REFUNDABLE_CLAIM = "payment.refundable";
+const SUBJECT_ELIGIBLE_CLAIM = "subject.eligible";
 
 /**
  * Scenarios for a refund amount that is consistent and within limits but wrong
@@ -42,7 +42,7 @@ const refundPolicy = JSON.parse(
       repoRoot,
       "fixtures",
       "policies",
-      "customer-refund",
+      "release-with-approval",
       "1.2.0",
       "policy.json",
     ),
@@ -56,10 +56,10 @@ describe("refund amount scenarios", () => {
   // no way to know 5,000 was the correct figure.
   it("A: a consistent wrong amount within the ceiling is approved by the policy", () => {
     const decision = new PolicyEngine().evaluate(refundPolicy, {
-      refundEligible: true,
+      eligible: true,
       fraudCheckPassed: true,
-      managerApproved: true,
-      refundAmount: 50_000,
+      signedApproval: true,
+      amount: 50_000,
     });
 
     expect(decision.outcome).toBe(PolicyOutcome.APPROVE);
@@ -71,13 +71,13 @@ describe("refund amount scenarios", () => {
   it("B: a signal that differs from the Intent amount is refused by the binder", () => {
     const violations = new SignalIntentBinder().findViolations(
       refundPolicy,
-      { refundAmount: 5_000 },
+      { amount: 5_000 },
       { parameters: { orderId: "ORD-1001", amount: 50_000 } },
     );
 
     expect(violations).toHaveLength(1);
     expect(violations[0]).toMatchObject({
-      signalKey: "refundAmount",
+      signalKey: "amount",
       intentPath: "parameters.amount",
       signalValue: 5_000,
       intentValue: 50_000,
@@ -90,7 +90,7 @@ describe("refund amount scenarios", () => {
   // refundable, so the source check passes and the wrong amount is accepted.
   it("C: the payment source confirms a wrong amount is still refundable, so the source passes", async () => {
     // A test stub for a payment source that reports the payment as refundable. The real
-    // payment.refundable signal is served from parmana-connectors (src/signal/razorpay-payment-signal.ts),
+    // subject.eligible signal is served from parmana-connectors (src/signal/razorpay-payment-signal.ts),
     // and its own tests cover that logic. This test checks how Parmana handles a sourced "true".
     const source: BusinessSignalSource = {
       name: "payments",
@@ -104,11 +104,11 @@ describe("refund amount scenarios", () => {
     };
 
     const answer = await source.resolve({
-      signalKey: "paymentRefundable",
-      claim: PAYMENT_REFUNDABLE_CLAIM,
+      signalKey: "eligible",
+      claim: SUBJECT_ELIGIBLE_CLAIM,
       subject: "pay_ABC123456",
       subjectPath: "target",
-      action: "payments:refund",
+      action: "billing:adjust",
       businessTransactionId: "btx-1",
       parameters: { amount: 6_000_000 },
     });

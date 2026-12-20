@@ -48,12 +48,12 @@ describe("PostgresPolicyRepository", () => {
   it("loads the stored content for exactly that name and version", async () => {
     const { pool, query } = fakePool([{ content_json: POLICY }]);
     await expect(
-      new PostgresPolicyRepository(pool).load("customer-refund", "1.2.0"),
+      new PostgresPolicyRepository(pool).load("release-with-approval", "1.2.0"),
     ).resolves.toBe(POLICY);
     expect(query.mock.calls[0]![0]).toMatch(
       /SELECT content_json FROM policies WHERE policy_name = \$1 AND policy_version = \$2/,
     );
-    expect(query.mock.calls[0]![1]).toEqual(["customer-refund", "1.2.0"]);
+    expect(query.mock.calls[0]![1]).toEqual(["release-with-approval", "1.2.0"]);
   });
 
   it("reports a policy that is not stored as not found", async () => {

@@ -13,6 +13,7 @@
  * The private key never leaves the process that calls this function.
  */
 
+import type { SignatureAlgorithm } from "../models/signature.js";
 import { createHash, createPrivateKey, randomUUID, sign } from "node:crypto";
 
 import { canonicalSerialize } from "./canonical.js";
@@ -69,7 +70,7 @@ export interface ApprovalPayload {
 export interface SignedApproval {
   readonly payload: ApprovalPayload;
   readonly signature: {
-    readonly algorithm: "ed25519";
+    readonly algorithm: SignatureAlgorithm;
     readonly keyId: string;
     readonly value: string;
     readonly signedAt: string;
@@ -93,7 +94,7 @@ export interface SignApprovalInput {
   readonly keyId: string;
 
   /**
-   * The action approved, such as paytm:refund or github:pr-merge.
+   * The action approved, such as billing:adjust or github:pr-merge.
    */
   readonly capability: string;
 
@@ -141,7 +142,7 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
 
   if (!CAPABILITY.test(input.capability)) {
     throw new Error(
-      `capability must be an action such as paytm:refund or github:pr-merge: ${input.capability}`,
+      `capability must be an action such as billing:adjust or github:pr-merge: ${input.capability}`,
     );
   }
 
@@ -158,9 +159,17 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
 
   const privateKey = createPrivateKey(input.privateKeyPem);
 
-  if (privateKey.asymmetricKeyType !== "ed25519") {
-    throw new Error("the approver private key must be an Ed25519 key.");
+  // The signature's algorithm is the key's own type (Ed25519 or ML-DSA-65),
+  // the same rule the server applies to approver keys.
+  if (
+    privateKey.asymmetricKeyType !== "ed25519" &&
+    privateKey.asymmetricKeyType !== "ml-dsa-65"
+  ) {
+    throw new Error(
+      "the approver private key must be an Ed25519 or ML-DSA-65 key.",
+    );
   }
+  const algorithm = privateKey.asymmetricKeyType;
 
   const issuedAt = new Date();
   const expiresAt = new Date(issuedAt.getTime() + ttlSeconds * 1000);
@@ -194,7 +203,7 @@ export function signApproval(input: SignApprovalInput): SignedApproval {
   return {
     payload,
     signature: {
-      algorithm: "ed25519",
+      algorithm,
       keyId: input.keyId,
       value: signature.toString("base64"),
       signedAt: issuedAt.toISOString(),

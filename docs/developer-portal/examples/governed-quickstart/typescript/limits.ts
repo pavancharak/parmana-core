@@ -1,7 +1,7 @@
 /**
  * Governed quickstart, limits. Shows how Parmana enforces a transaction limit
  * with the public @parmana/sdk, against the server from ../start-server.sh after
- * setup.mjs and typescript/governed-flow.ts (which approves vendor-payment@2.1.0).
+ * setup.mjs and typescript/governed-flow.ts (which approves disbursement@2.1.0).
  *
  * Set GOVERNED_POLICY_VERSION to the policy version in effect (default 2.1.0; see declare-then-execute.ts).
  *
@@ -40,7 +40,7 @@ type Case = {
   amount: number;
   approvedUpTo: number;
   riskScore: number;
-  paymentAmount?: number;
+  amount?: number;
 };
 
 const cases: Case[] = [
@@ -58,13 +58,13 @@ const cases: Case[] = [
     approvedUpTo: 1000,
     riskScore: 25,
   },
-  // The bound signal paymentAmount must equal parameters.amount.
+  // The bound signal amount must equal parameters.amount.
   {
-    name: "bound paymentAmount differs from amount",
+    name: "bound amount differs from amount",
     amount: 1000,
     approvedUpTo: 1000,
     riskScore: 5,
-    paymentAmount: 999,
+    amount: 999,
   },
 ];
 
@@ -84,7 +84,7 @@ async function run(c: Case): Promise<void> {
     target: "vendor://payments",
     parameters: { amount: c.amount, currency: "USD" },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: POLICY_VERSION,
       schemaVersion: "1.0.0",
     },
@@ -93,9 +93,9 @@ async function run(c: Case): Promise<void> {
       approvalArtifact: approval,
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: c.paymentAmount ?? c.amount,
+      amount: c.amount ?? c.amount,
       riskScore: c.riskScore,
       vendorId: "vendor://payments",
     },

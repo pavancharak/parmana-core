@@ -63,7 +63,7 @@ Every entry declares "this signal must equal this exact field of what's actually
 
 ```json
 "boundSignals": {
-  "paymentAmount": "parameters.amount",
+  "amount": "parameters.amount",
   "vendorId": "target"
 }
 ```
@@ -97,10 +97,10 @@ policy](/guides/write-your-first-policy) for what a rejection actually does).
   *decoupling* between what a policy evaluates and what executes, for the
   specific fields a policy author declares bound. It does not independently
   verify that an *unbound* signal is actually true. `vendorVerified`,
-  `paymentApproved`, `riskScore`, and similar remain caller-declared
-  attestations with no independent verification. Closing that gap for real means
-  fetch-verifying those signals from an independent source. No signal is
-  fetch-verified in this version.
+  `approved`, `riskScore`, and similar remain caller-declared attestations with
+  no independent verification. Closing that gap for real means fetch-verifying
+  those signals from an independent source. No signal is fetch-verified in this
+  version.
 </Warning>
 
 ## Requiring a signed human approval
@@ -119,7 +119,7 @@ path:
 
 ```json
 "approvalSignals": {
-  "managerApproved": {
+  "signedApproval": {
     "resourceId": "parameters.orderId",
     "value": "parameters.amount"
   }
@@ -136,25 +136,25 @@ also bound, or two keys sharing one approval. See [Human approval](/concepts/hum
 
 ## Minimal example
 
-From `policies/vendor-payment/2.1.0/policy.json`, a real policy in this repo:
+From `fixtures/policies/disbursement/2.1.0/policy.json`, a real policy in this repo:
 
 ```json
 {
-  "policyId": "vendor-payment",
+  "policyId": "disbursement",
   "policyVersion": "2.1.0",
   "schemaVersion": "1.0.0",
   "signalsSchema": {
     "humanApproved": "boolean",
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number",
     "vendorId": "string"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount",
+    "amount": "parameters.amount",
     "vendorId": "target"
   },
   "approvalSignals": {
@@ -168,9 +168,9 @@ From `policies/vendor-payment/2.1.0/policy.json`, a real policy in this repo:
           { "fact": "humanApproved", "operator": "is_true" },
           { "fact": "vendorVerified", "operator": "eq", "value": true },
           { "fact": "invoiceVerified", "operator": "eq", "value": true },
-          { "fact": "paymentApproved", "operator": "eq", "value": true },
+          { "fact": "approved", "operator": "eq", "value": true },
           { "fact": "sufficientFunds", "operator": "eq", "value": true },
-          { "fact": "paymentAmount", "operator": "gt", "value": 0 },
+          { "fact": "amount", "operator": "gt", "value": 0 },
           { "fact": "riskScore", "operator": "lte", "value": 20 }
         ]
       },
@@ -184,7 +184,7 @@ From `policies/vendor-payment/2.1.0/policy.json`, a real policy in this repo:
   Trimmed for this example: the real file also has a `description`, seven reject
   rules after the approve rule (the last is `reject-default`), and an
   `unboundSignalReasons` field naming a reason for each of `vendorVerified`,
-  `invoiceVerified`, `paymentApproved`, `sufficientFunds`, and `riskScore`.
+  `invoiceVerified`, `approved`, `sufficientFunds`, and `riskScore`.
   `PolicyValidator.validate()` fails closed on any rule-referenced fact that is
   neither in `boundSignals` nor `unboundSignalReasons`, so a policy shaped
   exactly like the excerpt above, with nothing said about those five facts,

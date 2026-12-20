@@ -11,7 +11,7 @@ import { CryptoError } from "../../errors/CryptoError.js";
  * happens to be configured. Without this check, a
  * ml-dsa-65-configured process holding Ed25519 PEMs on
  * disk would silently sign with Ed25519 while labeling
- * the envelope "ml-dsa-65".
+ * the envelope's ML-DSA-65 name.
  */
 export function assertKeyType(
   key: KeyObject,

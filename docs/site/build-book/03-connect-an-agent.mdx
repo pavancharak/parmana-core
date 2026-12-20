@@ -58,17 +58,17 @@ refused.
 ```typescript TypeScript
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
-inEffect.policy; // { name: "customer-refund", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 ```python Python
 in_effect = client.policy_in_effect("erp:invoice-pay")
 
 in_effect.policy.version        # "1.2.0"
-in_effect.signals.facts         # ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-in_effect.signals.approval      # {"managerApproved": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
+in_effect.signals.facts         # ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+in_effect.signals.approval      # {"signedApproval": {"resourceId": "parameters.orderId", "value": "parameters.amount"}}
 ```
 
 </CodeGroup>
@@ -95,10 +95,10 @@ const transaction = createBusinessTransaction({
   parameters: { orderId: "INV-1042", transactionId: "TXN-9", amount: 750 },
   policy: inEffect.policy,
   signals: {
-    refundEligible: true,
+    eligible: true,
     fraudCheckPassed: true,
-    refundAmount: 750, // bound: must equal parameters.amount
-    managerApproved: false, // true only with a signed approval, step 4
+    amount: 750, // bound: must equal parameters.amount
+    signedApproval: false, // true only with a signed approval, step 4
   },
 });
 ```
@@ -114,10 +114,10 @@ transaction = create_business_transaction(
     parameters={"orderId": "INV-1042", "transactionId": "TXN-9", "amount": 750},
     policy=in_effect.policy,
     signals={
-        "refundEligible": True,
+        "eligible": True,
         "fraudCheckPassed": True,
-        "refundAmount": 750,  # bound: must equal parameters.amount
-        "managerApproved": False,  # true only with a signed approval, step 4
+        "amount": 750,  # bound: must equal parameters.amount
+        "signedApproval": False,  # true only with a signed approval, step 4
     },
 )
 ```
@@ -169,7 +169,7 @@ amount ([Chapter 5](/build-book/05-human-approvals)). The agent sends a **new** 
 `true` and the signed approval in `signals.approvalArtifact`:
 
 ```typescript
-signals: {...signals, managerApproved: true, approvalArtifact: approval }
+signals: {...signals, signedApproval: true, approvalArtifact: approval }
 ```
 
 The server verifies the approval before it decides and again just before release, and accepts it once.

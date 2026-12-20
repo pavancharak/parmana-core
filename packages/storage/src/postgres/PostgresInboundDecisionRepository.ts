@@ -19,7 +19,7 @@ export class PostgresInboundDecisionRepository implements InboundDecisionReposit
       record.outcome,
       record.reason ?? null,
       record.partnerId,
-      record.paymentId,
+      record.subjectId,
       record.limitInr,
       record.expiresAt,
       record.audience,
@@ -37,7 +37,7 @@ export class PostgresInboundDecisionRepository implements InboundDecisionReposit
       outcome: row.outcome,
       ...(row.reason ? { reason: row.reason } : {}),
       partnerId: row.partner_id,
-      paymentId: row.payment_id,
+      subjectId: row.subject_id,
       limitInr: Number(row.limit_inr),
       expiresAt: new Date(row.expires_at).toISOString(),
       audience: row.audience,
@@ -52,7 +52,7 @@ interface Row {
   outcome: "approved" | "rejected";
   reason: string | null;
   partner_id: string;
-  payment_id: string;
+  subject_id: string;
   limit_inr: string | number;
   expires_at: string | Date;
   audience: string;
@@ -62,13 +62,13 @@ interface Row {
 
 const INSERT_SQL = `
   INSERT INTO inbound_decisions (
-    decision_id, outcome, reason, partner_id, payment_id, limit_inr,
+    decision_id, outcome, reason, partner_id, subject_id, limit_inr,
     expires_at, audience, signature, issued_at
   ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 `;
 
 const SELECT_SQL = `
-  SELECT decision_id, outcome, reason, partner_id, payment_id, limit_inr,
+  SELECT decision_id, outcome, reason, partner_id, subject_id, limit_inr,
          expires_at, audience, signature, issued_at
   FROM inbound_decisions
   WHERE decision_id = $1

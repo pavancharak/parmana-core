@@ -291,7 +291,8 @@ export function parseApiKeys(value?: string): ApiKeyEntry[] {
       if (validShape) {
         try {
           const keyObject = createPublicKey(stepUpPublicKey as string);
-          validKey = keyObject.asymmetricKeyType === "ed25519";
+          validKey =
+            keyObject.asymmetricKeyType === SignatureAlgorithms.ED25519;
         } catch {
           validKey = false;
         }

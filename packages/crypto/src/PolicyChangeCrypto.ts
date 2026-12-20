@@ -59,6 +59,8 @@ export class PolicyChangeCrypto {
       contentHashAfter: record.contentHashAfter,
 
       previousRecordHash: record.previousRecordHash,
+      // D40. Undefined, and so left out of the canonical bytes, on records without it.
+      stepUpAuthorization: record.stepUpAuthorization,
     };
   }
 

@@ -18,17 +18,17 @@ const event: ApprovalNeededEvent = {
   businessTransactionId: "btx-1",
   decisionId: "d-1",
   decisionOutcome: "APPROVED",
-  action: "paytm:refund",
+  action: "billing:adjust",
   target: "paytm://orders/ORD-1",
-  policyId: "customer-refund",
+  policyId: "release-with-approval",
   policyVersion: "1.2.0",
   reason: "No rule matched.",
   request: {
-    action: "paytm:refund",
+    action: "billing:adjust",
     intentTarget: "paytm://orders/ORD-1",
     intentParameters: { amount: 500, currency: "INR" },
   },
-  approvals: [{ signal: "managerApproved", resourceId: "ORD-1", value: 500 }],
+  approvals: [{ signal: "signedApproval", resourceId: "ORD-1", value: 500 }],
 };
 
 describe("createApprovalNeededNotifier", () => {

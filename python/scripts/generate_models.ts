@@ -64,6 +64,8 @@ const registry = new Map<string, TypeSpec>();
 /** TS identifier -> Python identifier for known non-1:1 renames. */
 const NAME_OVERRIDES: Record<string, string> = {
   TransactionMetadata: "BusinessTransactionMetadata",
+  // The approval artifact's issuer, not the hand-maintained approver ApprovalIssuer.
+  ApprovalIssuer: "ApprovalArtifactIssuer",
 };
 
 /** TS type aliases that resolve to a plain Python type rather than a class. */
@@ -138,6 +140,17 @@ function mapType(node: ts.TypeNode): MappedType {
       return {
         py: `${v1.py} | ${v2.py}`,
         refs: new Set([...v1.refs, ...v2.refs]),
+      };
+    }
+
+    // D39: a trust record embeds approvals, each version 2 or version 3
+    // (AnySignedApproval in domain/approval-artifact.ts). Both are referenced.
+    if (typeName === "AnySignedApproval") {
+      const v2 = ref("SignedApproval");
+      const v3 = ref("SignedApprovalV3");
+      return {
+        py: `${v2.py} | ${v3.py}`,
+        refs: new Set([...v2.refs, ...v3.refs]),
       };
     }
 
@@ -370,6 +383,7 @@ const DOMAIN_FILES = [
   "refusal-record.ts",
   "execution-intent.ts",
   "pending-policy-change.ts",
+  "approval-artifact.ts",
 ];
 
 for (const file of DOMAIN_FILES) {
@@ -532,8 +546,22 @@ const MODULES: ModuleSpec[] = [
       "SignedExecutionAuthorization",
       "ExecutionAuthorizationPayloadV2",
       "SignedExecutionAuthorizationV2",
+      "SignedSourceAnswerRecord",
     ],
     docSource: "domain/execution-authorization.ts",
+  },
+  {
+    file: "approval_artifact",
+    types: [
+      "ApprovalScopeComparator",
+      "ApprovalScope",
+      "ApprovalIssuer",
+      "ApprovalPayload",
+      "SignedApproval",
+      "ApprovalPayloadV3",
+      "SignedApprovalV3",
+    ],
+    docSource: "domain/approval-artifact.ts",
   },
   {
     file: "refusal_record",

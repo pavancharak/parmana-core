@@ -5,6 +5,6 @@ const client = new ParmanaClient({
   apiKey: process.env.PARMANA_API_KEY!,
 });
 
-const result = await client.validatePolicy("customer-refund", "1.2.0");
+const result = await client.validatePolicy("release-with-approval", "1.2.0");
 
 console.log(result);

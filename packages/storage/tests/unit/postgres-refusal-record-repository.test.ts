@@ -22,7 +22,7 @@ function buildRefusalRecord(businessTransactionId: string): RefusalRecord {
         version: "2.0.0",
         schemaVersion: "1.0.0",
       },
-      signals: { paymentAmount: 5000 },
+      signals: { amount: 5000 },
       outcome: "REJECTED" as const,
       reason: "test rejection",
       evaluatedAt: now,
@@ -35,7 +35,7 @@ function buildRefusalRecord(businessTransactionId: string): RefusalRecord {
 
     bindingViolations: [
       {
-        signalKey: "paymentAmount",
+        signalKey: "amount",
         intentPath: "parameters.amount",
         signalValue: 5000,
         intentValue: 999999999,

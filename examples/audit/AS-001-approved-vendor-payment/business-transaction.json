@@ -1,9 +1,9 @@
 {
-  "businessTransactionId": "txn-vendor-payment-000001",
+  "businessTransactionId": "txn-disbursement-000001",
 
   "metadata": {
-    "businessTransactionId": "txn-vendor-payment-000001",
-    "correlationId": "corr-vendor-payment-000001",
+    "businessTransactionId": "txn-disbursement-000001",
+    "correlationId": "corr-disbursement-000001",
     "createdBy": "accounts-payable",
     "createdAt": "2026-01-01T09:00:00Z"
   },
@@ -13,15 +13,15 @@
   },
 
   "authorization": {
-    "authorizationId": "authorization-vendor-payment-001"
+    "authorizationId": "authorization-disbursement-001"
   },
 
   "intent": {
-    "intentId": "intent-vendor-payment-001"
+    "intentId": "intent-disbursement-001"
   },
 
   "policy": {
-    "name": "vendor-payment",
+    "name": "disbursement",
     "version": "2.0.0",
     "schemaVersion": "1.0.0"
   },
@@ -34,10 +34,10 @@
 
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
 
-    "paymentAmount": 5000,
+    "amount": 5000,
     "currency": "USD",
 
     "riskScore": 10

@@ -113,4 +113,6 @@ export enum BusinessTransactionStatus {
   FAILED = "FAILED",
 
   VERIFIED = "VERIFIED",
+
+  EXPIRED = "EXPIRED",
 }

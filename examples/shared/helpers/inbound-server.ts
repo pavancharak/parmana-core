@@ -82,7 +82,7 @@ export async function startInboundServer(
     grants.set(partnerId, {
       grantId: `grant-${partnerId}`,
       callerId: partnerId,
-      capability: "inbound:refund",
+      capability: "inbound:release",
       limits: { "parameters.amountInr": { max: limit } },
       validFrom: new Date(Date.now() - 60_000),
       validUntil: new Date(Date.now() + 86_400_000),
@@ -122,7 +122,7 @@ export async function startInboundServer(
           ? {
               decisionId: decision.decisionId,
               partnerId: decision.partnerId,
-              paymentId: decision.paymentId,
+              subjectId: decision.subjectId,
               limitInr: decision.limitInr,
             }
           : null;

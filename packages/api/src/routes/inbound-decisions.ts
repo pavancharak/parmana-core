@@ -14,7 +14,7 @@ import type { NextFunction, Request, Response } from "express";
  */
 
 /** The authority grant capability for inbound refunds, and the Intent path its limit applies to. */
-export const INBOUND_REFUND_CAPABILITY = "inbound:refund";
+export const INBOUND_RELEASE_CAPABILITY = "inbound:release";
 const AMOUNT_LIMIT_PATH = "parameters.amountInr";
 const DECISION_TTL_MS = 10 * 60 * 1000;
 
@@ -23,7 +23,7 @@ export interface InboundDecisionFields {
   readonly outcome: "approved" | "rejected";
   readonly reason?: string;
   readonly partnerId: string;
-  readonly paymentId: string;
+  readonly subjectId: string;
   readonly limitInr: number;
   readonly expiresAt: string;
   readonly audience: string;
@@ -97,12 +97,12 @@ export function createInboundDecisionRouter(
         }
 
         const body = req.body as {
-          paymentId?: unknown;
+          subjectId?: unknown;
           amountInr?: unknown;
           audience?: unknown;
         };
-        if (typeof body.paymentId !== "string" || body.paymentId === "") {
-          res.status(400).json({ error: "paymentId is required" });
+        if (typeof body.subjectId !== "string" || body.subjectId === "") {
+          res.status(400).json({ error: "subjectId is required" });
           return;
         }
         if (!isPositiveWholeRupees(body.amountInr)) {
@@ -122,7 +122,7 @@ export function createInboundDecisionRouter(
           outcome: approved ? "approved" : "rejected",
           ...(approved ? {} : { reason: "approval_required" }),
           partnerId,
-          paymentId: body.paymentId,
+          subjectId: body.subjectId,
           limitInr,
           expiresAt: new Date(
             issuedAt.getTime() + DECISION_TTL_MS,

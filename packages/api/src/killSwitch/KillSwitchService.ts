@@ -59,6 +59,12 @@ export interface KillSwitchOptions {
   readonly probes: KillSwitchProbeLog;
   /** Optional. Receives an alert when the switch is tripped (G-138). Never blocks a trip. */
   readonly alerts?: AlertSink | undefined;
+  /**
+   * Optional. Runs after a trip, to close pending work such as open reviews (ADR-0017), so a reset
+   * cannot revive it. A failure is logged and does not undo the trip: the switch stays on, and the
+   * guards still refuse new approvals and releases.
+   */
+  readonly onTripped?: ((at: Date) => Promise<void>) | undefined;
 }
 
 export type KillSwitchResetOutcome = "pending" | "reset";
@@ -129,6 +135,15 @@ export class KillSwitchService {
     at: Date = new Date(),
   ): Promise<KillSwitchState> {
     const state = await this.tripState(callerId, reason, at);
+
+    try {
+      await this.options.onTripped?.(at);
+    } catch (error) {
+      console.error(
+        "killswitch: the switch is on, but closing open reviews failed. Close them by hand before a reset.",
+        error,
+      );
+    }
 
     this.options.alerts
       ?.emit({

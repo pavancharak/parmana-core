@@ -91,9 +91,9 @@ function rejectingTransaction(): BusinessTransaction {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: false,
-      paymentAmount: 25000,
+      amount: 25000,
       riskScore: 12,
       vendorId: "vendor",
     },
@@ -198,9 +198,9 @@ const approvedTransaction = {
   signals: {
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 25000,
+    amount: 25000,
     riskScore: 12,
     vendorId: "vendor",
   },

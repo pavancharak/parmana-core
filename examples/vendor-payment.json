@@ -39,7 +39,7 @@
   "signals": {
     "amount": 2500,
     "vendorVerified": true,
-    "paymentApproved": true
+    "approved": true
   },
 
   "status": "RECEIVED",

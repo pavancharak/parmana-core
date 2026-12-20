@@ -29,6 +29,7 @@ import {
   requireHumanCaller,
   requirePendingForResolution,
   requireStepUpAuthorization,
+  requireStepUpAuthorizationEnvelope,
 } from "../auth/governanceGuards.js";
 import type { PolicyChangeStepUpVerifier } from "../auth/PolicyChangeStepUpVerifier.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
@@ -423,14 +424,11 @@ export function createPendingPolicyChangesRouter(
         //
         requirePendingForResolution(existing, id);
 
-        const approverKeyId = await requireStepUpAuthorization(
-          req,
-          stepUpVerifier,
-          {
+        const { approverKeyId, stepUpAuthorization } =
+          await requireStepUpAuthorizationEnvelope(req, stepUpVerifier, {
             pendingPolicyChangeId: id,
             action: "approve",
-          },
-        );
+          });
 
         if (policyChangeApprovalService === undefined) {
           throw new Error(
@@ -445,6 +443,7 @@ export function createPendingPolicyChangesRouter(
           existing,
           req.callerId,
           approverKeyId,
+          stepUpAuthorization,
         );
 
         const resolved = await pendingPolicyChangeRepository.resolve(id, {

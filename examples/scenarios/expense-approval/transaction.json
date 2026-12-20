@@ -39,7 +39,7 @@
 
   "signals": {
     "employeeVerified": true,
-    "managerApproved": true,
+    "signedApproval": true,
     "receiptAttached": true,
     "withinPolicyLimit": true,
     "expenseAmount": 850,

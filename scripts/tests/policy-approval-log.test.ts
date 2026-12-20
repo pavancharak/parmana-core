@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -15,9 +16,11 @@ import {
   normalizeDbRow,
   parseLog,
   unmatchedRecords,
+  withRetiredPolicies,
   recordFromRow,
   serializeLog,
   sha256Hex,
+  verifyRecordSignature,
   type LoggedApprovalRecord,
   type LogEntry,
 } from "../policy-approval-log/policyApprovalLog.js";
@@ -40,7 +43,7 @@ async function signedRow(
   const draft = {
     policyChangeApprovalRecordId: `pcar-${index}`,
     pendingPolicyChangeId: `ppc-${index}`,
-    policyName: "customer-refund",
+    policyName: "release-with-approval",
     policyVersion: "1.2.0",
     proposedBy: "human-maker",
     approvedBy: "human-checker",
@@ -125,7 +128,7 @@ describe("export refuses approvals the repository does not match", () => {
 
   it("refuses a record with no policy file in this repository", () => {
     const problems = unmatchedRecords(
-      [record("razorpay-refund", "1.1.0", hash)],
+      [record("eligibility-release", "1.1.0", hash)],
       new Map([["p/1.0.0", content]]),
     );
     expect(problems).toHaveLength(1);
@@ -151,6 +154,89 @@ describe("export refuses approvals the repository does not match", () => {
     );
     expect(added).toBe(1);
     expect(entries.map((e) => e.record.policyName)).toEqual(["p"]);
+  });
+});
+
+describe("retired policies are checked by the same hash rule", () => {
+  const repoRoot = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const archived = JSON.parse(
+    readFileSync(
+      path.join(repoRoot, "governance/retired/refund-signed/1.0.0/policy.json"),
+      "utf8",
+    ),
+  ) as unknown;
+  const record = (
+    policyName: string,
+    policyVersion: string,
+    contentHashAfter: string,
+  ) =>
+    ({
+      policyChangeApprovalRecordId: `id-${policyName}-${policyVersion}`,
+      pendingPolicyChangeId: "pending",
+      policyName,
+      policyVersion,
+      proposedBy: "a",
+      approvedBy: "b",
+      proposedAt: "2026-12-03T13:00:00.000Z",
+      approvedAt: "2026-12-03T13:24:00.000Z",
+      contentHashAfter,
+      signature: { algorithm: "ed25519", keyId: "k", value: "v" },
+    }) as unknown as LoggedApprovalRecord;
+
+  it("archived refund-signed 1.0.0 hashes to the value its approval record stores", () => {
+    expect(sha256Hex(archived)).toBe(
+      "d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e",
+    );
+  });
+
+  it("accepts an approval whose hash matches an archived version", () => {
+    const known = withRetiredPolicies(
+      new Map(),
+      new Map([["refund-signed/1.0.0", archived]]),
+    );
+    expect(
+      unmatchedRecords(
+        [record("refund-signed", "1.0.0", sha256Hex(archived))],
+        known,
+      ),
+    ).toEqual([]);
+  });
+
+  it("refuses an approval for an archived version whose hash differs", () => {
+    const known = withRetiredPolicies(
+      new Map(),
+      new Map([["refund-signed/1.0.0", archived]]),
+    );
+    const problems = unmatchedRecords(
+      [record("refund-signed", "1.0.0", "0".repeat(64))],
+      known,
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/differs from/);
+  });
+
+  it("refuses a version that is neither live nor archived", () => {
+    const known = withRetiredPolicies(
+      new Map(),
+      new Map([["refund-signed/1.0.0", archived]]),
+    );
+    const problems = unmatchedRecords(
+      [record("refund-signed", "0.9.0", sha256Hex(archived))],
+      known,
+    );
+    expect(problems[0]).toMatch(/matches no policy file/);
+  });
+
+  it("refuses a key that is both live and archived", () => {
+    expect(() =>
+      withRetiredPolicies(
+        new Map([["refund-signed/1.0.0", archived]]),
+        new Map([["refund-signed/1.0.0", archived]]),
+      ),
+    ).toThrow(/both in policies\/ and in governance\/retired/);
   });
 });
 
@@ -287,7 +373,7 @@ describe("the policy approval log", () => {
 
   it("hashes policy content the way the server does", async () => {
     const content = {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.2.0",
       rules: [{ id: "a" }],
     };
@@ -295,7 +381,7 @@ describe("the policy approval log", () => {
   });
 
   it("reports policy files with no approval or a different approved content", async () => {
-    const content = { name: "customer-refund", rules: [] };
+    const content = { name: "release-with-approval", rules: [] };
     const hash = await crypto.hashPolicyContent(content);
     const approved = appendFromDatabase(
       [],
@@ -304,20 +390,58 @@ describe("the policy approval log", () => {
     expect(
       checkPolicyCoverage(
         approved,
-        new Map([["customer-refund/1.2.0", content]]),
+        new Map([["release-with-approval/1.2.0", content]]),
       ),
     ).toEqual([]);
     expect(
       checkPolicyCoverage(
         approved,
         new Map<string, unknown>([
-          ["customer-refund/1.2.0", { ...content, rules: [{ id: "new" }] }],
+          [
+            "release-with-approval/1.2.0",
+            { ...content, rules: [{ id: "new" }] },
+          ],
           ["example-post-message/1.1.0", {}],
         ]),
       ),
     ).toEqual([
-      "policies/customer-refund/1.2.0/policy.json does not match its latest logged approval.",
       "policies/example-post-message/1.1.0/policy.json has no approval in the log.",
+      "policies/release-with-approval/1.2.0/policy.json does not match its latest logged approval.",
     ]);
+  });
+});
+
+describe("the approver key ID is part of the signed record", () => {
+  it("verifies a record signed with an approverKeyId, and reads the field back", async () => {
+    const draft = {
+      policyChangeApprovalRecordId: "pcar-approver",
+      pendingPolicyChangeId: "ppc-approver",
+      policyName: "release-with-approval",
+      policyVersion: "1.2.0",
+      proposedBy: "human-maker",
+      approvedBy: "human-checker",
+      approverKeyId: "approver-key-1",
+      proposedAt: new Date(Date.UTC(2026, 8, 1, 0, 9)),
+      approvedAt: new Date(Date.UTC(2026, 8, 1, 1, 9)),
+      contentHashAfter: "hash-approver",
+    } as PolicyChangeApprovalRecord;
+    const signature = await crypto.sign(draft);
+    const record = recordFromRow({
+      policy_change_approval_record_id: draft.policyChangeApprovalRecordId,
+      pending_policy_change_id: draft.pendingPolicyChangeId,
+      policy_name: draft.policyName,
+      policy_version: draft.policyVersion,
+      proposed_by: draft.proposedBy,
+      approved_by: draft.approvedBy,
+      approver_key_id: "approver-key-1",
+      proposed_at: draft.proposedAt.toISOString().replace("Z", "+00:00"),
+      approved_at: draft.approvedAt.toISOString().replace("Z", "+00:00"),
+      content_hash_before: null,
+      content_hash_after: draft.contentHashAfter,
+      previous_record_hash: null,
+      signature_json: JSON.parse(JSON.stringify(signature)),
+    });
+    expect(record.approverKeyId).toBe("approver-key-1");
+    expect(verifyRecordSignature(record, keys)).toBe(true);
   });
 });

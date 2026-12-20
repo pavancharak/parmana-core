@@ -38,7 +38,7 @@
     {
       "businessTransactionId": "eed2a972-1bf5-4166-8472-761f76fbf1b2",
       "correlationId": "6b97caca-1605-4711-bf00-7e5a65434d93",
-      "sourceSystem": "vendor-payment-service",
+      "sourceSystem": "disbursement-service",
       "submittedBy": "ap-automation",
       "submittedAt": "2026-07-07T16:38:59.285Z"
     }

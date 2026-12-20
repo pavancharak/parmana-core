@@ -1,11 +1,11 @@
 {
-  "intentId": "intent-vendor-payment-001",
+  "intentId": "intent-disbursement-001",
 
-  "authorizationId": "authorization-vendor-payment-001",
+  "authorizationId": "authorization-disbursement-001",
 
   "intentType": "BUSINESS_TRANSACTION",
 
-  "action": "vendor-payment",
+  "action": "disbursement",
 
   "resource": {
     "resourceType": "Vendor Invoice",

@@ -56,9 +56,9 @@ function fixtureTransaction(
     intent: {
       intentId: "intent-001",
       authorizationId: "auth-001",
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
-      parameters: Object.freeze({ amount: 1000, paymentId: "payment-001" }),
+      parameters: Object.freeze({ amount: 1000, subjectId: "payment-001" }),
       createdAt: new Date("2026-01-01T00:00:00Z"),
       ...overrides,
     },

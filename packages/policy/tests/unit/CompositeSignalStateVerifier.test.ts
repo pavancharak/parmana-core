@@ -36,14 +36,14 @@ describe("CompositeSignalStateVerifier", () => {
   });
 
   it("returns the first verifier's violations and stops there", async () => {
-    const first = verifier([violation("managerApproved")]);
+    const first = verifier([violation("signedApproval")]);
     const second = verifier([violation("other")]);
     expect(
       await new CompositeSignalStateVerifier([first, second]).findViolations(
         request,
         {},
       ),
-    ).toEqual([violation("managerApproved")]);
+    ).toEqual([violation("signedApproval")]);
     expect(second.findViolations).not.toHaveBeenCalled();
   });
 

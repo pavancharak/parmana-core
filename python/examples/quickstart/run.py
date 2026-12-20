@@ -63,9 +63,9 @@ def run_quickstart(
             "approvalArtifact": approval,
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 1000,
+            "amount": 1000,
             "riskScore": 5,
             # payment-limit@1.0.0 declares boundSignals: { "vendorId": "target" },
             # this must exactly equal intent.target, checked before policy

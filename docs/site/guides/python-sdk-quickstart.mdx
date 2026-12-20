@@ -131,18 +131,18 @@ description: "Get Parmana running end-to-end with the Python SDK: build a transa
         action="test:fixture-execute",
         target="vendor://payments",
         parameters={"amount": 1000, "currency": "USD"},
-        policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+        policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
         signals={
             # The signed approval. Without it the request is refused.
             "humanApproved": True,
             "approvalArtifact": approval,
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 1000,
+            "amount": 1000,
             "riskScore": 5,
-            # vendor-payment@2.1.0 declares boundSignals: { "vendorId": "target" }.
+            # disbursement@2.1.0 declares boundSignals: { "vendorId": "target" }.
             # This must exactly equal `target` above, checked before policy evaluation
             # ever runs, or the request is rejected as a binding-tamper attempt.
             "vendorId": "vendor://payments",
@@ -230,15 +230,15 @@ transaction = create_business_transaction(
     action="test:fixture-execute",
     target="vendor://payments",
     parameters={"amount": 1000, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
     signals={
         "humanApproved": True,
         "approvalArtifact": approval,
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 1000,
+        "amount": 1000,
         "riskScore": 5,
         "vendorId": "vendor://payments",
     },

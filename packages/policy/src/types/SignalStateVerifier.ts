@@ -1,5 +1,6 @@
 import type { Policy } from "./Policy.js";
 import type { PolicySignals } from "./PolicySignals.js";
+import type { AnySignedApproval } from "@parmana/shared";
 
 /**
  * The subset of a Business Transaction's Intent a SignalStateVerifier
@@ -60,6 +61,8 @@ export interface SignalStateVerificationRequest {
 /** An approval a verifier accepted: who approved, with which key, and when. */
 export interface UsedApproval {
   readonly signalKey: string;
+  /** The signed artifact that verified, kept so the trust record can carry it (D39). */
+  readonly artifact: AnySignedApproval;
   readonly approvalId: string;
   readonly approverId: string;
   readonly keyId: string;

@@ -45,6 +45,7 @@ export interface LoggedApprovalRecord {
   readonly policyVersion: string;
   readonly proposedBy: string;
   readonly approvedBy: string;
+  readonly approverKeyId?: string;
   readonly proposedAt: string;
   readonly approvedAt: string;
   readonly contentHashBefore?: string;
@@ -107,6 +108,9 @@ export function recordFromRow(
     policyVersion: String(row.policy_version),
     proposedBy: String(row.proposed_by),
     approvedBy: String(row.approved_by),
+    ...(row.approver_key_id != null
+      ? { approverKeyId: String(row.approver_key_id) }
+      : {}),
     proposedAt: iso(row.proposed_at),
     approvedAt: iso(row.approved_at),
     ...(row.content_hash_before != null
@@ -139,6 +143,11 @@ export function signedView(record: LoggedApprovalRecord) {
     policyVersion: record.policyVersion,
     proposedBy: record.proposedBy,
     approvedBy: record.approvedBy,
+    // The server signs approverKeyId (PolicyChangeCrypto, since 9d0fda7). It is
+    // signed only when present, so the entries logged before it keep their bytes.
+    ...(record.approverKeyId !== undefined
+      ? { approverKeyId: record.approverKeyId }
+      : {}),
     proposedAt: record.proposedAt,
     approvedAt: record.approvedAt,
     contentHashBefore: record.contentHashBefore,
@@ -268,6 +277,28 @@ export function checkPolicyCoverage(
     }
   }
   return problems;
+}
+
+/**
+ * The policies a record may match: the live policies/ folder, plus the
+ * retired versions archived under governance/retired/{name}/{version}/. An
+ * archived version is checked with the same hash rule as a live one. A key
+ * may not be both live and archived, because that would make a record's
+ * match depend on which copy is read.
+ */
+export function withRetiredPolicies(
+  live: ReadonlyMap<string, unknown>,
+  retired: ReadonlyMap<string, unknown>,
+): Map<string, unknown> {
+  const merged = new Map(live);
+  for (const [key, content] of retired) {
+    if (live.has(key))
+      throw new Error(
+        `${key} is both in policies/ and in governance/retired/. Keep one copy.`,
+      );
+    merged.set(key, content);
+  }
+  return merged;
 }
 
 /**

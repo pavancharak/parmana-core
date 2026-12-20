@@ -66,15 +66,15 @@ export const refundTool = tool(
       target: `erp://invoices/${orderId}`,
       parameters: { orderId, amount, refundReason: reason },
       policy: {
-        name: "customer-refund",
+        name: "release-with-approval",
         version: "1.2.0",
         schemaVersion: "1.0.0",
       },
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: true,
-        refundAmount: amount,
-        managerApproved: true,
+        amount: amount,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(orderId),
       },
@@ -143,15 +143,15 @@ const issueRefund = tool({
       target: `erp://invoices/${orderId}`,
       parameters: { orderId, amount, refundReason: reason },
       policy: {
-        name: "customer-refund",
+        name: "release-with-approval",
         version: "1.2.0",
         schemaVersion: "1.0.0",
       },
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: true,
-        refundAmount: amount,
-        managerApproved: true,
+        amount: amount,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(orderId),
       },
@@ -217,15 +217,15 @@ app.post("/agent/refund", async (req, res) => {
     target: `erp://invoices/${orderId}`,
     parameters: { orderId, amount, refundReason: reason },
     policy: {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.2.0",
       schemaVersion: "1.0.0",
     },
     signals: {
-      refundEligible: true,
+      eligible: true,
       fraudCheckPassed: true,
-      refundAmount: amount,
-      managerApproved: true,
+      amount: amount,
+      signedApproval: true,
       // The manager's signed approval for this order and amount (every refund needs one).
       approvalArtifact: pendingApprovals.get(orderId),
     },
@@ -271,15 +271,15 @@ async function proposeAndNotify(
       refundReason: input.reason,
     },
     policy: {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.2.0",
       schemaVersion: "1.0.0",
     },
     signals: {
-      refundEligible: true,
+      eligible: true,
       fraudCheckPassed: true,
-      refundAmount: input.amount,
-      managerApproved: true,
+      amount: input.amount,
+      signedApproval: true,
       // The manager's signed approval for this order and amount (every refund needs one).
       approvalArtifact: pendingApprovals.get(input.orderId),
     },
@@ -360,15 +360,15 @@ export class CustomerServiceAgent {
         refundReason: request.reason,
       },
       policy: {
-        name: "customer-refund",
+        name: "release-with-approval",
         version: "1.2.0",
         schemaVersion: "1.0.0",
       },
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: true,
-        refundAmount: request.amount,
-        managerApproved: true,
+        amount: request.amount,
+        signedApproval: true,
         // The manager's signed approval for this order and amount (every refund needs one).
         approvalArtifact: pendingApprovals.get(request.orderId),
       },
@@ -446,7 +446,8 @@ if (result.approved) {
     icon="scale-balanced"
     href="/guides/write-your-first-policy"
   >
-    What `customer-refund@1.2.0` actually evaluates, and how to write your own.
+    What `release-with-approval@1.2.0` actually evaluates, and how to write your
+    own.
   </Card>
   <Card title="Connect an agent" icon="plug" href="/guides/connect-an-agent">
     The framework-agnostic version of this page's four patterns.

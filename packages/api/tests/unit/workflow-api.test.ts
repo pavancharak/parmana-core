@@ -22,7 +22,7 @@ describe("Execution Trust Workflow", () => {
       signals: {
         amount: 1000,
         vendorVerified: true,
-        paymentApproved: true,
+        approved: true,
       },
 
       decision: {

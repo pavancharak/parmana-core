@@ -82,6 +82,28 @@ export class MemoryTransactionStatusEventRepository implements TransactionStatus
       : list[list.length - 1]!;
   }
 
+  async declaredBefore(
+    cutoff: Date,
+    limit: number,
+  ): Promise<readonly string[]> {
+    const found: { id: string; at: number }[] = [];
+
+    for (const [id, list] of this.events) {
+      const current = list[list.length - 1];
+      if (current === undefined || current.status !== "RECEIVED") continue;
+
+      const received = list.find((event) => event.status === "RECEIVED");
+      if (received !== undefined && received.occurredAt < cutoff) {
+        found.push({ id, at: received.occurredAt.getTime() });
+      }
+    }
+
+    return found
+      .sort((a, b) => a.at - b.at)
+      .slice(0, limit)
+      .map((entry) => entry.id);
+  }
+
   async history(
     businessTransactionId: string,
   ): Promise<readonly TransactionStatusEvent[]> {
