@@ -196,7 +196,7 @@ describe("PolicyValidator approvalSignals maxValiditySeconds", () => {
   function withMax(maxValiditySeconds: unknown) {
     return policy({
       approvalSignals: {
-        managerApproved: {
+        signedApproval: {
           resourceId: "parameters.orderId",
           value: "parameters.amount",
           maxValiditySeconds,
