@@ -17,7 +17,14 @@ import type { ApprovalScope, SignedApproval } from "@parmana/shared";
  * set to true.
  *
  * Usage, approving a refund of up to 75000 on order ORD-1042:
- *   npx tsx scripts/sign-approval.ts  *     --private-key-file ~/.parmana/manager-priya__manager-priya-key-1.private.pem  *     --approver-id manager-priya  *     --key-id manager-priya-key-1  *     --capability erp:invoice-pay  *     --resource-id ORD-1042  *     --max-amount 75000  *     --out approval.json
+ *   npx tsx scripts/sign-approval.ts \
+ *     --private-key-file ~/.parmana/manager-priya__manager-priya-key-1.private.pem \
+ *     --approver-id manager-priya \
+ *     --key-id manager-priya-key-1 \
+ *     --capability erp:invoice-pay \
+ *     --resource-id ORD-1042 \
+ *     --max-amount 75000 \
+ *     --out approval.json
  *
  * --request-file is the request the approver reviewed, as JSON:
  *   { "action": "erp:invoice-pay", "intentTarget": "...", "intentParameters": { ... } }

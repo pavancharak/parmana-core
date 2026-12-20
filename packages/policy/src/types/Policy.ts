@@ -418,4 +418,12 @@ export interface ApprovalSignalDeclaration {
    * one approval signal, each with its own approval.
    */
   readonly artifact?: string;
+
+  /**
+   * Longest validity, in seconds, that an approval for this signal may
+   * have. An approval whose expiresAt is further than this from its
+   * issuedAt is refused. Whole number from 1 to 86400. Absent: no cap
+   * beyond the verifier's own maximum.
+   */
+  readonly maxValiditySeconds?: number;
 }
