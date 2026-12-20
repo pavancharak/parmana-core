@@ -7,6 +7,7 @@ import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
 
 import { assertStorageConfigured } from "./bootstrap/assertStorageConfigured.js";
+import { assertKmsOnlySigning } from "./bootstrap/assertKmsOnlySigning.js";
 import {
   assertKmsSigningKeyReachable,
   assertSecondaryKeySecretReachable,
@@ -85,6 +86,7 @@ export async function startServer(
 
   assertStorageConfigured();
   await loadKeyMaterialFromSecretsManager(loadConfig().keys.keyDirectory);
+  assertKmsOnlySigning();
   assertSigningKeyMaterialConfigured();
   await assertKmsSigningKeyReachable();
   await assertSecondaryKeySecretReachable();
@@ -276,6 +278,17 @@ export async function startServer(
    */
   schedulePolicyGovernanceIntegrityCheck();
 
+  // Declarations that are never released are expired, so they cannot be
+  // released later. A sweep that changes nothing writes nothing. Unref'd, so
+  // it never keeps the process alive. See DECLARATION_MAX_AGE_MS.
+  const DECLARATION_SWEEP_INTERVAL_MS = 15 * 60 * 1000;
+  const declarationExpiryTimer = setInterval(() => {
+    application.expireStaleDeclarations().catch((error: unknown) => {
+      console.error("Declaration expiry sweep failed.", error);
+    });
+  }, DECLARATION_SWEEP_INTERVAL_MS);
+  declarationExpiryTimer.unref();
+
   // Graceful shutdown on SIGTERM/SIGINT — see createGracefulShutdown.ts
   // for the full reasoning and what it guards against.
   const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 10_000);
@@ -284,6 +297,7 @@ export async function startServer(
     timeoutMs: SHUTDOWN_TIMEOUT_MS,
     onShutdown: () => {
       if (policyV2SweepTimer !== undefined) clearInterval(policyV2SweepTimer);
+      clearInterval(declarationExpiryTimer);
       clearInterval(refusalOutboxTimer);
       if (outcomeReconcileTimer !== undefined)
         clearInterval(outcomeReconcileTimer);

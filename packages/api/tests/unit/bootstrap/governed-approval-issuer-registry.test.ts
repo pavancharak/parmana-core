@@ -83,6 +83,18 @@ describe("GovernedApprovalIssuerRegistry", () => {
     logged.mockRestore();
   });
 
+  it("resolves a stored ML-DSA-65 key with its own algorithm", async () => {
+    const mlDsa = generateKeyPairSync("ml-dsa-65");
+    const registry = new GovernedApprovalIssuerRegistry(
+      code,
+      await repositoryWith("in-table-pq", "k1", pem(mlDsa.publicKey)),
+    );
+
+    expect((await registry.resolve("in-table-pq", "k1"))?.algorithm).toBe(
+      "ml-dsa-65",
+    );
+  });
+
   it("treats a stored key that is not Ed25519 as unknown", async () => {
     const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});

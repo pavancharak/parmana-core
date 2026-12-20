@@ -1,4 +1,5 @@
 import type { Signature } from "./signature.js";
+import type { AnyPolicyChangeStepUpAuthorization } from "./policy-change-step-up-authorization.js";
 
 /**
  * Policy Change Approval Record (Policy Governance, maker-checker).
@@ -100,4 +101,13 @@ export interface PolicyChangeApprovalRecord {
    * PolicyChangeCrypto.
    */
   readonly signature: Signature;
+
+  /**
+   * The checker's step-up authorization for this approval (D40), as verified
+   * when the change was approved: version 1 or version 2. Signed with the
+   * record, so the record shows which checker key authorized the approval and
+   * the offline verifier can check it against that key. Absent on records
+   * written before D40.
+   */
+  readonly stepUpAuthorization?: AnyPolicyChangeStepUpAuthorization;
 }

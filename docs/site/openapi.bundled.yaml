@@ -2479,7 +2479,9 @@ paths:
         status walks
 
         `RECEIVED` → `POLICY_EVALUATED` → `APPROVED` (or `REJECTED`) →
-        `EXECUTING` → `EXECUTED` → `VERIFIED`.
+        `EXECUTING` → `EXECUTED` → `VERIFIED`. A declaration not released within
+        24 hours becomes `EXPIRED`, which is terminal, and can no longer be
+        released.
 
         A transaction that is not `RECEIVED` is never released again by this
         call. One that is `EXECUTING`
@@ -2741,9 +2743,12 @@ paths:
                   value:
                     error: Policy 'does-not-exist' version '9.9.9' was not found.
         "409":
-          description: The status does not allow execution (for example VERIFIED), or the
-            outcome is pending (EXECUTING, `outcome pending`). Nothing ran
-            again.
+          description: Nothing ran again. Either the status does not allow execution (for
+            example VERIFIED), or the outcome is pending (EXECUTING, `outcome
+            pending`), or the declaration is too old to release
+            (`DECLARATION_EXPIRED`). A declared transaction may be released only
+            within 24 hours of its RECEIVED event. After that, declare it again
+            under a new businessTransactionId.
           content:
             application/json:
               schema:
@@ -2755,10 +2760,23 @@ paths:
                     type: string
                   code:
                     type: string
-              example:
-                error: "Business Transaction '11111111-1111-4111-8111-111111111111': status is
-                  EXECUTING: outcome pending"
-                code: INVALID_STATUS_TRANSITION
+                  businessTransactionId:
+                    type: string
+                    format: uuid
+                    description: Present with DECLARATION_EXPIRED.
+              examples:
+                invalidStatusTransition:
+                  summary: The status does not allow execution, or the outcome is pending
+                  value:
+                    error: "Business Transaction '11111111-1111-4111-8111-111111111111': status is
+                      EXECUTING: outcome pending"
+                    code: INVALID_STATUS_TRANSITION
+                declarationExpired:
+                  summary: The declaration is older than 24 hours
+                  value:
+                    businessTransactionId: 11111111-1111-4111-8111-111111111111
+                    error: This declared transaction is too old to release. Declare it again.
+                    code: DECLARATION_EXPIRED
         "502":
           description: "`EXECUTION_OUTCOME_UNKNOWN`: released, then the connector call
             failed. Do not resend under a new id; check the target system, then
@@ -7680,8 +7698,8 @@ paths:
         - url: https://parmana-api-real.vercel.app
           description: Production. Use a key issued by the operator.
       description: >
-        Proposes trusting a new approver key (`add`, with its Ed25519 public
-        key) or revoking one added this
+        Proposes trusting a new approver key (`add`, with its public key,
+        Ed25519 or ML-DSA-65) or revoking one added this
 
         way (`revoke`). Nothing changes until a different person approves it.
         Keys in the server code change
@@ -7736,7 +7754,7 @@ paths:
           description: "`action` is not `add` or `revoke`, `approverId` or `keyId` is not
             1 to 128 letters, digits, dots, underscores or hyphens, `reason` is
             missing or over 2000 characters, or `publicKeyPem` is not an Ed25519
-            public key (on add) or is present (on revoke)."
+            or ML-DSA-65 public key (on add) or is present (on revoke)."
           content:
             application/json:
               schema:
@@ -7745,8 +7763,8 @@ paths:
                 badKey:
                   summary: Real captured response
                   value:
-                    error: publicKeyPem must be an Ed25519 public key in PEM, as made by
-                      scripts/generate-approver-key.ts.
+                    error: publicKeyPem must be an Ed25519 or ML-DSA-65 public key in PEM, as made
+                      by scripts/generate-approver-key.ts.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -14381,8 +14399,8 @@ components:
           type: string
         publicKeyPem:
           type: string
-          description: The approver's Ed25519 public key (PEM). Approvals signed with it
-            count only while the key is active.
+          description: The approver's public key (PEM), Ed25519 or ML-DSA-65. Approvals
+            signed with it count only while the key is active.
     TransactionStatusEvent:
       type: object
       description: One append-only status event of a Business Transaction (decision D23).
@@ -15058,6 +15076,7 @@ components:
             - EXECUTED
             - FAILED
             - VERIFIED
+            - EXPIRED
         createdAt:
           type: string
           format: date-time

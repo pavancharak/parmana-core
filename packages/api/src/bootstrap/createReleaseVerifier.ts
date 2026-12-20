@@ -2,15 +2,12 @@ import {
   AuthorizationEnvelopeVerifier,
   AuthorizationVerifier,
   CryptoBootstrap,
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
   ExecutableContentHasher,
   KeyValidityStore,
   SignerBootstrap,
   SignerKeyProviderAdapter,
   type KeyProvider,
   type ResolvedVerificationKey,
-  type SignatureProvider,
 } from "@parmana/crypto";
 import type { NonceStore } from "@parmana/envelope-verifier";
 import type {
@@ -25,18 +22,7 @@ import {
   type SignedExecutionAuthorization,
   type SignedExecutionAuthorizationV2,
 } from "@parmana/shared";
-
-/**
- * The signature provider for each algorithm a version-2 entry may name. An
- * algorithm not listed here cannot verify, so its entry fails.
- */
-function signatureProviderFor(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
-}
+import { signatureProviderFor } from "@parmana/crypto";
 
 /**
  * Independent release check for ExecutionControlService (defence in depth

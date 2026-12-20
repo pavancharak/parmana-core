@@ -69,7 +69,7 @@ Three things to know when you build your own verifier:
   commitment: the bytes of `PARMANA-ED25519-LARGE-MESSAGE-V1`, one NUL byte, then the SHA-512 digest of the canonical
   bytes. Try the raw signature first, and the commitment only for a record over 4096 bytes. The SDK functions do this.
 - **Hybrid signatures.** A record may also carry ML-DSA-65 signatures in `signatures`. The TypeScript verifier checks
-  them; the Python verifier checks Ed25519 only.
+  them. The Python verifier checks the ML-DSA-65 entry of a whole-record hybrid record, and its intent check accepts both Ed25519 and ML-DSA-65.
 
 The CLI `scripts/verify-trust-record.ts` does the same from a terminal. [Verify independently](/guides/verify-independently)
 walks through it, with a tampered record failing; [Detect tampering](/guides/detect-tampering) shows parameter

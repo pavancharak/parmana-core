@@ -6,6 +6,7 @@ import { PolicyChangeCrypto } from "@parmana/crypto";
 import { FilePolicyRepository } from "@parmana/policy";
 import type { Policy, PolicyRepository } from "@parmana/policy";
 import {
+  ConflictError,
   PendingPolicyChangeStatus,
   type PendingPolicyChange,
 } from "@parmana/shared";
@@ -29,8 +30,73 @@ import {
 const FIXTURE_MAKER = "test-fixture-maker";
 const FIXTURE_CHECKER = "test-fixture-checker";
 
+/**
+ * Several test files seed the same database in parallel, and the database
+ * allows one open PENDING_APPROVAL change per policy version. A seed that
+ * finds the slot taken waits for the other seed to finish, rather than
+ * failing. If the slot stays taken past the wait, the open change is a
+ * leftover from an earlier run and is closed, so the run is not blocked by
+ * its own history.
+ */
+const CLAIM_WAIT_MS = 10_000;
+const CLAIM_POLL_MS = 100;
+
 let approvalCounter = 0;
 const RUN_ID = randomUUID();
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function closeOpenChange(
+  pendingPolicyChangeId: string,
+  reason: string,
+): Promise<void> {
+  try {
+    await pendingPolicyChangeRepository.resolve(pendingPolicyChangeId, {
+      outcome: "rejected",
+      resolvedBy: FIXTURE_CHECKER,
+      rejectionReason: reason,
+    });
+  } catch {
+    // Already resolved by someone else. Nothing is left open, so nothing to do.
+  }
+}
+
+async function createWhenSlotFree(change: PendingPolicyChange): Promise<void> {
+  const deadline = Date.now() + CLAIM_WAIT_MS;
+
+  for (;;) {
+    try {
+      await pendingPolicyChangeRepository.create(change);
+      return;
+    } catch (error) {
+      if (!(error instanceof ConflictError)) {
+        throw error;
+      }
+
+      if (Date.now() < deadline) {
+        await sleep(CLAIM_POLL_MS);
+        continue;
+      }
+
+      const stale = await pendingPolicyChangeRepository.findPending(
+        change.policyName,
+        change.policyVersion,
+      );
+      if (stale) {
+        await closeOpenChange(
+          stale.pendingPolicyChangeId,
+          "test fixture: closed a change left open by an earlier run",
+        );
+      }
+      // Try once more now that the slot is free; if another seed took it
+      // in the meantime, the conflict is thrown again rather than hidden.
+      await pendingPolicyChangeRepository.create(change);
+      return;
+    }
+  }
+}
 
 function compareVersions(a: string, b: string): number {
   const pa = a.split(".").map((n) => Number.parseInt(n, 10));
@@ -104,14 +170,25 @@ export async function approvePolicyVersion(
 
   // The change is stored before it is approved, as the production flow does.
   // Postgres enforces the approval's reference to it.
-  await pendingPolicyChangeRepository.create(change);
-  await service.approve(change, FIXTURE_CHECKER);
-  // The approve route records the resolution after the approval (as in
-  // pending-policy-changes.ts), so the change is no longer pending.
-  await pendingPolicyChangeRepository.resolve(change.pendingPolicyChangeId, {
-    outcome: "approved",
-    resolvedBy: FIXTURE_CHECKER,
-  });
+  await createWhenSlotFree(change);
+
+  try {
+    await service.approve(change, FIXTURE_CHECKER);
+    // The approve route records the resolution after the approval (as in
+    // pending-policy-changes.ts), so the change is no longer pending.
+    await pendingPolicyChangeRepository.resolve(change.pendingPolicyChangeId, {
+      outcome: "approved",
+      resolvedBy: FIXTURE_CHECKER,
+    });
+  } catch (error) {
+    // Never leave this change open. An open change blocks every later seed
+    // of the same version, so a failure here would break the next run too.
+    await closeOpenChange(
+      change.pendingPolicyChangeId,
+      "test fixture: approval did not complete",
+    );
+    throw error;
+  }
 }
 
 /**

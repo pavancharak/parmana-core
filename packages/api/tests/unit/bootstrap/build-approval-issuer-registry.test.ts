@@ -105,7 +105,20 @@ describe("buildApprovalIssuerRegistry", () => {
     ).toThrow("not a valid PEM public key");
   });
 
-  it("stops at startup on a key that is not Ed25519", () => {
+  it("accepts an ML-DSA-65 key and records its algorithm", () => {
+    const mlDsa = generateKeyPairSync("ml-dsa-65")
+      .publicKey.export({ format: "pem", type: "spki" })
+      .toString();
+
+    const registry = buildApprovalIssuerRegistry(
+      [{ approverId: "a", keyId: "k1", revoked: false, publicKeyPem: mlDsa }],
+      noDirectory,
+    );
+
+    expect(registry.resolve("a", "k1")?.algorithm).toBe("ml-dsa-65");
+  });
+
+  it("stops at startup on a key whose algorithm is not an approval algorithm", () => {
     const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 })
       .publicKey.export({ format: "pem", type: "spki" })
       .toString();
@@ -115,7 +128,7 @@ describe("buildApprovalIssuerRegistry", () => {
         [{ approverId: "a", keyId: "k1", revoked: false, publicKeyPem: rsa }],
         noDirectory,
       ),
-    ).toThrow("must be Ed25519");
+    ).toThrow("must be one of: ed25519, ml-dsa-65");
   });
 
   it("stops at startup when the same approver and key id are listed twice", () => {

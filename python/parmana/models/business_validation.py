@@ -13,6 +13,8 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Literal
 
+from .execution_authorization import SignedSourceAnswerRecord
+
 
 class AuthorityStatus(str, Enum):
     AUTHORIZED = "AUTHORIZED"
@@ -49,6 +51,8 @@ class TrustedSignalIntegrityProof:
     source_key_id: str | None = None
 
     source_proof_verified: bool | None = None
+
+    source_answer: SignedSourceAnswerRecord | None = None
 
 
 @dataclass(frozen=True)

@@ -1,13 +1,13 @@
+import type { KeyObject } from "node:crypto";
 import {
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
+  algorithmOfKey,
+  signatureProviderFor,
   KeyValidityStore,
   SignatureVerifier,
 } from "@parmana/crypto";
 import type { CryptoProvider } from "@parmana/crypto";
 import { approvalRequestDigest } from "@parmana/crypto";
 import type { ApprovalRequestFacts } from "@parmana/crypto";
-import type { SignatureProvider } from "@parmana/crypto";
 import {
   isVersion3Approval,
   type AnySignedApproval,
@@ -22,15 +22,6 @@ import { evaluateApprovalScope } from "./ApprovalScopeEvaluator.js";
 
 /** The payload versions this verifier accepts. Version 2 is the single-signature envelope; version 3 the signatures array (D29 step 4). */
 const SUPPORTED_PAYLOAD_VERSION = 2;
-
-/** The signature provider for an algorithm, or undefined when this server does not verify it. */
-function signatureProviderFor(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
-}
 
 /**
  * The request an Approval Artifact is being checked against --
@@ -144,8 +135,6 @@ const FAILED_BEFORE_SIGNATURE: ApprovalVerificationResult = {
  * format, exactly as Phase 3A specified.
  */
 export class ApprovalVerifier {
-  private readonly signatureVerifier: SignatureVerifier;
-
   constructor(
     private readonly options: {
       readonly crypto: CryptoProvider;
@@ -158,8 +147,33 @@ export class ApprovalVerifier {
        */
       readonly keyValidity?: KeyValidityStore;
     },
-  ) {
-    this.signatureVerifier = new SignatureVerifier(options.crypto);
+  ) {}
+
+  /**
+   * Version 2 signature check. Uses the provider for the algorithm the
+   * signature names, not the server's configured provider, so an approver
+   * key verifies the same way under every configuration. The same
+   * downgrade guard as version 3 applies: the signature must name the
+   * algorithm its key is registered for.
+   */
+  private async verifyVersion2Signature(
+    artifact: SignedApproval,
+    issuer: { readonly publicKey: KeyObject; readonly algorithm?: string },
+  ): Promise<boolean> {
+    const algorithm = artifact.signature.algorithm;
+    const provider = signatureProviderFor(algorithm);
+
+    if (
+      provider === undefined ||
+      (issuer.algorithm ?? algorithmOfKey(issuer.publicKey)) !== algorithm
+    ) {
+      return false;
+    }
+
+    return new SignatureVerifier({
+      hash: this.options.crypto.hash,
+      signature: provider,
+    }).verify(artifact.payload, artifact.signature.value, issuer.publicKey);
   }
 
   async verify(
@@ -203,11 +217,7 @@ export class ApprovalVerifier {
     // distinct error path -- signatureVerified is simply false.
     const signatureVerified =
       resolvedIssuer !== undefined
-        ? await this.signatureVerifier.verify(
-            artifact.payload,
-            artifact.signature.value,
-            resolvedIssuer.publicKey,
-          )
+        ? await this.verifyVersion2Signature(artifact, resolvedIssuer)
         : false;
 
     const notExpired = now.getTime() < Date.parse(artifact.payload.expiresAt);
@@ -320,7 +330,8 @@ export class ApprovalVerifier {
         if (
           issuer === undefined ||
           provider === undefined ||
-          (issuer.algorithm ?? "ed25519") !== entry.algorithm
+          (issuer.algorithm ?? algorithmOfKey(issuer.publicKey)) !==
+            entry.algorithm
         ) {
           return false;
         }

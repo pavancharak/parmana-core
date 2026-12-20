@@ -10,8 +10,15 @@
 
 import { createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 
+import {
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey as signatureAlgorithmOf,
+  isSignatureAlgorithm,
+} from "@parmana/crypto";
+import type { SignatureAlgorithm } from "@parmana/shared";
+
 /** The signature algorithms a source key may be for. */
-export type SourceSignatureAlgorithm = "ed25519" | "ml-dsa-65";
+export type SourceSignatureAlgorithm = SignatureAlgorithm;
 
 /** One signature over the canonical answer, naming its algorithm and key. */
 export interface SourceSignatureEntry {
@@ -109,9 +116,14 @@ export const MAX_CLOCK_SKEW_MS = 60_000;
 
 /** The algorithm a key is for. Throws for any key this contract does not verify. */
 export function algorithmOfKey(key: KeyObject): SourceSignatureAlgorithm {
-  if (key.asymmetricKeyType === "ed25519") return "ed25519";
-  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
-  throw new Error("A source's key must be Ed25519 or ML-DSA-65.");
+  // The one rule for approver and source keys (@parmana/crypto), so the two cannot drift.
+  const algorithm = signatureAlgorithmOf(key);
+  if (algorithm === undefined) {
+    throw new Error(
+      `A source's key must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
+    );
+  }
+  return algorithm;
 }
 
 /**
@@ -141,12 +153,10 @@ export function readSourcePublicKey(pem: string): KeyObject {
   return key;
 }
 
-/** Reads a registered approver or source public key, which must be Ed25519. Throws if it is not. */
-export function readEd25519PublicKey(pem: string): KeyObject {
+/** Reads a registered source public key, which must be a key a source may sign with (algorithmOfKey). Throws if it is not. */
+export function readSourceKey(pem: string): KeyObject {
   const key = createPublicKey(pem);
-  if (key.asymmetricKeyType !== "ed25519") {
-    throw new Error("The public key must be Ed25519.");
-  }
+  algorithmOfKey(key);
   return key;
 }
 
@@ -178,7 +188,8 @@ function isEntry(value: unknown): value is SourceSignatureEntry {
   if (typeof value !== "object" || value === null) return false;
   const e = value as Record<string, unknown>;
   return (
-    (e["algorithm"] === "ed25519" || e["algorithm"] === "ml-dsa-65") &&
+    typeof e["algorithm"] === "string" &&
+    isSignatureAlgorithm(e["algorithm"]) &&
     typeof e["keyId"] === "string" &&
     typeof e["signature"] === "string" &&
     (e["signature"] as string).length > 0

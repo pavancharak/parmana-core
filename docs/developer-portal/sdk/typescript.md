@@ -249,7 +249,7 @@ const approval = signApproval({
 
 - Without `maxAmount`, the approval names exactly `resourceId`. With `maxAmount`, it approves any amount up to that value on that resource, under the policy's `approvalSignals` value path.
 - An approval is usable once. A second use is refused (tutorial 129 shows the refusal in its own run).
-- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519.
+- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519 or ML-DSA-65. The signature names the key's own algorithm.
 
 ## Policy change step-up: `signPolicyChangeStepUp`
 

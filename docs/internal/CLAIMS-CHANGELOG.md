@@ -4,6 +4,12 @@ This file keeps the dated updates that were recorded inside `CLAIMS.md`, so that
 
 The current state of each claim is in `CLAIMS.md`. Read the entries here to see how a claim changed over time.
 
+## Approver and source key algorithm (2026-12-19)
+
+_Revised in `CLAIMS.md` at the claims for approval verification (2.42 and the approval flow), the business source registration and the approver key generation._
+
+**Update (2026-12-19):** approval and source signatures are verified under the algorithm their key is registered for, Ed25519 or ML-DSA-65, through one rule (`packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts`). The approver key generator accepts `--algorithm ml-dsa-65`. The earlier text said Ed25519 only; it is kept above as the record of 2026-12-11.
+
 ## 2.14 Configurable Post-Quantum Signing (ML-DSA-65)
 
 _Originally at line 311 of `CLAIMS.md`._

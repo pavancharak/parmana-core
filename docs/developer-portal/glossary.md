@@ -6,7 +6,7 @@ Terms are in alphabetical order. Where a term has a page with more detail, the e
 
 ## Approval artifact
 
-The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's Ed25519 key. The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
+The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's key (Ed25519 or ML-DSA-65). The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
 
 ## Authority
 
