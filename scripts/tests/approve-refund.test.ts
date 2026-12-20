@@ -16,6 +16,7 @@ const REFUND_POLICY_FILE = join(
   __dirname,
   "..",
   "..",
+  "fixtures",
   "policies",
   "payment-refund",
   "1.0.0",

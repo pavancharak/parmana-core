@@ -6,11 +6,11 @@ import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// The refund policy lives in the root policies/ directory, not in the test
-// fixtures. The server reads PARMANA_POLICY_DIR when its config loads, which
+// The refund policy is a retired fixture under fixtures/policies/, read here
+// because the refund tests use it. The server reads PARMANA_POLICY_DIR when its config loads, which
 // happens after this hoisted block and before the imports below take effect.
 vi.hoisted(() => {
-  process.env.PARMANA_POLICY_DIR = "./policies";
+  process.env.PARMANA_POLICY_DIR = "./fixtures/policies";
 });
 
 import {
