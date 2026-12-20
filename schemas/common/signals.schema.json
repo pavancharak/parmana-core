@@ -9,9 +9,9 @@
     {
       "vendorVerified": true,
       "invoiceVerified": true,
-      "paymentApproved": true,
+      "approved": true,
       "sufficientFunds": true,
-      "paymentAmount": 4500,
+      "amount": 4500,
       "riskScore": 10
     }
   ]

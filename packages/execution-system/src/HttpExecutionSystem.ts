@@ -34,6 +34,12 @@ export class HttpExecutionSystem implements ExecutionSystem {
         headers: {
           "Content-Type": "application/json",
           ...this.options.headers,
+          // One key per signed authorization, so a retry of the same
+          // authorization cannot apply the effect twice at a receiver that
+          // honours Idempotency-Key. Set after the configured headers.
+          ...(request.authorization?.payload?.nonce !== undefined
+            ? { "Idempotency-Key": request.authorization.payload.nonce }
+            : {}),
         },
         body: JSON.stringify(request),
         ...(timeout !== undefined

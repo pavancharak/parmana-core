@@ -28,15 +28,15 @@ import { externalConnectorRepository } from "../repositories.js";
 
 import { createTestFixtureConnector } from "./createTestFixtureConnector.js";
 import { assertConnectorCapabilitiesBound } from "./assertConnectorCapabilitiesBound.js";
+import { assertConnectorOutcomesSettled } from "./assertConnectorOutcomesSettled.js";
+import { createOutcomeResolvers } from "./createOutcomeResolvers.js";
 
 /**
  * Creates the production connector registry.
  *
- * gatewayAuthentication is the STATIC, registration-time attestation
- * checked by each connector's own defense-in-depth check (see
- * SessionCredentialSecureConnectorOptions.gatewayAuthentication) — it is
- * NOT request-bound; the request-bound check happens earlier, at
- * SessionCredentialExecutionControl.
+ * Connector checks receive the request-bound gateway attestation from the
+ * execution control that already verified it (SecureConnector.execute), so
+ * no gateway attestation is stored at registration.
  *
  * Every registration built here is checked by
  * assertConnectorCapabilitiesBound before the registry is returned —
@@ -47,7 +47,6 @@ export function createConnectorRegistry(
   authenticator: RequestBoundConnectorAuthenticator,
   sessions: InMemoryGatewaySessionStore,
   audit: ExecutionAuditSink,
-  gatewayAuthentication: unknown,
   externalConnectors: ExternalConnectorRepository = externalConnectorRepository,
   /**
    * Tests only: how the external connector adapter resolves hosts, sends
@@ -95,8 +94,6 @@ export function createConnectorRegistry(
 
       policy: new DefaultConnectorPolicy(authenticator, sessions),
 
-      gatewayAuthentication,
-
       crypto,
 
       audit,
@@ -104,6 +101,10 @@ export function createConnectorRegistry(
   }
 
   assertConnectorCapabilitiesBound(registrations);
+  assertConnectorOutcomesSettled(
+    registrations,
+    createOutcomeResolvers().keys(),
+  );
 
   // ADR-0013: a capability no built in connector serves may be registered
   // as an external connector. Its registration is read at every request
@@ -162,8 +163,6 @@ export function createConnectorRegistry(
             authenticator.scopedTo([identity]),
             sessions,
           ),
-
-          gatewayAuthentication,
 
           crypto,
 

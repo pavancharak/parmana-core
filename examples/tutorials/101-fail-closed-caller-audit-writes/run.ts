@@ -69,7 +69,7 @@ function vendorPaymentTransaction(): BusinessTransaction {
       authorizationId,
       action: "test:fixture-execute",
       target: "vendor://payments",
-      parameters: Object.freeze({ paymentId: "payment-001", amount: 1000 }),
+      parameters: Object.freeze({ subjectId: "payment-001", amount: 1000 }),
       createdAt: now,
     },
     policy: {
@@ -80,9 +80,9 @@ function vendorPaymentTransaction(): BusinessTransaction {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 1000,
+      amount: 1000,
       riskScore: 10,
       vendorId: "vendor://payments",
     },

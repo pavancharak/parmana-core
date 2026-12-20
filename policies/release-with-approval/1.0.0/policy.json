@@ -1,0 +1,71 @@
+{
+  "policyId": "release-with-approval",
+  "policyVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "description": "Authorizes the release of a subject. Tiers, in order: refuse when the eligibility source says the subject is not eligible; approve when the source confirms it is eligible and a signed approval covers the exact amount (tier 2); reject otherwise. The caller cannot declare any fact. Tier 1 (automatic approval within a threshold) is not included: the validator requires a signed approval on every approve rule.",
+  "signalsSchema": {
+    "eligible": "boolean",
+    "signedApproval": "boolean",
+    "amount": "number"
+  },
+  "boundSignals": {
+    "amount": "parameters.amount"
+  },
+  "signalSources": {
+    "eligible": {
+      "source": "eligibility-source",
+      "claim": "subject.eligible",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "parameters": ["amount"]
+    }
+  },
+  "approvalSignals": {
+    "signedApproval": {
+      "resourceId": "target",
+      "value": "parameters.amount"
+    }
+  },
+  "rules": [
+    {
+      "id": "refuse-not-eligible",
+      "condition": {
+        "fact": "eligible",
+        "operator": "is_false"
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Release refused. The eligibility source does not confirm the subject is eligible for this amount."
+      }
+    },
+    {
+      "id": "tier-2-with-exact-approval",
+      "condition": {
+        "all": [
+          {
+            "fact": "eligible",
+            "operator": "is_true"
+          },
+          {
+            "fact": "signedApproval",
+            "operator": "is_true"
+          }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Tier 2: the eligibility source confirms the subject is eligible, and a signed approval covers this exact amount."
+      }
+    },
+    {
+      "id": "reject-by-default",
+      "condition": {
+        "always": true
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Release refused. Neither tier applies."
+      }
+    }
+  ]
+}

@@ -45,7 +45,7 @@ export interface CreateBusinessTransactionOptions {
   /** Human-readable reason for authorization.purpose. */
   readonly purpose: string;
 
-  /** The capability being invoked, e.g. "paytm:refund". */
+  /** The capability being invoked, e.g. "billing:adjust". */
   readonly action: string;
 
   readonly target: string;

@@ -129,17 +129,10 @@ export async function createInspectableExecutionSystem(
     authenticationMetadata: {},
   };
 
-  const registrationAttestation = await attestationSigner.sign(
-    gatewayIdentity.gatewayId,
-    "registration",
-    signingKey,
-  );
-
   const secureConnector = new SessionCredentialSecureConnector({
     identity: connectorIdentity,
     capabilities: [options.capability ?? "test:fixture-execute"],
     policy: new DefaultConnectorPolicy(authenticator, sessions),
-    gatewayAuthentication: registrationAttestation,
     sessionCredentials: sessionCredentialVault,
     executor,
     audit: auditSink,

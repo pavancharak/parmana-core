@@ -5,6 +5,6 @@ const client = new ParmanaClient({
   apiKey: process.env.PARMANA_API_KEY!,
 });
 
-const inEffect = await client.policyInEffect("paytm:refund");
+const inEffect = await client.policyInEffect("billing:adjust");
 
 console.log(inEffect.policy, inEffect.signals.approval);

@@ -44,7 +44,7 @@ describe.skipIf(!databaseConfigured)(
         connectorId: "paytm",
         authorizationId,
         sessionId,
-        action: "paytm:refund",
+        action: "billing:adjust",
       };
 
       const sink = new PostgresExecutionAuditSink(PostgresPoolFactory.create());
@@ -63,7 +63,7 @@ describe.skipIf(!databaseConfigured)(
       expect(rows).toHaveLength(1);
       expect(rows[0].type).toBe("session.created");
       expect(rows[0].authorization_id).toBe(authorizationId);
-      expect(rows[0].action).toBe("paytm:refund");
+      expect(rows[0].action).toBe("billing:adjust");
       expect(rows[0].reason).toBeNull();
       expect(rows[0].chain_hash).not.toBeNull();
       expect(rows[0].previous_chain_hash).toBeNull();
@@ -82,7 +82,7 @@ describe.skipIf(!databaseConfigured)(
         connectorId: "paytm",
         authorizationId,
         sessionId,
-        action: "paytm:refund",
+        action: "billing:adjust",
       });
 
       await sink.record({
@@ -91,7 +91,7 @@ describe.skipIf(!databaseConfigured)(
         connectorId: "paytm",
         authorizationId,
         sessionId,
-        action: "paytm:refund",
+        action: "billing:adjust",
       });
 
       // A regulator/operator asking "show me everything that happened
@@ -132,7 +132,7 @@ describe.skipIf(!databaseConfigured)(
         connectorId: "paytm",
         authorizationId,
         sessionId,
-        action: "paytm:refund",
+        action: "billing:adjust",
       });
 
       await sink.record({
@@ -141,7 +141,7 @@ describe.skipIf(!databaseConfigured)(
         connectorId: "paytm",
         authorizationId,
         sessionId,
-        action: "paytm:refund",
+        action: "billing:adjust",
         reason: "PaytmConnector request timed out after 10000ms.",
       });
 

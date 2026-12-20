@@ -112,6 +112,7 @@ function gatewayFor(
     executionOutcomeStore: store,
     executionControl: {
       service: service as never,
+      mintGatewayAuthentication: () => "test-attestation",
       route: () => "connector-a",
     },
   });
@@ -168,6 +169,30 @@ describe("outcome record for a release refused before dispatch", () => {
       }),
     });
     expect(scripted.calls).toBe(2);
+  });
+
+  it("refuses to release through a service that has no per-execution mint, without calling the service", async () => {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const authorization = await sign(privateKey);
+    const scripted = scriptedService(async () => SUCCESS);
+    // No mintGatewayAuthentication: the release must fail closed, not
+    // fall back to a static attestation.
+    const gateway = new ExecutionGateway({
+      allowUnverifiedSignals: true,
+      allowUnverifiedPolicy: true,
+      publicKey,
+      nonceStore: new MemoryNonceStore(),
+      executionOutcomeStore: new MemoryExecutionOutcomeStore(),
+      executionControl: {
+        service: scripted.service as never,
+        route: () => "connector-a",
+      } as never,
+    });
+
+    await expect(gateway.execute(request(authorization))).rejects.toThrow(
+      /requires mintGatewayAuthentication/,
+    );
+    expect(scripted.calls).toBe(0);
   });
 
   it("an error from the connector itself is not recorded as a refusal, so the row stays in flight and a retry is unknown", async () => {

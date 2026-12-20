@@ -96,7 +96,7 @@ The error catalogue, with each code, its status and its meaning, is in [Error co
 
 - `businessTransactionId`: a UUID the caller chooses. It is single-use. The server returns `400` if it is not a valid UUID.
 - `pendingPolicyChangeId`, `changeId`, `trustRecordId`, `receiptId`, `verificationId`: UUIDs assigned by the server.
-- `policy.name` and `policy.version`: the policy identifier and version, for example `vendor-payment` and `2.1.0`. The server looks the version up by its exact string.
+- `policy.name` and `policy.version`: the policy identifier and version, for example `disbursement` and `2.1.0`. The server looks the version up by its exact string.
 
 ## Pagination
 

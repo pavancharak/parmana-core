@@ -256,7 +256,7 @@ const SESSION_CREATED_EVENT: ExecutionAuditEvent = {
   connectorId: "paytm",
   authorizationId: "auth-1",
   sessionId: "session-1",
-  action: "paytm:refund",
+  action: "billing:adjust",
 };
 
 const EXECUTION_COMPLETED_EVENT: ExecutionAuditEvent = {
@@ -265,7 +265,7 @@ const EXECUTION_COMPLETED_EVENT: ExecutionAuditEvent = {
   connectorId: "paytm",
   authorizationId: "auth-1",
   sessionId: "session-1",
-  action: "paytm:refund",
+  action: "billing:adjust",
 };
 
 const EXECUTION_REJECTED_EVENT: ExecutionAuditEvent = {
@@ -274,7 +274,7 @@ const EXECUTION_REJECTED_EVENT: ExecutionAuditEvent = {
   connectorId: "paytm",
   authorizationId: "auth-2",
   sessionId: "session-2",
-  action: "paytm:refund",
+  action: "billing:adjust",
   reason: "PaytmConnector request timed out after 10000ms.",
 };
 
@@ -284,7 +284,7 @@ const SESSION_CREATED_WITH_BTX_EVENT: ExecutionAuditEvent = {
   connectorId: "paytm",
   authorizationId: "auth-3",
   sessionId: "session-3",
-  action: "paytm:refund",
+  action: "billing:adjust",
   businessTransactionId: "btx-1",
 };
 
@@ -314,7 +314,7 @@ describe("PostgresExecutionAuditSink", () => {
       connector_id: "paytm",
       authorization_id: "auth-1",
       session_id: "session-1",
-      action: "paytm:refund",
+      action: "billing:adjust",
       reason: null,
       credential_id: null,
       gateway_id: null,

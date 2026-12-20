@@ -12,7 +12,7 @@ The files in the frozen list may change only after the owner has reviewed the ch
 The frozen set is:
 
 - Individual files: `ArtifactSigner.ts`, `TrustRecordHasher.ts`, `CanonicalSerializer.ts`, `ExecutionTrustRecordCanonicalView.ts`, `OfflineVerifier.ts`.
-- Every `.ts` file in `packages/crypto/src/providers/signature/` and `packages/crypto/src/providers/hash/`.
+- Every `.ts` file in `packages/crypto/src/providers/signature/` (including `SignatureAlgorithmRule.ts`, added on 19 December 2026) and `packages/crypto/src/providers/hash/`.
 
 `ExecutionCorrespondenceOffline.ts` is not frozen. It is new and additive.
 
@@ -46,6 +46,10 @@ Do not regenerate the manifest to get a passing build without a review. A regene
 - The repository's dist-freshness guard also stops a run when a source file changes after the last build. That guard is separate. It means the frozen test only runs after a rebuild.
 - The test checks that the files have not changed. It does not check that they are correct. Correctness is covered by the test vectors.
 - The list is confirmed for the current files. A new cryptographic file outside the two directories is not frozen until it is added to the list and the manifest.
+
+## Change record
+
+- **19 December 2026, approver and source key rule (decision D37).** `OfflineVerifier.ts`, `Ed25519SignatureProvider.ts`, `Dilithium3SignatureProvider.ts` and `assertKeyType.ts` changed, and `SignatureAlgorithmRule.ts` was added to the frozen directory. The changes do not alter behaviour: the same two algorithms, the same constants, and one comment. The owner accepted them, and the manifest was regenerated in commit `c9623b74` with the command in step 4. The vectors in `packages/approval/tests/vectors/` cover the rule for each algorithm.
 
 ## Probe
 

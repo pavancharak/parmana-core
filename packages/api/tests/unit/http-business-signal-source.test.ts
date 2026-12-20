@@ -1,10 +1,16 @@
 import crypto, { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import {
   CanonicalSerializer,
   CryptoBootstrap,
+  KEY_VALIDITY_SIGNATURE_SUFFIX,
+  KeyValidityStore,
+  SOURCE_KEY_VALIDITY_FILE,
   type Signer,
 } from "@parmana/crypto";
 import type { ReleaseTransport } from "@parmana/execution-gateway";
@@ -157,6 +163,7 @@ function answerTo(
 function source(
   respond: Respond,
   overrides: Partial<BusinessSignalSourceRegistration> = {},
+  extra: { keyValidity?: KeyValidityStore } = {},
 ) {
   const system = businessSystem(respond);
 
@@ -168,6 +175,7 @@ function source(
       lookup: publicLookup,
       transport: system.transport,
       now: () => NOW,
+      ...extra,
     }),
   };
 }
@@ -882,5 +890,133 @@ describe("The documented source (typescript/examples/08-business-signal-source.t
     );
 
     await expect(http.resolve(QUERY)).rejects.toThrow(/does not verify/);
+  });
+});
+
+/**
+ * A source-key-validity file, signed by a pinned anchor key, listing the
+ * source's key with the given window (D29 step 10).
+ */
+function keyValidityFor(entry: {
+  validFrom: string;
+  validUntil: string | null;
+  compromised: boolean;
+}): KeyValidityStore {
+  const anchor = generateKeyPairSync("ed25519");
+  const dir = mkdtempSync(join(tmpdir(), "parmana-source-keys-"));
+  const anchorFile = join(dir, "anchor.pem");
+  const body = JSON.stringify({
+    "erp-2026": { algorithm: "ed25519", ...entry },
+  });
+  const file = join(dir, SOURCE_KEY_VALIDITY_FILE);
+  writeFileSync(
+    anchorFile,
+    anchor.publicKey.export({ format: "pem", type: "spki" }),
+  );
+  writeFileSync(file, body);
+  writeFileSync(
+    `${file}${KEY_VALIDITY_SIGNATURE_SUFFIX}`,
+    crypto.sign(null, Buffer.from(body), anchor.privateKey),
+  );
+  return KeyValidityStore.load(dir, anchorFile, SOURCE_KEY_VALIDITY_FILE);
+}
+
+describe("HttpBusinessSignalSource key windows (D29 step 10, version 2)", () => {
+  function signedAnswer(query: SignedBusinessSignalQuery["query"]) {
+    const answer = answerTo(query, {
+      validUntil: new Date(NOW.getTime() + 30_000).toISOString(),
+    });
+    return {
+      answer,
+      signatures: [
+        {
+          algorithm: "ed25519",
+          keyId: "erp-2026",
+          signature: signAnswer(answer),
+        },
+      ],
+    };
+  }
+
+  it("accepts an answer signed by a key inside its window", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswer(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+      {
+        keyValidity: keyValidityFor({
+          validFrom: "2026-01-01T00:00:00.000Z",
+          validUntil: "2027-01-01T00:00:00.000Z",
+          compromised: false,
+        }),
+      },
+    );
+
+    expect(await http.resolve(QUERY)).toMatchObject({
+      kind: "observed",
+      sourceProofVerified: true,
+    });
+  });
+
+  it("keeps the verified signed answer on an observed answer (D40)", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswer(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+    );
+
+    const answer = await http.resolve(QUERY);
+
+    expect(answer).toMatchObject({
+      kind: "observed",
+      sourceAnswer: {
+        answer: expect.objectContaining({
+          signalKey: QUERY.signalKey,
+          subject: QUERY.subject,
+          status: "observed",
+        }),
+        signatures: [
+          {
+            algorithm: "ed25519",
+            keyId: "erp-2026",
+            signature: expect.any(String),
+          },
+        ],
+      },
+    });
+  });
+
+  it("refuses an answer from a key marked compromised", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswer(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+      {
+        keyValidity: keyValidityFor({
+          validFrom: "2026-01-01T00:00:00.000Z",
+          validUntil: "2027-01-01T00:00:00.000Z",
+          compromised: true,
+        }),
+      },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(
+      /outside its validity window: .*compromised/,
+    );
+  });
+
+  it("refuses an answer received after the key's window closed", async () => {
+    const { source: http } = source(
+      (query) => ({ body: signedAnswer(query) }),
+      { publicKeyPem: sourcePublicKeyPem, keyId: "erp-2026" },
+      {
+        keyValidity: keyValidityFor({
+          validFrom: "2026-01-01T00:00:00.000Z",
+          validUntil: "2026-10-01T00:00:00.000Z",
+          compromised: false,
+        }),
+      },
+    );
+
+    await expect(http.resolve(QUERY)).rejects.toThrow(
+      /outside its validity window/,
+    );
   });
 });

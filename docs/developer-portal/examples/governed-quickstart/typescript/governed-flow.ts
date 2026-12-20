@@ -2,7 +2,7 @@
  * Governed quickstart (TypeScript). Runs the whole governed path with the public
  * @parmana/sdk package against a local server started by ../start-server.sh:
  *
- *   1. The maker proposes vendor-payment@2.1.0 (maker-checker: propose).
+ *   1. The maker proposes disbursement@2.1.0 (maker-checker: propose).
  *   2. The maker tries to approve its own proposal. The server refuses it.
  *   3. The checker approves with a step-up signature. The policy version takes effect.
  *   4. The demo caller executes a Business Transaction with a signed human approval.
@@ -35,7 +35,7 @@ const configDir =
   process.env.GOVERNED_CONFIG_DIR ??
   join(homedir(), ".parmana", "governed-quickstart");
 const endpoint = process.env.PARMANA_ENDPOINT ?? "http://localhost:3000";
-const POLICY_NAME = "vendor-payment";
+const POLICY_NAME = "disbursement";
 const POLICY_VERSION = "2.1.0";
 
 const rawKeys = JSON.parse(
@@ -151,9 +151,9 @@ async function main(): Promise<void> {
       approvalArtifact: approval,
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 1000,
+      amount: 1000,
       riskScore: 5,
       vendorId: "vendor://payments",
     },

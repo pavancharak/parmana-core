@@ -10,16 +10,16 @@
     "parameters": {
       "vendorId": "VENDOR-1001",
       "invoiceId": "INV-2026-001",
-      "paymentAmount": 25000,
+      "amount": 25000,
       "currency": "USD"
     }
   },
   "signals": {
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 25000,
+    "amount": 25000,
     "riskScore": 12
   }
 }

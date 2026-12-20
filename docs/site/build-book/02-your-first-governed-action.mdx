@@ -56,7 +56,7 @@ If a later step fails with a missing file under `keys/`, one of the two key comm
 
 ## 2. Watch a person decide
 
-Tutorial 119 runs the real `customer-refund` 1.2.0 policy and the components the server runs, in one process.
+Tutorial 119 runs the real `release-with-approval` 1.2.0 policy and the components the server runs, in one process.
 
 ```bash
 npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts
@@ -66,13 +66,13 @@ It ends with:
 
 ```text
 1. A refund of 5000 with no manager: refused, every refund needs one (the agent's own eligibility and fraud claims are not enough)
-  REFUSED   reject-manager-approval-required: Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with managerApproved true, and every other policy condition satisfied.
+  REFUSED   reject-manager-approval-required: Refund rejected. Every refund needs a signed manager approval for this order, covering this amount, in signals.approvalArtifact, with signedApproval true, and every other policy condition satisfied.
 
 2. A refund of 75000 with no manager: refused (the server also writes a signed Refusal Record a manager can review)
   REFUSED   reject-manager-approval-required: Refund rejected....
 
-3. The agent sends managerApproved: true with no approval: refused
-  REFUSED   approval check: managerApproved=true != verified false
+3. The agent sends signedApproval: true with no approval: refused
+  REFUSED   approval check: signedApproval=true != verified false
 
 The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, once.
 
@@ -83,13 +83,13 @@ The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, 
   PASSED    release stage, approval verified, not consumed
 
 5. The same approval sent again on another request: refused, an approval is used once
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 6. An approval up to 75000 used for 90000: refused, the amount comes from the request
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 7. An approval for another order: refused
-  REFUSED   approval check: managerApproved=true != verified false
+  REFUSED   approval check: signedApproval=true != verified false
 
 8. A refund of 150000, even with an approval: refused by the policy maximum
   REFUSED   reject-above-maximum: Refund rejected because the requested refund amount exceeds the maximum of 100000, even with a manager approval.
@@ -100,7 +100,7 @@ The manager reviews the refusal and signs: this order, up to 75000, 15 minutes, 
 Read it as the four rules of [Chapter 1](/build-book/01-how-parmana-works) in action:
 
 - The agent's own claims (eligible, fraud check passed) never approve a refund (steps 1 and 2).
-- Saying `managerApproved: true` is worth nothing without a signed approval (step 3).
+- Saying `signedApproval: true` is worth nothing without a signed approval (step 3).
 - A signed approval covers one action, one resource, up to one amount, once (steps 5 to 7).
 - The policy still applies to an approved request (step 8).
 
@@ -251,15 +251,15 @@ const request = {
   action: "test:fixture-execute",
   target: "vendor/vendor-123",
   parameters: { amount: 100, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
 };
 
 const signals = {
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
-  paymentAmount: 100,
+  amount: 100,
   riskScore: 5,
   vendorId: "vendor/vendor-123", // bound: must equal target
 };

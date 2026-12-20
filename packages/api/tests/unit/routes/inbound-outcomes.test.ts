@@ -10,7 +10,7 @@ import {
 const DECISION = {
   decisionId: "dec-1",
   partnerId: "partner-a",
-  paymentId: "pay_ABC123",
+  subjectId: "pay_ABC123",
   limitInr: 1000,
 };
 
@@ -47,27 +47,27 @@ function buildApp(
 const body = {
   decisionId: "dec-1",
   orderId: "4412",
-  paymentId: "pay_ABC123",
+  subjectId: "pay_ABC123",
   amountInr: 800,
-  status: "refunded",
-  refundId: "rfnd_1",
+  status: "completed",
+  completionId: "rfnd_1",
 };
 
 describe("POST /v1/inbound/outcomes", () => {
-  it("records a refunded outcome for the partner's own decision", async () => {
+  it("records a completed outcome for the partner's own decision", async () => {
     const { app, stored } = buildApp({ callerId: "partner-a" });
     const res = await request(app).post("/v1/inbound/outcomes").send(body);
     expect(res.status).toBe(201);
-    expect(res.body.status).toBe("refunded");
+    expect(res.body.status).toBe("completed");
     expect(stored).toHaveLength(1);
-    expect(stored[0]?.refundId).toBe("rfnd_1");
+    expect(stored[0]?.completionId).toBe("rfnd_1");
   });
 
   it("records a refused or error outcome without a refund ID", async () => {
     const { app } = buildApp({ callerId: "partner-a" });
     const res = await request(app)
       .post("/v1/inbound/outcomes")
-      .send({ ...body, status: "error", refundId: undefined });
+      .send({ ...body, status: "error", completionId: undefined });
     expect(res.status).toBe(201);
   });
 
@@ -95,7 +95,7 @@ describe("POST /v1/inbound/outcomes", () => {
     const { app } = buildApp({ callerId: "partner-a" });
     const res = await request(app)
       .post("/v1/inbound/outcomes")
-      .send({ ...body, paymentId: "pay_OTHER" });
+      .send({ ...body, subjectId: "pay_OTHER" });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe("payment_mismatch");
   });
@@ -109,11 +109,11 @@ describe("POST /v1/inbound/outcomes", () => {
     expect(res.body.error).toBe("amount_exceeds_limit");
   });
 
-  it("refuses a refunded outcome with no refund ID", async () => {
+  it("refuses a completed outcome with no refund ID", async () => {
     const { app } = buildApp({ callerId: "partner-a" });
     const res = await request(app)
       .post("/v1/inbound/outcomes")
-      .send({ ...body, refundId: undefined });
+      .send({ ...body, completionId: undefined });
     expect(res.status).toBe(400);
   });
 

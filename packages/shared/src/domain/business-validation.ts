@@ -1,4 +1,5 @@
 import type { JsonValue } from "../types/Json.js";
+import type { SignedSourceAnswerRecord } from "./execution-authorization.js";
 
 /**
  * Business validation (RFC-0023).
@@ -87,6 +88,14 @@ export interface TrustedSignalIntegrityProof {
    * source said it, not only that Parmana observed it.
    */
   readonly sourceProofVerified?: boolean;
+
+  /**
+   * The source's signed answer, as received and verified (D40): the answer
+   * message and its signature entries. Present with a verified sourceProof.
+   * Carried onto the authorization's business condition, where a verifier can
+   * check it offline against the source's registered key.
+   */
+  readonly sourceAnswer?: SignedSourceAnswerRecord;
 }
 
 /**
@@ -96,7 +105,7 @@ export interface TrustedSignalIntegrityProof {
 export interface TrustedSignal {
   readonly signalId: string;
 
-  /** The policy signal this fact supplies, such as "refundEligible". */
+  /** The policy signal this fact supplies, such as "eligible". */
   readonly signalKey: string;
 
   /** The registered source that answered, such as "orders-system". */
@@ -105,7 +114,7 @@ export interface TrustedSignal {
   /** Who answered, as the source reports it (an endpoint, an account). */
   readonly sourceIdentity: string;
 
-  /** What was asked, such as "refund.eligible". */
+  /** What was asked, such as "subject.eligible". */
   readonly claim: string;
 
   /** The business object the fact is about, read from the Intent. */

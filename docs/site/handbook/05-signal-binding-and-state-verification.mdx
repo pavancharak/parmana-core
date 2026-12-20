@@ -22,7 +22,7 @@ prove.
 ## Why it was built
 
 `PolicyEngine` evaluates whatever `PolicySignals` it's handed. Nothing about `PolicyEngine`
-itself prevents a caller from declaring `{"managerApproved": true}` when no manager ever
+itself prevents a caller from declaring `{"signedApproval": true}` when no manager ever
 approved anything, or from declaring a small, fully-verified signals payload while the real
 `Intent` (the thing that actually gets signed and executed) targets something entirely
 different. `SignalIntentBinder`'s own doc comment states the risk directly
@@ -37,7 +37,7 @@ are _true_." Two different failure modes, two different, additive mechanisms.
 
 ### Signal-Intent Binding
 
-A policy's `boundSignals` field (`Policy.ts:266`, e.g. `{"paymentAmount":
+A policy's `boundSignals` field (`Policy.ts:266`, e.g. `{"amount":
 "parameters.amount"}`) declares that a given signal key must equal the value found at a
 specific dot-path into the real `Intent`, an `IntentSnapshot` of `{ target, parameters }`
 (`SignalIntentBinder.ts:9-12`).

@@ -26,6 +26,7 @@ import {
 import type { PolicyChangeStepUpVerifier } from "../auth/PolicyChangeStepUpVerifier.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
 import { businessSignalSourceRepository } from "../repositories.js";
+import { algorithmOfKey } from "@parmana/crypto";
 
 /**
  * Business signal sources registered without a deploy (RFC-0023 phase
@@ -114,10 +115,7 @@ function parsePublicKey(value: unknown): string {
     );
   }
 
-  if (
-    key.asymmetricKeyType !== "ed25519" &&
-    key.asymmetricKeyType !== "ml-dsa-65"
-  ) {
+  if (algorithmOfKey(key) === undefined) {
     throw new InvalidSourceError(
       "publicKeyPem must be an Ed25519 or ML-DSA-65 key.",
     );

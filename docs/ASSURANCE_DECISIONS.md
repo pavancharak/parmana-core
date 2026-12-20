@@ -166,6 +166,7 @@ Under `CLAUDE.md`, changes to the plan's score policy, exit criteria and accepta
 | D29      | Decided in part: signature envelope for authorizations, step-up, approvals and source answers | 2026-12-10 | Section D29 below                            |
 | D30      | Decided: key validity windows, signed trust file (implemented)                                | 2026-12-03 | Section D30 below                            |
 | D31      | Adopted: v2 only, no tier 1 for refunds; tier 1 per action in the register, by maker-checker  | 2026-12-02 | Owner approved (Pavan Charak); see the entry |
+| D37      | Decided in part: verifier policy; phase 1 is hybrid from the first record                     | 2026-12-11 | Section D37 below                            |
 
 ---
 
@@ -794,5 +795,174 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 | docs/ASSURANCE_RESULTS.md    | Dated entry records the decision. Earlier entries not changed. |
 
 **Not changed by this decision.** The retention constant stays `IDEMPOTENCY_RETENTION_MS` (24 hours). The idempotency behaviour, the 422 response, the SDK header and the score policy are unchanged. D24 to D34 stay as decided.
+
+---
+
+## D37. Frozen cryptographic core: accept the approver and source key rule (owner decision, 19 December 2026)
+
+- **Reference:** D37
+- **Source:** Failing check `tests/assurance/frozen-core.test.ts` on PR #999, after the approver and source key rule (D29, D32).
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** The approver and source key rule moved signature dispatch into `packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts`. That changed four frozen files (`OfflineVerifier.ts`, `Ed25519SignatureProvider.ts`, `Dilithium3SignatureProvider.ts`, `assertKeyType.ts`) and added one file to a frozen directory. Should the change be accepted under D8, with the manifest regenerated after review, or should the rule move out of the frozen set?
+
+**Options considered.**
+
+1. Accept the change. Review the diff, then regenerate `docs/assurance/frozen-core.manifest.json`.
+2. Revert the four frozen files and move the rule outside the frozen directories.
+
+**Recommendation.** Option 1. The change does not alter behaviour: the same two algorithms, the same constants, and one comment. Option 2 would bring back the duplicate dispatch table and the algorithm literals in frozen files, which the literal ratchet exists to stop.
+
+**Owner decision.** The owner replied "best long term permanent fix" to the two options. This record reads that as option 1. The reply was given in answer to the question above, not in a separate review of each file.
+
+**Effect on the documents.**
+
+| Document                                   | Change                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `docs/assurance/frozen-core.manifest.json` | Regenerated in commit `c9623b74`. Four hashes changed and `SignatureAlgorithmRule.ts` was added. |
+| `docs/assurance/FROZEN_CORE.md`            | Frozen list and a change record for this decision.                                               |
+| `docs/assurance/COVERAGE_REGISTER.md`      | Section 3 notes the change.                                                                      |
+| `docs/assurance/OPEN_ITEMS.md`             | D33-3 row updated. New rows for CRYPTO-P4 and VERIFIER-APPROVAL.                                 |
+| `docs/internal/crypto/CRYPTO-INVENTORY.md` | Approvals row and section G revised for the approver rule.                                       |
+
+**Not changed by this decision.** D8 stays as it is. Any later change to a frozen file still needs owner review and a regenerated manifest. The owner's review of this change was given in reply to the options above, not by a diff review; if the owner wants the diff reviewed separately, the change is recorded in `docs/assurance/FROZEN_CORE.md` and can be reverted as option 2. Phase 4 of `docs/CRYPTO_AGILITY_PLAN.md` is not closed by this decision.
+
+---
+
+## D38. Crypto agility phase 4 (migration tests): closed (owner decision, 19 December 2026)
+
+- **Reference:** D38
+- **Source:** `docs/CRYPTO_AGILITY_PLAN.md`, phase 4 and its exit criteria.
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** Is phase 4 closed? Its exit check is "fixtures pass in CI".
+
+**Options considered.**
+
+1. Close phase 4 now. The fixtures and the coverage checks run in CI on every change.
+2. Keep phase 4 open until a configuration change and a key rotation are each re-verified and recorded in the results log.
+
+**Recommendation.** Option 1. The phase's cases are covered by tests that run in CI on every change: tampered algorithm (downgrade), wrong key, unknown key, expired key, compromised key, revoked key, and rotation. Each declared algorithm has vectors for both record kinds. Option 2 would add a manual procedure that CI already performs on each run.
+
+**Owner decision.** The owner replied "best long term permanent fix" to the question. This record reads that as option 1. The reply came in answer to the question, not after a separate review of the test list.
+
+**Effect on the documents.**
+
+| Document                       | Change                                             |
+| ------------------------------ | -------------------------------------------------- |
+| `docs/CRYPTO_AGILITY_PLAN.md`  | Phase 4 note: closed as of 19 December 2026 (D38). |
+| `docs/assurance/OPEN_ITEMS.md` | CRYPTO-P4 row marked closed.                       |
+
+**Not changed by this decision.** The phase table's exit check text, and the other phases, are unchanged. Re-verification after a configuration change is performed by CI on each change; the vectors are not tied to any one configuration. Closing phase 4 does not change the owner decisions still open (production signing path, timestamp source, retention, downstream verifiers, retirement authority).
+
+---
+
+## D39. A trust record embeds its approvals, and a failing approval refuses the record (owner decision, 19 December 2026)
+
+- **Reference:** D39
+- **Source:** `docs/assurance/D39-DRAFT.md`; the offline approval checks in `parmana-verifier` (`628fbb1`, `e4eb514`); the D29 authorization pattern.
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** Should a trust record carry the signed approvals its action relied on, and should a failing approval refuse the record? Also: where approver keys come from, and at which time an approval is checked.
+
+**Options considered (per the draft).**
+
+1. Embed the approvals in the record, and refuse the record when one fails (as D29 does for an authorization). Approver keys come from a signed `approvers` section of the trust file. The approval is checked at the record's `createdAt`.
+2. Keep the approvals out of the record, and report approval results separately without changing a record's verdict.
+
+**Recommendation.** Option 1, with the three sub-choices in the draft: approver keys in the trust file (1a), checked at `createdAt` (2a), and a failing approval refuses the record (3a).
+
+**Owner decision.** The owner replied "best long term permanent fix" to the recommendation. This record reads that as accepting option 1 and the three recommended sub-choices (1a, 2a, 3a). The reply came in answer to the recommendation, after the draft was written.
+
+**Effect.**
+
+| Document / code                                                                                                                                    | Change                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `packages/shared` `ExecutionTrustRecord`                                                                                                           | Optional `approvals` field.                                                                              |
+| `packages/policy` `UsedApproval`                                                                                                                   | Carries the signed artifact.                                                                             |
+| `packages/approval` `ApprovalSignalVerifier`                                                                                                       | Records the artifact it accepted.                                                                        |
+| `packages/runtime` `RuntimeContext`, `RuntimeEngine`, `BusinessTrustRecordBuilder`                                                                 | Passes the used approvals into the record.                                                               |
+| `packages/storage` Postgres record repository, `supabase/migrations/20261219120000_add_approvals_to_execution_trust_records.sql`, migration bundle | `approvals_json` column, read and written.                                                               |
+| `scripts/generate-verifier-vectors.ts`                                                                                                             | An `approval` mode, which writes a record with two real approvals and a negative record.                 |
+| parmana-verifier `84916ba`                                                                                                                         | Node and Python: the `approvers` section, the `approvals` check, `checks.approvals`, fixtures and tests. |
+
+**Not changed by this decision.** `ExecutionTrustRecordCanonicalView.ts` (a frozen file) is unchanged: the whole-record view already covers every top-level field, so the new field is signed without a change to it. `trustRecordHash` still covers the six canonical fields only, as before.
+
+**Still open.** Step-up authorizations and source answers are not covered by this decision.
+
+## D40. Business source answers and step-up authorizations are carried for offline checks (owner decision, 19 December 2026)
+
+- **Reference:** D40
+- **Source:** `docs/assurance/D29-DRAFT.md` (steps 9 to 12 and the open items); D39 (the approval pattern); the offline checks in `parmana-verifier` (`2928791`, `ae05963`).
+- **Date recorded:** 2026-12-19
+- **Owner:** Pavan Charak
+
+**Question.** D29 left two envelopes outside offline verification: the business source's signed answer, and the checker's step-up authorization for a policy change. Should each be carried in the record it supports, so a verifier can check it against the source's or the checker's registered key?
+
+**Options considered.**
+
+1. Carry each signed artifact in the record that relies on it, and refuse the record when one fails (the D29 and D39 pattern). Source keys come from a signed `sources` section of the trust file, and checker keys from the existing `approvers` section.
+2. Keep the artifacts out of the records. Their checks stay in the server, which is what happens today.
+
+**Owner decision.** The owner replied "go ahead with the step-up and source answer format" to the proposal under option 1. This record reads that as accepting option 1.
+
+**Where each artifact is carried (a correction to the proposal).** The proposal said the source answer would go on the trust record's trusted signal. A trust record does not hold trusted signals: the authorization carries only the signal's business conditions. So the source answer is carried on each business condition of the authorization, as `sourceAnswer`. The authorization is signed by Parmana, so the answer is covered by that signature. The step-up authorization is carried on the policy change approval record, which is the record it authorized.
+
+**Effect.**
+
+| Document / code                                                                                                                                                                | Change                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/shared` `AuthorizationBusinessCondition`, `SignedSourceAnswerRecord`                                                                                                 | Optional `sourceAnswer` on each business condition.                                                                                |
+| `packages/shared` `TrustedSignalIntegrityProof`, runtime `BusinessSignalSourceAnswer`, `TrustedSignalResolver`, `RuntimeEngine`                                                | The verified signed answer travels from the source to the authorization's business condition.                                      |
+| `packages/api` `HttpBusinessSignalSource`                                                                                                                                      | Keeps the verified signed answer on each observed answer, when every entry names a key id.                                         |
+| `packages/shared` `PolicyChangeApprovalRecord`                                                                                                                                 | Optional `stepUpAuthorization`.                                                                                                    |
+| `packages/crypto` `PolicyChangeCrypto`                                                                                                                                         | The canonical view includes `stepUpAuthorization` only when present, so records without it sign as before.                         |
+| `packages/api` `governanceGuards` (`requireStepUpAuthorizationEnvelope`), `pending-policy-changes` route, `PolicyChangeApprovalService`                                        | The approve route stores the verified authorization on the record.                                                                 |
+| `packages/storage` Postgres approval record repository, `supabase/migrations/20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql`, migration bundle | `step_up_authorization_json` column, read and written.                                                                             |
+| `python/parmana/models` (generated)                                                                                                                                            | `SignedSourceAnswerRecord`, and the new fields.                                                                                    |
+| `scripts/generate-d40-vectors.ts`                                                                                                                                              | Writes a signed source answer and a signed approval record with its step-up authorization, for the verifier's tests.               |
+| parmana-verifier `2928791` (Node), `ae05963` (Python, docs)                                                                                                                    | The `sources` section, `sourceAnswers` check, `verifyPolicyChangeApproval`, shared signature helpers, tests, and format reference. |
+
+**Not changed by this decision.** `CanonicalSerializer.ts` and `TrustRecordHasher.ts` (frozen files) are unchanged. `ExecutionTrustRecordCanonicalView.ts` is unchanged, since the whole-record signature already covers the authorization.
+
+**Limits, stated.** The step-up nonce is single-use across records, so an offline check cannot enforce it; it is reported as not checked. A condition with no `sourceAnswer` is not checked offline. A record created before this decision has no `sourceAnswer` or `stepUpAuthorization`, and is reported as not checked, not refused.
+
+**Checked, 19 December 2026.** A whole execution trust record with a source answer on its authorization verifies offline: `scripts/generate-d40-vectors.ts` (commit `81cb0cba`) produced it, and `parmana-verifier` (`ae05963`) reported `trustRecordHash`, `signatures`, `authorization` and `sourceAnswers` all true. Tampering with the answer or the transaction is refused. The authorization in that vector is minimal, and the record was assembled by the script rather than the runtime. See `testing/documentation-update-2026-12-19-d40.md`.
+
+**Runtime record checked, 19 December 2026.** A record produced by `RuntimeEngine` in a unit test, with a source answer on its business condition, verifies offline: `trustRecordHash`, `signatures`, `authorization`, `approvals` and `sourceAnswers` all true; tampering is refused. The runtime authorization was version 1 (the default payload version), so the version 2 path was not exercised by this check. The source answer reached the condition only because the source also supplied `sourceProof`; that defect is fixed (see below). A run with a source supplying `sourceAnswer` alone also verifies (19 December 2026, after the fix).
+
+**Still open.** (1) The runtime check uses a test source and a test approver, not production keys or the HTTP source. (2) Defect found and fixed on 19 December 2026: `TrustedSignalResolver` copied `sourceAnswer` into the integrity proof only inside the branch that also copies `sourceProof`, so a source giving `sourceAnswer` alone lost the answer silently. The copy now sits outside that branch, with a test that fails without the change. The HTTP source always gave both, so production was not affected. (3) The step-up nonce is not checked across records. (4) Core does not enforce that checker keys appear in the trust file's `approvers` section. D29's version 1 cutover and the approver-key items stay as recorded in `D29-DRAFT.md`.
+
+## D41. Verifier policy: phase 1 is hybrid from the first record (owner decision in part, 11 December 2026)
+
+- **Reference:** D41 (decided in part; the other questions are open in [docs/assurance/D37-DRAFT.md](assurance/D37-DRAFT.md))
+- **Source:** [docs/assurance/D37-DRAFT.md](assurance/D37-DRAFT.md), owner decision 1; [docs/internal/designs/VERIFIER-POLICY.md](internal/designs/VERIFIER-POLICY.md) section 3
+- **Date recorded:** 2026-12-11
+- **Owner:** Pavan Charak
+
+**Question.** Which signatures must phase 1 of the verifier policy require?
+
+**Options considered.**
+
+1. Ed25519 only, as `VERIFIER-POLICY.md` question 3 proposed, with hybrid added later.
+2. Hybrid from the first record: Ed25519 and ML-DSA-65 both required, as D32 rule 4 says.
+
+**Recommendation.** Option 2. The owner has said no trust records exist yet, so there is no classical-only evidence to protect, and starting hybrid avoids a later migration.
+
+**Owner decision.** Option 2: "Agreed, make phase 1 hybrid from the first record."
+
+**Effect on the documents.**
+
+| Document                                                    | Change                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| docs/assurance/D37-DRAFT.md                                 | Owner decision 1 recorded as decided. Status updated.         |
+| docs/internal/designs/VERIFIER-POLICY.md                    | Phase 1 row, question 3 and section 4 updated to match.       |
+| docs/assurance/OPEN_ITEMS.md                                | D41-POLICY row updated: phase 1 decided, five decisions open. |
+| docs/assurance/updates/2026-12-11-phase1-hybrid-decision.md | Documentation update record for this decision.                |
+
+**Not changed by this decision.** The code is unchanged: the `CRYPTO_MODE` default (`single`), the runtime signing path and production configuration. Hybrid under `KEY_PROVIDER=aws-kms` is still refused until KM-1 is recorded (D34). Production signs classically only (PROD-1, CRYPTO-D1) until its signing path can produce both signatures. The policy file, the timestamp source and owner decisions 2 to 6 in D41 stay open. D32 rule 4 and CRYPTO-D1 are not changed.
 
 ---

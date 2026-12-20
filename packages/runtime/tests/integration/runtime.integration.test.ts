@@ -41,9 +41,9 @@ describe("Runtime Integration", () => {
         signals: {
           vendorVerified: true,
           invoiceVerified: true,
-          paymentApproved: true,
+          approved: true,
           sufficientFunds: true,
-          paymentAmount: 5000,
+          amount: 5000,
           riskScore: 10,
           // Must match intent.target exactly: payment-limit/1.0.0
           // declares boundSignals requiring vendorId === intent.target.
@@ -61,7 +61,7 @@ describe("Runtime Integration", () => {
         intent: {
           intentId: "intent-001",
           authorizationId: "authorization-001",
-          action: "payments:execute",
+          action: "workflow:execute",
           target: "vendor://payments",
           parameters: {
             amount: 5000,

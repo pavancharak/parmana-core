@@ -1,7 +1,7 @@
 import type { CredentialHandle } from "./CredentialProvider.js";
 
 /**
- * Namespaced verb capability, e.g. "http:get", "crm:read", "payments:refund".
+ * Namespaced verb capability, e.g. "http:get", "crm:read", "billing:adjust".
  *
  * By convention in this SDK, ExecutableContent.action IS the capability
  * string — this is what execution-control's DefaultConnectorPolicy already

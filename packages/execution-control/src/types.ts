@@ -77,7 +77,18 @@ export interface SecureConnector {
   readonly connectorId: string;
   readonly capabilities: readonly string[];
   readonly identity: ConnectorIdentity;
-  execute(request: GatewayExecutionRequest): Promise<ExecutionResult>;
+
+  /**
+   * Runs the request. `gatewayAuthentication` is the attestation minted for
+   * this request (bound to its authorization id), passed by the execution
+   * control that already verified it. A connector must check that value, not a
+   * value stored at registration: a registration-time attestation expires, and
+   * the check would then refuse every later call.
+   */
+  execute(
+    request: GatewayExecutionRequest,
+    gatewayAuthentication: unknown,
+  ): Promise<ExecutionResult>;
 }
 
 export interface ConnectorRegistry {

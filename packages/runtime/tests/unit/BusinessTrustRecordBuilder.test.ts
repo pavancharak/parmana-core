@@ -18,7 +18,7 @@ function decision(): Decision {
     decisionId: "decision-1",
     intentId: "intent-1",
     policy: {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.0.0",
       schemaVersion: "1.0.0",
     },
@@ -35,7 +35,7 @@ function transaction(
     businessTransactionId: "txn-1",
     metadata: { businessTransactionId: "txn-1" },
     policy: {
-      name: "customer-refund",
+      name: "release-with-approval",
       version: "1.0.0",
       schemaVersion: "1.0.0",
       ...policyOverrides,
@@ -56,7 +56,7 @@ function execution(connectorEvidenceHash?: string): Execution {
     ...(connectorEvidenceHash !== undefined && {
       evidence: {
         businessTransactionId: "txn-1",
-        action: "customer-refund",
+        action: "release-with-approval",
         target: "CUST1024",
         parameters: {},
         success: true,

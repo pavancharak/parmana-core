@@ -49,7 +49,7 @@ vendor
 Parameters
 invoiceId
 vendorId
-paymentAmount
+amount
 currency
 ```
 
@@ -65,7 +65,7 @@ vendor
 Parameters
 invoiceId
 vendorId
-paymentAmount
+amount
 currency
 ```
 

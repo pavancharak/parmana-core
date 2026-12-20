@@ -4,6 +4,7 @@ import {
   Dilithium3SignatureProvider,
   Ed25519SignatureProvider,
 } from "@parmana/crypto";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 export interface InboundSigners {
   readonly sign: (bytes: Uint8Array) => Promise<string>;
@@ -20,12 +21,12 @@ export function inboundSignersFromKeys(
   primaryKey: KeyObject,
   secondaryKey: KeyObject,
 ): InboundSigners {
-  if (primaryKey.asymmetricKeyType !== "ed25519") {
+  if (primaryKey.asymmetricKeyType !== SignatureAlgorithms.ED25519) {
     throw new Error(
       `INBOUND_AUDIENCE is set, but the gateway key is ${primaryKey.asymmetricKeyType}, not Ed25519.`,
     );
   }
-  if (secondaryKey.asymmetricKeyType !== "ml-dsa-65") {
+  if (secondaryKey.asymmetricKeyType !== SignatureAlgorithms.ML_DSA_65) {
     throw new Error(
       `INBOUND_AUDIENCE is set, but the secondary key is ${secondaryKey.asymmetricKeyType}, not ML-DSA-65.`,
     );

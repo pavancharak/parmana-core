@@ -1,6 +1,6 @@
 # Node version: policy, where it is set, and how to change it
 
-Status as of 2026-11-07. Owner: the maintainer. Enforced in part by `tests/architecture/node-version-pinned.test.ts`.
+Status as of 2026-11-07, updated 2026-12-17 for the `.nvmrc` change (PR #995). Owner: the maintainer. Enforced in part by `tests/architecture/node-version-pinned.test.ts`.
 
 ## Policy
 
@@ -10,12 +10,12 @@ Status as of 2026-11-07. Owner: the maintainer. Enforced in part by `tests/archi
 
 ## Where the version is set
 
-| Place                                                            | Setting now                           | Enforced by                                               |
-| ---------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------- |
-| `package.json` `engines.node`                                    | `24.x`                                | `node-version-pinned.test.ts`                             |
-| CI (`.github/workflows/*.yml`, `node-version`)                   | `24.22.2`                             | `node-version-pinned.test.ts` (same major, exact release) |
-| Dockerfile base images (`node:24` build, `node:24-slim` runtime) | pinned by digest; both run `v24.22.2` | `node-version-pinned.test.ts` (major)                     |
-| Vercel project, Build and Deployment, Node.js Version            | **26.x (override)**                   | Not enforced. Set in the Vercel dashboard.                |
+| Place                                                            | Setting now                            | Enforced by                                                                                         |
+| ---------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `package.json` `engines.node`                                    | `24.x`                                 | `node-version-pinned.test.ts`                                                                       |
+| CI (`.github/workflows/*.yml`, `node-version-file`)              | Read from `.nvmrc`, which is `24.22.2` | `node-version-pinned.test.ts` (no literal `node-version`; `.nvmrc` has the same major as `engines`) |
+| Dockerfile base images (`node:24` build, `node:24-slim` runtime) | pinned by digest; both run `v24.22.2`  | `node-version-pinned.test.ts` (major)                                                               |
+| Vercel project, Build and Deployment, Node.js Version            | **26.x (override)**                    | Not enforced. Set in the Vercel dashboard.                                                          |
 
 ## What is verified
 
@@ -41,7 +41,7 @@ Do all of this on a branch, before changing any setting.
 
 1. Run the full suite on the new version, with native modules rebuilt (`npm rebuild`).
 2. Confirm the official release of the exact patch bundles at least one listed root (`emSign Root CA - G1`). Read the certificates from the release file; do not run an unverified binary.
-3. Change all four places in section 2 in one commit: `engines.node`, the CI `node-version`, the Dockerfile digests, and the test expectations.
+3. Change the places in section 2 in one commit: `.nvmrc` (every workflow reads it, so no workflow changes), `engines.node`, the Dockerfile digests, and the test expectations.
 4. Deploy a Vercel preview on the new version. Check the build log's `Using Node.js` line and `/health`.
 5. Only then change the production setting, and redeploy.
 

@@ -11,6 +11,7 @@ import {
   type BypassProbeRecord,
   type BypassProbeTarget,
 } from "./bypass-probe.js";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 /**
  * Configures and runs the no-bypass probe (RFC-0024 decision 6, gap G-146) from environment variables.
@@ -110,9 +111,9 @@ export async function runBypassProbeFromEnv(
   // The probe signs through a provider chosen by key type. Any other key type is refused, so the
   // record is never signed with an algorithm the verifiers do not know.
   let provider: SignatureProvider;
-  if (key.asymmetricKeyType === "ed25519") {
+  if (key.asymmetricKeyType === SignatureAlgorithms.ED25519) {
     provider = new Ed25519SignatureProvider();
-  } else if (key.asymmetricKeyType === "ml-dsa-65") {
+  } else if (key.asymmetricKeyType === SignatureAlgorithms.ML_DSA_65) {
     provider = new Dilithium3SignatureProvider();
   } else {
     return {

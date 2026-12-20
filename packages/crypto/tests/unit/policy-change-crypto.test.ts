@@ -104,3 +104,48 @@ describe("PolicyChangeCrypto sign/verify", () => {
     expect(first).not.toBe(different);
   });
 });
+
+describe("PolicyChangeCrypto with the step-up authorization (D40)", () => {
+  const stepUp = {
+    payload: {
+      version: 1,
+      nonce: "nonce-1",
+      pendingPolicyChangeId: "ppc-1",
+      action: "approve",
+      authorizedAt: "2026-08-01T00:04:00.000Z",
+      expiresAt: "2026-08-01T00:09:00.000Z",
+    },
+    signature: "c2lnbmF0dXJl",
+    keyId: "checker-1",
+    algorithm: "ed25519",
+  } as unknown as PolicyChangeApprovalRecord["stepUpAuthorization"];
+
+  it("signs and verifies a record that carries its step-up authorization, through JSON", async () => {
+    const crypto = new PolicyChangeCrypto();
+    const draft = draftRecord({ stepUpAuthorization: stepUp });
+
+    const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);
+    const record: PolicyChangeApprovalRecord = { ...draft, signature };
+    const transported = JSON.parse(
+      JSON.stringify(record),
+    ) as PolicyChangeApprovalRecord;
+
+    await expect(crypto.verify(transported)).resolves.toBe(true);
+  });
+
+  it("rejects a record whose embedded step-up authorization was altered after signing", async () => {
+    const crypto = new PolicyChangeCrypto();
+    const draft = draftRecord({ stepUpAuthorization: stepUp });
+
+    const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);
+    const record: PolicyChangeApprovalRecord = { ...draft, signature };
+    const tampered = JSON.parse(
+      JSON.stringify(record),
+    ) as PolicyChangeApprovalRecord & {
+      stepUpAuthorization: { payload: { action: string } };
+    };
+    tampered.stepUpAuthorization.payload.action = "reject";
+
+    await expect(crypto.verify(tampered)).resolves.toBe(false);
+  });
+});

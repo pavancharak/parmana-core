@@ -2,10 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  BUILT_IN_CONNECTOR_VARIABLES,
-  createSandboxOptions,
-} from "../../src/bootstrap/createSandboxOptions.js";
+import { createSandboxOptions } from "../../src/bootstrap/createSandboxOptions.js";
 import { parseCorsOrigins } from "../../src/middleware/cors.js";
 
 /**
@@ -71,21 +68,6 @@ describe("createSandboxOptions", () => {
     expect(() => createSandboxOptions({ PARMANA_SANDBOX: "yes" })).toThrow(
       /PARMANA_SANDBOX must be/,
     );
-  });
-
-  it.each(BUILT_IN_CONNECTOR_VARIABLES)(
-    "refuses sandbox mode while %s is set",
-    (name) => {
-      expect(() => createSandboxOptions({ ...SANDBOX, [name]: "x" })).toThrow(
-        new RegExp(`built in connector is configured: ${name}`),
-      );
-    },
-  );
-
-  it("refuses a connector variable that is defined but empty, as the connector factories register one for it", () => {
-    expect(() =>
-      createSandboxOptions({ ...SANDBOX, PAYTM_CONNECTOR_URL: "" }),
-    ).toThrow(/PAYTM_CONNECTOR_URL/);
   });
 
   it("refuses sandbox mode with caller authentication disabled", () => {

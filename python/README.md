@@ -79,9 +79,9 @@ transaction = create_business_transaction(
     signals={
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 1000,
+        "amount": 1000,
         "riskScore": 5,
         "vendorId": "vendor://payments",
     },

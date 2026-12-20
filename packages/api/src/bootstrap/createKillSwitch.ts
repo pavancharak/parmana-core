@@ -24,7 +24,9 @@ import { assertProbeKeyEntryFromEnv } from "./assertProbeKeyEntry.js";
  * must be stated as "true" or "false" when the switch is on: production sets it
  * to "true" (ADR-0017 decision 1), and nothing defaults it.
  */
-export function createKillSwitch(): KillSwitchService | undefined {
+export function createKillSwitch(
+  onTripped?: ((at: Date) => Promise<void>) | undefined,
+): KillSwitchService | undefined {
   const enabled = process.env.KILL_SWITCH_ENABLED;
 
   if (enabled === undefined || enabled.trim() === "" || enabled === "false") {
@@ -54,6 +56,7 @@ export function createKillSwitch(): KillSwitchService | undefined {
     resetNeedsSecondOperator: twoPerson === "true",
     probes: new PostgresKillSwitchProbeLog(pool),
     alerts: createAlertSink(),
+    onTripped,
   };
 
   return new KillSwitchService(new PostgresKillSwitchStore(pool), options);

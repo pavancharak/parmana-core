@@ -132,7 +132,7 @@ const startCommand = [
   `  PARMANA_KEY_DIR=${q(keyDir)} \\`,
   `  PARMANA_POLICY_DIR=${q(join(configDir, "policies"))} \\`,
   `  PARMANA_API_KEYS="$(cat ${q(join(configDir, "api-keys.json"))})" \\`,
-  `  POLICY_CHANGE_CHECKERS='{"vendor-payment":["checker"]}' \\`,
+  `  POLICY_CHANGE_CHECKERS='{"disbursement":["checker"]}' \\`,
   `  PARMANA_TEST_APPROVER_PUBLIC_KEY_FILE=${q(join(configDir, `${approverBase}.public.pem`))} \\`,
   `  npx tsx packages/api/src/server.ts`,
 ].join("\n");

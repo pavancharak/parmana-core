@@ -39,7 +39,7 @@ function setup() {
         keyId: "approver-1-key-1",
         publicKey: approverKeys.publicKey,
         revoked: false,
-        capabilities: ["paytm:refund"],
+        capabilities: ["billing:adjust"],
       },
     ]),
     nonceStore: new MemoryNonceStore(),
@@ -58,10 +58,10 @@ async function signWith(
       approverId: "approver-1",
       keyId: "approver-1-key-1",
       requestFacts: {
-        action: "paytm:refund",
+        action: "billing:adjust",
         intentParameters: { orderId: "order-1", amount: 75_000 },
       },
-      capability: "paytm:refund",
+      capability: "billing:adjust",
       resourceId,
       scope,
       ttlSeconds: 900,
@@ -88,7 +88,7 @@ const REFUND_POLICY = {
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
   approvalSignals: {
-    managerApproved: {
+    signedApproval: {
       resourceId: "parameters.orderId",
       value: "parameters.amount",
     },
@@ -98,7 +98,7 @@ const REFUND_POLICY = {
 
 function refundRequest(): SignalStateVerificationRequest {
   return {
-    action: "paytm:refund",
+    action: "billing:adjust",
     businessTransactionId: "bt-injected-1",
     intentParameters: { orderId: "order-1", amount: 75_000 },
     stage: "authorize",
@@ -107,7 +107,7 @@ function refundRequest(): SignalStateVerificationRequest {
 }
 
 const REFUSED = {
-  signalKey: "managerApproved",
+  signalKey: "signedApproval",
   declaredValue: true,
   actualValue: false,
 };
@@ -125,7 +125,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
 
     expect(
       await verifier.findViolations(refundRequest(), {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: overTheWire(approval),
       }),
     ).toEqual([]);
@@ -137,7 +137,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
 
     expect(
       await verifier.findViolations(refundRequest(), {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: overTheWire(forged),
       }),
     ).toEqual([REFUSED]);
@@ -155,7 +155,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
 
     expect(
       await verifier.findViolations(refundRequest(), {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact:
           tampered as unknown as PolicySignals["approvalArtifact"],
       }),
@@ -172,7 +172,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
 
     expect(
       await verifier.findViolations(refundRequest(), {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: overTheWire(approval),
       }),
     ).toEqual([REFUSED]);
@@ -183,7 +183,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
     const approval = overTheWire(
       await signWith(approverKeys.privateKey, REFUND_SCOPE),
     );
-    const signals = { managerApproved: true, approvalArtifact: approval };
+    const signals = { signedApproval: true, approvalArtifact: approval };
 
     expect(await verifier.findViolations(refundRequest(), signals)).toEqual([]);
     expect(await verifier.findViolations(refundRequest(), signals)).toEqual([
@@ -195,7 +195,7 @@ describe("an injected instruction cannot make a write approved (G-141)", () => {
     const verifier = setup();
 
     expect(
-      await verifier.findViolations(refundRequest(), { managerApproved: true }),
+      await verifier.findViolations(refundRequest(), { signedApproval: true }),
     ).toEqual([REFUSED]);
   });
 });

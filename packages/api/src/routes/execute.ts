@@ -2,8 +2,7 @@ import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 
 import { BusinessTransactionMapper } from "../mappers/BusinessTransactionMapper.js";
-import { isPrincipalAllowed } from "../auth/isPrincipalAllowed.js";
-import { isCapabilityAllowed } from "../auth/isCapabilityAllowed.js";
+import { enforceTransactionCaller } from "../auth/enforceTransactionCaller.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
 import { recordCallerAuditEvent } from "../auth/recordCallerAuditEvent.js";
 import {
@@ -75,136 +74,20 @@ export function createExecuteRouter(
         let transaction = BusinessTransactionMapper.fromRequest(req.body);
 
         //
-        // Caller identity binding: an authenticated caller may only
-        // submit a transaction under an authority.principalId it is
-        // actually permitted to assert (see isPrincipalAllowed.ts).
-        // Skipped only when caller-auth itself is disabled (no
-        // req.callerId at all), matching that mode's existing
-        // no-caller-identity posture. Audited the same way
-        // isCapabilityAllowed's own check just below is: a signed
-        // caller.principal_denied record, not just an HTTP response.
+        // Caller permissions for this transaction: principal, capability and
+        // tenant, and the matching audit records. Shared with the other routes
+        // that accept or release a transaction (enforceTransactionCaller.ts).
         //
-        if (req.callerId !== undefined) {
-          const principalId = transaction.authority?.principalId;
-
-          if (
-            !isPrincipalAllowed(
-              principalId,
-              req.callerId,
-              req.callerAllowedPrincipalIds,
-            )
-          ) {
-            if (auditSink) {
-              const recorded = await recordCallerAuditEvent(
-                auditSink,
-                {
-                  type: "caller.principal_denied",
-                  occurredAt: new Date().toISOString(),
-                  route: req.originalUrl,
-                  callerId: req.callerId,
-                  ...(principalId !== undefined ? { principalId } : {}),
-                  reason: "principal not allowed",
-                },
-                req,
-                next,
-              );
-
-              if (!recorded) return;
-            }
-
-            res.status(403).json({
-              error:
-                "Caller is not permitted to assert this authority.principalId.",
-            });
-            return;
-          }
-        }
-
-        //
-        // Caller capability binding: an authenticated caller may only
-        // invoke a capability (intent.action) it is explicitly
-        // permitted to invoke (see isCapabilityAllowed.ts). Runs
-        // before the transaction ever reaches application.execute()
-        // -- i.e. before CapabilityPolicyBinder/PolicyEngine.evaluate
-        // are reached -- since neither of those is caller-aware by
-        // design. Skipped only when caller-auth itself is disabled
-        // (no req.callerId at all), matching isPrincipalAllowed's own
-        // no-caller-identity posture above.
-        //
-        if (req.callerId !== undefined) {
-          const action = transaction.intent?.action;
-
-          if (!isCapabilityAllowed(action, req.callerAllowedCapabilities)) {
-            if (auditSink) {
-              const recorded = await recordCallerAuditEvent(
-                auditSink,
-                {
-                  type: "caller.capability_denied",
-                  occurredAt: new Date().toISOString(),
-                  route: req.originalUrl,
-                  callerId: req.callerId,
-                  ...(action !== undefined ? { capability: action } : {}),
-                  reason: "capability not allowed",
-                },
-                req,
-                next,
-              );
-
-              if (!recorded) return;
-            }
-
-            res.status(403).json({
-              error: "Caller is not permitted to invoke this capability.",
-              code: "CAPABILITY_NOT_ALLOWED",
-            });
-            return;
-          }
-
-          //
-          // metadata.tenantId selects the signing key (tenant.<tenantId>,
-          // TenantKeyResolver), so a caller may only name a tenant its own
-          // key lists. Otherwise any caller could have its authorization
-          // signed with another tenant's key.
-          //
-          const tenantId = transaction.metadata?.tenantId;
-
-          // null and absent both mean "no tenant" (the SDKs send null).
-          if (
-            tenantId !== undefined &&
-            tenantId !== null &&
-            !(req.callerAllowedTenantIds ?? []).includes(tenantId)
-          ) {
-            res.status(403).json({
-              error: "Caller is not permitted to act for this tenantId.",
-              code: "TENANT_NOT_ALLOWED",
-            });
-            return;
-          }
-
-          //
-          // Mirrors the "caller.capability_denied" audit write above:
-          // records which capability was actually granted, not just
-          // which ones were refused, so the caller-audit trail alone
-          // (not just execution-control's audit trail, see
-          // ExecutionAuditEvent.action) can answer "what could caller
-          // X invoke, and did they."
-          //
-          if (auditSink) {
-            const recorded = await recordCallerAuditEvent(
-              auditSink,
-              {
-                type: "caller.capability_granted",
-                occurredAt: new Date().toISOString(),
-                route: req.originalUrl,
-                callerId: req.callerId,
-                ...(action !== undefined ? { capability: action } : {}),
-              },
-              req,
-              next,
-            );
-
-            if (!recorded) return;
-          }
+        if (
+          !(await enforceTransactionCaller(
+            transaction,
+            req,
+            res,
+            next,
+            auditSink,
+          ))
+        ) {
+          return;
         }
 
         //

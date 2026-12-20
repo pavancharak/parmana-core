@@ -148,6 +148,32 @@ export class PostgresTransactionStatusEventRepository implements TransactionStat
     return result.rows[0] ? toEvent(result.rows[0]) : null;
   }
 
+  /**
+   * Declarations still RECEIVED whose RECEIVED event is older than `cutoff`.
+   * The NOT EXISTS keeps only transactions with no event after the RECEIVED one,
+   * so a transaction that has moved on is never returned.
+   */
+  async declaredBefore(
+    cutoff: Date,
+    limit: number,
+  ): Promise<readonly string[]> {
+    const result = await this.pool.query<{ business_transaction_id: string }>(
+      `SELECT e.business_transaction_id
+         FROM transaction_status_events e
+        WHERE e.status = 'RECEIVED'
+          AND e.occurred_at < $1
+          AND NOT EXISTS (
+            SELECT 1 FROM transaction_status_events n
+             WHERE n.business_transaction_id = e.business_transaction_id
+               AND n.sequence > e.sequence)
+        ORDER BY e.occurred_at ASC
+        LIMIT $2`,
+      [cutoff, limit],
+    );
+
+    return result.rows.map((row) => row.business_transaction_id);
+  }
+
   async history(
     businessTransactionId: string,
   ): Promise<readonly TransactionStatusEvent[]> {

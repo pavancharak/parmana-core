@@ -19,18 +19,18 @@ function appThatThrows(error: unknown) {
 describe("Missing connector error", () => {
   it("returns a 503 with code CONNECTOR_NOT_REGISTERED, not a bare 500", async () => {
     const response = await request(
-      appThatThrows(new ConnectorNotRegisteredError("paytm:refund")),
+      appThatThrows(new ConnectorNotRegisteredError("billing:adjust")),
     ).post("/x");
 
     expect(response.status).toBe(503);
     expect(response.body.code).toBe("CONNECTOR_NOT_REGISTERED");
-    expect(response.body.error).toContain("'paytm:refund'");
+    expect(response.body.error).toContain("'billing:adjust'");
     expect(response.body.error).toContain("Nothing was executed");
   });
 
   it("is what a registry throws for an unregistered capability", () => {
     expect(() =>
-      new InMemoryConnectorRegistry().resolveCapability("paytm:refund"),
+      new InMemoryConnectorRegistry().resolveCapability("billing:adjust"),
     ).toThrow(ConnectorNotRegisteredError);
   });
 

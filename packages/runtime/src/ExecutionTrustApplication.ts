@@ -405,6 +405,27 @@ export class ExecutionTrustApplication {
   }
 
   /**
+   * True when the declaration is expired, after moving it to EXPIRED if it is
+   * an old RECEIVED declaration (DECLARATION_MAX_AGE_MS). A release refuses
+   * an expired declaration.
+   */
+  async expireDeclarationIfStale(
+    businessTransactionId: string,
+  ): Promise<boolean> {
+    return this.statusRecorder
+      ? this.statusRecorder.expireIfStale(businessTransactionId)
+      : false;
+  }
+
+  /**
+   * The declaration expiry sweep: expires up to `limit` old RECEIVED
+   * declarations and returns how many this call expired.
+   */
+  async expireStaleDeclarations(limit = 100): Promise<number> {
+    return this.statusRecorder ? this.statusRecorder.expireStale(limit) : 0;
+  }
+
+  /**
    * Reconciliation (design section 6a). For a transaction left in EXECUTING, it
    * writes the terminal status from the execution intent for it: EXECUTED when
    * the release is recorded, FAILED when an operator recorded that nothing was

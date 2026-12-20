@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="index.html">Tutorials</a></li><li><a href="maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="refund-authorization.html" aria-current="page">Tutorial: authorize a refund</a></li><li><a href="nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -45,7 +45,7 @@
 <li><strong>A payment source confirms the payment is refundable.</strong> Parmana asks the source itself, through a registered business signal source.</li>
 <li><strong>A manager signs an approval</strong> for this payment, for at least this amount, used once.</li>
 </ol>
-<p><strong>Verification.</strong> The live <code>policies/payment-refund/1.0.0/policy.json</code> decides every case below. Tutorial 129 (<a href="https://github.com/pavancharak/parmana-core/blob/main/examples/tutorials/129-payment-refund-stand-in-source/run.ts"><code>examples/tutorials/129-payment-refund-stand-in-source/run.ts</code></a>) ran all six cases in the examples runner, and every case behaved as the policy requires. That tutorial uses an in-process stand-in for the payment source. <strong>This portal did not run a refund against a live server with a payment source.</strong> The refund flow on a server needs a registered source and a capability binding, which this portal did not set up.</p>
+<p><strong>Verification.</strong> The live <code>policies/release-with-approval/1.0.0/policy.json</code> decides every case below. Tutorial 129 (<a href="https://github.com/pavancharak/parmana-core/blob/main/examples/tutorials/129-release-with-approval-stand-in-source/run.ts"><code>examples/tutorials/129-release-with-approval-stand-in-source/run.ts</code></a>) ran all six cases in the examples runner, and every case behaved as the policy requires. That tutorial uses an in-process stand-in for the payment source. <strong>This portal did not run a refund against a live server with a payment source.</strong> The refund flow on a server needs a registered source and a capability binding, which this portal did not set up.</p>
 <h2 id="who-does-what">Who does what<a class="anchor" href="#who-does-what" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
@@ -76,7 +76,7 @@
 </tr>
 </tbody></table></div>
 <h2 id="the-policy">The policy<a class="anchor" href="#the-policy" aria-label="Link to this section">#</a></h2>
-<p><code>payment-refund@1.0.0</code> has three rules, checked in order. The first matching rule decides:</p>
+<p><code>release-with-approval@1.0.0</code> has three rules, checked in order. The first matching rule decides:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -86,13 +86,13 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><code>refuse-not-refundable</code></td>
+<td><code>refuse-not-eligible</code></td>
 <td>the source says the payment is not refundable for this amount</td>
 <td>reject</td>
 </tr>
 <tr>
 <td><code>tier-2-with-exact-approval</code></td>
-<td>the source confirms refundable, <strong>and</strong> <code>managerApproved</code> is true for this payment at this amount</td>
+<td>the source confirms refundable, <strong>and</strong> <code>signedApproval</code> is true for this payment at this amount</td>
 <td>approve</td>
 </tr>
 <tr>
@@ -111,49 +111,53 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><code>paymentRefundable</code></td>
+<td><code>eligible</code></td>
 <td>the <strong>source</strong></td>
-<td>Sourced: Parmana asks the source for the claim <code>payment.refundable</code> about <code>target</code>. The result is valid for 60 seconds (<code>maxAgeSeconds</code>). The caller must not send it.</td>
+<td>Sourced: Parmana asks the source for the claim <code>subject.eligible</code> about <code>target</code>. The result is valid for 60 seconds (<code>maxAgeSeconds</code>). The caller must not send it.</td>
 </tr>
 <tr>
-<td><code>managerApproved</code></td>
+<td><code>signedApproval</code></td>
 <td>the <strong>approval</strong></td>
 <td>Approved: true only when a signed manager approval covers the target and the amount. The approval&#39;s <code>resourceId</code> is <code>target</code>.</td>
 </tr>
 <tr>
-<td><code>refundAmount</code></td>
+<td><code>amount</code></td>
 <td>the <strong>request</strong></td>
 <td>Bound: must equal <code>parameters.amount</code>.</td>
 </tr>
 </tbody></table></div>
-<p>The policy&#39;s approve rule requires the approval, and the sourced fact is checked independently. A caller that declares <code>managerApproved: true</code> without an approval gets nothing from it.</p>
+<p>The policy&#39;s approve rule requires the approval, and the sourced fact is checked independently. A caller that declares <code>signedApproval: true</code> without an approval gets nothing from it.</p>
 <h2 id="the-request">The request<a class="anchor" href="#the-request" aria-label="Link to this section">#</a></h2>
-<p>The action is <code>payments:refund</code>. The target is the payment. The amount goes in <code>parameters.amount</code>.</p>
+<p>The action is <code>billing:adjust</code>. The target is the payment. The amount goes in <code>parameters.amount</code>.</p>
 <div class="code"><div class="code-bar"><span>typescript</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-typescript">import { createBusinessTransaction, signApproval } from "@parmana/sdk";
 
 // The manager signs, on the manager's machine:
 const approval = signApproval({
   privateKeyPem: managerPrivatePem, // the manager's Ed25519 key, held by the manager
-  approverId: "manager-priya", // registered as an approver for payments:refund
+  approverId: "manager-priya", // registered as an approver for billing:adjust
   keyId: "manager-priya-key-1",
-  capability: "payments:refund", // the action
+  capability: "billing:adjust", // the action
   resourceId: "payments/pay_ABC123", // the payment (the target), exactly
   maxAmount: 5000, // up to this amount, and not more
   ttlSeconds: 900,
 });
 
-// The refunds service builds the transaction. It does NOT send paymentRefundable.
+// The refunds service builds the transaction. It does NOT send eligible.
 const refund = createBusinessTransaction({
   principalId: "refunds-service",
   purpose: "Refund for order 7731",
-  action: "payments:refund",
+  action: "billing:adjust",
   target: "payments/pay_ABC123",
   parameters: { amount: 5000 },
-  policy: { name: "payment-refund", version: "1.0.0", schemaVersion: "1.0.0" },
+  policy: {
+    name: "release-with-approval",
+    version: "1.0.0",
+    schemaVersion: "1.0.0",
+  },
   signals: {
-    managerApproved: true, // the approval is what makes this true
+    signedApproval: true, // the approval is what makes this true
     approvalArtifact: approval,
-    refundAmount: 5000, // must equal parameters.amount
+    amount: 5000, // must equal parameters.amount
   },
 });</code></pre></div>
 <p>The example is illustrative: it shows the shape of the call. The key values, the principal and the approver registration depend on your deployment.</p>
@@ -172,7 +176,7 @@ const refund = createBusinessTransaction({
 <td>1</td>
 <td>A payment the source says is fully refunded</td>
 <td>refused</td>
-<td><code>refuse-not-refundable</code>: the source does not confirm the payment is refundable for this amount</td>
+<td><code>refuse-not-eligible</code>: the source does not confirm the payment is refundable for this amount</td>
 </tr>
 <tr>
 <td>2</td>
@@ -218,8 +222,8 @@ const refund = createBusinessTransaction({
 <p>Before a refund can run on a server, these must be in place. Each is a governance decision, and each is approved through maker-checker:</p>
 <ul>
 <li><strong>The business signal source</strong> <code>razorpay</code> (or your provider) is registered with Parmana, with its endpoint and the claims it answers. See <code>business-signal-sources</code> in the <a href="../api/endpoint-index.html">endpoint index</a>.</li>
-<li><strong>The capability <code>payments:refund</code></strong> is allowed to the refunds service&#39;s caller key (<code>allowedCapabilities</code> in <code>PARMANA_API_KEYS</code>).</li>
-<li><strong>The manager&#39;s approver key</strong> is registered for <code>payments:refund</code> through approval-issuer governance.</li>
+<li><strong>The capability <code>billing:adjust</code></strong> is allowed to the refunds service&#39;s caller key (<code>allowedCapabilities</code> in <code>PARMANA_API_KEYS</code>).</li>
+<li><strong>The manager&#39;s approver key</strong> is registered for <code>billing:adjust</code> through approval-issuer governance.</li>
 <li><strong>The connector</strong> for the provider is deployed and reached only through the gateway.</li>
 </ul>
 <h2 id="limits-of-this-tutorial">Limits of this tutorial<a class="anchor" href="#limits-of-this-tutorial" aria-label="Link to this section">#</a></h2>

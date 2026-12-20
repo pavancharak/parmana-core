@@ -125,7 +125,7 @@ jobs:
       - name: Set up Node for the repository tests
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Run the Postgres repository tests against these migrations
@@ -140,7 +140,7 @@ jobs:
       - name: Start the container in production mode
         run: |
           KEYHASH=$(printf '%s' "ci-key" | sha256sum | cut -d' ' -f1)
-          docker run -d --name parmana-prod --network host             -e NODE_ENV=production             -e PARMANA_REQUIRE_HTTPS=false             -e PARMANA_STORAGE=supabase             -e DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=verify-full"             -e PARMANA_DATABASE_CA_FILE=/etc/parmana/db-ca.pem             -e PARMANA_API_KEYS="[{\"callerId\":\"ci\",\"keyHash\":\"$KEYHASH\",\"allowedCapabilities\":[\"paytm:refund\"]}]"             -v "$PWD/keys:/app/keys:ro"             -v "$RUNNER_TEMP/pgtls/ca.crt:/etc/parmana/db-ca.pem:ro"             parmana-api
+          docker run -d --name parmana-prod --network host             -e NODE_ENV=production             -e PARMANA_REQUIRE_HTTPS=false             -e PARMANA_STORAGE=supabase             -e DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=verify-full"             -e PARMANA_DATABASE_CA_FILE=/etc/parmana/db-ca.pem             -e PARMANA_API_KEYS="[{\"callerId\":\"ci\",\"keyHash\":\"$KEYHASH\",\"allowedCapabilities\":[]}]"             -v "$PWD/keys:/app/keys:ro"             -v "$RUNNER_TEMP/pgtls/ca.crt:/etc/parmana/db-ca.pem:ro"             parmana-api
 
       - name: Check production mode answers correctly
         run: |
@@ -197,7 +197,7 @@ jobs:
       - name: Set up Node for the quickstart's signing step
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Build the scripts the quickstart runs

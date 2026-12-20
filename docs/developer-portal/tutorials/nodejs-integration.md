@@ -65,7 +65,7 @@ export function buildTransaction(
     target: order.vendorId, // what the action acts on
     parameters: { amount: order.amount, currency: "USD" },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: "2.1.0",
       schemaVersion: "1.0.0",
     },
@@ -74,9 +74,9 @@ export function buildTransaction(
       ...(approval !== undefined && { approvalArtifact: approval }),
       vendorVerified: true, // declared by the caller in this policy: a condition, not a fact Parmana verifies
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: order.amount, // bound: must equal parameters.amount
+      amount: order.amount, // bound: must equal parameters.amount
       riskScore: order.riskScore,
       vendorId: order.vendorId, // bound: must equal target
     },
@@ -86,7 +86,7 @@ export function buildTransaction(
 }
 ```
 
-**Read what your policy actually verifies.** In the `vendor-payment` policy used here, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy's decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy's owner, made in the policy file and approved through maker-checker. See [Policy management](../policies/README.md#signals).
+**Read what your policy actually verifies.** In the `disbursement` policy used here, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy's decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy's owner, made in the policy file and approved through maker-checker. See [Policy management](../policies/README.md#signals).
 
 ## Step 3: ask a human, then attach the approval
 

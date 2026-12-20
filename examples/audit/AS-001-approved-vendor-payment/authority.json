@@ -13,11 +13,7 @@
 
   "organization": "Example Corporation",
 
-  "permissions": [
-    "vendor-payment:approve",
-    "vendor-payment:view",
-    "receipt:view"
-  ],
+  "permissions": ["disbursement:approve", "disbursement:view", "receipt:view"],
 
   "issuedAt": "2026-01-01T09:00:00Z",
 

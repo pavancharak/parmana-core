@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="index.html">Tutorials</a></li><li><a href="maker-checker.html" aria-current="page">Tutorial: maker-checker approval of a policy change</a></li><li><a href="transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -80,7 +80,7 @@
 <h2 id="step-1-configure-the-people-and-the-checker">Step 1: configure the people and the checker<a class="anchor" href="#step-1-configure-the-people-and-the-checker" aria-label="Link to this section">#</a></h2>
 <p>The operator sets two things, in the server&#39;s environment:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash"># Who may approve a change to each policy. An empty list means nobody can, so approval is refused.
-POLICY_CHANGE_CHECKERS='{"vendor-payment":["checker"]}'
+POLICY_CHANGE_CHECKERS='{"disbursement":["checker"]}'
 
 # The callers. The checker's entry carries the public half of its step-up key.
 PARMANA_API_KEYS='[
@@ -95,9 +95,9 @@ PARMANA_API_KEYS='[
 import { ParmanaClient } from "@parmana/sdk";
 
 const maker = new ParmanaClient({ endpoint, apiKey: process.env.MAKER_KEY });
-const policy = JSON.parse(readFileSync("vendor-payment-2.1.1.json", "utf8"));
+const policy = JSON.parse(readFileSync("disbursement-2.1.1.json", "utf8"));
 
-const proposal = await maker.proposePolicyChange("vendor-payment", "2.1.1", {
+const proposal = await maker.proposePolicyChange("disbursement", "2.1.1", {
   proposedContent: policy,
   reason: "Lower the risk threshold from 20 to 15",
 });
@@ -145,7 +145,7 @@ console.log(approved.status); // APPROVED</code></pre></div>
 <h2 id="step-5-the-version-takes-effect">Step 5: the version takes effect<a class="anchor" href="#step-5-the-version-takes-effect" aria-label="Link to this section">#</a></h2>
 <p>Once approved, the version is the version in effect for its policy name, and the most recently approved version is the one executed. Earlier versions are superseded:</p>
 <blockquote>
-<p><code>policy &quot;vendor-payment&quot;@&quot;2.1.0&quot; was superseded: the version in effect is &quot;2.1.1&quot;, the one most recently approved.</code></p>
+<p><code>policy &quot;disbursement&quot;@&quot;2.1.0&quot; was superseded: the version in effect is &quot;2.1.1&quot;, the one most recently approved.</code></p>
 </blockquote>
 <p>Verified: after <code>2.1.1</code> was approved through the CLI, a transaction naming <code>2.1.0</code> was refused with this message. See <a href="../policies/index.html#versions-and-the-version-in-effect">Policy management</a>.</p>
 <h2 id="what-the-refusals-mean">What the refusals mean<a class="anchor" href="#what-the-refusals-mean" aria-label="Link to this section">#</a></h2>
@@ -175,8 +175,8 @@ console.log(approved.status); // APPROVED</code></pre></div>
 </tbody></table></div>
 <h2 id="the-same-flow-in-one-command-with-the-cli">The same flow in one command with the CLI<a class="anchor" href="#the-same-flow-in-one-command-with-the-cli" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash"># The maker proposes from a file:
-PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose vendor-payment-2.1.1.json \
-  --name vendor-payment --version 2.1.1 --reason "Lower the risk threshold"
+PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose disbursement-2.1.1.json \
+  --name disbursement --version 2.1.1 --reason "Lower the risk threshold"
 
 # The checker signs locally, then submits with their own token:
 parmana-ops approval sign --key-file checker-stepup.private.pem --key-id checker-step-up-key \

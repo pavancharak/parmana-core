@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="../tutorials/index.html">Tutorials</a></li><li><a href="../tutorials/maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="../tutorials/transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="../tutorials/refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="../tutorials/nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="../tutorials/python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="../tutorials/ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="../tutorials/fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="index.html">SDKs and packages</a></li><li><a href="typescript.html" aria-current="page">TypeScript SDK: @parmana/sdk</a></li><li><a href="python.html">Python SDK: parmana</a></li><li><a href="cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -410,7 +410,7 @@ const client = new ParmanaClient({
 <h3 id="execution-intents-experimental">Execution intents (experimental)<a class="anchor" href="#execution-intents-experimental" aria-label="Link to this section">#</a></h3>
 <p><code>executionIntent</code>, <code>verifyExecutionIntent</code>, <code>unfinalizedExecutionIntents</code>, <code>finalizeExecutionIntent</code> and <code>resolveExecutionIntent</code> call the <code>/execution-intents</code> routes (ADR-0012). The server reports <code>executionIntentsConfigured: false</code> unless the deployment enables execution intents, so treat these as <strong>Experimental</strong> and do not rely on them without a test against your deployment.</p>
 <h3 id="policy-v2-experimental-opt-in">Policy v2 (experimental, opt-in)<a class="anchor" href="#policy-v2-experimental-opt-in" aria-label="Link to this section">#</a></h3>
-<p><code>decidePolicyV2</code>, <code>policyV2Review</code>, <code>decidePolicyV2Review</code> and <code>policyV2Replay</code> call <code>/v2/...</code> routes. These routes are in the OpenAPI document, marked <code>x-stability: experimental</code>. The server mounts them only when <code>PARMANA_POLICY_V2_DECISIONS</code> and its related settings are set (see <a href="../reference/environment-variables.html">Environment variables</a>). Without them the routes return <code>404</code>. Status: <strong>Experimental</strong>.</p>
+<p><code>decidePolicyV2</code> takes an optional <code>{ idempotencyKey }</code>: send the same key to retry a decision safely. The first decision under a key is stored, and a retry with the same key and request returns it without recording a second decision. A key is kept for 24 hours. <code>decidePolicyV2</code>, <code>policyV2Review</code>, <code>decidePolicyV2Review</code> and <code>policyV2Replay</code> call <code>/v2/...</code> routes. These routes are in the OpenAPI document, marked <code>x-stability: experimental</code>. The server mounts them only when <code>PARMANA_POLICY_V2_DECISIONS</code> and its related settings are set (see <a href="../reference/environment-variables.html">Environment variables</a>). Without them the routes return <code>404</code>. Status: <strong>Experimental</strong>.</p>
 <h2 id="governance-changes-every-method">Governance changes: every method<a class="anchor" href="#governance-changes-every-method" aria-label="Link to this section">#</a></h2>
 <p>These methods cover the approver, external-connector, business-signal-source and authority-grant changes. Each follows the policy-change pattern: a <code>propose…Change</code> method, a <code>…Changes(status?)</code> list, and <code>approve…Change</code> and <code>reject…Change</code> for the checker, which take a step-up envelope. The table lists each one, with the request it sends. Like the policy methods above, the approve and reject calls need a human checker and a step-up envelope.</p>
 <div class="table-wrap"><table>
@@ -523,10 +523,10 @@ const client = new ParmanaClient({
 const options: CreateBusinessTransactionOptions = {
   principalId: "alice@example.com", // the person or service the action is for
   purpose: "Vendor payment approval", // why the authority exists
-  action: "payments:refund", // the capability, format namespace:name
+  action: "billing:adjust", // the capability, format namespace:name
   target: "vendor/V-100", // the resource the action acts on
   parameters: { amount: 4500, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {/* facts the policy reads; see Policy management */},
   // optional:
   businessTransactionId: undefined, // a UUID; generated when omitted
@@ -556,7 +556,7 @@ const approval = signApproval({
   privateKeyPem: readFileSync("approver.private.pem", "utf8"), // stays with the approver
   approverId: "finance-approver-1", // as registered on the server
   keyId: "finance-approver-key-1", // as registered on the server
-  capability: "payments:refund", // must match intent.action
+  capability: "billing:adjust", // must match intent.action
   resourceId: "vendor/V-100", // must match the target the policy names
   maxAmount: 5000, // optional: the largest amount approved
   ttlSeconds: 900, // optional: default 900, at most 86400
@@ -564,7 +564,7 @@ const approval = signApproval({
 <ul>
 <li>Without <code>maxAmount</code>, the approval names exactly <code>resourceId</code>. With <code>maxAmount</code>, it approves any amount up to that value on that resource, under the policy&#39;s <code>approvalSignals</code> value path.</li>
 <li>An approval is usable once. A second use is refused (tutorial 129 shows the refusal in its own run).</li>
-<li><code>signApproval</code> throws if <code>ttlSeconds</code> is not a whole number from 1 to 86400, if <code>capability</code> does not match <code>namespace:name</code>, if <code>resourceId</code> is empty, or if the key is not Ed25519.</li>
+<li><code>signApproval</code> throws if <code>ttlSeconds</code> is not a whole number from 1 to 86400, if <code>capability</code> does not match <code>namespace:name</code>, if <code>resourceId</code> is empty, or if the key is not Ed25519 or ML-DSA-65. The signature names the key&#39;s own algorithm.</li>
 </ul>
 <h2 id="policy-change-step-up-signpolicychangestepup">Policy change step-up: <code>signPolicyChangeStepUp</code><a class="anchor" href="#policy-change-step-up-signpolicychangestepup" aria-label="Link to this section">#</a></h2>
 <p>The checker signs a step-up envelope locally and sends it with their own API key.</p>

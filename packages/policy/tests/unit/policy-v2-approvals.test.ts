@@ -2,7 +2,6 @@ import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
-  APPROVER_KEY_TYPE,
   ApproverKeys,
   approvalChecker,
   isApproverKey,
@@ -60,7 +59,12 @@ function approversWith(keys: { revoked?: boolean } = {}): ApproverKeys {
 /** Signs an approval the way the console does: the approver confirms the digest of the view they read. */
 async function sign(
   v: ApprovalView = view(),
-  overrides: { value?: number; validityMinutes?: number; nonce?: string } = {},
+  overrides: {
+    value?: number;
+    validityMinutes?: number;
+    nonce?: string;
+    privateKey?: KeyObject;
+  } = {},
 ): Promise<SignedApproval> {
   return signApproval({
     view: v,
@@ -73,7 +77,7 @@ async function sign(
     },
     approverId: APPROVER,
     keyId: KEY_ID,
-    privateKey: approverPair.privateKey,
+    privateKey: overrides.privateKey ?? approverPair.privateKey,
     validityMinutes: overrides.validityMinutes ?? 15,
     nonce: overrides.nonce ?? `nonce-${Math.random().toString(36).slice(2)}`,
     now: NOW,
@@ -372,19 +376,46 @@ describe("the checker the decision flow uses", () => {
   });
 });
 
-describe("approver key algorithm (CRYPTO-INVENTORY.md, section 8.8 G)", () => {
+describe("approver key algorithm (D29 step 4, decision 10 December 2026)", () => {
   const mlDsaPair = generateKeyPairSync("ml-dsa-65");
+  const rsaPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
 
-  it("allows Ed25519 and no other algorithm as an approver key", () => {
-    expect(APPROVER_KEY_TYPE).toBe("ed25519");
+  it("allows Ed25519 and ML-DSA-65 approver keys, and no other algorithm", () => {
     expect(isApproverKey(approverPair.publicKey)).toBe(true);
-    expect(isApproverKey(mlDsaPair.publicKey)).toBe(false);
+    expect(isApproverKey(mlDsaPair.publicKey)).toBe(true);
+    expect(isApproverKey(rsaPair.publicKey)).toBe(false);
   });
 
-  it("refuses to register an ML-DSA-65 approver key", () => {
+  it("signs and verifies an approval with an ML-DSA-65 approver key", async () => {
+    const approvers = new ApproverKeys();
+    approvers.register(APPROVER, KEY_ID, pem(mlDsaPair.publicKey));
+    const checker = approvalChecker({
+      approvers,
+      nonces: new MemoryNonceStore(() => NOW),
+    });
+    const approval = await sign(view(), { privateKey: mlDsaPair.privateKey });
+
+    expect(
+      await checker("invoiceAmount", approval, {
+        resource: "INV-1001",
+        value: 9000,
+        action: "erp:pay-invoice",
+        now: NOW,
+      }),
+    ).toBe(true);
+  });
+
+  it("registers an ML-DSA-65 approver key", () => {
     const approvers = new ApproverKeys();
     expect(() =>
       approvers.register(APPROVER, KEY_ID, pem(mlDsaPair.publicKey)),
-    ).toThrow("must be Ed25519");
+    ).not.toThrow();
+  });
+
+  it("refuses to register an RSA approver key", () => {
+    const approvers = new ApproverKeys();
+    expect(() =>
+      approvers.register(APPROVER, KEY_ID, pem(rsaPair.publicKey)),
+    ).toThrow("must be one of: ed25519, ml-dsa-65");
   });
 });

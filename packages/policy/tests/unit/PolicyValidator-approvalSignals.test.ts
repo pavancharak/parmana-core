@@ -11,7 +11,7 @@ function policy(overrides: Partial<Policy> = {}): Policy {
     boundSignals: { amount: "parameters.amount" },
     unboundSignalReasons: { eligible: "Checked elsewhere." },
     approvalSignals: {
-      managerApproved: {
+      signedApproval: {
         resourceId: "parameters.orderId",
         value: "parameters.amount",
       },
@@ -22,7 +22,7 @@ function policy(overrides: Partial<Policy> = {}): Policy {
         condition: {
           all: [
             { fact: "eligible", operator: "is_true" },
-            { fact: "managerApproved", operator: "is_true" },
+            { fact: "signedApproval", operator: "is_true" },
             { fact: "amount", operator: "lte", value: 100 },
           ],
         },
@@ -50,7 +50,7 @@ describe("PolicyValidator approvalSignals", () => {
     expect(() =>
       validator.validate(
         policy({
-          approvalSignals: { managerApproved: { resourceId: "target" } },
+          approvalSignals: { signedApproval: { resourceId: "target" } },
         }),
       ),
     ).not.toThrow();
@@ -61,7 +61,7 @@ describe("PolicyValidator approvalSignals", () => {
       validator.validate(
         policy({
           approvalSignals: {
-            managerApproved: { resourceId: "target", value: "target" },
+            signedApproval: { resourceId: "target", value: "target" },
           },
         }),
       ),
@@ -73,7 +73,7 @@ describe("PolicyValidator approvalSignals", () => {
       validator.validate(
         policy({
           approvalSignals: {
-            managerApproved: {
+            signedApproval: {
               resourceId: "parameters.pullNumber",
               artifact: "managerApproval",
             },
@@ -87,25 +87,25 @@ describe("PolicyValidator approvalSignals", () => {
     [
       "a key no rule reads",
       {
-        managerApproved: { resourceId: "parameters.orderId" },
+        signedApproval: { resourceId: "parameters.orderId" },
         unusedApproved: { resourceId: "parameters.orderId", artifact: "x" },
       },
       "no rule references",
     ],
     [
       "a resource path outside the parameters",
-      { managerApproved: { resourceId: "signals.orderId" } },
+      { signedApproval: { resourceId: "signals.orderId" } },
       "resourceId must be",
     ],
     [
       "an empty resource path",
-      { managerApproved: { resourceId: "parameters." } },
+      { signedApproval: { resourceId: "parameters." } },
       "resourceId must be",
     ],
     [
       "a value path outside the parameters",
       {
-        managerApproved: {
+        signedApproval: {
           resourceId: "parameters.orderId",
           value: "signals.amount",
         },
@@ -115,7 +115,7 @@ describe("PolicyValidator approvalSignals", () => {
     [
       "an artifact name with other characters",
       {
-        managerApproved: {
+        signedApproval: {
           resourceId: "parameters.orderId",
           artifact: "approval.artifact",
         },
@@ -124,7 +124,7 @@ describe("PolicyValidator approvalSignals", () => {
     ],
     [
       "a declaration that is not an object",
-      { managerApproved: "parameters.orderId" },
+      { signedApproval: "parameters.orderId" },
       "must be an object",
     ],
   ])("rejects %s", (_name, approvalSignals, message) => {
@@ -141,7 +141,7 @@ describe("PolicyValidator approvalSignals", () => {
         policy({
           boundSignals: {
             amount: "parameters.amount",
-            managerApproved: "parameters.approved",
+            signedApproval: "parameters.approved",
           },
         }),
       ),
@@ -161,7 +161,7 @@ describe("PolicyValidator approvalSignals", () => {
         ...base,
         rules,
         approvalSignals: {
-          managerApproved: { resourceId: "parameters.orderId" },
+          signedApproval: { resourceId: "parameters.orderId" },
           financeApproved: { resourceId: "parameters.orderId" },
         },
       }),
@@ -173,7 +173,7 @@ describe("PolicyValidator approvalSignals", () => {
       validator.validate(
         policy({
           approvalSignals: {
-            managerApproved: {
+            signedApproval: {
               resourceId: "parameters.orderId",
               artifact: "eligible",
             },

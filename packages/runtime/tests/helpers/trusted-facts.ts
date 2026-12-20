@@ -17,7 +17,7 @@ export const TRUSTED_TEST_SOURCE = "trusted-test";
 export const PAYMENT_FACTS: Readonly<Record<string, unknown>> = {
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
   riskScore: 10,
 };

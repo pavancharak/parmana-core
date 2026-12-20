@@ -46,6 +46,7 @@ class BusinessTransactionStatus(str, Enum):
     EXECUTED = "EXECUTED"
     FAILED = "FAILED"
     VERIFIED = "VERIFIED"
+    EXPIRED = "EXPIRED"
 
 
 @dataclass(frozen=True)

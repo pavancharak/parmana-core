@@ -130,7 +130,7 @@ const replay = await client.replay(trustRecord.businessTransactionId);
 # Validate Policy
 
 ```typescript
-const result = await client.validatePolicy("customer-refund", "1.2.0");
+const result = await client.validatePolicy("release-with-approval", "1.2.0");
 // { valid: true, errors: [] }
 ```
 
@@ -146,10 +146,14 @@ A policy decides nothing until two different people have approved it. One propos
 import { readFileSync } from "node:fs";
 import { signPolicyChangeStepUp } from "@parmana/sdk";
 
-const change = await proposer.proposePolicyChange("customer-refund", "1.3.0", {
-  proposedContent: policyJson,
-  reason: "Adopt the customer-refund policy.",
-});
+const change = await proposer.proposePolicyChange(
+  "release-with-approval",
+  "1.3.0",
+  {
+    proposedContent: policyJson,
+    reason: "Adopt the release-with-approval policy.",
+  },
+);
 
 const stepUp = signPolicyChangeStepUp({
   pendingPolicyChangeId: change.pendingPolicyChangeId,

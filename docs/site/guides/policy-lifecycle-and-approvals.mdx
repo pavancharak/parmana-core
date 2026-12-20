@@ -43,11 +43,11 @@ sequenceDiagram
 
 A policy is a JSON file at `policies/<name>/<version>/policy.json`: `policyId`, `policyVersion`, `schemaVersion`, and ordered `rules`, where the first matching rule decides. See [Write your first policy](/guides/write-your-first-policy) for rules and operators. Three optional sections tie signals to reality:
 
-- `boundSignals`: a signal must equal a field of the request, such as `"refundAmount": "parameters.amount"`.
+- `boundSignals`: a signal must equal a field of the request, such as `"amount": "parameters.amount"`.
 - `unboundSignalReasons`: why a signal the rules read is not bound. Every fact a rule reads must be bound, declared as an approval signal, or given a reason here, or the policy is refused.
 - `approvalSignals`: signals that count as `true` only with a person's signed approval (Part 2).
 
-A new version of a live policy is a new folder, such as `customer-refund/1.2.0`, never an edit of an approved one. Check it before proposing: `npx vitest run packages/policy/tests/unit/ReferencePolicies.test.ts` validates every policy file under `policies/`.
+A new version of a live policy is a new folder, such as `release-with-approval/1.2.0`, never an edit of an approved one. Check it before proposing: `npx vitest run packages/policy/tests/unit/ReferencePolicies.test.ts` validates every policy file under `policies/`.
 
 ### 2. Set up the people, once
 
@@ -72,9 +72,9 @@ export PARMANA_ENDPOINT=https://your-parmana-host
 export PROPOSER_KEY=<the proposer's API key>
 
 printf '{"reason":"Why this should take effect.","proposedContent":%s}' \
-  "$(cat policies/customer-refund/1.2.0/policy.json)" > proposal.json
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 
-curl -s -X POST $PARMANA_ENDPOINT/policies/customer-refund/1.2.0/pending-changes \
+curl -s -X POST $PARMANA_ENDPOINT/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $PROPOSER_KEY" -H "Content-Type: application/json" \
   --data @proposal.json
 ```
@@ -83,9 +83,9 @@ curl -s -X POST $PARMANA_ENDPOINT/policies/customer-refund/1.2.0/pending-changes
 $url = "https://your-parmana-host"
 $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR((Read-Host "Proposer API key" -AsSecureString)))
 # Read as UTF-8: Windows PowerShell 5.1 Get-Content uses the local codepage and changes characters such as an em dash.
-$policy = [System.IO.File]::ReadAllText("$PWD\policies\customer-refund\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
+$policy = [System.IO.File]::ReadAllText("$PWD\policies\release-with-approval\1.2.0\policy.json", [System.Text.Encoding]::UTF8)
 $body = '{"reason":"Why this should take effect.","proposedContent":' + $policy + '}'
-$r = Invoke-RestMethod -Method Post -Uri "$url/policies/customer-refund/1.2.0/pending-changes" `
+$r = Invoke-RestMethod -Method Post -Uri "$url/policies/release-with-approval/1.0.0/pending-changes" `
   -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" `
   -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 $r.pendingPolicyChangeId
@@ -151,7 +151,7 @@ On approve, the server does this, in order, and stops at the first failure:
 
 ### 6. It takes effect
 
-For an action bound to a policy (such as `erp:invoice-pay` to `customer-refund`), the version in effect is the one with the most recent approval, so the approval is the release: no deploy. From then on:
+For an action bound to a policy (such as `erp:invoice-pay` to `release-with-approval`), the version in effect is the one with the most recent approval, so the approval is the release: no deploy. From then on:
 
 - Agents must name that version. A request naming any other version, including an older one that was approved before, is refused before any rule runs, with a message naming the version in effect.
 - To roll back, approve the older version again. The newest approval wins.
@@ -194,11 +194,11 @@ Always pass `--private-key-file`, `--key-id` and `--api-base`: the defaults name
 
 ## Part 2: a person signs off on one action
 
-Some actions need a person each time. Under `customer-refund` 1.2.0, every refund needs one. The policy declares which signal needs a signed approval, and where the request says what the approval is for:
+Some actions need a person each time. Under `release-with-approval` 1.2.0, every refund needs one. The policy declares which signal needs a signed approval, and where the request says what the approval is for:
 
 ```json
 "approvalSignals": {
-  "managerApproved": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
+  "signedApproval": { "resourceId": "parameters.orderId", "value": "parameters.amount" }
 }
 ```
 
@@ -209,12 +209,12 @@ sequenceDiagram
     participant G as Agent
     participant S as Parmana
     participant M as Manager
-    G->>S: Refund 75000, managerApproved false
+    G->>S: Refund 75000, signedApproval false
     S-->>G: 403, every refund needs a signed manager approval for this order and amount
     M->>S: Finds the refusal (Refusal Records)
     M->>M: sign-approval.ts: this order, up to 75000, 15 min, once
     M-->>G: approval.json
-    G->>S: New request, managerApproved true, approvalArtifact
+    G->>S: New request, signedApproval true, approvalArtifact
     S->>S: Verify before authorizing, use it once
     S->>S: Gateway verifies again before release
     S-->>G: 200, refund executed, signed record
@@ -241,12 +241,12 @@ npx tsx scripts/sign-approval.ts \
 The agent sends a new request with the approval signal set to `true` and the contents of `approval.json` in `signals.approvalArtifact`. Parmana checks the approver is trusted and not revoked, the Ed25519 signature, the expiry, the action, the resource and the amount taken from the request, never from the agent's signals, and that the approval was not used before. It checks again at the gateway just before release. Without a valid approval the request is refused:
 
 ```text
-Execution rejected: Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Execution rejected: Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 To find refusals waiting for a manager, query the Refusal Records for `matchedRuleId = 'reject-manager-approval-required'` (see [Human approval](/concepts/human-approval#review-refused-requests)).
 
-To see the whole flow run, without a server or AWS, run tutorial 119: `npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts`. It uses the real `customer-refund` 1.2.0 policy and shows a small refund refused without a manager, a refusal, a refused unsigned claim, a signed approval accepted and checked again before release, and an approval refused when reused, stretched to a larger amount or moved to another order.
+To see the whole flow run, without a server or AWS, run tutorial 119: `npx tsx examples/tutorials/119-human-approval-for-one-action/run.ts`. It uses the real `release-with-approval` 1.2.0 policy and shows a small refund refused without a manager, a refusal, a refused unsigned claim, a signed approval accepted and checked again before release, and an approval refused when reused, stretched to a larger amount or moved to another order.
 
 ## Where it is recorded
 

@@ -35,15 +35,15 @@ import { join } from "node:path";
 //
 // Human approval for one action: a person signs off on a single refund.
 //
-// The live policy policies/payment-refund/1.0.0/policy.json says:
+// The live policy policies/release-with-approval/1.0.0/policy.json says:
 //   * a refund is refused unless the payment source confirms the payment is
 //     refundable (the source is asked by Parmana; the agent cannot declare it);
-//   * with the source's confirmation, a refund needs managerApproved, which
+//   * with the source's confirmation, a refund needs signedApproval, which
 //     counts only with a signed approval artifact from a trusted approver for
 //     this payment (resourceId = the Intent target), at least this amount, not
 //     expired and never used before.
 //
-// managerApproved is declared in the policy's approvalSignals. The agent sends
+// signedApproval is declared in the policy's approvalSignals. The agent sends
 // no approval flag of its own: the signal is true only when the approval
 // checks out. ApprovalSignalVerifier checks it before authorization, and again,
 // without using it up, at the gateway just before release.
@@ -60,13 +60,13 @@ const repoRoot = dirname(
 
 const policy = JSON.parse(
   readFileSync(
-    join(repoRoot, "policies", "payment-refund", "1.0.0", "policy.json"),
+    join(repoRoot, "policies", "release-with-approval", "1.0.0", "policy.json"),
     "utf8",
   ),
 ) as Policy;
 new PolicyValidator().validate(policy);
 
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 
 // Stand-in payment source. Production: the payment provider's signal service.
 const PAYMENTS: Record<string, boolean> = {
@@ -77,7 +77,7 @@ const PAYMENTS: Record<string, boolean> = {
 };
 const now = new Date();
 const paymentSource: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query) => {
     if (!(query.subject in PAYMENTS)) {
       return { kind: "not_found", reason: "no such payment" };
@@ -125,8 +125,8 @@ interface RefundRequest {
 
 function signalsFor(refund: RefundRequest): PolicySignals {
   return {
-    refundAmount: refund.amount,
-    managerApproved: refund.approval !== undefined,
+    amount: refund.amount,
+    signedApproval: refund.approval !== undefined,
     // Arrives over HTTP as JSON inside the request's signals.
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),
@@ -159,7 +159,7 @@ async function decide(
     action: ACTION,
     businessTransactionId: `tutorial-119-${requestNumber}`,
     intent: { target: refund.target, parameters: { amount: refund.amount } },
-    proposedSignals: { refundAmount: refund.amount },
+    proposedSignals: { amount: refund.amount },
   });
   if (resolved.assessment.status !== BusinessValidationStatus.VALID) {
     return {

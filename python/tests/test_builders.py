@@ -25,13 +25,13 @@ BASE_KWARGS = dict(
     target="order-1",
     parameters={"orderId": "order-1", "transactionId": "txn-1", "amount": 5},
     policy=PolicyReference(
-        name="customer-refund", version="1.0.0", schema_version="1.0.0"
+        name="release-with-approval", version="1.0.0", schema_version="1.0.0"
     ),
     signals={
-        "refundEligible": True,
+        "eligible": True,
         "managerApproved": True,
         "fraudCheckPassed": True,
-        "refundAmount": 5,
+        "amount": 5,
     },
 )
 

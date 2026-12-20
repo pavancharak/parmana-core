@@ -74,7 +74,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-1",
         authorizationId: "authorization-1",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -91,9 +91,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         // Must match intent.target exactly: payment-limit/1.0.0 now
         // declares boundSignals requiring vendorId === intent.target.
@@ -179,7 +179,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-content-hash",
         authorizationId: "authorization-content-hash",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -198,9 +198,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         vendorId: "vendor://payments",
       },
@@ -271,7 +271,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-exploit",
         authorizationId: "authorization-exploit",
-        action: "payments:execute",
+        action: "workflow:execute",
         // What actually executes: an attacker-controlled account
         // for $999,999,999.
         target: "ATTACKER-CONTROLLED-ACCOUNT-9999",
@@ -292,9 +292,9 @@ describe("RuntimeEngine E2E", () => {
         // fully-verified payment to a known, verified vendor.
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 5000,
+        amount: 5000,
         riskScore: 10,
         vendorId: "VENDOR-1001",
       },
@@ -356,7 +356,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-governance-violation",
         authorizationId: "authorization-governance-violation",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -373,9 +373,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         vendorId: "vendor://payments",
       },
@@ -433,7 +433,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-governance-clean",
         authorizationId: "authorization-governance-clean",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -450,9 +450,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         vendorId: "vendor://payments",
       },
@@ -523,7 +523,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-governance-anchor",
         authorizationId: "authorization-governance-anchor",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -540,9 +540,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         vendorId: "vendor://payments",
       },
@@ -615,7 +615,7 @@ describe("RuntimeEngine E2E", () => {
       intent: {
         intentId: "intent-governance-anchor-failure",
         authorizationId: "authorization-governance-anchor-failure",
-        action: "payments:execute",
+        action: "workflow:execute",
         target: "vendor://payments",
         parameters: {
           amount: 100,
@@ -632,9 +632,9 @@ describe("RuntimeEngine E2E", () => {
       signals: {
         vendorVerified: true,
         invoiceVerified: true,
-        paymentApproved: true,
+        approved: true,
         sufficientFunds: true,
-        paymentAmount: 100,
+        amount: 100,
         riskScore: 10,
         vendorId: "vendor://payments",
       },

@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { describe, expect, it } from "vitest";
 
 import {
+  assertShellSafeArgs,
   runCommand,
   type ParsedCommand,
   type Runtime,
@@ -13,7 +14,7 @@ import { CliUsageError } from "../src/errors.js";
 
 const PENDING_ID = "00000000-0000-4000-8000-000000000001";
 const POLICY = JSON.stringify({
-  policyId: "customer-refund",
+  policyId: "release-with-approval",
   policyVersion: "1.3.0",
   rules: [],
 });
@@ -90,7 +91,7 @@ describe("policy status", () => {
       changes: [
         {
           pendingPolicyChangeId: PENDING_ID,
-          policyName: "customer-refund",
+          policyName: "release-with-approval",
           policyVersion: "1.3.0",
           status: "PENDING_APPROVAL",
           proposedBy: "maker",
@@ -98,7 +99,7 @@ describe("policy status", () => {
         },
         {
           pendingPolicyChangeId: "other",
-          policyName: "razorpay-refund",
+          policyName: "eligibility-release",
           policyVersion: "1.0.0",
           status: "PENDING_APPROVAL",
           proposedBy: "x",
@@ -111,14 +112,14 @@ describe("policy status", () => {
     });
 
     const result = await runCommand(
-      parsed("policy status", ["customer-refund", "1.3.0"]),
+      parsed("policy status", ["release-with-approval", "1.3.0"]),
       SETTINGS,
       fake.runtime,
     );
 
     expect(result.code).toBe(0);
     expect(result.text).toContain(PENDING_ID);
-    expect(result.text).not.toContain("razorpay-refund");
+    expect(result.text).not.toContain("eligibility-release");
     const [url, init] = fake.fetchMock.mock.calls[0] as unknown as [
       string,
       RequestInit,
@@ -141,7 +142,7 @@ describe("policy status", () => {
       ],
     });
     const result = await runCommand(
-      parsed("policy status", ["customer-refund", "1.3.0"]),
+      parsed("policy status", ["release-with-approval", "1.3.0"]),
       SETTINGS,
       fake.runtime,
     );
@@ -163,7 +164,7 @@ describe("policy status", () => {
 describe("policy propose", () => {
   const args = ["policy.json"];
   const values = {
-    name: "customer-refund",
+    name: "release-with-approval",
     version: "1.3.0",
     reason: "Refuse all refunds",
   };
@@ -186,13 +187,13 @@ describe("policy propose", () => {
       RequestInit,
     ];
     expect(url).toBe(
-      "https://api.example.test/policies/customer-refund/1.3.0/pending-changes",
+      "https://api.example.test/policies/release-with-approval/1.3.0/pending-changes",
     );
     const sent = JSON.parse(String(init.body)) as {
       proposedContent: { policyId: string };
       reason: string;
     };
-    expect(sent.proposedContent.policyId).toBe("customer-refund");
+    expect(sent.proposedContent.policyId).toBe("release-with-approval");
     expect(sent.reason).toBe("Refuse all refunds");
   });
 
@@ -209,7 +210,7 @@ describe("policy propose", () => {
     expect(result.code).toBe(0);
     expect(result.text).toContain("Dry run. Nothing was sent.");
     expect(result.text).toContain(
-      "POST https://api.example.test/policies/customer-refund/1.3.0/pending-changes",
+      "POST https://api.example.test/policies/release-with-approval/1.3.0/pending-changes",
     );
     expect(result.text).toContain("Authorization: Bearer ***");
     expect(fake.fetchMock).not.toHaveBeenCalled();
@@ -220,7 +221,10 @@ describe("policy propose", () => {
     const fake = fakeRuntime({ files: { "policy.json": POLICY } });
     await expect(
       runCommand(
-        parsed("policy propose", args, { ...values, name: "razorpay-refund" }),
+        parsed("policy propose", args, {
+          ...values,
+          name: "eligibility-release",
+        }),
         SETTINGS,
         fake.runtime,
       ),
@@ -386,7 +390,7 @@ describe("log commands", () => {
     const fake = fakeRuntime({});
     const result = await runCommand(
       parsed("log verify", [], {
-        policy: "customer-refund",
+        policy: "release-with-approval",
         "require-coverage": true,
       }),
       SETTINGS,
@@ -396,7 +400,7 @@ describe("log commands", () => {
     expect(fake.scripts[0]).toEqual([
       "verify",
       "--policy",
-      "customer-refund",
+      "release-with-approval",
       "--require-coverage",
     ]);
   });
@@ -456,5 +460,40 @@ describe("findUpward", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("assertShellSafeArgs (Windows shell arguments)", () => {
+  it.each([
+    ["--policy", "release-with-approval"],
+    ["--base", "origin/main"],
+    ["--base", "v1.7.0"],
+    ["--policy", "C:\\policies\\release-with-approval"],
+    ["--policy", "policy:1.0.0=rc+1@x"],
+  ])("accepts %s %s", (...args) => {
+    expect(() => assertShellSafeArgs(args)).not.toThrow();
+  });
+
+  it.each([
+    "release-with-approval & calc",
+    "x&calc",
+    "a|b",
+    "a>out.txt",
+    "a<in.txt",
+    "a^b",
+    "a%PATH%b",
+    "a!b",
+    '"quoted"',
+    "a b",
+    "a\u0000b",
+    "a\nb",
+  ])("refuses the argument %j", (arg) => {
+    expect(() => assertShellSafeArgs(["--policy", arg])).toThrow(CliUsageError);
+  });
+
+  it("refuses the whole call when any one argument is unsafe", () => {
+    expect(() =>
+      assertShellSafeArgs(["log", "--policy", "ok", "--base", "x & y"]),
+    ).toThrow(CliUsageError);
   });
 });

@@ -22,7 +22,7 @@ const CONTENT: ExecutableContent = {
 const REQUIRED = {
   decisionId: "decision-1",
   businessTransactionId: "txn-1",
-  policyName: "customer-refund",
+  policyName: "release-with-approval",
   policyVersion: "1.2.0",
   executableContent: CONTENT,
 };

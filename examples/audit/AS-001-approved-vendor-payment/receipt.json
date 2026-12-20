@@ -16,15 +16,15 @@
   },
 
   "policy": {
-    "policyId": "vendor-payment",
+    "policyId": "disbursement",
     "policyVersion": "2.0.0",
     "schemaVersion": "1.0.0"
   },
 
   "subject": {
-    "businessTransactionId": "txn-vendor-payment-000001",
-    "intentId": "intent-vendor-payment-001",
-    "authorizationId": "authorization-vendor-payment-001",
+    "businessTransactionId": "txn-disbursement-000001",
+    "intentId": "intent-disbursement-001",
+    "authorizationId": "authorization-disbursement-001",
     "authorityId": "authority-finance-manager-001"
   },
 

@@ -5,10 +5,10 @@ export interface InboundOutcomeRecord {
   readonly decisionId: string;
   readonly partnerId: string;
   readonly orderId: string;
-  readonly paymentId: string;
+  readonly subjectId: string;
   readonly amountInr: number;
-  readonly status: "refunded" | "refused" | "error";
-  readonly refundId?: string;
+  readonly status: "completed" | "refused" | "error";
+  readonly completionId?: string;
   readonly reason?: string;
   readonly recordedAt: Date;
 }

@@ -259,7 +259,7 @@ export interface Policy {
    * Example:
    *
    * {
-   *   "paymentAmount": "parameters.amount",
+   *   "amount": "parameters.amount",
    *   "vendorId": "target"
    * }
    */
@@ -306,7 +306,7 @@ export interface Policy {
    * Example:
    *
    * {
-   *   "managerApproved": {
+   *   "signedApproval": {
    *     "resourceId": "parameters.orderId",
    *     "value": "parameters.amount"
    *   }
@@ -331,9 +331,9 @@ export interface Policy {
    * Example:
    *
    * {
-   *   "refundEligible": {
+   *   "eligible": {
    *     "source": "orders-system",
-   *     "claim": "refund.eligible",
+   *     "claim": "subject.eligible",
    *     "subject": "parameters.orderId",
    *     "maxAgeSeconds": 60
    *   }
@@ -369,7 +369,7 @@ export interface SignalSourceDeclaration {
   /** The registered source to ask, such as "orders-system". */
   readonly source: string;
 
-  /** What to ask the source, such as "refund.eligible". */
+  /** What to ask the source, such as "subject.eligible". */
   readonly claim: string;
 
   /**

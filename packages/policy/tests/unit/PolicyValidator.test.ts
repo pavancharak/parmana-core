@@ -409,8 +409,8 @@ describe("PolicyValidator.findRuleConflicts", () => {
           id: "allow-refund-within-threshold",
           condition: {
             all: [
-              { fact: "capability", operator: "eq", value: "payments:refund" },
-              { fact: "paymentAmount", operator: "lte", value: 5000 },
+              { fact: "capability", operator: "eq", value: "billing:adjust" },
+              { fact: "amount", operator: "lte", value: 5000 },
             ],
           },
           outcome: { action: "approve" as never, reason: "..." },
@@ -419,8 +419,8 @@ describe("PolicyValidator.findRuleConflicts", () => {
           id: "block-refund-above-threshold",
           condition: {
             all: [
-              { fact: "capability", operator: "eq", value: "payments:refund" },
-              { fact: "paymentAmount", operator: "gt", value: 5000 },
+              { fact: "capability", operator: "eq", value: "billing:adjust" },
+              { fact: "amount", operator: "gt", value: 5000 },
             ],
           },
           outcome: { action: "reject" as never, reason: "..." },

@@ -6,31 +6,24 @@ import { readdir } from "node:fs/promises";
 
 import { resolve, sep } from "node:path";
 
-import {
-  loadConfig,
-  SignatureAlgorithms,
-  type SignatureAlgorithm,
-} from "@parmana/shared";
+import { loadConfig, type SignatureAlgorithm } from "@parmana/shared";
 
 import type { KeyMetadata, KeyProvider } from "../../KeyProvider.js";
 
 import { CryptoError } from "../../errors/CryptoError.js";
+import { isSignatureAlgorithm } from "../signature/SignatureAlgorithmRule.js";
 
 /**
  * Maps a node:crypto KeyObject's own `asymmetricKeyType` back to this
- * codebase's SignatureAlgorithm identifiers -- the same "ml-dsa-65"
+ * codebase's SignatureAlgorithm identifiers -- the same ML-DSA-65
  * internal-name alias Dilithium3SignatureProvider.ts and
  * scripts/generate-keypair.ts already use. Unrecognized key types
  * (a key file this codebase has no SignatureProvider for) throw
  * rather than silently mislabeling the key's algorithm.
  */
 function algorithmFromKeyType(keyType: string | undefined): SignatureAlgorithm {
-  if (keyType === "ed25519") {
-    return SignatureAlgorithms.ED25519;
-  }
-
-  if (keyType === "ml-dsa-65") {
-    return SignatureAlgorithms.ML_DSA_65;
+  if (isSignatureAlgorithm(keyType)) {
+    return keyType;
   }
 
   throw new CryptoError(

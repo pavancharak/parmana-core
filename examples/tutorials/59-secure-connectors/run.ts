@@ -205,7 +205,6 @@ async function main(): Promise<void> {
     identity: connectorIdentity,
     capabilities: ["sap:post-invoice"],
     policy,
-    gatewayAuthentication: attestation,
     sessionCredentials,
     executor,
     audit,
@@ -249,19 +248,22 @@ async function main(): Promise<void> {
   console.log("--------------------------------------------------");
 
   try {
-    await connector.execute({
-      authorization,
-      executableContent: content,
-      verifiedTransaction: release.verifiedTransaction,
-      executionTimestamp: release.executionTimestamp,
-      gatewayIdentity,
-      gatewaySession: {
-        sessionId: "forged",
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 30_000).toISOString(),
-        authorizationId: authorization.payload.authorizationId,
+    await connector.execute(
+      {
+        authorization,
+        executableContent: content,
+        verifiedTransaction: release.verifiedTransaction,
+        executionTimestamp: release.executionTimestamp,
+        gatewayIdentity,
+        gatewaySession: {
+          sessionId: "forged",
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 30_000).toISOString(),
+          authorizationId: authorization.payload.authorizationId,
+        },
       },
-    });
+      attestation,
+    );
 
     console.log("✗ Unexpected: execution succeeded.");
   } catch (error) {
@@ -279,7 +281,7 @@ async function main(): Promise<void> {
 
   console.log("--------------------------------------------------");
 
-  const result = await connector.execute(requestWithSession());
+  const result = await connector.execute(requestWithSession(), attestation);
 
   console.log(`Result: ${result.success ? "SUCCESS" : "FAILURE"}`);
 

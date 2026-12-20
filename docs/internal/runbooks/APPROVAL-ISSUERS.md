@@ -15,9 +15,44 @@ Two sources, in this order:
 1. **Reviewed code.** `TRUSTED_APPROVAL_ISSUERS` in `codeApprovalIssuers.ts`. Each entry names the `approverId`, the `keyId`, the public key as PEM (`publicKeyPem`), and whether it is `revoked`. Public keys are not secret, and this list is reviewed like any other code change.
 2. **A key file** (fallback). `$PARMANA_KEY_DIR/approval-issuers/<approverId>__<keyId>.public.pem`. On Vercel the key directory is filled only from `PARMANA_KEY_MATERIAL_JSON`, which cannot create that subfolder, so use source (1) on Vercel.
 
-**Startup refuses** a trusted issuer whose file is missing, whose key does not parse, whose key is not Ed25519, or that appears twice. The message names the issuer.
+**Startup refuses** a trusted issuer whose file is missing, whose key does not parse, whose key is not an approval algorithm (Ed25519 or ML-DSA-65), or that appears twice. The message names the issuer.
 
 **Current state** (check the file, do not trust this page): one entry, `manager-charak1987` / `manager-charak1987-key-1`, with `revoked: true`. No active issuer is in the code list.
+
+---
+
+## 1a. The one algorithm rule
+
+An approver key may be Ed25519 or ML-DSA-65 (decision recorded in `docs/assurance/D29-DRAFT.md`, 10 December 2026). The algorithm is always the key's own type, so a key cannot be presented under a weaker one.
+
+**Where the rule lives.** `packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts`:
+
+- `SIGNATURE_ALGORITHMS`: the algorithms an approver key may use.
+- `algorithmOfKey(key)`: the algorithm of a key, from its type. Undefined when approvals are not signed or verified with that type.
+- `signatureProviderFor(algorithm)`: the provider that signs and verifies with it.
+
+**Where it is applied.** Every approver path reads the rule, and none has its own list:
+
+- the code-configured list (`codeApprovalIssuers.ts`);
+- the stored-key lookup for maker checker (`createApprovalIssuerRegistry.ts`);
+- the approval-issuer route, which checks a key before it is stored (`routes/approval-issuers.ts`);
+- the approval verifier, for version 2 and version 3 approvals, including the downgrade check: a signature must name the algorithm its key is registered for (`packages/approval/src/ApprovalVerifier.ts`). A version 2 signature is checked with the provider for its own algorithm, not the server's configured provider;
+- the policy approver layer: signing, verification and registration (`packages/policy/src/v2/approvals.ts`, `register.ts`);
+- the SDKs: `signApproval` (TypeScript, `typescript/src/crypto/approval.ts`) and `sign_approval` (Python, `python/parmana/crypto/approval.py`) take the algorithm from the key's own type.
+
+**Source keys** are checked by `algorithmOfKey` in `packages/policy/src/v2/sourceAnswer.ts`, which delegates to the same rule. Approver and source keys therefore always accept the same algorithms.
+
+**To add an algorithm:**
+
+1. Add its `SignatureAlgorithms` entry in `packages/shared/src/config/CryptoAlgorithms.ts`.
+2. Add a provider entry in `APPROVAL_SIGNATURE_PROVIDERS` (`SignatureAlgorithmRule.ts`). The compiler stops you if it is missing. `SignatureAlgorithmRule.ts` is in a frozen directory (`docs/assurance/FROZEN_CORE.md`), so this change needs owner review and a regenerated manifest.
+3. Nothing else to change for source keys: `algorithmOfKey` delegates to the rule.
+4. Add tests in `packages/policy/tests/unit/policy-v2-approvals.test.ts` and `packages/api/tests/unit/bootstrap/build-approval-issuer-registry.test.ts`: a sign-and-verify round trip, and a registration test. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks every declared algorithm automatically; it fails if one is only half wired.
+5. Update this runbook, `docs/site/cryptography/overview.mdx` and the glossaries. Regenerate the known-answer and signed-record vectors with `npm run generate:algorithm-vectors` and `npm run generate:signed-record-vectors`, so each record covers the new algorithm.
+
+**Drift guard.** `packages/crypto/tests/unit/algorithm-literal-ratchet.test.ts` fails when a new source file names `ed25519` or `ml-dsa-65` as a string literal. Use `SignatureAlgorithms` or `algorithmOfKey` instead. The test also fails when a file on its existing list stops naming an algorithm, so the list shrinks as duplicates are consolidated.
+
+**The verifier.** `parmana-verifier` checks approvals offline, standalone, for versions 2 and 3, with the same rule, including ML-DSA-65 (`docs/FORMAT.md` there). A trust record embeds the approvals it relied on, and refuses the record when one fails (decision D39, `docs/assurance/D39-DRAFT.md`). Approver keys come from the trust file's `approvers` section, and an approval key must be valid when the record was created.
 
 ---
 
@@ -75,7 +110,7 @@ Until these are closed, the claim the system can make is that an execution match
 ## 6. Checklist before adding an issuer
 
 - The key pair was generated on a machine you control, and the private key stays with the approver.
-- The public key is Ed25519 and parses (startup will refuse otherwise).
+- The public key is Ed25519 or ML-DSA-65 and parses (startup will refuse otherwise).
 - The `approverId` and `keyId` follow the naming rule.
 - A second person has reviewed the reason for the addition.
 - The change is recorded in the PR or the approval record, with the reason.

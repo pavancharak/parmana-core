@@ -4,9 +4,9 @@
 
 **Goal.** Your payments service releases a vendor payment only when the organization's policy approves it. The policy checks the payment's facts, the amount, and the risk, and a finance approver must have signed an approval for this vendor, this amount, and this time window.
 
-**Verification.** Run against a local server from this repository. [`governed-flow.ts`](../examples/governed-quickstart/typescript/governed-flow.ts) approves and executes a payment through the `vendor-payment` policy. [`limits.ts`](../examples/governed-quickstart/typescript/limits.ts) refuses three payments that exceed the approval, the risk threshold, or the bound amount.
+**Verification.** Run against a local server from this repository. [`governed-flow.ts`](../examples/governed-quickstart/typescript/governed-flow.ts) approves and executes a payment through the `disbursement` policy. [`limits.ts`](../examples/governed-quickstart/typescript/limits.ts) refuses three payments that exceed the approval, the risk threshold, or the bound amount.
 
-> **Important.** The policy in this tutorial is the repository's example, `vendor-payment@2.1.0`. Your organization writes and owns its own policy. Which facts Parmana verifies, which the caller declares, and what the limits are, are decisions for your policy owner. The example shows the mechanism, not your rules.
+> **Important.** The policy in this tutorial is the repository's example, `disbursement@2.1.0`. Your organization writes and owns its own policy. Which facts Parmana verifies, which the caller declares, and what the limits are, are decisions for your policy owner. The example shows the mechanism, not your rules.
 
 ## Who does what
 
@@ -14,30 +14,30 @@
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Payments service**                               | Builds the payment request, asks the finance approver, calls Parmana, and calls the payment provider only when Parmana approves. |
 | **Finance approver** (a person)                    | Reviews the payment, and signs an approval for this vendor, this amount, and this window.                                        |
-| **Policy owner** (a person, through maker-checker) | Owns the `vendor-payment` policy and approves each version.                                                                      |
+| **Policy owner** (a person, through maker-checker) | Owns the `disbursement` policy and approves each version.                                                                        |
 | **`@parmana/sdk`**                                 | Sends the request and turns refusals into typed errors.                                                                          |
 | **Parmana service**                                | Checks the caller, loads the version in effect, evaluates the rules, verifies the approval, decides, and records the evidence.   |
 | **Payment provider** (through a connector)         | Moves the money. It should accept requests only from Parmana's connector.                                                        |
 
 ## What the example policy decides
 
-From `fixtures/policies/vendor-payment/2.1.0/policy.json`:
+From `fixtures/policies/disbursement/2.1.0/policy.json`:
 
-| Rule                                                                                                                                                                      | Outcome                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `humanApproved` is true, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are all true, the amount is positive, and `riskScore` is at most 20 | **approve**                                                                   |
-| `riskScore` is above 20                                                                                                                                                   | reject: "the assessed payment risk exceeds the maximum permitted threshold"   |
-| `vendorVerified` is false                                                                                                                                                 | reject: "the vendor has not been verified"                                    |
-| `invoiceVerified` is false                                                                                                                                                | reject: "the invoice has not been verified"                                   |
-| `paymentApproved` is false                                                                                                                                                | reject: "the required payment approval has not been granted"                  |
-| `sufficientFunds` is false                                                                                                                                                | reject: "Vendor payment rejected because sufficient funds are not available." |
+| Rule                                                                                                                                                               | Outcome                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `humanApproved` is true, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are all true, the amount is positive, and `riskScore` is at most 20 | **approve**                                                                   |
+| `riskScore` is above 20                                                                                                                                            | reject: "the assessed payment risk exceeds the maximum permitted threshold"   |
+| `vendorVerified` is false                                                                                                                                          | reject: "the vendor has not been verified"                                    |
+| `invoiceVerified` is false                                                                                                                                         | reject: "the invoice has not been verified"                                   |
+| `approved` is false                                                                                                                                                | reject: "the required payment approval has not been granted"                  |
+| `sufficientFunds` is false                                                                                                                                         | reject: "Vendor payment rejected because sufficient funds are not available." |
 
 Two bindings matter as much as the rules:
 
 - **The approval** is scoped to `target` (the vendor) and to `parameters.amount` (the amount). An approval for 1000 does not cover a payment of 5000.
-- **Bound signals** must equal request fields. `paymentAmount` must equal `parameters.amount`, and `vendorId` must equal `target`. A mismatch is refused before the rules run.
+- **Bound signals** must equal request fields. `amount` must equal `parameters.amount`, and `vendorId` must equal `target`. A mismatch is refused before the rules run.
 
-In this policy, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are declared by the caller. Parmana does not confirm them, because the policy has no signal source for them. If your organization needs Parmana to confirm a fact (for example, that the vendor is on an approved list), the policy must bind that fact to a registered source. Write that in the policy and approve the policy through [maker-checker](maker-checker.md).
+In this policy, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are declared by the caller. Parmana does not confirm them, because the policy has no signal source for them. If your organization needs Parmana to confirm a fact (for example, that the vendor is on an approved list), the policy must bind that fact to a registered source. Write that in the policy and approve the policy through [maker-checker](maker-checker.md).
 
 ## Step 1: approve and run the example
 
@@ -46,7 +46,7 @@ In this policy, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `suff
 npx tsx docs/developer-portal/examples/governed-quickstart/typescript/governed-flow.ts
 ```
 
-The flow proposes `vendor-payment@2.1.0`, has a checker approve it, and then executes a payment for 1000 with an approval for 1000. The output ends with `outcome: APPROVED` and `offline (SDK): valid=true`.
+The flow proposes `disbursement@2.1.0`, has a checker approve it, and then executes a payment for 1000 with an approval for 1000. The output ends with `outcome: APPROVED` and `offline (SDK): valid=true`.
 
 ## Step 2: refuse the payments that should not go through
 
@@ -62,9 +62,9 @@ refused: amount above the human approval
 refused: risk score above the policy limit
    ExecutionRejectedError HTTP 403
    Execution rejected: Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.
-refused: bound paymentAmount differs from amount
+refused: bound amount differs from amount
    ExecutionRejectedError HTTP 403
-   Execution rejected: Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).
+   Execution rejected: Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).
 ```
 
 Each refusal names its reason. The first refusal reports that Parmana's independent check of the human approval returned false. The approval covers 1000 and the payment is 5000, so the check does not pass. The message does not say "amount" in so many words: it names the signal that failed.

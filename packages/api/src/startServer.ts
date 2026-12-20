@@ -7,6 +7,7 @@ import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
 
 import { assertStorageConfigured } from "./bootstrap/assertStorageConfigured.js";
+import { assertKmsOnlySigning } from "./bootstrap/assertKmsOnlySigning.js";
 import {
   assertKmsSigningKeyReachable,
   assertSecondaryKeySecretReachable,
@@ -85,6 +86,7 @@ export async function startServer(
 
   assertStorageConfigured();
   await loadKeyMaterialFromSecretsManager(loadConfig().keys.keyDirectory);
+  assertKmsOnlySigning();
   assertSigningKeyMaterialConfigured();
   await assertKmsSigningKeyReachable();
   await assertSecondaryKeySecretReachable();
@@ -95,13 +97,20 @@ export async function startServer(
 
   const executionSystem = await createExecutionSystem();
 
-  // ADR-0017: the kill switch is off unless KILL_SWITCH_ENABLED=true.
-  const killSwitch = createKillSwitch();
   const policyV2 = createPolicyV2Runtime(
     process.env,
     policyV2ChannelsFromEnv(process.env),
   );
   if (policyV2) await bootstrapPolicyV2Owner(policyV2);
+  // ADR-0017: the kill switch is off unless KILL_SWITCH_ENABLED=true. A trip closes open reviews
+  // through the policy v2 runtime, when it is on, so a reset cannot revive them.
+  const killSwitch = createKillSwitch(
+    policyV2
+      ? async (at: Date) => {
+          await policyV2.closeOpenReviews(at);
+        }
+      : undefined,
+  );
   const policyV2SweepTimer = startPolicyV2Sweeps(policyV2);
 
   const application = createApplication(
@@ -269,6 +278,17 @@ export async function startServer(
    */
   schedulePolicyGovernanceIntegrityCheck();
 
+  // Declarations that are never released are expired, so they cannot be
+  // released later. A sweep that changes nothing writes nothing. Unref'd, so
+  // it never keeps the process alive. See DECLARATION_MAX_AGE_MS.
+  const DECLARATION_SWEEP_INTERVAL_MS = 15 * 60 * 1000;
+  const declarationExpiryTimer = setInterval(() => {
+    application.expireStaleDeclarations().catch((error: unknown) => {
+      console.error("Declaration expiry sweep failed.", error);
+    });
+  }, DECLARATION_SWEEP_INTERVAL_MS);
+  declarationExpiryTimer.unref();
+
   // Graceful shutdown on SIGTERM/SIGINT — see createGracefulShutdown.ts
   // for the full reasoning and what it guards against.
   const SHUTDOWN_TIMEOUT_MS = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 10_000);
@@ -277,6 +297,7 @@ export async function startServer(
     timeoutMs: SHUTDOWN_TIMEOUT_MS,
     onShutdown: () => {
       if (policyV2SweepTimer !== undefined) clearInterval(policyV2SweepTimer);
+      clearInterval(declarationExpiryTimer);
       clearInterval(refusalOutboxTimer);
       if (outcomeReconcileTimer !== undefined)
         clearInterval(outcomeReconcileTimer);
