@@ -102,7 +102,7 @@ export const CANONICAL_CAPABILITY_POLICY_BINDINGS: ReadonlyMap<
  * `DefaultConnectorPolicy.assertAllowed` checks only that the resolved
  * connector declares the capability, never which policy authorized it.
  * A caller could therefore pair a real capability (e.g.
- * `paytm:refund`) with an unrelated, unprotected policy that
+ * `billing:adjust`) with an unrelated, unprotected policy that
  * has no `boundSignals` for it, evaluate that policy's own (looser)
  * rules against self-declared signals, and have the real, unrelated
  * `intent.parameters` executed -- bypassing the capability's intended

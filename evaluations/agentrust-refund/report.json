@@ -3,9 +3,9 @@
   "workingTreeClean": true,
   "node": "v22.22.0",
   "ranAt": "2026-10-10T19:13:30.772Z",
-  "scenario": "paytm:refund under customer-refund 1.2.0",
+  "scenario": "billing:adjust under release-with-approval 1.2.0",
   "connector": "MockPaytmConnectorServer (hermetic, in process)",
-  "limitation": "refundEligible and fraudCheckPassed are declared by the caller and not checked against any system; they can only refuse. The signed manager approval is what authorizes.",
+  "limitation": "eligible and fraudCheckPassed are declared by the caller and not checked against any system; they can only refuse. The signed manager approval is what authorizes.",
   "totalConnectorInvocations": 1,
   "cases": [
     {

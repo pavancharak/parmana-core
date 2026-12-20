@@ -143,4 +143,56 @@ describe("BusinessTrustRecordBuilder — authorization capture (NF-003)", () => 
       false,
     );
   });
+
+  it("captures the approvals the action relied on onto the record (D39)", async () => {
+    const transaction = buildTransaction();
+    const decision = buildDecision(transaction);
+    const execution = buildExecution(transaction, decision);
+    const approval = {
+      payload: {
+        version: 3 as const,
+        approvalId: "approval-1",
+        issuer: { approverId: "manager-1", keyId: "manager-1-key" },
+        issuedAt: "2026-09-07T00:00:00.000Z",
+        expiresAt: "2026-09-07T01:00:00.000Z",
+        capability: "hubspot:deal-update",
+        resourceId: "deals/1",
+        requestDigest: "digest",
+        scope: { field: "value", comparator: "lte" as const, value: 1 },
+        nonce: "nonce-1",
+      },
+      signatures: [
+        {
+          algorithm: SignatureAlgorithms.ED25519,
+          keyId: "manager-1-key",
+          signature: "sig",
+        },
+      ],
+    };
+
+    const record = await new BusinessTrustRecordBuilder().build({
+      transaction,
+      decision,
+      execution,
+      approvals: [approval],
+    });
+
+    expect(record.approvals).toEqual([approval]);
+  });
+
+  it("leaves approvals unset when the action used none", async () => {
+    const transaction = buildTransaction();
+    const decision = buildDecision(transaction);
+    const execution = buildExecution(transaction, decision);
+
+    const record = await new BusinessTrustRecordBuilder().build({
+      transaction,
+      decision,
+      execution,
+    });
+
+    expect(Object.prototype.hasOwnProperty.call(record, "approvals")).toBe(
+      false,
+    );
+  });
 });

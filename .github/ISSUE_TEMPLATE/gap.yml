@@ -1,0 +1,63 @@
+name: "[Gap] Audit gap"
+title: "[G-NNN] "
+description: Record a gap found by audit or review. Use one issue per gap ID.
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One open issue per gap ID. Before you file, search open issues for the same G-NNN.
+        Link the audit entry, and say what the code shows today.
+  - type: input
+    id: gap_id
+    attributes:
+      label: Gap ID
+      description: The number from the audit, for example 175 for G-175.
+      placeholder: "175"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is the gap
+      description: What a caller, approver or auditor cannot do today, and why it matters.
+    validations:
+      required: true
+  - type: input
+    id: code_path
+    attributes:
+      label: Code path
+      description: The file or function that shows the gap today.
+      placeholder: "packages/api/src/..."
+    validations:
+      required: true
+  - type: input
+    id: last_checked
+    attributes:
+      label: Last checked against code
+      description: The date you last read the code path (YYYY-MM-DD).
+      placeholder: "2026-12-17"
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - security
+        - testing
+        - design
+        - documentation
+        - other
+    validations:
+      required: true

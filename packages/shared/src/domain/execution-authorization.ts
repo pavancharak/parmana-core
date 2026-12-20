@@ -215,6 +215,24 @@ export interface AuthorizationBusinessCondition {
   readonly value: JsonValue;
   /** ISO-8601 UTC. After this, the fact may no longer hold. */
   readonly validUntil: string;
+  /**
+   * The source's own signed answer for this fact (D40), as received and
+   * verified: the answer message and its signature entries, each under the
+   * source's registered key. Present only for a source registered with a key.
+   * Signed as part of the authorization, so it is covered by Parmana's
+   * signature too.
+   */
+  readonly sourceAnswer?: SignedSourceAnswerRecord;
+}
+
+/**
+ * A business source's signed answer, as carried on an authorization (D40).
+ * The answer is the canonical object the source signed; each signature entry
+ * names its own algorithm and registered key id.
+ */
+export interface SignedSourceAnswerRecord {
+  readonly answer: Readonly<Record<string, JsonValue>>;
+  readonly signatures: readonly SignatureEntry[];
 }
 
 /**

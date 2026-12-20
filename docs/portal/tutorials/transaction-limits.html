@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="index.html">Tutorials</a></li><li><a href="maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="transaction-limits.html" aria-current="page">Tutorial: enforce transaction limits</a></li><li><a href="refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -59,10 +59,10 @@
 <td>The approval covers 1000; the payment asks for 5000</td>
 </tr>
 <tr>
-<td><strong>Bound amount</strong> (<code>paymentAmount</code> must equal <code>parameters.amount</code>)</td>
+<td><strong>Bound amount</strong> (<code>amount</code> must equal <code>parameters.amount</code>)</td>
 <td>The policy (<code>boundSignals</code>)</td>
 <td>The server, before the rules run</td>
-<td><code>paymentAmount=999</code> but <code>parameters.amount=1000</code></td>
+<td><code>amount=999</code> but <code>parameters.amount=1000</code></td>
 </tr>
 <tr>
 <td><strong>Policy threshold</strong> (<code>riskScore</code> at most 20)</td>
@@ -73,11 +73,11 @@
 </tbody></table></div>
 <p>Each is independent. A payment must pass all three. Meeting one does not waive another.</p>
 <h2 id="what-the-policy-says">What the policy says<a class="anchor" href="#what-the-policy-says" aria-label="Link to this section">#</a></h2>
-<p>From <code>vendor-payment@2.1.0</code>:</p>
+<p>From <code>disbursement@2.1.0</code>:</p>
 <ul>
-<li><code>boundSignals</code>: <code>paymentAmount</code> is bound to <code>parameters.amount</code>; <code>vendorId</code> is bound to <code>target</code>.</li>
+<li><code>boundSignals</code>: <code>amount</code> is bound to <code>parameters.amount</code>; <code>vendorId</code> is bound to <code>target</code>.</li>
 <li><code>approvalSignals</code>: <code>humanApproved</code> is approved by a signed approval for <code>target</code>, with the value <code>parameters.amount</code>.</li>
-<li>A rule approves only when <code>riskScore</code> is at most 20, and <code>paymentAmount</code> is greater than zero.</li>
+<li>A rule approves only when <code>riskScore</code> is at most 20, and <code>amount</code> is greater than zero.</li>
 <li>A rule rejects when <code>riskScore</code> is above 20.</li>
 </ul>
 <p>The approval&#39;s scope is the part a developer most often gets wrong. The approval is not &quot;the payment is approved&quot;. It is &quot;this approver approves up to this amount, on this target, for this window&quot;.</p>
@@ -102,7 +102,7 @@ const approval = signApproval({
     humanApproved: true,
     approvalArtifact: approval,
     // ...
-    paymentAmount: 1000, // must equal parameters.amount
+    amount: 1000, // must equal parameters.amount
     riskScore: 5, // the policy's threshold is 20
     vendorId: "vendor://payments",
   },
@@ -118,12 +118,12 @@ const approval = signApproval({
 <div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">refused: risk score above the policy limit
    ExecutionRejectedError HTTP 403
    Execution rejected: Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.</code></pre></div>
-<p><strong>3. The bound amount does not match the request.</strong> <code>paymentAmount</code> says 999; <code>parameters.amount</code> says 1000.</p>
-<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">refused: bound paymentAmount differs from amount
+<p><strong>3. The bound amount does not match the request.</strong> <code>amount</code> says 999; <code>parameters.amount</code> says 1000.</p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">refused: bound amount differs from amount
    ExecutionRejectedError HTTP 403
-   Execution rejected: Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).</code></pre></div>
+   Execution rejected: Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).</code></pre></div>
 <h2 id="run-it">Run it<a class="anchor" href="#run-it" aria-label="Link to this section">#</a></h2>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash"># With the server running and vendor-payment approved (see the fintech tutorial):
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash"># With the server running and disbursement approved (see the fintech tutorial):
 GOVERNED_POLICY_VERSION=2.1.0 npx tsx docs/developer-portal/examples/governed-quickstart/typescript/limits.ts</code></pre></div>
 <p>If any case is approved, the script prints <code>UNEXPECTED</code> and exits with code 1. If you change the policy or the approval, run it again: the refusals are the test.</p>
 <h2 id="handle-the-refusal">Handle the refusal<a class="anchor" href="#handle-the-refusal" aria-label="Link to this section">#</a></h2>
@@ -143,7 +143,7 @@ try {
 <ul>
 <li><strong>An approver needs a larger amount.</strong> A new approval, for the new amount, signed by the approver. The application does not change the amount on its own.</li>
 <li><strong>The risk threshold is too strict for your business.</strong> Change the policy. Changes are made through maker-checker, and the change is in effect only once approved.</li>
-<li><strong>The bound amount is wrong in your code.</strong> Build <code>paymentAmount</code> and <code>parameters.amount</code> from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.</li>
+<li><strong>The bound amount is wrong in your code.</strong> Build <code>amount</code> and <code>parameters.amount</code> from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.</li>
 </ul>
 <h2 id="production-notes">Production notes<a class="anchor" href="#production-notes" aria-label="Link to this section">#</a></h2>
 <ul>

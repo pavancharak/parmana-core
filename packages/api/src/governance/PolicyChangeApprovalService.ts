@@ -8,6 +8,7 @@ import {
 import type { PolicyChangeCrypto } from "@parmana/crypto";
 import {
   ConflictError,
+  type AnyPolicyChangeStepUpAuthorization,
   type PendingPolicyChange,
   type PolicyChangeApprovalRecord,
   type PolicyChangeApprovalRecordRepository,
@@ -66,6 +67,7 @@ export class PolicyChangeApprovalService {
     change: PendingPolicyChange,
     approvedBy: string,
     approverKeyId?: string,
+    stepUpAuthorization?: AnyPolicyChangeStepUpAuthorization,
   ): Promise<PolicyChangeApprovalRecord> {
     const proposedContent = change.proposedContent as unknown as Policy;
     const writeVersion = proposedContent.policyVersion;
@@ -163,6 +165,7 @@ export class PolicyChangeApprovalService {
       proposedBy: change.proposedBy,
       approvedBy,
       ...(approverKeyId !== undefined ? { approverKeyId } : {}),
+      ...(stepUpAuthorization !== undefined ? { stepUpAuthorization } : {}),
       proposedAt: change.proposedAt,
       approvedAt: new Date(),
       ...(contentHashBefore !== undefined ? { contentHashBefore } : {}),

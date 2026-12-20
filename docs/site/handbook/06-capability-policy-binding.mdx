@@ -31,7 +31,7 @@ Nothing upstream enforces that the request is actually evaluated against _that_ 
 declares, `PolicyEngine.evaluate` takes no `action` parameter at all, and the connector-level
 capability check only confirms the resolved connector declares the capability, never which
 policy authorized it. A caller could therefore pair a real capability (`erp:record-update`)
-with an unrelated, unprotected policy (say, `vendor-payment/2.0.0` at the time, which declares no
+with an unrelated, unprotected policy (say, `disbursement/2.0.0` at the time, which declares no
 `boundSignals` for that capability at all), have that unrelated policy's looser rules evaluated
 against self-declared signals, and get the real `erp:record-update` intent executed anyway,
 bypassing the capability's intended protections entirely, not merely weakening them.
@@ -51,11 +51,11 @@ effect is the one most recently approved through policy governance, so a new ver
 live when it is approved, with no deploy. Current bindings, with the version used without
 governance:
 
-| Capability        | Bound policy                 |
-| ----------------- | ---------------------------- |
-| `github:pr-fetch` | `github-pr-read` @ 1.1.0     |
-| `github:pr-merge` | `github-pr-approval` @ 1.1.0 |
-| `erp:invoice-pay` | `customer-refund` @ 1.2.0    |
+| Capability        | Bound policy                    |
+| ----------------- | ------------------------------- |
+| `github:pr-fetch` | `github-pr-read` @ 1.1.0        |
+| `github:pr-merge` | `github-pr-approval` @ 1.1.0    |
+| `erp:invoice-pay` | `release-with-approval` @ 1.2.0 |
 
 Every policy in this table needs a signed human approval for the action and its resource,
 

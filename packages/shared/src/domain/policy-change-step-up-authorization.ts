@@ -96,7 +96,7 @@ export interface PolicyChangeStepUpAuthorization {
   readonly keyId: string;
 
   /**
-   * Signature algorithm identifier. Always "ed25519" today -- step-up
+   * Signature algorithm identifier. Always Ed25519 today -- step-up
    * keys are generated exclusively as Ed25519 by generate-api-key.ts,
    * independent of the server's own configured SIGNATURE_PROVIDER
    * (that setting governs Parmana's own runtime signing key, never an

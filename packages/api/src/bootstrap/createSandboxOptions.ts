@@ -2,6 +2,7 @@ import { createPrivateKey } from "node:crypto";
 
 import { parseCorsOrigins } from "../middleware/cors.js";
 import type { SandboxApprover } from "../routes/sandbox-approvals.js";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 /**
  * Every variable a built in connector reads. Sandbox mode refuses to
@@ -11,11 +12,7 @@ import type { SandboxApprover } from "../routes/sandbox-approvals.js";
  * createConnectorRegistry and the connector and credential provider
  * factories it calls.
  */
-export const BUILT_IN_CONNECTOR_VARIABLES = [
-  "PAYTM_CONNECTOR_URL",
-  "PAYTM_CONNECTOR_SHARED_SECRET",
-  "PAYTM_CONNECTOR_TIMEOUT_MS",
-] as const;
+export const BUILT_IN_CONNECTOR_VARIABLES = [] as const;
 
 const APPROVER_VARIABLES = [
   "PARMANA_SANDBOX_APPROVER_ID",
@@ -117,7 +114,7 @@ export function createSandboxOptions(
     String(env.PARMANA_SANDBOX_APPROVER_PRIVATE_KEY).replace(/\\n/g, "\n"),
   );
 
-  if (privateKey.asymmetricKeyType !== "ed25519") {
+  if (privateKey.asymmetricKeyType !== SignatureAlgorithms.ED25519) {
     throw new Error(
       "PARMANA_SANDBOX_APPROVER_PRIVATE_KEY must be an Ed25519 private key, as every approver key is.",
     );

@@ -138,13 +138,13 @@ describe("StaticKeyAuthenticator", () => {
       {
         callerId: "orchestrator-1",
         keyHash: hashApiKey("the-real-key"),
-        allowedCapabilities: ["payments:refund"],
+        allowedCapabilities: ["billing:adjust"],
       },
     ]);
 
     await expect(authenticator.authenticate("the-real-key")).resolves.toEqual({
       callerId: "orchestrator-1",
-      allowedCapabilities: ["payments:refund"],
+      allowedCapabilities: ["billing:adjust"],
     });
   });
 

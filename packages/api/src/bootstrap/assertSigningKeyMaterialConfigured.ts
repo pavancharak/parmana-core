@@ -309,7 +309,7 @@ export async function assertSecondaryKeySecretReachable(
         "Refusing to start. Store the ml-dsa-65 private key as PEM.",
     );
   }
-  if (keyType !== "ml-dsa-65") {
+  if (keyType !== SignatureAlgorithms.ML_DSA_65) {
     throw new Error(
       `The secret "${secretId}" holds a ${keyType} key, but the secondary key must be ml-dsa-65 ` +
         "(ML-DSA-65). Refusing to start rather than fail on the first hybrid record.",

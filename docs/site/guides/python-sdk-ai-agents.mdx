@@ -9,12 +9,12 @@ executes, not the agent's own judgment call.
 ## The problem
 
 Your AI customer-service agent can refund payments. Without Parmana, the naive integration looks
-like this. `agent`, `payment_provider`, `payment_id` and `amount` are placeholders for your own objects, not names this guide defines:
+like this. `agent`, `payment_provider`, `subject_id` and `amount` are placeholders for your own objects, not names this guide defines:
 
 ```python
 # The agent decides everything, and holds the vendor's own credentials.
 if agent.decide_to_refund():
-    payment_provider.refund(payment_id, amount)
+    payment_provider.refund(subject_id, amount)
 ```
 
 Whatever the agent decides, happens. No policy, no audit trail, no proof, and the agent needs the
@@ -33,8 +33,8 @@ transaction = create_business_transaction(
     action="erp:refund",
     target="erp://invoices/INV-1",
     parameters={"amount": 100},
-    policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
-    signals={"refundAmount": 100},
+    policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
+    signals={"amount": 100},
 )
 
 try:
@@ -67,12 +67,12 @@ client = ParmanaClient(endpoint="http://localhost:3000", api_key="your-api-key")
 
 
 @tool
-def refund_payment(payment_id: str, amount: int, reason: str) -> str:
+def refund_payment(subject_id: str, amount: int, reason: str) -> str:
     """
     Refund a customer payment.
 
     Args:
-        payment_id: The payment identifier (e.g. pay_LiZx3eWa).
+        subject_id: The payment identifier (e.g. pay_LiZx3eWa).
         amount: Amount in minor units (e.g. paise, cents).
         reason: Why the refund is being requested.
 
@@ -82,19 +82,19 @@ def refund_payment(payment_id: str, amount: int, reason: str) -> str:
     # The manager's signed approval for this order and amount (every refund
     # needs one; see Human approval). It arrives from your approval flow,
     # for example the approval email.
-    approval = pending_approvals[payment_id]
+    approval = pending_approvals[subject_id]
     transaction = create_business_transaction(
         principal_id="langchain-agent",
         purpose=reason,
         action="erp:invoice-pay",
-        target=f"erp://invoices/{payment_id}",
-        parameters={"orderId": payment_id, "amount": amount},
-        policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
+        target=f"erp://invoices/{subject_id}",
+        parameters={"orderId": subject_id, "amount": amount},
+        policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
         signals={
-            "refundEligible": True,
+            "eligible": True,
             "fraudCheckPassed": True,
-            "refundAmount": amount,
-            "managerApproved": True,
+            "amount": amount,
+            "signedApproval": True,
             "approvalArtifact": approval,
         },
     )
@@ -111,7 +111,7 @@ def refund_payment(payment_id: str, amount: int, reason: str) -> str:
 ```
 
 The LLM decides _to call_ the tool; it never decides whether the refund is _allowed_, that's the
-named `customer-refund` policy's job, and the tool never touches the payment provider's own
+named `release-with-approval` policy's job, and the tool never touches the payment provider's own
 credentials.
 
 ## Pattern 2: CrewAI Task
@@ -130,23 +130,23 @@ from parmana import (
 client = ParmanaClient(endpoint="http://localhost:3000", api_key="your-api-key")
 
 
-def authorize_and_execute_refund(payment_id: str, amount: int, reason: str) -> str:
+def authorize_and_execute_refund(subject_id: str, amount: int, reason: str) -> str:
     # The manager's signed approval for this order and amount (every refund
     # needs one; see Human approval). It arrives from your approval flow,
     # for example the approval email.
-    approval = pending_approvals[payment_id]
+    approval = pending_approvals[subject_id]
     transaction = create_business_transaction(
         principal_id="crewai-customer-service",
         purpose=reason,
         action="erp:invoice-pay",
-        target=f"erp://invoices/{payment_id}",
-        parameters={"orderId": payment_id, "amount": amount},
-        policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
+        target=f"erp://invoices/{subject_id}",
+        parameters={"orderId": subject_id, "amount": amount},
+        policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
         signals={
-            "refundEligible": True,
+            "eligible": True,
             "fraudCheckPassed": True,
-            "refundAmount": amount,
-            "managerApproved": True,
+            "amount": amount,
+            "signedApproval": True,
             "approvalArtifact": approval,
         },
     )
@@ -197,7 +197,7 @@ client = ParmanaClient(endpoint="http://localhost:3000", api_key="your-api-key")
 
 
 class RefundRequest(BaseModel):
-    payment_id: str
+    subject_id: str
     amount: int
     reason: str
 
@@ -207,19 +207,19 @@ async def refund_endpoint(request: RefundRequest):
     # The manager's signed approval for this order and amount (every refund
     # needs one; see Human approval). It arrives from your approval flow,
     # for example the approval email.
-    approval = pending_approvals[request.payment_id]
+    approval = pending_approvals[request.subject_id]
     transaction = create_business_transaction(
         principal_id="ai-agent",
         purpose=request.reason,
         action="erp:invoice-pay",
-        target=f"erp://invoices/{request.payment_id}",
-        parameters={"orderId": request.payment_id, "amount": request.amount},
-        policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
+        target=f"erp://invoices/{request.subject_id}",
+        parameters={"orderId": request.subject_id, "amount": request.amount},
+        policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
         signals={
-            "refundEligible": True,
+            "eligible": True,
             "fraudCheckPassed": True,
-            "refundAmount": request.amount,
-            "managerApproved": True,
+            "amount": request.amount,
+            "signedApproval": True,
             "approvalArtifact": approval,
         },
     )
@@ -256,23 +256,23 @@ from parmana import (
 client = ParmanaClient(endpoint="http://localhost:3000", api_key="your-api-key")
 
 
-async def refund_payment_async(payment_id: str, amount: int, reason: str) -> dict:
+async def refund_payment_async(subject_id: str, amount: int, reason: str) -> dict:
     # The manager's signed approval for this order and amount (every refund
     # needs one; see Human approval). It arrives from your approval flow,
     # for example the approval email.
-    approval = pending_approvals[payment_id]
+    approval = pending_approvals[subject_id]
     transaction = create_business_transaction(
         principal_id="async-agent",
         purpose=reason,
         action="erp:invoice-pay",
-        target=f"erp://invoices/{payment_id}",
-        parameters={"orderId": payment_id, "amount": amount},
-        policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
+        target=f"erp://invoices/{subject_id}",
+        parameters={"orderId": subject_id, "amount": amount},
+        policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
         signals={
-            "refundEligible": True,
+            "eligible": True,
             "fraudCheckPassed": True,
-            "refundAmount": amount,
-            "managerApproved": True,
+            "amount": amount,
+            "signedApproval": True,
             "approvalArtifact": approval,
         },
     )
@@ -311,23 +311,23 @@ class CustomerServiceAgent:
         self.agent_id = agent_id
         self.client = ParmanaClient(endpoint=endpoint, api_key=api_key)
 
-    def refund_payment(self, payment_id: str, amount: int, reason: str) -> dict | None:
+    def refund_payment(self, subject_id: str, amount: int, reason: str) -> dict | None:
         # The manager's signed approval for this order and amount (every refund
         # needs one; see Human approval). It arrives from your approval flow,
         # for example the approval email.
-        approval = pending_approvals[payment_id]
+        approval = pending_approvals[subject_id]
         transaction = create_business_transaction(
             principal_id=self.agent_id,
             purpose=reason,
             action="erp:invoice-pay",
-            target=f"erp://invoices/{payment_id}",
-            parameters={"orderId": payment_id, "amount": amount},
-            policy=PolicyReference(name="customer-refund", version="1.2.0", schema_version="1.0.0"),
+            target=f"erp://invoices/{subject_id}",
+            parameters={"orderId": subject_id, "amount": amount},
+            policy=PolicyReference(name="release-with-approval", version="1.2.0", schema_version="1.0.0"),
             signals={
-                "refundEligible": True,
+                "eligible": True,
                 "fraudCheckPassed": True,
-                "refundAmount": amount,
-                "managerApproved": True,
+                "amount": amount,
+                "signedApproval": True,
                 "approvalArtifact": approval,
             },
         )
@@ -375,7 +375,7 @@ class CustomerServiceAgent:
     href="/guides/write-your-first-policy"
   >
     Define the policy these examples reference instead of reusing
-    `customer-refund`.
+    `release-with-approval`.
   </Card>
   <Card title="Python SDK reference" icon="python" href="/sdks/python">
     The complete, verified API surface backing every example on this page.

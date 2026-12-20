@@ -17,10 +17,10 @@ export class PostgresInboundOutcomeRepository implements InboundOutcomeRepositor
       record.decisionId,
       record.partnerId,
       record.orderId,
-      record.paymentId,
+      record.subjectId,
       record.amountInr,
       record.status,
-      record.refundId ?? null,
+      record.completionId ?? null,
       record.reason ?? null,
       record.recordedAt.toISOString(),
     ]);
@@ -37,10 +37,10 @@ export class PostgresInboundOutcomeRepository implements InboundOutcomeRepositor
       decisionId: row.decision_id,
       partnerId: row.partner_id,
       orderId: row.order_id,
-      paymentId: row.payment_id,
+      subjectId: row.subject_id,
       amountInr: Number(row.amount_inr),
       status: row.status,
-      ...(row.refund_id ? { refundId: row.refund_id } : {}),
+      ...(row.completion_id ? { completionId: row.completion_id } : {}),
       ...(row.reason ? { reason: row.reason } : {}),
       recordedAt: new Date(row.recorded_at),
     };
@@ -51,26 +51,26 @@ interface Row {
   decision_id: string;
   partner_id: string;
   order_id: string;
-  payment_id: string;
+  subject_id: string;
   amount_inr: string | number;
-  status: "refunded" | "refused" | "error";
-  refund_id: string | null;
+  status: "completed" | "refused" | "error";
+  completion_id: string | null;
   reason: string | null;
   recorded_at: string | Date;
 }
 
 const INSERT_SQL = `
   INSERT INTO inbound_outcomes (
-    decision_id, partner_id, order_id, payment_id, amount_inr,
-    status, refund_id, reason, recorded_at
+    decision_id, partner_id, order_id, subject_id, amount_inr,
+    status, completion_id, reason, recorded_at
   ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
   ON CONFLICT (decision_id) DO NOTHING
   RETURNING decision_id
 `;
 
 const SELECT_SQL = `
-  SELECT decision_id, partner_id, order_id, payment_id, amount_inr,
-         status, refund_id, reason, recorded_at
+  SELECT decision_id, partner_id, order_id, subject_id, amount_inr,
+         status, completion_id, reason, recorded_at
   FROM inbound_outcomes
   WHERE decision_id = $1
 `;

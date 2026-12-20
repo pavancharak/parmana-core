@@ -53,7 +53,7 @@ describe("Replay Engine", () => {
     const intent: Intent = {
       intentId: "intent-1",
       authorizationId: "authorization-1",
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       parameters: {},
       createdAt: new Date(),

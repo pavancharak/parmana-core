@@ -140,6 +140,7 @@ export class ApprovalSignalVerifier implements SignalStateVerifier {
         // Record who approved, for the caller. Only an approval that verified and was consumed is recorded.
         request.usedApprovals?.add({
           signalKey: approval.signalKey,
+          artifact: approval.artifact,
           approvalId: approval.artifact.payload.approvalId,
           approverId: approval.artifact.payload.issuer.approverId,
           keyId: approval.artifact.payload.issuer.keyId,

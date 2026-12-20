@@ -51,9 +51,9 @@ def build_transaction(order_id: str, vendor_id: str, amount: float, risk_score: 
         "humanApproved": approval is not None,
         "vendorVerified": True,       # declared by the caller in this policy (a condition, not a verified fact)
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": amount,      # bound: must equal parameters.amount
+        "amount": amount,      # bound: must equal parameters.amount
         "riskScore": risk_score,
         "vendorId": vendor_id,        # bound: must equal the target
     }
@@ -66,14 +66,14 @@ def build_transaction(order_id: str, vendor_id: str, amount: float, risk_score: 
         action="test:fixture-execute",              # a capability your key is allowed to invoke
         target=vendor_id,
         parameters={"amount": amount, "currency": "USD"},
-        policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+        policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
         signals=signals,
         correlation_id=order_id,
         source_system="order-service",
     )
 ```
 
-Read what the policy verifies before you rely on it. In `vendor-payment`, the `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` values are declared by the caller. Parmana does not confirm them. The decision rests on the signed human approval. See the [Node.js tutorial](nodejs-integration.md#step-2-build-the-business-transaction) and [Policy management](../policies/README.md#signals).
+Read what the policy verifies before you rely on it. In `disbursement`, the `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` values are declared by the caller. Parmana does not confirm them. The decision rests on the signed human approval. See the [Node.js tutorial](nodejs-integration.md#step-2-build-the-business-transaction) and [Policy management](../policies/README.md#signals).
 
 ## Step 4: obtain the approval
 

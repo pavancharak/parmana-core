@@ -20,7 +20,7 @@
   },
   "examples": [
     {
-      "policyId": "vendor-payment",
+      "policyId": "disbursement",
       "policyVersion": "2.0.0"
     }
   ]

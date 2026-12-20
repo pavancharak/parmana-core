@@ -269,10 +269,10 @@ const approval = pendingApprovals.get("vendor/vendor-123");
 const transaction = createBusinessTransaction({
   principalId: "alice@example.com", // must match your key's allowedPrincipalIds
   purpose: "Vendor payment approval",
-  action: "vendor-payment",
+  action: "disbursement",
   target: "vendor/vendor-123",
   parameters: { amount: 100, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {
     // No agent action is authorized without a signed human approval: a trusted
     // approver signs one for this target up to this amount (signApproval), and
@@ -281,9 +281,9 @@ const transaction = createBusinessTransaction({
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 100,
+    amount: 100,
     riskScore: 5,
     vendorId: "vendor/vendor-123", // boundSignals: SignalIntentBinder rejects this
     // request unless this exactly equals `target` above
@@ -385,9 +385,9 @@ resource and amount are in the request (`signals.approval`). It never returns th
 ```typescript
 const inEffect = await client.policyInEffect("erp:invoice-pay");
 
-inEffect.policy; // { name: "customer-refund", version: "1.2.0", schemaVersion: "1.0.0" }
-inEffect.signals.facts; // ["fraudCheckPassed", "managerApproved", "refundAmount", "refundEligible"]
-inEffect.signals.approval; // { managerApproved: { resourceId: "parameters.orderId", value: "parameters.amount" } }
+inEffect.policy; // { name: "release-with-approval", version: "1.2.0", schemaVersion: "1.0.0" }
+inEffect.signals.facts; // ["fraudCheckPassed", "signedApproval", "amount", "eligible"]
+inEffect.signals.approval; // { signedApproval: { resourceId: "parameters.orderId", value: "parameters.amount" } }
 ```
 
 Call it before every request and send `policy` exactly as returned. It throws `AuthorizationError` (403,
@@ -609,12 +609,16 @@ const proposer = new ParmanaClient({
 });
 const approver = new ParmanaClient({ endpoint, apiKey: "pk_local_... (bob)" });
 
-const change = await proposer.proposePolicyChange("customer-refund", "1.2.0", {
-  proposedContent: JSON.parse(
-    readFileSync("policies/customer-refund/1.2.0/policy.json", "utf8"),
-  ),
-  reason: "Adopt the shipped customer-refund policy.",
-});
+const change = await proposer.proposePolicyChange(
+  "release-with-approval",
+  "1.2.0",
+  {
+    proposedContent: JSON.parse(
+      readFileSync("policies/release-with-approval/1.0.0/policy.json", "utf8"),
+    ),
+    reason: "Adopt the shipped release-with-approval policy.",
+  },
+);
 
 const open = await approver.policyChanges("PENDING_APPROVAL");
 // each entry has diff.current and diff.proposed
@@ -705,7 +709,7 @@ retry behavior), per-route unit suites (`test/AuditApi.test.ts`, `test/HealthApi
 `test/RuntimeApi.test.ts`, `test/VerificationApi.test.ts`), and two integration suites that
 boot the actual `@parmana/api` Express application: real `StaticKeyAuthenticator`, real
 `PolicyEngine`, real Ed25519 signing, the real, `NODE_ENV=test`-only generic test-fixture
-connector (`createTestFixtureConnector.ts`, successor to the now-removed `vendor-payment`), on
+connector (`createTestFixtureConnector.ts`, successor to the now-removed `disbursement`), on
 a real OS-assigned TCP port, driven by the real `ParmanaClient` over real HTTP:
 `test/integration/parmana-client.integration.test.ts` (a real `401`, a real `403`, a real `400`,
 a real policy rejection, a real `404`, a real `409` duplicate, plus `version()`, `verify()`, and

@@ -7,7 +7,7 @@ export interface InboundDecisionRecord {
   readonly outcome: "approved" | "rejected";
   readonly reason?: string;
   readonly partnerId: string;
-  readonly paymentId: string;
+  readonly subjectId: string;
   readonly limitInr: number;
   readonly expiresAt: string;
   readonly audience: string;

@@ -148,7 +148,7 @@ The request body for each of the three routes below is a Business Transaction. I
     "createdAt": "2026-11-20T05:00:00.000Z"
   },
   "policy": {
-    "name": "vendor-payment",
+    "name": "disbursement",
     "version": "2.1.1",
     "schemaVersion": "1.0.0"
   },
@@ -157,9 +157,9 @@ The request body for each of the three routes below is a Business Transaction. I
     "approvalArtifact": { "…": "the signed approval, from signApproval()" },
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 1000,
+    "amount": 1000,
     "riskScore": 5,
     "vendorId": "vendor://payments"
   }
@@ -176,7 +176,7 @@ The server checks these before anything is evaluated, and returns `400` on failu
 
 The server assigns `status` and `createdAt`, and overwrites `metadata.submittedBy` with the caller's identity. The SDK builder includes `status` and `createdAt` in what it sends, and the server accepts the request, but the values you send are not used. Do not rely on them.
 
-The signal names in the example are the ones the `vendor-payment` policy reads. Each policy declares its own signals; see [Policy management](../policies/README.md).
+The signal names in the example are the ones the `disbursement` policy reads. Each policy declares its own signals; see [Policy management](../policies/README.md).
 
 The full schema is `schemas/requests/transaction-create-request.schema.json`.
 
@@ -202,7 +202,7 @@ Responses:
 | `403`  | `{"error":"Caller is not permitted to invoke this capability.","code":"CAPABILITY_NOT_ALLOWED"}`                                 | The key may not invoke this action.                                                       |
 | `403`  | `{"error":"Caller is not permitted to act for this tenantId.","code":"TENANT_NOT_ALLOWED"}`                                      | The key may not act for this tenant.                                                      |
 | `403`  | `{"error":"Caller is not permitted to assert this authority.principalId."}`                                                      | The key may not act for this principal.                                                   |
-| `404`  | `{"error":"Policy 'vendor-payment' version '2.1.0' was not found."}`                                                             | No such policy version on this server.                                                    |
+| `404`  | `{"error":"Policy 'disbursement' version '2.1.0' was not found."}`                                                               | No such policy version on this server.                                                    |
 | `409`  | `{"error":"Business Transaction '…' already exists."}`                                                                           | The id was used before. Nothing ran again.                                                |
 | `500`  | `EXECUTION_RECORD_INCOMPLETE`                                                                                                    | Released, but the signed record could not be produced. Do not retry as a new transaction. |
 | `502`  | `EXECUTION_OUTCOME_UNKNOWN`                                                                                                      | Released, and the connector call failed. Reconcile.                                       |
@@ -279,7 +279,7 @@ curl -s -X POST "$PARMANA_API_URL/transactions/$TXN_ID/execute" \
   -H "Authorization: Bearer $PARMANA_API_KEY"
 ```
 
-Responses: `200` with the record; `202` for an `EXECUTING` status; `404` if the policy version is not found; `403` as for `/execute`; `409` if the status does not allow execution (for example `VERIFIED`), or the outcome is pending. Verified: `200` with `APPROVED` for a transaction declared with `2.1.1` in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with `ExecutionRejectedError`: `policy "vendor-payment"@"2.1.0" was superseded`.
+Responses: `200` with the record; `202` for an `EXECUTING` status; `404` if the policy version is not found; `403` as for `/execute`; `409` if the status does not allow execution (for example `VERIFIED`), or the outcome is pending. Verified: `200` with `APPROVED` for a transaction declared with `2.1.1` in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with `ExecutionRejectedError`: `policy "disbursement"@"2.1.0" was superseded`.
 
 ### `GET /transactions/{businessTransactionId}/status`
 
@@ -451,7 +451,7 @@ Check a refusal record you hold. No key. The body must be a refusal record with 
 The policy bound to a capability. `capability` is required.
 
 ```bash
-curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=payments:refund"
+curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=billing:adjust"
 ```
 
 Verified: `400` with `capability is required, for example ?capability=erp:invoice-pay.` when the parameter is missing. For a capability with no binding on this build, the response is `404` with `{"error":"No policy is bound to capability \"test:fixture-execute\".","code":"CAPABILITY_NOT_BOUND"}`. Verified.
@@ -464,24 +464,24 @@ Check that a policy version can be loaded by the server, by name and version. It
 curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'
 ```
 
 ```json
 { "valid": true, "errors": [] }
 ```
 
-Verified: `200`, `valid: true`, for `vendor-payment` `2.1.0` and `payment-refund` `1.0.0`.
+Verified: `200`, `valid: true`, for `vendor-payment` `2.1.0` and `payment-refund` `1.0.0`, before the 18 December 2026 rename. Those names are now `disbursement` and `release-with-approval`. The check was not re-run under the new names.
 
 ### `POST /policies/{name}/{version}/pending-changes`
 
 Propose a policy version (maker). Operator route: requires a human caller (`USER`). The body is the policy document and a reason.
 
 ```bash
-curl -s -X POST "$PARMANA_API_URL/policies/vendor-payment/2.1.1/pending-changes" \
+curl -s -X POST "$PARMANA_API_URL/policies/disbursement/2.1.1/pending-changes" \
   -H "Authorization: Bearer $MAKER_KEY" \
   -H "Content-Type: application/json" \
-  -d "{\"proposedContent\": $(cat vendor-payment-2.1.1.json), \"reason\": \"Limit change\"}"
+  -d "{\"proposedContent\": $(cat disbursement-2.1.1.json), \"reason\": \"Limit change\"}"
 ```
 
 Responses: `201` with `pendingPolicyChangeId` and the proposal (status `PENDING_APPROVAL`). `403 NON_HUMAN_CALLER_DENIED` for a service caller. Verified: `201` and `403` for the service caller, in the maker-checker tutorial.

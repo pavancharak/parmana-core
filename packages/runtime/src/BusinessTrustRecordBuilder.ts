@@ -127,6 +127,10 @@ export class BusinessTrustRecordBuilder {
         ? { authorization: context.authorization }
         : {}),
 
+      ...(context.approvals !== undefined && context.approvals.length > 0
+        ? { approvals: context.approvals }
+        : {}),
+
       executions: [context.execution],
 
       verifications: context.verification ? [context.verification] : [],

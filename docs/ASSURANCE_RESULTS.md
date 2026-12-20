@@ -1373,3 +1373,385 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 4. Tighten the connector check to the request-bound attestation method, which binds it to the authorization id. The connector now checks the per-request attestation but does not yet verify it against the authorization id.
 
 **Phase status change:** none.
+
+### 2026-12-18: domain-agnostic core, production approval of release-with-approval, and archive of refund-signed
+
+- **Commands:**
+  - `npx vitest run`, the full suite, at `4882d0d`, as part of the `git push` preflight (`npm run check && npm run examples`). The push was blocked by this run.
+  - `npx vitest run scripts/tests/policy-approval-log.test.ts` at `cbb66bf`.
+  - `npm run policy-log:verify` at `4882d0d` (container) and at `607f2fd` (owner's Windows checkout).
+  - `npx vitest run scripts/tests/verify-governance-dir.test.ts tests/architecture/live-policies-only-in-use.test.ts` on the owner's Windows checkout at `607f2fd`.
+  - `npm run policy-log:export` on the owner's Windows checkout at `607f2fd`, with `CI_DATABASE_URL` set to the read-only reader role.
+  - `npx tsx packages/cli/src/index.ts approval submit --pending f82625e3-09b9-4312-93c9-fdae64aa8df3 --action approve ...` on the owner's Windows checkout, against the production API.
+  - Read-only SQL in the production Supabase project: the approval record, the pending change, and the column types.
+  - `npm run build`, which includes the OpenAPI lint, at `4882d0d` (container).
+- **Runtime:** container: Node v24.24.0, Linux. Full suite duration 98.98 s. Owner's machine: Windows PowerShell 5.1. Durations not recorded for the owner's runs.
+- **Commit tested:** `4882d0d` (full suite and build). `cbb66bf` (archive and governance tests). `607f2fd` (owner's Windows checkout, the same five commits as `4882d0d` with different hashes).
+- **Branch:** `claude/sweet-gates-i8a2wq` (five commits, unpushed). `claude/retired-policy-archive` (`cbb66bf`, unpushed). `sweet-gates-patched` (owner's Windows checkout, `607f2fd`).
+- **Run by:** session (Claude Code). The owner ran the Windows commands. The checker, Mamta, ran the approval signing and submit on her own machine.
+
+**Results**
+
+| Measurement                                                                                                                           | Value                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Full suite at `4882d0d`                                                                                                               | Test files: 564 passed, 4 failed, 1 skipped (569). Tests: 5314 passed, 7 failed, 2 expected fail, 1 skipped, 2 todo (5326). The failing files were the Alignment test file and three governance test files.                                           |
+| `policy-approval-log.test.ts` at `cbb66bf`                                                                                            | 20 passed, 1 failed (21). The failing test is "reports policy files with no approval or a different approved content". It fails on the base commit too: the expected order is not the sorted order.                                                   |
+| Five new archive tests at `cbb66bf`                                                                                                   | All pass: the archived file hashes to `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`; an archived match is accepted; a different hash is refused; an unknown version is refused; a key that is both live and archived is refused. |
+| `policy-log:verify` at `4882d0d` (container)                                                                                          | 55 approvals. Chain intact, every signature verifies. `policies/release-with-approval/1.0.0/policy.json` has no approval in the log.                                                                                                                  |
+| `policy-log:verify` at `607f2fd` (Windows)                                                                                            | 55 approvals. Chain intact, every signature verifies. The same policy has no approval.                                                                                                                                                                |
+| `policy-log:export` at `607f2fd` (Windows)                                                                                            | Refused, nothing written. One database record matches no policy in the repository: `e170aa36-f35d-49ab-a1ca-628ba7d47ba3` (refund-signed 1.0.0).                                                                                                      |
+| Approval submit for `f82625e3-09b9-4312-93c9-fdae64aa8df3` (Windows, production API)                                                  | Approved. Status: APPROVED. Earlier attempts: refused with `SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE` (the proposer's token), then `CHECKER_NOT_IN_SCOPE` (the checker was not in `POLICY_CHANGE_CHECKERS`). Both were fixed by the owner, not by code.   |
+| Stored `refund-signed` content, canonical SHA-256 (repository serializer and `PolicyChangeCrypto.hashPolicyContent`)                  | `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`, the same from both.                                                                                                                                                               |
+| `content_hash_after` of record `e170aa36-f35d-49ab-a1ca-628ba7d47ba3` (read in SQL)                                                   | `d0057d68f066219c730b06373b92ff421fe4be72c45631a71ad5fd757b2b573e`. Equal to the canonical hash above.                                                                                                                                                |
+| Hash of the stored `jsonb` as Postgres text (`::text`)                                                                                | Does not match (`false`). Expected: the approval hash is canonical, not textual. The first check used the wrong form, and it was corrected.                                                                                                           |
+| `verify-governance-dir` at `607f2fd` (Windows)                                                                                        | 1 of 2 failed: the ledger has no approval for `release-with-approval` 1.0.0 until the export runs.                                                                                                                                                    |
+| `live-policies-only-in-use` at `607f2fd` (Windows)                                                                                    | 1 of 2 failed: the owner's checkout holds `policies/payment-refund/`, tracked on another branch. In the container, where that folder is absent, this test passes.                                                                                     |
+| Pre-commit (gitleaks, lint, typecheck) at `cbb66bf`                                                                                   | Clean.                                                                                                                                                                                                                                                |
+| Earlier in this session, before this entry: OpenAPI lint; production `/health` and `/ready`; connector repository tests; CI smoke key | OpenAPI lint valid with 3 warnings. `/health` and `/ready` return 200. Connector tests: 361 passed, 13 skipped, at `ce40dd2`. A smoke key with no capabilities gets 401 with no key and 400 with an empty body.                                       |
+
+**Checks not run**
+
+- Full suite at `cbb66bf`: not run. The preflight blocks the push at `4882d0d`, and `cbb66bf` changes only governance files and one test file, which were run.
+- Export and verify with the archived `refund-signed` record present: not run. The container has no `CI_DATABASE_URL`.
+- Re-capture of the server-signed Alignment fixture: not run. It needs a server running this code and the owner's key.
+- Python SDK reference generator: not run. `pydoc_markdown` is not installed in the container.
+- Production deployment of the schema fix: not run. `main` is unchanged, and the fix has not been merged.
+- Mutation testing: not run. No mutation run is part of this change.
+- Live connector calls to a real provider: not run.
+
+### 2026-12-17: Node version from `.nvmrc`, preflight and architecture tests
+
+- **Commands:** `npm run build:packages`; `npx vitest run tests/architecture/node-version-pinned.test.ts`; `npm run preflight` (run by the pre-push hook at `e2f6b52f`); the architecture suite on a fresh `main` checkout after `npm run build:packages`.
+- **Runtime:** Node v24.22.2 pinned in `.nvmrc`, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432 with 75 migrations applied (`npx tsx scripts/migrate-database.ts apply`), because the `db-check` Docker step was not available.
+- **Commit tested:** `e2f6b52f` (`.nvmrc` change, merged as PR #995). Architecture suite on `main` at `0062b26a`.
+- **Branch:** `claude/node-version-from-nvmrc` (merged); `main` for the architecture suite.
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                  | Value                                                                                                   |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `node-version-pinned.test.ts` at `e2f6b52f`                  | 3 of 3 passed.                                                                                          |
+| Architecture suite, fresh `main` after `build:packages`      | 28 files passed. 635 tests passed.                                                                      |
+| Earlier architecture run on stale `dist/` (before the build) | 4 tests failed in `openapi-code-samples` and `sdk-docs-match-sdks`. Not reproduced after the build.     |
+| Full preflight at `e2f6b52f` (push)                          | Test files: 568 passed, 1 skipped (569). Tests: 5325 passed, 2 expected fail, 1 skipped, 2 todo (5330). |
+
+**Checks not run**
+
+- Mutation testing (Stryker): not run. No mutation run was part of this change.
+- Production server boot: not run.
+- Live connector calls: not run.
+- Assurance-plan runs (`docs/ASSURANCE_TESTING_PLAN.md`): not run. These checks are not assurance runs.
+- CI on `main` for the four architecture tests: not observed in this session. The failure was not reproduced locally.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Owner approves or changes `governance/decisions/2026-12-18-retired-policy-archive.md` and assigns its reference.
+2. Export and verify the `f82625e3` approval and the `e170aa36` record with the archive present, then commit the ledger files through a pull request.
+3. Alignment fixture re-capture (owner).
+4. Push the five commits on `claude/sweet-gates-i8a2wq` and `cbb66bf` after the preflight passes, or the owner decides otherwise.
+5. Rotate the PARMANA token that appeared in an earlier terminal output (owner).
+6. Rename old names in current documents and code (see `testing/documentation-update-2026-12-18-governance-and-domain-agnostic.md`).
+7. Fix or re-decide the expected order in the "reports policy files" test.
+8. Owner: review the untracked `infra/parmana-prod-signing/restore.tfplan` and `envelope.json` on the owner's checkout. Neither should be committed.
+
+**Phase status change:** none.
+
+### 2026-12-18: rename of identifiers in the developer portal sources
+
+- **Commands:** `npm run docs:portal`; `npx prettier --check` on the changed sources; `npm run docs:samples`.
+- **Runtime:** container, Node v24.24.0, Linux. `docs:samples` ran without a Parmana runtime on `127.0.0.1:3000`.
+- **Commit tested:** not yet committed when these checks ran. The working tree was based on `cbb66bf`.
+- **Branch:** `claude/retired-policy-archive`.
+- **Run by:** session (Claude Code).
+
+**Results**
+
+| Measurement                 | Value                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `docs:portal`               | Wrote 44 pages.                                                                       |
+| Prettier on changed sources | All pass.                                                                             |
+| `docs:samples`              | 182 blocks: 37 pass, 55 context, 70 dependency, 8 syntax, 12 fail, 0 timeout, 0 live. |
+
+**Checks not run**
+
+- Governed-quickstart examples against a server: not run. No server in the container.
+- TypeScript example files: not type-checked in this pass.
+- Baseline `docs:samples` on the unchanged tree: not run. The failures listed are in `.mdx` files that this change does not touch.
+
+1. Confirm in CI that the four architecture tests pass on `main` without a stale `dist/`.
+2. Vercel Node.js version is still set outside `.nvmrc`. The owner sets it to `24.x` in the dashboard (`docs/internal/runbooks/NODE-VERSION.md`, section 3).
+
+**Phase status change:** none.
+
+### 2026-12-17: kill switch closes open reviews and their alerts
+
+- **Commands:** `npx vitest run packages/policy/tests/unit/review-kill-switch.test.ts packages/api/tests/unit/killswitch-trip-hook.test.ts packages/api/tests/unit/close-open-reviews.test.ts`; `npx vitest run packages/policy packages/api/tests/unit v2-kill-switch kill-switch-release-window postgres-kill-switch` (the last three are integration files under `packages/api/tests/integration`); typecheck; Prettier `--check` on the changed files; pre-push preflight at `0450ba41`.
+- **Runtime:** Node v24.22.2, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432 (the same instance as above).
+- **Commit tested:** `b9a74047` (review expiry and trip hook) and `0450ba41` (alert closing). Preflight at `0450ba41`.
+- **Branch:** `claude/kill-switch-closes-reviews` (PR #996, open, awaiting one approval).
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                                                 | Value                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Unit tests: trip hook, review expiry and close-open-reviews (3 files)                       | 7 passed.                                                                                               |
+| `packages/policy` + `packages/api/tests/unit` + kill-switch integration files at `0450ba41` | 189 files passed. 1,710 tests passed, 1 expected fail.                                                  |
+| Kill-switch integration, 4 files, against the local Postgres                                | 11 tests passed. Run before the alert-closing commit `0450ba41`, so it does not cover that change.      |
+| Typecheck at `0450ba41`                                                                     | Passed.                                                                                                 |
+| Prettier `--check` on the changed files                                                     | Passed.                                                                                                 |
+| Pre-push preflight at `0450ba41`                                                            | Test files: 571 passed, 1 skipped (572). Tests: 5332 passed, 2 expected fail, 1 skipped, 2 todo (5337). |
+
+**Checks not run**
+
+- Mutation testing (Stryker) on the review expiry and alert closing: not run.
+- Production server boot with the kill switch tripped: not run. The behaviour is tested through unit and integration tests, not a running process.
+- Live connector calls: not run.
+- Kill-switch integration against the final `0450ba41` code: not run. The 11-test run predates the alert-closing commit.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Owner decides on the remaining names in dated records (`COVERAGE.md`, `FINDINGS.md`, `CHANGELOG.md`) and in the prose heading "Gate vendor payments" (tutorial anchor).
+2. `docs:samples` failures in `.mdx` files: owner decides whether to fix them in this line of work.
+
+**Phase status change:** none.
+
+### 2026-12-18: governance ledger, verifier fix and examples, pushed to claude/sweet-gates-i8a2wq
+
+- **Commands:** `npm run check`; `npm run examples`; `npm run check:policy-paths`; `npx vitest run typescript/test/Alignment.test.ts`; `npx vitest run scripts/tests/policy-approval-log.test.ts scripts/tests/verify-governance-dir.test.ts`; `npx vitest run tests/architecture/live-policies-only-in-use.test.ts`; `npm run policy-log:export` and `npm run policy-log:verify` on the owner's checkout.
+- **Commit tested:** `6eb506e`. Pushed to `origin/claude/sweet-gates-i8a2wq`.
+- **Runtime:** container, Node v24.24.0, Linux (pre-push preflight), local Postgres 16. Export and verify ran on the owner's Windows checkout.
+
+**Results**
+
+| Measurement                     | Value                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| Pre-push preflight              | Passed. Tests 5323 passed, 6 expected fail, 1 skipped, 2 todo. Examples completed. |
+| Alignment tests                 | 13 passed, 4 expected fail.                                                        |
+| Policy file paths               | 27 resolve.                                                                        |
+| Approval ledger                 | 57 approvals. Chain intact and every signature checks out.                         |
+| Governance tests (approval log) | 24 passed.                                                                         |
+
+**Checks not run**
+
+- Alignment fixture re-capture (GOV-4): needs a server running this code with the owner's key.
+- Live export from this environment: no reader credential here.
+
+**Phase status change:** none.
+
+**Open items**
+
+1. GOV-4: Alignment fixture re-capture (owner).
+2. Reader password rotation after it was pasted in chat (owner).
+3. GOV-8: untracked files on the owner's checkout.
+4. A failing trip hook is logged and does not undo the trip. Open reviews may stay open after a hook failure. This is a known limit recorded in PR #996.
+5. PR #996 needs one approval from someone other than the author.
+6. Re-run the kill-switch integration files against `0450ba41` to close the gap noted above.
+
+**Phase status change:** none.
+
+### 2026-12-17: documentation update for the session changes
+
+- **Commands:** pre-push preflight at `71079fb9`, run by the pre-push hook; typecheck; the architecture suite was not re-run for this commit.
+- **Runtime:** Node v24.22.2, Linux. Durations were not recorded. Local PostgreSQL 16 on port 55432.
+- **Commit tested:** `71079fb9` (`docs: record the kill switch, Node version and review changes`).
+- **Branch:** `claude/document-session-changes`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                      | Value                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Pre-push preflight at `71079fb9` | Test files: 568 passed, 1 skipped (569). Tests: 5325 passed, 2 expected fail, 1 skipped, 2 todo (5330). Passed. |
+| Typecheck at `71079fb9`          | Passed, as part of the pre-push run.                                                                            |
+
+**Checks not run**
+
+- Mutation testing (Stryker): not run.
+- Production server boot: not run.
+- Live connector calls: not run.
+- Assurance-plan runs: not run. This is a documentation change.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. The documentation update record is `testing/documentation-update-2026-12-17-session-changes.md`. It follows `testing/templates/documentation-update.md`.
+2. PR for `claude/document-session-changes` has not been opened. Open one only if asked.
+
+**Phase status change:** none.
+
+### 2026-12-19: D40 offline checks for a whole record, step-up and source answers
+
+- **Commands:**
+  - `npx tsx scripts/generate-d40-vectors.ts /root/scratch-d40-vectors/out2` (core, outside the repository)
+  - `node` checks against `parmana-verifier/src` (`verifyBusinessConditions`, `verifyPolicyChangeApproval`, `verifyExecutionTrustRecord`), run from `/root/scratch-d40-check/` with tampered copies
+  - `npm test` in `parmana-verifier` (Node)
+  - `python3 -m pytest -q` in `parmana-verifier/python` (Python)
+  - `npx prettier --check` on the changed docs and `scripts/generate-d40-vectors.ts`
+- **Runtime:** Node v24.23.0 (verifier), Linux. Durations not recorded, except Node suite 860 ms and Python suite 2.71 s.
+- **Commit tested:** core `81cb0cba` (generator); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                                 | Value                                                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Source answer (core-produced) through `verifyBusinessConditions`            | valid; 1 checked; no errors                                                           |
+| Policy change approval (core-produced) through `verifyPolicyChangeApproval` | valid; recordSignature and stepUpAuthorization true; nonce reported as not checked    |
+| Tampered source answer value                                                | refused (valid: false)                                                                |
+| Tampered policy change `policyVersion`                                      | refused (valid: false)                                                                |
+| Whole execution trust record with source answer (script-built)              | valid; trustRecordHash, signatures, authorization, sourceAnswers true; approvals null |
+| Tampered source answer in that record                                       | refused (valid: false)                                                                |
+| Tampered transaction amount in that record                                  | refused (valid: false)                                                                |
+| Verifier Node suite (`npm test`)                                            | 210 tests, 210 pass, 0 fail                                                           |
+| Verifier Python suite (`pytest`)                                            | 186 passed                                                                            |
+| Prettier on changed files                                                   | passed (see the documentation update record)                                          |
+
+**Checks not run**
+
+- Runtime-produced execution authorization and record through the offline verifier: not run. The record above was assembled by the generator script, and its authorization payload has only `version`, `authorizedAt` and `businessConditions`.
+- Step-up nonce across records: not checked by design; the verifier reports it as not checked.
+- Core `approvers` enforcement for checker keys: not implemented in core.
+- Core full vitest suite at `81cb0cba`: not run in this entry. The last full core unit and Postgres runs are recorded in the D40 work and the 19 December changelog.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Verify a runtime-produced record offline, once the generator uses the runtime path.
+2. Decide whether the step-up nonce should be checked across records, and how.
+3. Decide whether core should enforce that checker keys appear in the trust file's `approvers` section.
+4. PR #999 is unchanged; no pull request has been opened for this work.
+
+**Phase status change:** none.
+
+### 2026-12-19: D40 runtime-produced record verified offline
+
+- **Commands:**
+  - `npm run build:packages` (exit 0), needed because tests import `dist/`
+  - `npx vitest run packages/runtime/tests/unit/zz-d40-runtime-vector.tmp.test.ts` (a temporary test that runs `RuntimeEngine` and writes the record; removed from the repository afterwards, copy kept outside)
+  - `node runtime-check.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy`, `verifyExecutionTrustRecord`, with tampered copies)
+- **Runtime:** Node v24.23.0, Linux. Vitest run 776 ms to 833 ms.
+- **Commit tested:** core `505eb9dc` (working tree clean at that commit, apart from the temporary test); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                         | Value                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Build                                               | exit 0                                                                               |
+| Temporary runtime test                              | 1 passed. Decision `AUTHORIZED`. Business condition carries `sourceAnswer`.          |
+| Runtime record through `verifyExecutionTrustRecord` | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                        | refused (valid: false)                                                               |
+| Tampered transaction amount                         | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source: not run. The test used a generated source key and the test-support approver.
+- Version 2 authorization from the runtime: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `505eb9dc`: not run in this entry.
+- Mutation testing: not run.
+
+**Defect found, not fixed**
+
+- `packages/runtime/src/business-validation/TrustedSignalResolver.ts` copies `sourceAnswer` into the integrity proof only inside the branch that also copies `sourceProof`. A source giving `sourceAnswer` without `sourceProof` loses the answer silently. The HTTP source always gives both, so production is not affected today. The fix is small, but it needs an owner decision on whether it ships now.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Decide whether to fix the resolver so `sourceAnswer` is kept regardless of `sourceProof`, with a test.
+2. Run the runtime check through the HTTP source and production key configuration.
+3. Run a version 2 authorization through the same check.
+4. Decide how the step-up nonce is checked across records.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
+
+### 2026-12-19: resolver keeps a source's signed answer without sourceProof
+
+- **Commands:**
+  - `npx vitest run packages/runtime/tests/unit/trusted-signal-resolver.test.ts` (with and without the change, to show the new test covers the defect)
+  - `npm run build:packages` (exit 0)
+  - `npx vitest run packages/runtime packages/api/tests/unit/http-business-signal-source.test.ts packages/api/tests/unit/policyV2SourceEndToEnd.test.ts`
+  - `npm run typecheck` (exit 0)
+  - `npx prettier --check` on the changed files
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** the working tree on `fb85261e` plus this fix; the fix is committed with the documentation update that follows.
+- **Branch:** `ccr-56be3a77-ya84iu`
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                       | Value                                     |
+| --------------------------------- | ----------------------------------------- |
+| Resolver tests with the change    | 22 of 22 pass                             |
+| Resolver tests without the change | new test fails (1 failed, 21 passed)      |
+| Runtime and HTTP source suites    | 51 files passed; 395 tests passed, 2 todo |
+| Typecheck                         | exit 0                                    |
+| Prettier on changed files         | passed                                    |
+
+**Checks not run**
+
+- Core full vitest suite: not run in this entry.
+- Production keys and the HTTP source through the runtime check: not run.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Re-run the runtime record check (`505eb9dc`-era temporary test) with a source giving `sourceAnswer` alone, to confirm the record now carries it without `sourceProof`. Not run in this entry.
+2. Run the runtime check through the HTTP source and production keys.
+3. Run a version 2 authorization through the check.
+4. Decide the cross-record step-up nonce check.
+5. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.
+
+### 2026-12-19: runtime record check with a sourceAnswer-only source
+
+- **Commands:**
+  - Temporary test `packages/runtime/tests/unit/zz-sa-only.tmp.test.ts` (copy of the earlier runtime export test with `sourceProof` and `sourceProofVerified` removed). Run with `D40_RUNTIME_OUT=/root/scratch-d40-runtime/out-sa npx vitest run packages/runtime/tests/unit/zz-sa-only.tmp.test.ts`. Removed from the repository afterwards.
+  - `node runtime-check-sa.mjs` in `/root/scratch-d40-check/` (verifier `parseTrustPolicy` and `verifyExecutionTrustRecord`, with tampered copies).
+- **Runtime:** Node v24.23.0, Linux. Durations not recorded.
+- **Commit tested:** core `5f113efd` (resolver fix in place; working tree clean at that commit); verifier `ae05963`.
+- **Branch:** `ccr-56be3a77-ya84iu` (both repositories)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                                                            | Value                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Temporary runtime test (source gives `sourceAnswer`, no `sourceProof`) | 1 passed. Decision `AUTHORIZED`.                                                     |
+| Business condition in the runtime record                               | carries `sourceAnswer`, with 1 signature                                             |
+| Runtime record through `verifyExecutionTrustRecord`                    | valid; trustRecordHash, signatures, authorization, approvals, sourceAnswers all true |
+| Tampered source answer value                                           | refused (valid: false)                                                               |
+| Tampered transaction amount                                            | refused (valid: false)                                                               |
+
+**Checks not run**
+
+- Production keys and the HTTP business source through the runtime check: not run.
+- Version 2 runtime authorization: not run. The runtime emitted version 1, the default.
+- Core full vitest suite at `5f113efd`: not run in this entry.
+- Mutation testing: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Run the runtime check through the HTTP business source and production keys.
+2. Run a version 2 authorization through the check.
+3. Decide how the step-up nonce is checked across records.
+4. Decide whether core enforces checker-key membership in `approvers`.
+
+**Phase status change:** none.

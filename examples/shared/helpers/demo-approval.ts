@@ -48,13 +48,13 @@ const policiesDirectory = path.resolve(
  */
 const DEMO_CAPABILITIES = [
   "release-payment",
-  "vendor-payment",
+  "disbursement",
   "payment-limit",
   "reject",
   "approve",
   "expense-approval",
   "purchase-order",
-  "payments:execute",
+  "workflow:execute",
   "PAY_VENDOR",
   "test:fixture-execute",
   "tutorial:noop",

@@ -10,14 +10,14 @@ import {
 } from "../src/validate.js";
 
 const POLICY = JSON.stringify({
-  policyId: "customer-refund",
+  policyId: "release-with-approval",
   policyVersion: "1.3.0",
   rules: [],
 });
 
 describe("parsePolicyFile", () => {
   it("accepts a policy with both identity fields", () => {
-    expect(parsePolicyFile(POLICY).policyId).toBe("customer-refund");
+    expect(parsePolicyFile(POLICY).policyId).toBe("release-with-approval");
   });
 
   it.each([
@@ -36,19 +36,19 @@ describe("assertPolicyIdentity", () => {
 
   it("passes when the name and version match the file", () => {
     expect(() =>
-      assertPolicyIdentity(policy, "customer-refund", "1.3.0"),
+      assertPolicyIdentity(policy, "release-with-approval", "1.3.0"),
     ).not.toThrow();
   });
 
   it("refuses a name that differs from the file", () => {
     expect(() =>
-      assertPolicyIdentity(policy, "razorpay-refund", "1.3.0"),
+      assertPolicyIdentity(policy, "eligibility-release", "1.3.0"),
     ).toThrow(/policyId/);
   });
 
   it("refuses a version that differs from the file", () => {
     expect(() =>
-      assertPolicyIdentity(policy, "customer-refund", "1.2.0"),
+      assertPolicyIdentity(policy, "release-with-approval", "1.2.0"),
     ).toThrow(/policyVersion/);
   });
 });
@@ -57,7 +57,7 @@ describe("buildProposalBody", () => {
   it("wraps the whole policy and a trimmed reason", () => {
     const body = buildProposalBody(parsePolicyFile(POLICY), "  why  ");
     expect(body.reason).toBe("why");
-    expect(body.proposedContent.policyId).toBe("customer-refund");
+    expect(body.proposedContent.policyId).toBe("release-with-approval");
   });
 
   it("refuses an empty reason", () => {

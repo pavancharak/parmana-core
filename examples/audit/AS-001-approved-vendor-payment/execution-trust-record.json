@@ -1,7 +1,7 @@
 {
   "trustRecordId": "etr-000001",
 
-  "businessTransactionId": "txn-vendor-payment-000001",
+  "businessTransactionId": "txn-disbursement-000001",
 
   "createdAt": "2026-01-01T09:05:03Z",
 
@@ -14,10 +14,10 @@
       "decision": {
         "decisionId": "decision-000001",
 
-        "intentId": "intent-vendor-payment-001",
+        "intentId": "intent-disbursement-001",
 
         "policy": {
-          "policyId": "vendor-payment",
+          "policyId": "disbursement",
           "policyVersion": "2.0.0",
           "schemaVersion": "1.0.0"
         },
@@ -25,14 +25,14 @@
         "signals": {
           "vendorVerified": true,
           "invoiceVerified": true,
-          "paymentApproved": true,
+          "approved": true,
           "sufficientFunds": true,
-          "paymentAmount": 5000,
+          "amount": 5000,
           "currency": "USD",
           "riskScore": 10
         },
 
-        "matchedRuleId": "approve-vendor-payment",
+        "matchedRuleId": "approve-disbursement",
 
         "outcome": "APPROVED",
 

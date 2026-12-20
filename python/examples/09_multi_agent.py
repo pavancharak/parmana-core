@@ -98,7 +98,7 @@ def main() -> None:
             "humanApproved": True,
             "approvalArtifact": _approval_from_env(),
             "vendorVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "amount": 1000,
             #
             # Example multi-agent signals.

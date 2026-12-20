@@ -145,7 +145,7 @@ release, the server checks:
 A refused approval is a `403 POLICY_DENIED`, because the declared signal does not match what the server verified:
 
 ```text
-Rejected: declared signal(s) do not match independently verified state (managerApproved=true != verified managerApproved=false).
+Rejected: declared signal(s) do not match independently verified state (signedApproval=true != verified signedApproval=false).
 ```
 
 ## How a person learns an approval is needed

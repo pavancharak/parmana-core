@@ -24,7 +24,7 @@ The image runs as a non-root user and has no token in it. Pass the token when yo
 
 ```bash
 docker run --rm -e PARMANA_TOKEN -e PARMANA_API_URL=https://parmana-api-real.vercel.app \
-  -v "$PWD:/work" ghcr.io/pavancharak/parmana-cli:<version> policy propose policy.json --name customer-refund --version 1.3.0 --reason "Tighten refund limit"
+  -v "$PWD:/work" ghcr.io/pavancharak/parmana-cli:<version> policy propose policy.json --name release-with-approval --version 1.3.0 --reason "Tighten refund limit"
 ```
 
 `-e PARMANA_TOKEN` with no value passes your shell's token into the container.

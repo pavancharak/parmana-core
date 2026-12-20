@@ -110,7 +110,14 @@ describe("usage errors exit 2", () => {
 describe("output formats", () => {
   it("prints the result as JSON with --output json", async () => {
     const result = await run(
-      ["policy", "status", "customer-refund", "1.3.0", "--output", "json"],
+      [
+        "policy",
+        "status",
+        "release-with-approval",
+        "1.3.0",
+        "--output",
+        "json",
+      ],
       {
         env: { PARMANA_API_URL: "https://api.example.test" },
         responses: [new Response('{"changes":[]}', { status: 200 })],
@@ -138,7 +145,7 @@ describe("output formats", () => {
         "propose",
         "policy.json",
         "--name",
-        "customer-refund",
+        "release-with-approval",
         "--version",
         "1.3.0",
         "--reason",
@@ -148,7 +155,7 @@ describe("output formats", () => {
       {
         files: {
           "policy.json": JSON.stringify({
-            policyId: "customer-refund",
+            policyId: "release-with-approval",
             policyVersion: "1.3.0",
           }),
         },
@@ -164,7 +171,7 @@ describe("output formats", () => {
         "propose",
         "policy.json",
         "--name",
-        "customer-refund",
+        "release-with-approval",
         "--version",
         "1.3.0",
         "--reason",
@@ -176,7 +183,7 @@ describe("output formats", () => {
       {
         files: {
           "policy.json": JSON.stringify({
-            policyId: "customer-refund",
+            policyId: "release-with-approval",
             policyVersion: "1.3.0",
           }),
         },

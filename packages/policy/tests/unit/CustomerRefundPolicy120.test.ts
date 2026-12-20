@@ -10,18 +10,18 @@ import type { Policy } from "../../src/types/Policy.js";
 import type { PolicySignals } from "../../src/types/PolicySignals.js";
 
 /**
- * customer-refund 1.2.0 (G-75): every refund needs a manager approval,
+ * release-with-approval 1.2.0 (G-75): every refund needs a manager approval,
  * refunds of 0 or less and above 100000 are refused. In 1.1.0 a refund
  * up to 10000 was approved on the caller's word that it was eligible and
- * passed the fraud check. managerApproved is backed by a signed approval
+ * passed the fraud check. signedApproval is backed by a signed approval
  * through approvalSignals, enforced by ApprovalSignalVerifier.
  */
-describe("customer-refund 1.2.0", () => {
+describe("release-with-approval 1.2.0", () => {
   const policy = JSON.parse(
     readFileSync(
       path.resolve(
         import.meta.dirname,
-        "../../../../fixtures/policies/customer-refund/1.2.0/policy.json",
+        "../../../../fixtures/policies/release-with-approval/1.2.0/policy.json",
       ),
       "utf8",
     ),
@@ -31,10 +31,10 @@ describe("customer-refund 1.2.0", () => {
 
   function signals(overrides: Partial<PolicySignals>): PolicySignals {
     return {
-      refundEligible: true,
-      managerApproved: true,
+      eligible: true,
+      signedApproval: true,
       fraudCheckPassed: true,
-      refundAmount: 500,
+      amount: 500,
       ...overrides,
     };
   }
@@ -43,7 +43,7 @@ describe("customer-refund 1.2.0", () => {
     expect(() => new PolicyValidator().validate(policy)).not.toThrow();
     expect(policy.policyVersion).toBe("1.2.0");
     expect(policy.approvalSignals).toEqual({
-      managerApproved: {
+      signedApproval: {
         resourceId: "parameters.orderId",
         value: "parameters.amount",
       },
@@ -53,7 +53,7 @@ describe("customer-refund 1.2.0", () => {
   it.each([
     [
       "a small refund, no manager",
-      { managerApproved: false },
+      { signedApproval: false },
       "reject-manager-approval-required",
     ],
     [
@@ -63,21 +63,21 @@ describe("customer-refund 1.2.0", () => {
     ],
     [
       "above the old automatic limit, with manager approval",
-      { refundAmount: 75_000 },
+      { amount: 75_000 },
       "approve-refund-with-manager-approval",
     ],
     [
       "exactly the maximum, with manager approval",
-      { refundAmount: 100_000 },
+      { amount: 100_000 },
       "approve-refund-with-manager-approval",
     ],
     [
       "above the maximum, with manager approval",
-      { refundAmount: 100_001 },
+      { amount: 100_001 },
       "reject-above-maximum",
     ],
-    ["a refund of 0", { refundAmount: 0 }, "reject-invalid-amount"],
-    ["a negative refund", { refundAmount: -5 }, "reject-invalid-amount"],
+    ["a refund of 0", { amount: 0 }, "reject-invalid-amount"],
+    ["a negative refund", { amount: -5 }, "reject-invalid-amount"],
     [
       "failed fraud check, with manager approval",
       { fraudCheckPassed: false },
@@ -85,7 +85,7 @@ describe("customer-refund 1.2.0", () => {
     ],
     [
       "not eligible, with manager approval",
-      { refundEligible: false },
+      { eligible: false },
       "reject-not-eligible",
     ],
   ] as const)("%s", (_name, overrides, expectedRuleId) => {
@@ -101,9 +101,9 @@ describe("customer-refund 1.2.0", () => {
 
   it("refuses when the manager signal is missing", () => {
     const decision = engine.evaluate(policy, {
-      refundEligible: true,
+      eligible: true,
       fraudCheckPassed: true,
-      refundAmount: 500,
+      amount: 500,
     });
 
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);

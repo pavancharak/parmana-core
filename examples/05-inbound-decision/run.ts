@@ -46,7 +46,7 @@ async function main(): Promise<void> {
   const approved = await postJson(
     server.url,
     PATH,
-    { paymentId: "pay_1001", amountInr: 500, audience: AUDIENCE },
+    { subjectId: "pay_1001", amountInr: 500, audience: AUDIENCE },
     "partner-a",
   );
 
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
   const rejected = await postJson(
     server.url,
     PATH,
-    { paymentId: "pay_1002", amountInr: 1500, audience: AUDIENCE },
+    { subjectId: "pay_1002", amountInr: 1500, audience: AUDIENCE },
     "partner-a",
   );
 
@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   const noGrant = await postJson(
     server.url,
     PATH,
-    { paymentId: "pay_1003", amountInr: 500, audience: AUDIENCE },
+    { subjectId: "pay_1003", amountInr: 500, audience: AUDIENCE },
     "partner-b",
   );
 
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
   printHeading("PARTNER SIDE: Scenario 5 - Request with no caller identity");
 
   const anonymous = await postJson(server.url, PATH, {
-    paymentId: "pay_1004",
+    subjectId: "pay_1004",
     amountInr: 500,
     audience: AUDIENCE,
   });

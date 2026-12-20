@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="../tutorials/index.html">Tutorials</a></li><li><a href="../tutorials/maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="../tutorials/transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="../tutorials/refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="../tutorials/nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="../tutorials/python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="../tutorials/ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="../tutorials/fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="index.html">REST API reference</a></li><li><a href="endpoints.html" aria-current="page">Core endpoints</a></li><li><a href="endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -122,7 +122,7 @@ export PARMANA_API_KEY=&lt;your-caller-key&gt;            # raw key, never the h
     "createdAt": "2026-11-20T05:00:00.000Z"
   },
   "policy": {
-    "name": "vendor-payment",
+    "name": "disbursement",
     "version": "2.1.1",
     "schemaVersion": "1.0.0"
   },
@@ -131,9 +131,9 @@ export PARMANA_API_KEY=&lt;your-caller-key&gt;            # raw key, never the h
     "approvalArtifact": { "…": "the signed approval, from signApproval()" },
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 1000,
+    "amount": 1000,
     "riskScore": 5,
     "vendorId": "vendor://payments"
   }
@@ -147,7 +147,7 @@ export PARMANA_API_KEY=&lt;your-caller-key&gt;            # raw key, never the h
 <li><code>policy.name</code>, <code>policy.version</code> and <code>intent.action</code> are non-empty.</li>
 </ul>
 <p>The server assigns <code>status</code> and <code>createdAt</code>, and overwrites <code>metadata.submittedBy</code> with the caller&#39;s identity. The SDK builder includes <code>status</code> and <code>createdAt</code> in what it sends, and the server accepts the request, but the values you send are not used. Do not rely on them.</p>
-<p>The signal names in the example are the ones the <code>vendor-payment</code> policy reads. Each policy declares its own signals; see <a href="../policies/index.html">Policy management</a>.</p>
+<p>The signal names in the example are the ones the <code>disbursement</code> policy reads. Each policy declares its own signals; see <a href="../policies/index.html">Policy management</a>.</p>
 <p>The full schema is <code>schemas/requests/transaction-create-request.schema.json</code>.</p>
 <h3 id="post-execute"><code>POST /execute</code><a class="anchor" href="#post-execute" aria-label="Link to this section">#</a></h3>
 <p>Decide and, if approved, release, in one call. Returns the signed record.</p>
@@ -201,7 +201,7 @@ export PARMANA_API_KEY=&lt;your-caller-key&gt;            # raw key, never the h
 </tr>
 <tr>
 <td><code>404</code></td>
-<td><code>{&quot;error&quot;:&quot;Policy &#39;vendor-payment&#39; version &#39;2.1.0&#39; was not found.&quot;}</code></td>
+<td><code>{&quot;error&quot;:&quot;Policy &#39;disbursement&#39; version &#39;2.1.0&#39; was not found.&quot;}</code></td>
 <td>No such policy version on this server.</td>
 </tr>
 <tr>
@@ -273,7 +273,7 @@ else console.error(res.status, body.code ?? "", body.error);</code></pre></div>
 <p>Decide and release a transaction that was declared. No body.</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -X POST "$PARMANA_API_URL/transactions/$TXN_ID/execute" \
   -H "Authorization: Bearer $PARMANA_API_KEY"</code></pre></div>
-<p>Responses: <code>200</code> with the record; <code>202</code> for an <code>EXECUTING</code> status; <code>404</code> if the policy version is not found; <code>403</code> as for <code>/execute</code>; <code>409</code> if the status does not allow execution (for example <code>VERIFIED</code>), or the outcome is pending. Verified: <code>200</code> with <code>APPROVED</code> for a transaction declared with <code>2.1.1</code> in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with <code>ExecutionRejectedError</code>: <code>policy &quot;vendor-payment&quot;@&quot;2.1.0&quot; was superseded</code>.</p>
+<p>Responses: <code>200</code> with the record; <code>202</code> for an <code>EXECUTING</code> status; <code>404</code> if the policy version is not found; <code>403</code> as for <code>/execute</code>; <code>409</code> if the status does not allow execution (for example <code>VERIFIED</code>), or the outcome is pending. Verified: <code>200</code> with <code>APPROVED</code> for a transaction declared with <code>2.1.1</code> in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with <code>ExecutionRejectedError</code>: <code>policy &quot;disbursement&quot;@&quot;2.1.0&quot; was superseded</code>.</p>
 <h3 id="get-transactionsbusinesstransactionidstatus"><code>GET /transactions/{businessTransactionId}/status</code><a class="anchor" href="#get-transactionsbusinesstransactionidstatus" aria-label="Link to this section">#</a></h3>
 <p>The current status and, with <code>?history=true</code>, the history.</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -H "Authorization: Bearer $PARMANA_API_KEY" \
@@ -373,22 +373,22 @@ curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/transactio
 <h2 id="policy">Policy<a class="anchor" href="#policy" aria-label="Link to this section">#</a></h2>
 <h3 id="get-policiesin-effectcapabilityaction"><code>GET /policies/in-effect?capability=&lt;action&gt;</code><a class="anchor" href="#get-policiesin-effectcapabilityaction" aria-label="Link to this section">#</a></h3>
 <p>The policy bound to a capability. <code>capability</code> is required.</p>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=payments:refund"</code></pre></div>
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=billing:adjust"</code></pre></div>
 <p>Verified: <code>400</code> with <code>capability is required, for example ?capability=erp:invoice-pay.</code> when the parameter is missing. For a capability with no binding on this build, the response is <code>404</code> with <code>{&quot;error&quot;:&quot;No policy is bound to capability \&quot;test:fixture-execute\&quot;.&quot;,&quot;code&quot;:&quot;CAPABILITY_NOT_BOUND&quot;}</code>. Verified.</p>
 <h3 id="post-policiesvalidate"><code>POST /policies/validate</code><a class="anchor" href="#post-policiesvalidate" aria-label="Link to this section">#</a></h3>
 <p>Check that a policy version can be loaded by the server, by name and version. It does not take a document.</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'</code></pre></div>
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'</code></pre></div>
 <div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{ "valid": true, "errors": [] }</code></pre></div>
-<p>Verified: <code>200</code>, <code>valid: true</code>, for <code>vendor-payment</code> <code>2.1.0</code> and <code>payment-refund</code> <code>1.0.0</code>.</p>
+<p>Verified: <code>200</code>, <code>valid: true</code>, for <code>vendor-payment</code> <code>2.1.0</code> and <code>payment-refund</code> <code>1.0.0</code>, before the 18 December 2026 rename. Those names are now <code>disbursement</code> and <code>release-with-approval</code>. The check was not re-run under the new names.</p>
 <h3 id="post-policiesnameversionpending-changes"><code>POST /policies/{name}/{version}/pending-changes</code><a class="anchor" href="#post-policiesnameversionpending-changes" aria-label="Link to this section">#</a></h3>
 <p>Propose a policy version (maker). Operator route: requires a human caller (<code>USER</code>). The body is the policy document and a reason.</p>
-<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -X POST "$PARMANA_API_URL/policies/vendor-payment/2.1.1/pending-changes" \
+<div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -X POST "$PARMANA_API_URL/policies/disbursement/2.1.1/pending-changes" \
   -H "Authorization: Bearer $MAKER_KEY" \
   -H "Content-Type: application/json" \
-  -d "{\"proposedContent\": $(cat vendor-payment-2.1.1.json), \"reason\": \"Limit change\"}"</code></pre></div>
+  -d "{\"proposedContent\": $(cat disbursement-2.1.1.json), \"reason\": \"Limit change\"}"</code></pre></div>
 <p>Responses: <code>201</code> with <code>pendingPolicyChangeId</code> and the proposal (status <code>PENDING_APPROVAL</code>). <code>403 NON_HUMAN_CALLER_DENIED</code> for a service caller. Verified: <code>201</code> and <code>403</code> for the service caller, in the maker-checker tutorial.</p>
 <h3 id="get-policiespending-changesstatus"><code>GET /policies/pending-changes?status=</code><a class="anchor" href="#get-policiespending-changesstatus" aria-label="Link to this section">#</a></h3>
 <p>List changes. <code>status</code> filters the list. Operator route.</p>

@@ -92,7 +92,7 @@ describe("BusinessTransactionValidator shape checks (G-87)", () => {
 
   it.each([
     "../../evil",
-    "payment-refund/../../evil",
+    "release-with-approval/../../evil",
     "a/b",
     "a\\b",
     "a b",
@@ -113,7 +113,7 @@ describe("BusinessTransactionValidator shape checks (G-87)", () => {
     "refuses a policy version that is not one safe path segment: %j",
     (version) => {
       const body = valid();
-      body.policy = { name: "payment-refund", version };
+      body.policy = { name: "release-with-approval", version };
       expect(validate(body)).toThrow(
         new BusinessTransactionValidationError(
           "policy.version may contain only letters, digits, dots, underscores and hyphens.",
@@ -123,9 +123,9 @@ describe("BusinessTransactionValidator shape checks (G-87)", () => {
   );
 
   it.each([
-    ["payment-refund", "1.0.0"],
+    ["release-with-approval", "1.0.0"],
     ["customer_refund", "1.3.0"],
-    ["vendor-payment", "2.0.0-rc.1"],
+    ["disbursement", "2.0.0-rc.1"],
   ])("accepts the policy %s at version %s", (name, version) => {
     const body = valid();
     body.policy = { name, version };

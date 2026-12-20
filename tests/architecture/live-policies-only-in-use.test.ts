@@ -12,29 +12,43 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
-const LIVE = new Set(["payment-refund"]);
+const LIVE = new Set(["release-with-approval"]);
 
 const RETIRED = [
   "access-control",
-  "agent-vendor-payment",
+  "agent-disbursement",
   "api-key-issuance",
   "connector-capability",
-  "customer-refund",
+  "release-with-approval",
   "database-change",
   "expense-reimbursement",
   "llm-tool-call",
   "nbfc-loan-disbursement",
   "production-deployment",
   "rag-document-access",
-  "razorpay-refund",
+  "eligibility-release",
   "standard-org-baseline",
-  "vendor-payment",
+  "disbursement",
 ];
 
 // The approval-log test checks the message the approval-log script prints for a
 // retired policy. That message names the path the script reads, so the file is
 // exempt. Add a file here only with a reason in the same place.
 const ALLOWED_FILES = new Set(["scripts/tests/policy-approval-log.test.ts"]);
+
+// A policy name can be both live and retired: release-with-approval is live at
+// 1.0.0, and its older versions are retired. Code may read a live name only at
+// its live version. A reference that names no version (such as a path in a CLI
+// test) is not a read of a version, so it is not flagged for a live name.
+const LIVE_VERSIONS: Record<string, readonly string[]> = {
+  "release-with-approval": ["1.0.0"],
+};
+
+function readsLiveVersion(name: string, version: string | undefined): boolean {
+  const versions = LIVE_VERSIONS[name];
+  if (!versions) return false;
+  return version === undefined || versions.includes(version);
+}
 
 const SCANNED = [
   "packages",
@@ -61,7 +75,8 @@ describe("the live policies folder is read only for policies in use", () => {
   it("no code reads a retired policy from the live policies/ folder", () => {
     const offenders: string[] = [];
     const pattern = new RegExp(
-      `(^|[^/a-zA-Z0-9_-])policies[/"'\\\\]+(${RETIRED.join("|")})\\b`,
+      `(^|[^/a-zA-Z0-9_-])policies[/"'\\\\]+(${RETIRED.join("|")})\\b(?:[/"'\\\\]+(\\d+\\.\\d+\\.\\d+))?`,
+      "g",
     );
     for (const scanned of SCANNED) {
       const dir = path.join(root, scanned);
@@ -73,8 +88,10 @@ describe("the live policies folder is read only for policies in use", () => {
         const lines = text.split("\n");
         lines.forEach((line, index) => {
           if (/fixtures[/"'\\\\]+policies/.test(line)) return;
-          if (pattern.test(line)) {
+          for (const match of line.matchAll(pattern)) {
+            if (readsLiveVersion(match[2]!, match[3])) continue;
             offenders.push(`${path.relative(root, file)}:${index + 1}`);
+            break;
           }
         });
       }

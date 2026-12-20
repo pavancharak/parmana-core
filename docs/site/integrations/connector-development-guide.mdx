@@ -54,7 +54,7 @@ class ExampleConnector implements Connector {
 ## Capabilities are namespaced verbs
 
 `ConnectorCapability` is a plain string, validated eagerly by `connectorCapabilities()`
-against `namespace:verb` (e.g. `http:get`, `crm:read`, `payments:refund`), a malformed
+against `namespace:verb` (e.g. `http:get`, `crm:read`, `billing:adjust`), a malformed
 capability throws at connector construction, not at execution time. By convention,
 `ExecutableContent.action` _is_ the capability string; this is what
 `execution-control`'s `DefaultConnectorPolicy` already checks unchanged.

@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     target: transaction.intent.target,
     parameters: {
       ...transaction.intent.parameters,
-      paymentAmount: 500000,
+      amount: 500000,
     },
   };
 

@@ -19,7 +19,7 @@ const trustedFacts = createTrustedFacts();
  * PolicyEngine.evaluate shape and the G-24 signal/intent-binding
  * shape) now produces a durable, signed, independently verifiable
  * Refusal Record -- proven through the real Express app and the real
- * payment-limit/2.0.0 policy file (boundSignals: paymentAmount ->
+ * payment-limit/2.0.0 policy file (boundSignals: amount ->
  * parameters.amount, vendorId -> target), not a stub.
  */
 describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
@@ -52,7 +52,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
     transaction.intent = {
       ...transaction.intent,
       target: "ATTACKER-CONTROLLED-ACCOUNT-9999",
-      parameters: { paymentId: "payment-001", amount: 999999999 },
+      parameters: { subjectId: "payment-001", amount: 999999999 },
     };
 
     const executeResponse = await request(app)
@@ -76,12 +76,11 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
     expect(refusalRecord.decision.outcome).toBe("REJECTED");
     expect(refusalRecord.bindingViolations).toBeDefined();
 
-    const paymentAmountViolation = refusalRecord.bindingViolations.find(
-      (violation: { signalKey: string }) =>
-        violation.signalKey === "paymentAmount",
+    const amountViolation = refusalRecord.bindingViolations.find(
+      (violation: { signalKey: string }) => violation.signalKey === "amount",
     );
-    expect(paymentAmountViolation).toMatchObject({
-      signalKey: "paymentAmount",
+    expect(amountViolation).toMatchObject({
+      signalKey: "amount",
       intentPath: "parameters.amount",
       signalValue: 1000,
       intentValue: 999999999,

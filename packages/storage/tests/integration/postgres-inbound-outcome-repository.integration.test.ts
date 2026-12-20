@@ -23,7 +23,7 @@ function decision(decisionId: string): InboundDecisionRecord {
     decisionId,
     outcome: "approved",
     partnerId: "partner-a",
-    paymentId: "pay_TEST_ROLLBACK",
+    subjectId: "pay_TEST_ROLLBACK",
     limitInr: 1000,
     expiresAt: "2026-11-02T10:10:00.000Z",
     audience: "billing.example",
@@ -40,10 +40,10 @@ function outcome(
     decisionId,
     partnerId: "partner-a",
     orderId: "4412",
-    paymentId: "pay_TEST_ROLLBACK",
+    subjectId: "pay_TEST_ROLLBACK",
     amountInr: 800,
-    status: "refunded",
-    refundId: "rfnd_TEST",
+    status: "completed",
+    completionId: "rfnd_TEST",
     recordedAt: new Date("2026-11-02T10:01:00.000Z"),
     ...overrides,
   };
@@ -78,8 +78,8 @@ describe.skipIf(!resolveDatabaseGate("inbound outcome repository"))(
       expect(await outcomes.append(outcome(id))).toBe(true);
 
       const found = await outcomes.findByDecisionId(id);
-      expect(found?.status).toBe("refunded");
-      expect(found?.refundId).toBe("rfnd_TEST");
+      expect(found?.status).toBe("completed");
+      expect(found?.completionId).toBe("rfnd_TEST");
       expect(found?.amountInr).toBe(800);
       expect(found?.recordedAt.getTime()).toBe(
         new Date("2026-11-02T10:01:00.000Z").getTime(),
@@ -93,7 +93,7 @@ describe.skipIf(!resolveDatabaseGate("inbound outcome repository"))(
       await outcomes.append(
         outcome(id, {
           status: "refused",
-          refundId: undefined,
+          completionId: undefined,
           reason: "payment_mismatch",
         }),
       );
@@ -101,7 +101,7 @@ describe.skipIf(!resolveDatabaseGate("inbound outcome repository"))(
       const found = await outcomes.findByDecisionId(id);
       expect(found?.status).toBe("refused");
       expect(found?.reason).toBe("payment_mismatch");
-      expect(found?.refundId).toBeUndefined();
+      expect(found?.completionId).toBeUndefined();
     });
 
     it("returns false for a second outcome on the same decision, and keeps the first", async () => {
@@ -110,10 +110,10 @@ describe.skipIf(!resolveDatabaseGate("inbound outcome repository"))(
       expect(await outcomes.append(outcome(id))).toBe(true);
       expect(
         await outcomes.append(
-          outcome(id, { status: "error", refundId: undefined }),
+          outcome(id, { status: "error", completionId: undefined }),
         ),
       ).toBe(false);
-      expect((await outcomes.findByDecisionId(id))?.status).toBe("refunded");
+      expect((await outcomes.findByDecisionId(id))?.status).toBe("completed");
     });
 
     it("refuses an outcome for a decision that does not exist", async () => {

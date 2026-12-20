@@ -3,7 +3,7 @@ Governed quickstart (Python). The same flow as ../typescript/governed-flow.ts,
 using the public `parmana` package against a local server started by
 ../start-server.sh:
 
-  1. The maker proposes vendor-payment@2.1.0 (maker-checker: propose).
+  1. The maker proposes disbursement@2.1.0 (maker-checker: propose).
   2. The maker tries to approve its own proposal. The server refuses it.
   3. The checker approves with a step-up signature. The policy version takes effect.
   4. The demo caller executes a Business Transaction with a signed human approval.
@@ -46,7 +46,7 @@ CONFIG_DIR = Path(
     )
 )
 ENDPOINT = os.environ.get("PARMANA_ENDPOINT", "http://localhost:3000")
-POLICY_NAME = "vendor-payment"
+POLICY_NAME = "disbursement"
 POLICY_VERSION = "2.1.0"
 
 
@@ -136,9 +136,9 @@ def main() -> int:
             "approvalArtifact": approval,
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 1000,
+            "amount": 1000,
             "riskScore": 5,
             "vendorId": "vendor://payments",
         },

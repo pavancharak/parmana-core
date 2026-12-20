@@ -53,9 +53,9 @@ const trustedFacts = createTrustedFacts();
 const DECLARED_SIGNALS = {
   vendorVerified: true,
   invoiceVerified: true,
-  paymentApproved: true,
+  approved: true,
   sufficientFunds: true,
-  paymentAmount: 100,
+  amount: 100,
   riskScore: 10,
   vendorId: "vendor://payments",
 };
@@ -70,7 +70,7 @@ function transaction(): Promise<BusinessTransaction> {
     intent: {
       intentId: "intent-g52",
       authorizationId: "authorization-g52",
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       parameters: { amount: 100 },
       createdAt: new Date(),
@@ -262,7 +262,7 @@ describe("G-52: failure after the action was released", () => {
 
     const rejected: BusinessTransaction = {
       ...(await transaction()),
-      signals: { ...(await transaction()).signals, paymentApproved: false },
+      signals: { ...(await transaction()).signals, approved: false },
     };
 
     const error = await engine.execute(rejected).catch((e: unknown) => e);

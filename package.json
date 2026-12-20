@@ -23,6 +23,8 @@
     "generate:gateway-keys": "tsx scripts/generate-keypair.ts --algorithm ed25519 --key-id gateway",
     "generate:hybrid-secondary-key": "tsx scripts/generate-keypair.ts --algorithm ml-dsa-65 --key-id default-secondary",
     "generate:api-key": "tsx scripts/generate-api-key.ts",
+    "generate:algorithm-vectors": "tsx scripts/generate-algorithm-vectors.ts",
+    "generate:signed-record-vectors": "tsx scripts/generate-signed-record-vectors.ts",
     "generate:migration-bundle": "tsx scripts/generate-migration-bundle.ts",
     "db:migrate": "tsx scripts/migrate-database.ts",
     "report:stuck-outcomes": "tsx scripts/report-stuck-outcomes.ts",
@@ -64,7 +66,8 @@
     "doctor:production": "tsx scripts/doctor.ts --production --online",
     "generate:python-models": "tsx python/scripts/generate_models.ts",
     "check:python-models": "tsx python/scripts/generate_models.ts --check",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:python-models && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:python-models && npm run check:policy-paths && npm run test && npm run build",
+    "check:policy-paths": "tsx scripts/check-policy-paths.ts",
     "preflight": "npm run check && npm run examples",
     "generate:paper-pdf": "tsx scripts/generate-paper-pdf.ts"
   },

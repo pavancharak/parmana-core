@@ -7,7 +7,7 @@ import type { AuthorityGrant } from "@parmana/shared";
 
 const AUDIENCE = "erp.example";
 const NOW = new Date("2026-11-02T10:00:00Z");
-const CAPABILITY = "payments:refund";
+const CAPABILITY = "billing:adjust";
 const POLICY = { name: "refund", version: "1.0.0" };
 const parmana = generateKeyPairSync("ed25519");
 

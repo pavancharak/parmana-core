@@ -77,7 +77,7 @@ function trustedLedger(register: PolicyRegister): void {
 }
 
 describe("sources", () => {
-  it("refuses a source without a public key, and a key that is not Ed25519", () => {
+  it("refuses a source without a public key, and a key whose algorithm is not an approval algorithm", () => {
     const register = new PolicyRegister(clock);
     expect(() =>
       register.proposeSource(systemSource({ publicKeyPem: "" }), sourceOwner),
@@ -87,7 +87,7 @@ describe("sources", () => {
       .toString();
     expect(() =>
       register.proposeSource(systemSource({ publicKeyPem: rsa }), sourceOwner),
-    ).toThrow(/Ed25519/);
+    ).toThrow(/one of: ed25519, ml-dsa-65/);
   });
 
   it("gives the verifier the key while trusted, and refuses it once revoked or for another key id", () => {

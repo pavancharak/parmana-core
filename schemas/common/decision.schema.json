@@ -162,16 +162,16 @@
       "decisionId": "9d69dc0b-333a-4be3-b09f-358fece806f3",
       "intentId": "ae5865f6-181b-409a-90ec-1b4b8b8414ba",
       "policy": {
-        "name": "vendor-payment",
+        "name": "disbursement",
         "version": "2.0.0",
         "schemaVersion": "1.0.0"
       },
       "signals": {
         "vendorVerified": true,
         "invoiceVerified": true,
-        "paymentApproved": true,
+        "approved": true,
         "sufficientFunds": true,
-        "paymentAmount": 4500,
+        "amount": 4500,
         "riskScore": 10
       },
       "outcome": "APPROVED",

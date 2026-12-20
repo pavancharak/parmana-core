@@ -233,7 +233,7 @@ def _transaction(
         intent=Intent(
             intent_id=intent_id,
             authorization_id=authorization_id,
-            # test:fixture-execute (not payments:execute/payment-limit,
+            # test:fixture-execute (not workflow:execute/payment-limit,
             # removed per docs/internal/VERIFICATION-GAPS.md G-27) -- mirrors
             # typescript/test/integration/parmana-client.integration.test.ts's
             # identical fixture update.
@@ -261,9 +261,9 @@ def _transaction(
             ),
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 4200,
+            "amount": 4200,
             "riskScore": risk_score,
             "vendorId": target,
         },
