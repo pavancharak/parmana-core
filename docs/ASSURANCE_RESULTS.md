@@ -1586,6 +1586,34 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 
 **Phase status change:** none.
 
+### 2026-12-18: production migrations applied through the production workflow
+
+- **Command:** Production migrations workflow (`.github/workflows/migrations-production.yml`), run `50315424834`, triggered by the push that merged PR #998. Plan job: preflight, `pg_dump` backup, `pg_restore --list` check, artifact upload. Apply job, after the owner's approval: `npx --yes supabase@3.1.0 db push --remote="$SUPABASE_DB_URL" --yes`.
+- **Runtime:** GitHub Actions. Plan job 14:35:54 to 14:37:49 UTC. Apply job 14:38:34 to 14:38:53 UTC. Supabase CLI 3.1.0. Post-apply SQL checks run by the owner in the Supabase SQL editor for `parmana-production-db`.
+- **Commit tested:** `5bc8c3a` (`main`, the merge of PR #998, whose head was `f1f49fb`).
+- **Branch:** `main` for the workflow run. This entry is on `claude/document-production-migration`.
+
+**Results**
+
+| Measurement                                                | Value                                                                                                                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan job                                                   | Success. Backup verified: 940 entries in the table of contents. Artifact `production-backup-50315424834` uploaded.                                                                         |
+| Apply job                                                  | Success. Applied 7 migrations, in order: `20261206120000_execution_outcome_connector.sql` through `20261212120000_rename_inbound_payment_refund_columns.sql`. `Finished supabase db push.` |
+| Post-apply check: migration tracking and approval sequence | `migrations_table_exists` true; `approval_table_exists` true; `approval_sequence_exists` true.                                                                                             |
+| Post-apply check: inbound column rename                    | `decisions_subject_id` true; `decisions_no_payment_id` true; `outcomes_subject_id` true; `outcomes_completion_id` true; `outcomes_no_old_columns` true; `no_refunded_status` true.         |
+
+**Checks not run**
+
+- The plan job's "Would push these migrations" list was not compared line by line with the apply log in this entry. The apply log shows the 7 migrations above.
+- The artifact's retention period was not read. The artifact is a full production dump and has not been deleted.
+- The Docker `self-hosted` check on `f1f49fb` was not confirmed in this entry.
+
+**Open items**
+
+1. Owner: check the retention of artifact `production-backup-50315424834` and delete it once the migration is accepted.
+2. GOV-4: Alignment fixture re-capture (owner).
+3. Owner: confirm the `self-hosted` check on `main` after PR #998, and run the Docker quickstart once.
+
 ### 2026-12-19: D40 offline checks for a whole record, step-up and source answers
 
 - **Commands:**
