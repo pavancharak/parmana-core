@@ -77,6 +77,8 @@ Unknown-key refusal is covered too. **Phase 4 is closed as of 19 December 2026 (
 3. **Retention periods** for execution records under customer rules. (Open question in the earlier plan.)
 4. **Downstream verifiers.** Do partner banks and verifiers support ML-DSA-65 today? This sets the rollout date for hybrid.
 5. **Retirement authority.** Who decides to retire an algorithm, and on what timeline?
+6. **Permanent verifier policy.** The proposed mechanism for gaps 2 and 4 (signed policy with phases, judged by signing time once a timestamp exists, and no per-call options) is in [D37-DRAFT.md](assurance/D37-DRAFT.md), built on [VERIFIER-POLICY.md](internal/designs/VERIFIER-POLICY.md). Proposed, not decided.
+7. **AWS KMS supports ML-DSA** (announced June 2025). The repo's assumption in D34 and in this plan is out of date. Revised target: ML-DSA-65 in KMS, after an interop test. Owner decision needed. See [updates/2026-12-11-kms-ml-dsa-finding.md](assurance/updates/2026-12-11-kms-ml-dsa-finding.md).
 
 ## Exit criteria
 
