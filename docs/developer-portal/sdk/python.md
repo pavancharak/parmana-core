@@ -168,11 +168,11 @@ from parmana import PolicyReference, create_business_transaction
 transaction = create_business_transaction(
     principal_id="ap-automation-svc",
     purpose="Authorize vendor payment disbursement",
-    action="payments:execute",
+    action="workflow:execute",
     target="vendor/V-100",
     parameters={"amount": 4500, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
-    signals={"humanApproved": True, "approvalArtifact": approval, "paymentAmount": 4500},  # see Policy management
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
+    signals={"humanApproved": True, "approvalArtifact": approval, "amount": 4500},  # see Policy management
     # optional keyword arguments:
     business_transaction_id=None,         # a UUID; generated when None
     authority_type=AuthorityType.SERVICE, # AuthorityType.USER | ROLE | SERVICE | ORGANIZATION
@@ -196,7 +196,7 @@ approval = sign_approval(
     private_key_pem=Path("approver.private.pem").read_text(),  # stays with the approver
     approver_id="finance-approver-1",    # as registered on the server
     key_id="finance-approver-key-1",     # as registered on the server
-    capability="payments:execute",       # must match intent.action
+    capability="workflow:execute",       # must match intent.action
     resource_id="vendor/V-100",          # must match the target the policy names
     max_amount=5000,                     # optional: the largest amount approved
     ttl_seconds=900,                     # default 900, at most 86400

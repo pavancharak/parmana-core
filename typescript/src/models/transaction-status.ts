@@ -15,7 +15,8 @@ export type TransactionStatusValue =
   | "EXECUTING"
   | "EXECUTED"
   | "FAILED"
-  | "VERIFIED";
+  | "VERIFIED"
+  | "EXPIRED";
 
 /**
  * The 202 response of POST /transactions/{id}/execute: the release happened

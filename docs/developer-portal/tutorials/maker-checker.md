@@ -25,7 +25,7 @@ The operator sets two things, in the server's environment:
 
 ```bash
 # Who may approve a change to each policy. An empty list means nobody can, so approval is refused.
-POLICY_CHANGE_CHECKERS='{"vendor-payment":["checker"]}'
+POLICY_CHANGE_CHECKERS='{"disbursement":["checker"]}'
 
 # The callers. The checker's entry carries the public half of its step-up key.
 PARMANA_API_KEYS='[
@@ -46,9 +46,9 @@ import { readFileSync } from "node:fs";
 import { ParmanaClient } from "@parmana/sdk";
 
 const maker = new ParmanaClient({ endpoint, apiKey: process.env.MAKER_KEY });
-const policy = JSON.parse(readFileSync("vendor-payment-2.1.1.json", "utf8"));
+const policy = JSON.parse(readFileSync("disbursement-2.1.1.json", "utf8"));
 
-const proposal = await maker.proposePolicyChange("vendor-payment", "2.1.1", {
+const proposal = await maker.proposePolicyChange("disbursement", "2.1.1", {
   proposedContent: policy,
   reason: "Lower the risk threshold from 20 to 15",
 });
@@ -113,7 +113,7 @@ Verified: `200`, `APPROVED`, with the approval record stored and the `policy.jso
 
 Once approved, the version is the version in effect for its policy name, and the most recently approved version is the one executed. Earlier versions are superseded:
 
-> `policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`
+> `policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`
 
 Verified: after `2.1.1` was approved through the CLI, a transaction naming `2.1.0` was refused with this message. See [Policy management](../policies/README.md#versions-and-the-version-in-effect).
 
@@ -129,8 +129,8 @@ Verified: after `2.1.1` was approved through the CLI, a transaction naming `2.1.
 
 ```bash
 # The maker proposes from a file:
-PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose vendor-payment-2.1.1.json \
-  --name vendor-payment --version 2.1.1 --reason "Lower the risk threshold"
+PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose disbursement-2.1.1.json \
+  --name disbursement --version 2.1.1 --reason "Lower the risk threshold"
 
 # The checker signs locally, then submits with their own token:
 parmana-ops approval sign --key-file checker-stepup.private.pem --key-id checker-step-up-key \

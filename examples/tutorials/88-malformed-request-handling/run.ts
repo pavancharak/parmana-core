@@ -97,13 +97,13 @@ try {
     intent: {
       intentId: "intent-1",
       authorizationId: "authorization-1",
-      // test:fixture-execute (not payments:execute/payment-limit, removed
+      // test:fixture-execute (not workflow:execute/payment-limit, removed
       // per docs/internal/VERIFICATION-GAPS.md G-27) -- see
       // packages/api/tests/fixtures/business-transaction.ts for the same
       // pattern.
       action: "test:fixture-execute",
       target: "vendor://payments",
-      parameters: { paymentId: "payment-001", amount: 1000 },
+      parameters: { subjectId: "payment-001", amount: 1000 },
       createdAt: now,
     },
     policy: {
@@ -114,9 +114,9 @@ try {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 1000,
+      amount: 1000,
       riskScore: 10,
       vendorId: "vendor://payments",
     },

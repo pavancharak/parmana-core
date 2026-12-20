@@ -38,7 +38,7 @@ describe("connector-capability reference policy", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: true,
       capability: "crm:read",
-      paymentAmount: 0,
+      amount: 0,
     });
     expect(decision.outcome).toBe(PolicyOutcome.APPROVE);
     expect(decision.matchedRuleId).toBe("allow-crm-read");
@@ -48,17 +48,17 @@ describe("connector-capability reference policy", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: true,
       capability: "crm:delete",
-      paymentAmount: 0,
+      amount: 0,
     });
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);
     expect(decision.matchedRuleId).toBe("block-crm-delete");
   });
 
-  it("ALLOWs payments:refund within the configured threshold", () => {
+  it("ALLOWs billing:adjust within the configured threshold", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: true,
-      capability: "payments:refund",
-      paymentAmount: 5000,
+      capability: "billing:adjust",
+      amount: 5000,
     });
     expect(decision.outcome).toBe(PolicyOutcome.APPROVE);
     expect(decision.matchedRuleId).toBe(
@@ -66,11 +66,11 @@ describe("connector-capability reference policy", () => {
     );
   });
 
-  it("BLOCKs payments:refund above the configured threshold", () => {
+  it("BLOCKs billing:adjust above the configured threshold", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: true,
-      capability: "payments:refund",
-      paymentAmount: 5001,
+      capability: "billing:adjust",
+      amount: 5001,
     });
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);
     expect(decision.matchedRuleId).toBe(
@@ -82,7 +82,7 @@ describe("connector-capability reference policy", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: false,
       capability: "crm:read",
-      paymentAmount: 0,
+      amount: 0,
     });
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);
   });
@@ -91,7 +91,7 @@ describe("connector-capability reference policy", () => {
     const decision = engine.evaluate(policy, {
       humanApproved: true,
       capability: "sap:write",
-      paymentAmount: 0,
+      amount: 0,
     });
     expect(decision.outcome).toBe(PolicyOutcome.REJECT);
     expect(decision.matchedRuleId).toBe("reject-default");

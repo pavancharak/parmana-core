@@ -9,12 +9,17 @@
  * Used by the runtime: the decision service checks approvals against the approver keys held in the register.
  */
 
-import { createHash, sign, verify, type KeyObject } from "node:crypto";
+import { createHash, createPublicKey, type KeyObject } from "node:crypto";
+
+import {
+  SIGNATURE_ALGORITHMS,
+  algorithmOfKey,
+  signatureProviderFor,
+} from "@parmana/crypto";
 
 import {
   canonicalize,
   MAX_CLOCK_SKEW_MS,
-  readEd25519PublicKey,
   type NonceStore,
 } from "./sourceAnswer.js";
 
@@ -76,6 +81,7 @@ export type ApprovalRefusalCode =
   | "UNKNOWN_APPROVER"
   | "REVOKED"
   | "BAD_SIGNATURE"
+  | "WRONG_ALGORITHM"
   | "NOT_CONFIRMED"
   | "MISMATCH"
   | "DIGEST_MISMATCH"
@@ -98,7 +104,7 @@ export class ApproverKeys {
 
   register(approverId: string, keyId: string, publicKeyPem: string): void {
     this.keys.set(`${approverId}/${keyId}`, {
-      publicKey: readEd25519PublicKey(publicKeyPem),
+      publicKey: readApproverPublicKey(publicKeyPem),
       revoked: false,
     });
   }
@@ -116,11 +122,32 @@ export class ApproverKeys {
 }
 
 /**
+ * True when a key may be used as an approver key: an Ed25519 or ML-DSA-65 key, the
+ * algorithms in SIGNATURE_ALGORITHMS. The algorithm is the key's own type, so every
+ * approver registry and the verifier decide it in one place (algorithmOfKey).
+ */
+export function isApproverKey(key: KeyObject): boolean {
+  return algorithmOfKey(key) !== undefined;
+}
+
+/** Reads a registered approver public key, which must be an approval algorithm. Throws if it is not. */
+export function readApproverPublicKey(pem: string): KeyObject {
+  const key = createPublicKey(pem);
+  if (!isApproverKey(key)) {
+    throw new Error(
+      `The public key must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
+    );
+  }
+  return key;
+}
+
+/**
  * Signs an approval for one value that the approver was shown. Refuses unless the
  * approver confirmed exactly the view being signed, the value is the one displayed,
  * and the validity is within the cap.
  */
-export function signApproval(input: {
+
+export async function signApproval(input: {
   readonly view: ApprovalView;
   readonly signal: string;
   readonly value: Scalar;
@@ -131,7 +158,13 @@ export function signApproval(input: {
   readonly validityMinutes: number;
   readonly nonce: string;
   readonly now: Date;
-}): SignedApproval {
+}): Promise<SignedApproval> {
+  const signer = signatureProviderFor(algorithmOfKey(input.privateKey) ?? "");
+  if (signer === undefined) {
+    throw new Error(
+      `Approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}. This key is ${input.privateKey.asymmetricKeyType}.`,
+    );
+  }
   const digest = viewDigest(input.view);
   if (input.confirmation.digest !== digest) {
     throw new Error(
@@ -171,11 +204,10 @@ export function signApproval(input: {
     ).toISOString(),
     nonce: input.nonce,
   };
-  const signature = sign(
-    null,
+  const signature = await signer.sign(
     Buffer.from(canonicalize(payload)),
     input.privateKey,
-  ).toString("base64");
+  );
   return { payload, signature };
 }
 
@@ -252,13 +284,19 @@ export async function verifyApproval(
       `Approver "${payload.approverId}" has been revoked.`,
     );
 
+  const verifier = signatureProviderFor(algorithmOfKey(key) ?? "");
+  if (verifier === undefined)
+    return refuse(
+      "WRONG_ALGORITHM",
+      `Approver "${payload.approverId}" key "${payload.keyId}" is ${key.asymmetricKeyType}. Approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
+    );
+
   let valid: boolean;
   try {
-    valid = verify(
-      null,
+    valid = await verifier.verify(
       Buffer.from(canonicalize(payload)),
+      signature,
       key,
-      Buffer.from(signature, "base64"),
     );
   } catch {
     valid = false;

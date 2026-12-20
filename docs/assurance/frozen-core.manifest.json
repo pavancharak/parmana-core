@@ -2,11 +2,12 @@
   "packages/crypto/src/ArtifactSigner.ts": "c1bafefbf5cb2e5c2ea5143c6c02fc0245aaad463ab58c448856210a5d5e1170",
   "packages/crypto/src/CanonicalSerializer.ts": "cd4ba2131a3455aa870b3e909032a095ee561341917ccbfc3b0988ed5102ea04",
   "packages/crypto/src/ExecutionTrustRecordCanonicalView.ts": "8d1c11c738bd181a25e0ce0d8a1b9c153d01c6adce09ef3fb959f7fc1028669e",
-  "packages/crypto/src/OfflineVerifier.ts": "b65a7147a8d06304a34b2fa37e0cbe8cc8dd61cc4af47ee3cf82202459d75aa7",
+  "packages/crypto/src/OfflineVerifier.ts": "6a43e0f7deafab415854f7b771fc12d1a33d139956fadf924e6dedfa2ddd4df5",
   "packages/crypto/src/TrustRecordHasher.ts": "5894209863b95639c2a342a637dbaa1f8fe5f1b9acfaa58ee0577079a86913dc",
   "packages/crypto/src/providers/hash/SHA256HashProvider.ts": "4725e3762c01467687749b96d3209630abba8edb9cb20d5e5fe308dfc2f3ff43",
-  "packages/crypto/src/providers/signature/Dilithium3SignatureProvider.ts": "54e053d18106e0e1da5491cfea125985d9af247cc79a99f32d0ad460a1745870",
-  "packages/crypto/src/providers/signature/Ed25519SignatureProvider.ts": "91521651f2679785de679413744f797970d83ed5ffe5cca989d5d6793cf7f60d",
-  "packages/crypto/src/providers/signature/assertKeyType.ts": "4b81116a9455dcb808ad76bebcd818cdbe9d6f29f54155ccd71baf18c9db615c",
+  "packages/crypto/src/providers/signature/Dilithium3SignatureProvider.ts": "094a282483dd4ee05558af2aa41690bbba98d9196c71087b158694aa66ad42a5",
+  "packages/crypto/src/providers/signature/Ed25519SignatureProvider.ts": "3a057d3b897e3e4d053a46e02786e544d3053aca70f12d5a0fb9ccd5906826fc",
+  "packages/crypto/src/providers/signature/SignatureAlgorithmRule.ts": "9eaeb9572292fdcd89413c1112ee49860a8fcc155b88062635a45dfe1695ca53",
+  "packages/crypto/src/providers/signature/assertKeyType.ts": "6af48fd484335c11e0413548ec3f0ab9e8c9daa7cce73a0b25f63fb7ccc0cc2d",
   "packages/crypto/src/providers/signature/canonicalSignatureBytes.ts": "3b37f43f1ee706340ea4109086522e12807c79648d5485906c5bda24f5a7b9ce"
 }

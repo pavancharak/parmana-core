@@ -28,8 +28,8 @@ const SECOND_OPERATOR_KEY = "kill-switch-operator-b-raw-key-for-tests-only";
 const AGENT_KEY = "kill-switch-agent-raw-key-for-tests-only";
 const PROBE_KEY = "kill-switch-probe-raw-key-for-tests-only";
 
-function buildApp() {
-  const { executionSystem } = createInspectableExecutionSystem();
+async function buildApp() {
+  const { executionSystem } = await createInspectableExecutionSystem();
   const application = createApplication(
     executionSystem,
     undefined,
@@ -79,7 +79,7 @@ function buildApp() {
 
 describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   it("refuses a trip from a key without the trip capability", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     const response = await request(app)
       .post("/kill-switch/trip")
@@ -91,7 +91,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("refuses a trip without a reason", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     const response = await request(app)
       .post("/kill-switch/trip")
@@ -102,7 +102,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("refuses execute with KILL_SWITCH_ACTIVE after a trip, and reset lets the next request through", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     const tripped = await request(app)
       .post("/kill-switch/trip")
@@ -143,7 +143,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("keeps status reachable while tripped and echoes the nonce", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     await request(app)
       .post("/kill-switch/trip")
@@ -161,7 +161,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("keeps the trip and reset routes reachable while tripped", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     await request(app)
       .post("/kill-switch/trip")
@@ -178,7 +178,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("refuses a second reset from the operator who asked first", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     await request(app)
       .post("/kill-switch/trip")
@@ -199,7 +199,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("refuses a probe from a key without the probe capability", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     const response = await request(app)
       .post("/kill-switch/probes")
@@ -211,7 +211,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("records a probe that the scheduler sends while tripped", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     await request(app)
       .post("/kill-switch/trip")
@@ -230,7 +230,7 @@ describe("kill switch over HTTP (ADR-0017, first slice)", () => {
   });
 
   it("refuses a probe with no integer status", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
 
     const response = await request(app)
       .post("/kill-switch/probes")

@@ -1,6 +1,6 @@
 # Design: verifier policy file
 
-Status: **proposed.** No code is written. The owner decides the open questions in section 7 before implementation. **Decided 2026-12-11 (D37):** phase 1 is hybrid from the first record. Question 3 is closed.
+Status: **proposed.** No code is written. The owner decides the open questions in section 7 before implementation. **Decided 2026-12-11 (D41):** phase 1 is hybrid from the first record. Question 3 is closed.
 
 Related: `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` (CRYPTO-D1); `docs/internal/designs/POST-QUANTUM-MODE.md` (decision 1: ML-DSA-only signing is required); ADR-0016 (schema version 3); `docs/internal/runbooks/DOCTOR.md`.
 
@@ -88,18 +88,18 @@ This is the only fix for backdating. Until it's in place, `timestamp.required` i
 
 ## 3. Phases in practice
 
-| Phase | Starts           | Required               | Allowed                | Meaning                                                                      |
-| ----- | ---------------- | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
-| 1     | Date of adoption | `ed25519`, `ml-dsa-65` | same                   | Hybrid from the first record (owner decision, D37, 11 December 2026)         |
-| 2     | Owner decision   | `ed25519`, `ml-dsa-65` | same                   | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
-| 3     | Owner decision   | `ml-dsa-65`            | same                   | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
+| Phase | Starts           | Required               | Allowed | Meaning                                                                      |
+| ----- | ---------------- | ---------------------- | ------- | ---------------------------------------------------------------------------- |
+| 1     | Date of adoption | `ed25519`, `ml-dsa-65` | same    | Hybrid from the first record (owner decision, D41, 11 December 2026)         |
+| 2     | Owner decision   | `ed25519`, `ml-dsa-65` | same    | Hybrid, when CRYPTO-D1 exit criteria are met                                 |
+| 3     | Owner decision   | `ml-dsa-65`            | same    | ML-DSA-only, per POST-QUANTUM-MODE decision 1, when KMS and G-121 are closed |
 
 Phase 3 can't start before POST-QUANTUM-MODE section 6 is done, because an ML-DSA-only record can't be verified outside this repository until G-121 is closed.
 
 ## 4. Consequences
 
 - **Default signing mode.** Changing the default becomes a phase change, not a code change. CRYPTO-D1 stays a decision, with the policy file as the place it's recorded.
-- **Existing records.** Under phase 1 (hybrid, D37), a record must carry both `ed25519` and `ml-dsa-65`. A record with only one of them is rejected for records signed under phase 1. Existing single-signature records, including the classical-only production records recorded as CRYPTO-D1, are not covered by this decision. How they are judged is open question 2 in D37.
+- **Existing records.** Under phase 1 (hybrid, D41), a record must carry both `ed25519` and `ml-dsa-65`. A record with only one of them is rejected for records signed under phase 1. Existing single-signature records, including the classical-only production records recorded as CRYPTO-D1, are not covered by this decision. How they are judged is open question 2 in D41.
 - **Server verifier.** `VerificationCrypto.verifySignature()` reads the same policy file. `HYBRID_SIGNATURE_REQUIRED` and `HYBRID_REQUIRED_FROM` stop being separate switches: the policy decides. Doctor checks that a valid policy is present.
 - **Third-party verifiers.** They must be updated to read the policy. Until they are, they cannot enforce a phase, and the decision record must say so.
 
@@ -131,7 +131,7 @@ Each question has a recommended answer. None is decided until the owner records 
 
 1. **Who holds the policy key?** Recommended: a dedicated offline key on a hardware token, held by the owner, with one named second custodian for recovery. It is separate from the record-signing keys, and never stored in the repository or in an environment variable.
 2. **Which timestamp authority?** Recommended: a commercial RFC 3161 service with a long public track record. An internal authority would be trusted only by us, which weakens the evidence for anyone else. The policy pins the authority's certificate hash, and the pin is updated when the certificate rotates.
-3. **Which phase is in force on adoption?** **Decided 2026-12-11 (D37):** phase 1 is hybrid from the first record, requiring both `ed25519` and `ml-dsa-65`.
+3. **Which phase is in force on adoption?** **Decided 2026-12-11 (D41):** phase 1 is hybrid from the first record, requiring both `ed25519` and `ml-dsa-65`.
 4. **Is the policy signed before it is checked in?** Recommended: yes. CI verifies the policy signature, so an unsigned or altered file cannot merge.
 5. **Who may change phases?** Recommended: only the owner, through a decision record and a policy version bump. Phases move forward only. A change that weakens a requirement needs its own recorded decision.
 6. **Should older records fail when a stricter phase starts?** Recommended: no. A record should be judged by its signing time, which needs the timestamp in question 10. Until then, such a record is reported as "signed before phase N, no independent time," which is a result separate from "invalid." Evidence should not silently disappear at a phase change. This changes the verifier's result states, so it needs the owner's decision before phase 2 is proposed.

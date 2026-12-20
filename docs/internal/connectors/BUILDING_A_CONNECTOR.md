@@ -150,9 +150,10 @@ package that implements `Connector` fails Invariant 2 of
 - [ ] **`createConnectorRegistry.ts`**: mirror the block of an existing connector (built in connectors were removed; see ADR-0018). If the credential provider is
       `undefined`, `console.warn({ event: "<name>_connector_unavailable", reason: "..." })` and skip;
       otherwise push
-      `{ connector, metadata, connectorIdentity: { connectorId: "<name>", publicIdentity: "spiffe://parmana/connectors/<name>", authenticationMetadata: {} }, credentialProvider, policy: new DefaultConnectorPolicy(authenticator, sessions), gatewayAuthentication, crypto, audit }`.
+      `{ connector, metadata, connectorIdentity: { connectorId: "<name>", publicIdentity: "spiffe://parmana/connectors/<name>", authenticationMetadata: {} }, credentialProvider, policy: new DefaultConnectorPolicy(authenticator, sessions), crypto, audit }`.
       Never set `legacyInsecure: true` on a production registration: without it every connector is
       wrapped in `SessionCredentialSecureConnector` automatically.
+- [ ] **Outcome settlement.** A connector that can leave an execution in flight (a call that changes an external system) needs a `StuckOutcomeResolver` in `createOutcomeResolvers()` (`packages/api/src/bootstrap/createOutcomeResolvers.ts`), keyed by its connector id. A connector with no external effect is listed in `NO_EXTERNAL_EFFECT_CONNECTORS` (`packages/api/src/bootstrap/assertConnectorOutcomesSettled.ts`) with a reason. Startup fails for a static registration that has neither. External connectors (ADR-0013) are built per request and are not checked at startup. Send the authorization nonce as the provider's idempotency key, so a retry cannot repeat the effect. No connector has a resolver yet (G-125 in `docs/internal/VERIFICATION-GAPS.md`).
 - [ ] **`createConnectorAuthenticator.ts`**: add the same `connectorId` and `publicIdentity` to the
       trusted identities.
 - [ ] **`create<Name>SignalStateVerifier.ts`** (if you built one), wired into the

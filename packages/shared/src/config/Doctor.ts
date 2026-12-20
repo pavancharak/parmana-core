@@ -7,6 +7,11 @@ import {
   SignatureAlgorithms,
 } from "./CryptoAlgorithms.js";
 import { KeyProviders } from "./KeyProviders.js";
+import {
+  KMS_ONLY_SIGNING_FLAG,
+  isKmsOnlySigningRequired,
+  kmsOnlySigningViolations,
+} from "./KmsOnlySigning.js";
 import { SecretsProviders } from "./SecretsProviders.js";
 import {
   parseApiKeys,
@@ -84,6 +89,7 @@ export const KNOWN_PARMANA_SETTINGS: readonly string[] = [
   "PARMANA_PROFILE",
   "PARMANA_REFUSAL_OUTBOX_SECONDS",
   "PARMANA_REQUIRE_HTTPS",
+  "PARMANA_REQUIRE_KMS_SIGNING",
   "PARMANA_SECONDARY_KEY_SECRET_ID",
   "PARMANA_SIGNING_KEY_ID",
   "PARMANA_TOKEN",
@@ -144,6 +150,7 @@ export function diagnoseConfiguration(
   checkOutboundDestinations(env, add);
   const keyProvider = keyProviderOf(env);
   checkKeys(env, readers, add, keyProvider);
+  checkKmsOnlySigning(env, readers, add, production);
   checkPolicy(env, readers, add);
   checkAuth(env, add, production);
   checkTrustProfile(env, add);
@@ -220,7 +227,7 @@ function checkStorage(
     }
   } else {
     add({ name, level: "pass", message: `${name} is ${provider}` });
-    checkDatabaseUrl(env, add);
+    checkDatabaseUrl(env, add, production);
     if (
       provider === "supabase" &&
       (env.SUPABASE_URL === undefined || env.SUPABASE_URL === "")
@@ -328,7 +335,11 @@ function checkDatabaseCaFile(
  * DATABASE_URL is required for postgres and supabase storage. Its value is never
  * printed, because it holds a password. The check reads the scheme only.
  */
-function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
+function checkDatabaseUrl(
+  env: Env,
+  add: (check: DoctorCheck) => void,
+  production: boolean,
+): void {
   const url = env.DATABASE_URL;
   if (url === undefined || url.trim() === "") {
     add({
@@ -349,6 +360,24 @@ function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
     });
     return;
   }
+  // Only a CA (PARMANA_DATABASE_CA_FILE or PARMANA_DATABASE_CA) makes the
+  // server certificate verified. Without one, sslmode=require encrypts the
+  // connection but does not authenticate the server. In production the server
+  // refuses to start in that case (assertDatabaseTlsConfigured), so the Doctor
+  // reports it as a failure too.
+  const hasCa = [env.PARMANA_DATABASE_CA_FILE, env.PARMANA_DATABASE_CA].some(
+    (value) => value !== undefined && value.trim() !== "",
+  );
+  if (production && !hasCa) {
+    add({
+      name: "DATABASE_URL",
+      level: "fail",
+      message:
+        "NODE_ENV=production with Postgres storage has no database CA, so the server certificate is not verified",
+      fix: "Set PARMANA_DATABASE_CA_FILE to the database's CA bundle (for RDS, see docker/rds/README.md)",
+    });
+    return;
+  }
   const sslmode = /[?&]sslmode=([a-z-]+)/.exec(url)?.[1];
   if (
     sslmode === undefined ||
@@ -359,6 +388,16 @@ function checkDatabaseUrl(env: Env, add: (check: DoctorCheck) => void): void {
       level: "warn",
       message: `DATABASE_URL sslmode is ${sslmode ?? "not set"}, which does not require TLS. The connection may not be encrypted`,
       fix: "Set sslmode=require (or verify-full) in the connection string, if the database supports TLS",
+    });
+    return;
+  }
+  if (sslmode === "require" && !hasCa) {
+    add({
+      name: "DATABASE_URL",
+      level: "warn",
+      message:
+        "DATABASE_URL sslmode is require, which encrypts the connection but does not verify the database certificate",
+      fix: "Set PARMANA_DATABASE_CA_FILE to the database's CA certificate, or use sslmode=verify-full with a trusted root",
     });
     return;
   }
@@ -616,6 +655,48 @@ function checkHybrid(env: Env, add: (check: DoctorCheck) => void): void {
       message:
         "HYBRID_SIGNATURE_REQUIRED=true has no effect unless CRYPTO_MODE=hybrid",
       fix: "Set CRYPTO_MODE=hybrid, or remove HYBRID_SIGNATURE_REQUIRED",
+    });
+  }
+}
+
+function checkKmsOnlySigning(
+  env: Env,
+  readers: DoctorReaders,
+  add: (check: DoctorCheck) => void,
+  production: boolean,
+): void {
+  const name = KMS_ONLY_SIGNING_FLAG;
+  if (!isKmsOnlySigningRequired(env)) {
+    if (production) {
+      add({
+        name,
+        level: "warn",
+        message: `${name} is not set, so production may sign with local key files`,
+        fix: `Set ${name}=true once the production key provider is aws-kms. See docs/internal/runbooks/ENV-VARIABLE-REFERENCE.md`,
+      });
+    }
+    return;
+  }
+  const dir = env.PARMANA_KEY_DIR;
+  const files =
+    dir !== undefined && dir.trim() !== "" && readers.directoryExists(dir)
+      ? readers.listDirectory(dir)
+      : [];
+  const violations = kmsOnlySigningViolations(env, files);
+  if (violations.length === 0) {
+    add({
+      name,
+      level: "pass",
+      message: "signing is restricted to KMS",
+    });
+    return;
+  }
+  for (const violation of violations) {
+    add({
+      name,
+      level: "fail",
+      message: violation,
+      fix: `Fix the configuration above, or unset ${name}. See docs/internal/runbooks/ENV-VARIABLE-REFERENCE.md`,
     });
   }
 }

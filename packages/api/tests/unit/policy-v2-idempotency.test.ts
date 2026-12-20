@@ -93,7 +93,7 @@ describe("idempotency keys in the decision service", () => {
     const store = memoryStore();
     await store.save("register", approvalRegister().snapshot(), 0);
     const service = approvalServiceFor(store);
-    const approval = signedApproval(9000, "nonce-idem");
+    const approval = await signedApproval(9000, "nonce-idem");
     const payment = (transactionId: string) => ({
       capability: CAPABILITY,
       transactionId,

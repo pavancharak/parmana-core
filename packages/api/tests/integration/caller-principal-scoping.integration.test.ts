@@ -37,8 +37,8 @@ describe("Caller principal scoping (HTTP boundary)", () => {
   const UNSCOPED_KEY =
     "principal-scoping-unscoped-caller-raw-key-for-tests-only";
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -85,7 +85,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
 
   describe("POST /execute", () => {
     it("allows a caller asserting a principal it's explicitly scoped to", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -96,7 +96,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
     });
 
     it("blocks a caller asserting a principal outside its allowedPrincipalIds, before policy evaluation ever runs", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -110,7 +110,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
     });
 
     it("records a caller.principal_denied audit event with the asserted principalId and callerId, never the raw key", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -133,7 +133,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
     });
 
     it("does not record a caller.principal_denied event on the allowed path", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -150,7 +150,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
 
   describe("POST /transactions", () => {
     it("allows a caller asserting a principal it's explicitly scoped to", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .post("/transactions")
@@ -161,7 +161,7 @@ describe("Caller principal scoping (HTTP boundary)", () => {
     });
 
     it("blocks a caller asserting a principal outside its allowedPrincipalIds, and records it", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const response = await request(app)
         .post("/transactions")

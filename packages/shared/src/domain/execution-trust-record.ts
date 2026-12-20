@@ -4,6 +4,7 @@ import { Verification } from "./verification.js";
 import { Receipt } from "./receipt.js";
 import { SignatureEntry } from "./signature-entry.js";
 import type { AnySignedExecutionAuthorization } from "./execution-authorization.js";
+import type { AnySignedApproval } from "./approval-artifact.js";
 import { EvidenceAnchor } from "./evidence-anchor.js";
 import type { HashAlgorithm } from "../config/CryptoAlgorithms.js";
 
@@ -78,6 +79,16 @@ export interface ExecutionTrustRecord {
    * check on its own terms via AuthorizationVerifier (@parmana/crypto).
    */
   readonly authorization?: AnySignedExecutionAuthorization;
+
+  /**
+   * The signed approvals the action relied on, in full (D39): each is the
+   * artifact the approver signed, which the approval signal verified before
+   * the authorization was issued. Absent when no approval was used. A record
+   * that carries one is covered by the whole-record signature, so an approval
+   * cannot be swapped or stripped without breaking it, and an approval that
+   * does not verify refuses the record at verification.
+   */
+  readonly approvals?: readonly AnySignedApproval[];
 
   /**
    * Canonical hash of the Execution Trust Record.

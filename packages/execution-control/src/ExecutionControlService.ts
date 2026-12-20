@@ -66,10 +66,10 @@ export class ExecutionControlService implements ExecutionControl {
   ) {
     try {
       if (
-        !this.options.authenticator.authenticateGateway(
+        !(await this.options.authenticator.authenticateGateway(
           this.options.gatewayIdentity,
           gatewayAuthentication,
-        )
+        ))
       ) {
         throw new Error("Execution Control rejected unauthenticated Gateway.");
       }
@@ -157,7 +157,7 @@ export class ExecutionControlService implements ExecutionControl {
     const { request, session } = await this.openSession(release, connector);
 
     try {
-      const result = await connector.execute(request);
+      const result = await connector.execute(request, gatewayAuthentication);
 
       await this.options.audit.record({
         type: "execution.completed",

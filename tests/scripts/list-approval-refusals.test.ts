@@ -22,14 +22,14 @@ const records: Record<string, unknown> = {
     refusalRecordId: "r-1",
     createdAt: "2026-11-01T00:00:00Z",
     decision: {
-      policy: { name: "customer-refund", version: "1.2.0" },
+      policy: { name: "release-with-approval", version: "1.2.0" },
       matchedRuleId: "reject-manager-approval-required",
       reason: "needs a signed approval",
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: true,
-        managerApproved: false,
-        refundAmount: 50000,
+        signedApproval: false,
+        amount: 50000,
       },
     },
   },
@@ -37,14 +37,14 @@ const records: Record<string, unknown> = {
     refusalRecordId: "r-3",
     createdAt: "2026-11-01T00:00:00Z",
     decision: {
-      policy: { name: "customer-refund", version: "1.2.0" },
+      policy: { name: "release-with-approval", version: "1.2.0" },
       matchedRuleId: "reject-manager-approval-required",
       reason: "needs a signed approval",
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: false,
-        managerApproved: false,
-        refundAmount: 50000,
+        signedApproval: false,
+        amount: 50000,
       },
     },
   },
@@ -52,14 +52,14 @@ const records: Record<string, unknown> = {
     refusalRecordId: "r-2",
     createdAt: "2026-11-01T00:00:00Z",
     decision: {
-      policy: { name: "customer-refund", version: "1.2.0" },
+      policy: { name: "release-with-approval", version: "1.2.0" },
       matchedRuleId: "reject-above-maximum",
       reason: "over the maximum",
       signals: {
-        refundEligible: true,
+        eligible: true,
         fraudCheckPassed: true,
-        managerApproved: true,
-        refundAmount: 150000,
+        signedApproval: true,
+        amount: 150000,
       },
     },
   },
@@ -141,7 +141,7 @@ describe("list-approval-refusals", () => {
     );
     expect(byId["tx-approval"]).toMatchObject({
       category: "retry_after_approval",
-      policy: "customer-refund@1.2.0",
+      policy: "release-with-approval@1.2.0",
       matchedRuleId: "reject-manager-approval-required",
     });
     expect(byId["tx-final"].category).toBe("final_refusal");
@@ -154,13 +154,13 @@ describe("list-approval-refusals", () => {
       refusalRecordId: "r-4",
       createdAt: "2026-11-01T00:00:00Z",
       decision: {
-        policy: { name: "customer-refund", version: "1.2.0" },
+        policy: { name: "release-with-approval", version: "1.2.0" },
         matchedRuleId: "reject-manager-approval-required",
         reason: "x",
         signals: {
-          refundEligible: true,
+          eligible: true,
           fraudCheckPassed: true,
-          managerApproved: true,
+          signedApproval: true,
         },
       },
     };

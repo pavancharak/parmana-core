@@ -108,10 +108,10 @@ interface FaultyApp {
   readonly signing: { failing: boolean };
 }
 
-function buildFaultyApp(): FaultyApp {
+async function buildFaultyApp(): Promise<FaultyApp> {
   let connectorCalls = 0;
 
-  const { executionSystem } = createInspectableExecutionSystem({
+  const { executionSystem } = await createInspectableExecutionSystem({
     executor: {
       async execute(executableContent): Promise<ExecutionResult> {
         connectorCalls += 1;
@@ -168,7 +168,7 @@ function buildFaultyApp(): FaultyApp {
 
 describe("Fault injection (HTTP): failures before release", () => {
   it("refuses, and never calls the connector, when the business transaction store fails", async () => {
-    const faulty = buildFaultyApp();
+    const faulty = await buildFaultyApp();
     const transaction = await createBusinessTransaction();
 
     faulty.transactions.failing = true;
@@ -192,7 +192,7 @@ describe("Fault injection (HTTP): failures before release", () => {
   });
 
   it("releases exactly once when the same transaction is retried after the store recovers", async () => {
-    const faulty = buildFaultyApp();
+    const faulty = await buildFaultyApp();
     const transaction = await createBusinessTransaction();
 
     faulty.transactions.failing = true;
@@ -221,7 +221,7 @@ describe("Fault injection (HTTP): failures before release", () => {
   });
 
   it("answers 503 EXECUTION_INTENT_UNAVAILABLE, and never calls the connector, when the intent store fails", async () => {
-    const faulty = buildFaultyApp();
+    const faulty = await buildFaultyApp();
     const transaction = await createBusinessTransaction();
 
     faulty.intents.failing = true;
@@ -236,7 +236,7 @@ describe("Fault injection (HTTP): failures before release", () => {
   });
 
   it("answers 503 SIGNING_UNAVAILABLE, and never calls the connector, when signing is not ready", async () => {
-    const faulty = buildFaultyApp();
+    const faulty = await buildFaultyApp();
     const transaction = await createBusinessTransaction();
 
     faulty.signing.failing = true;
@@ -257,7 +257,7 @@ describe("Fault injection (HTTP): failures before release", () => {
   it.fails(
     "does not return the internal cause of a signing failure to the caller (known gap)",
     async () => {
-      const faulty = buildFaultyApp();
+      const faulty = await buildFaultyApp();
       const transaction = await createBusinessTransaction();
 
       faulty.signing.failing = true;
@@ -273,7 +273,7 @@ describe("Fault injection (HTTP): failures before release", () => {
   );
 
   it("refuses a retry of the same transaction id after a signing refusal, and releases a new id once signing recovers", async () => {
-    const faulty = buildFaultyApp();
+    const faulty = await buildFaultyApp();
     const transaction = await createBusinessTransaction();
 
     faulty.signing.failing = true;

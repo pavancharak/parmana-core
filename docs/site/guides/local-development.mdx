@@ -102,8 +102,8 @@ Run these from the repository root. None of them needs a server.
 ```bash
 node packages/cli/dist/index.js --help
 node packages/cli/dist/index.js log verify
-node packages/cli/dist/index.js policy propose policies/customer-refund/1.3.0/policy.json --name customer-refund --version 1.3.0 --reason "Local test" --dry-run --api-url http://localhost:3000
-node packages/cli/dist/index.js policy propose policies/customer-refund/1.3.0/policy.json --name wrong-name --version 1.3.0 --reason "x" --dry-run
+node packages/cli/dist/index.js policy propose fixtures/policies/release-with-approval/1.3.0/policy.json --name release-with-approval --version 1.3.0 --reason "Local test" --dry-run --api-url http://localhost:3000
+node packages/cli/dist/index.js policy propose fixtures/policies/release-with-approval/1.3.0/policy.json --name wrong-name --version 1.3.0 --reason "x" --dry-run
 ```
 
 What you should see:
@@ -111,7 +111,7 @@ What you should see:
 - `--help` lists eight commands.
 - `log verify` reports `The log verifies` and exits with code 0.
 - The dry run prints the request and says `Nothing was sent`.
-- The wrong name prints `The file's policyId is "customer-refund", but the command names "wrong-name"` and exits with code 2.
+- The wrong name prints `The file's policyId is "release-with-approval", but the command names "wrong-name"` and exits with code 2.
 
 Signing an approval happens on the checker's machine. It sends nothing, so you can test it locally with the approver key that `npm run dev:setup` creates:
 
@@ -125,7 +125,7 @@ To check the live server, start `npm run dev:setup` in one terminal. In a second
 
 ```powershell
 $env:PARMANA_TOKEN = (Get-Content .parmana-dev\caller.json | ConvertFrom-Json).raw
-node packages/cli/dist/index.js policy status customer-refund 1.3.0 --api-url http://localhost:3000
+node packages/cli/dist/index.js policy status release-with-approval 1.3.0 --api-url http://localhost:3000
 ```
 
 The server answers with `403 NON_HUMAN_CALLER_DENIED`. That is expected. Policy changes and approvals need a credential for a verified person, and the dev setup provides only a service key. So you can't complete a proposal or an approval against the local server. The approval steps are covered in the [CLI quickstart](/cli/quickstart).

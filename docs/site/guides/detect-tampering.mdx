@@ -42,7 +42,7 @@ Tampered Hash
 Execution rejected.
 ```
 
-Adding a `paymentAmount` field to the executable content's parameters changes the recomputed
+Adding a `amount` field to the executable content's parameters changes the recomputed
 `businessTransactionHash`, this is the exact mechanism [The gateway](/concepts/the-gateway)
 runs on every real request, exercised directly here instead of through HTTP because the REST
 API generates and checks the authorization within one call, giving an external client no

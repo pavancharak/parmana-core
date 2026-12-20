@@ -14,7 +14,7 @@ hash chain:
   "seq": 1,
   "prevEntryHash": null,
   "record": {
-    "policyName": "customer-refund",
+    "policyName": "release-with-approval",
     "policyVersion": "1.2.0",
     "proposedBy": "...",
     "approvedBy": "...",
@@ -81,6 +81,10 @@ They fail the check only with `-- --require-coverage`, which the pull request ga
 job `verify-policy-approvals`). Add `-- --base <commit>` to also check that the log only grew since
 that commit.
 
+## Retired policies
+
+A policy version can be retired: removed from `policies/` after it was approved. Its approval stays in the log. To keep it checkable, archive the version's content under `governance/retired/{name}/{version}/policy.json`, with a `RETIRED.md` beside it that records the approval record ID, the retirement reason, and the decision record. The export checks an archived version with the same hash rule as a live one: the file's canonical hash must equal the record's `contentHashAfter`. A key may not be both live and archived.
+
 ## Update it (maintainers)
 
 Run this after every policy change approved in production. It appends the approvals the log does
@@ -120,7 +124,7 @@ The `$env:` value lasts only for this PowerShell window. Nothing is saved to dis
 To export one policy only, add `-- --policy <name>` after the command:
 
 ```powershell
-npm run policy-log:export -- --policy customer-refund
+npm run policy-log:export -- --policy release-with-approval
 ```
 
 ### Steps on macOS or Linux (bash)

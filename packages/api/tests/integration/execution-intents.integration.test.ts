@@ -80,8 +80,8 @@ function authenticator() {
 }
 
 describe("Execution Intents (ADR-0012, HTTP boundary): normal execution", () => {
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -94,7 +94,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): normal execution", () => 
   }
 
   it("stores a signed intent that ends FINALIZED, and never exposes the saved release context", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const transaction = await createBusinessTransaction();
 
     const executed = await request(app).post("/execute").send(transaction);
@@ -122,7 +122,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): normal execution", () => 
   });
 
   it("verifies the intent with no authentication, and rejects a tampered one", async () => {
-    const app = buildApp();
+    const app = await buildApp();
     const transaction = await createBusinessTransaction();
 
     await request(app).post("/execute").send(transaction);
@@ -153,7 +153,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): normal execution", () => 
   });
 
   it("answers 404 for a transaction with no intent", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app).get(
       "/execution-intents/does-not-exist",
@@ -164,8 +164,8 @@ describe("Execution Intents (ADR-0012, HTTP boundary): normal execution", () => 
 });
 
 describe("Execution Intents (ADR-0012, HTTP boundary): who may do what", () => {
-  function buildAuthenticatedApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildAuthenticatedApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -183,7 +183,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): who may do what", () => {
   }
 
   it("requires authentication for the data routes, but not for verification", async () => {
-    const app = buildAuthenticatedApp();
+    const app = await buildAuthenticatedApp();
 
     expect((await request(app).get("/execution-intents/x")).status).toBe(401);
     expect(
@@ -198,7 +198,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): who may do what", () => {
   });
 
   it("denies finalize and the unfinalized list to a caller that is not a verified human", async () => {
-    const app = buildAuthenticatedApp();
+    const app = await buildAuthenticatedApp();
 
     const finalize = await request(app)
       .post("/execution-intents/x/finalize")
@@ -213,7 +213,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): who may do what", () => {
   });
 
   it("lets a verified human list unfinalized intents", async () => {
-    const app = buildAuthenticatedApp();
+    const app = await buildAuthenticatedApp();
 
     const list = await request(app)
       .get("/execution-intents/unfinalized")
@@ -224,7 +224,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): who may do what", () => {
   });
 
   it("answers 404 EXECUTION_INTENT_NOT_FOUND when a human finalizes an unknown transaction", async () => {
-    const app = buildAuthenticatedApp();
+    const app = await buildAuthenticatedApp();
 
     const response = await request(app)
       .post("/execution-intents/unknown-transaction/finalize")
@@ -250,10 +250,10 @@ describe("Execution Intents (ADR-0012, HTTP boundary): repair after a released a
     }
   }
 
-  function buildRepairApp() {
+  async function buildRepairApp() {
     let connectorCalls = 0;
 
-    const { executionSystem } = createInspectableExecutionSystem({
+    const { executionSystem } = await createInspectableExecutionSystem({
       executor: {
         async execute(executableContent): Promise<ExecutionResult> {
           connectorCalls += 1;
@@ -301,7 +301,7 @@ describe("Execution Intents (ADR-0012, HTTP boundary): repair after a released a
   }
 
   it("keeps a signed intent, lists it, rebuilds the record without a second release, and is idempotent", async () => {
-    const { app, trustRecords, calls } = buildRepairApp();
+    const { app, trustRecords, calls } = await buildRepairApp();
     const transaction = await createBusinessTransaction();
 
     //
@@ -419,10 +419,10 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
     }
   }
 
-  function buildResolveApp(connectorFails: boolean) {
+  async function buildResolveApp(connectorFails: boolean) {
     let connectorCalls = 0;
 
-    const { executionSystem } = createInspectableExecutionSystem({
+    const { executionSystem } = await createInspectableExecutionSystem({
       executor: {
         async execute(executableContent): Promise<ExecutionResult> {
           connectorCalls += 1;
@@ -476,7 +476,7 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
   const human = (key = HUMAN_KEY) => ({ Authorization: `Bearer ${key}` });
 
   it("closes an ERRORED intent, attributes it to the caller, and drops it from the unfinalized list", async () => {
-    const { app, calls } = buildResolveApp(true);
+    const { app, calls } = await buildResolveApp(true);
     const transaction = await createBusinessTransaction();
     const id = transaction.businessTransactionId;
 
@@ -541,7 +541,7 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
   });
 
   it("needs a verified human, and validates the body", async () => {
-    const { app } = buildResolveApp(true);
+    const { app } = await buildResolveApp(true);
     const transaction = await createBusinessTransaction();
     const id = transaction.businessTransactionId;
 
@@ -593,7 +593,7 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
   });
 
   it("refuses a RELEASED intent with 409 and points to finalize", async () => {
-    const { app, trustRecords } = buildResolveApp(false);
+    const { app, trustRecords } = await buildResolveApp(false);
     const transaction = await createBusinessTransaction();
     const id = transaction.businessTransactionId;
 
@@ -612,7 +612,7 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
   });
 
   it("refuses a FINALIZED intent and says it is already complete, not to run finalize", async () => {
-    const { app } = buildResolveApp(false);
+    const { app } = await buildResolveApp(false);
     const transaction = await createBusinessTransaction();
     const id = transaction.businessTransactionId;
 
@@ -635,7 +635,7 @@ describe("Execution Intents (G-54, HTTP boundary): closing an intent reconciled 
   });
 
   it("refuses to close an intent when a signed Trust Record already exists", async () => {
-    const { app, intents } = buildResolveApp(false);
+    const { app, intents } = await buildResolveApp(false);
     const transaction = await createBusinessTransaction();
     const id = transaction.businessTransactionId;
 

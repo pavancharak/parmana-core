@@ -28,20 +28,21 @@ describe("the Node major version is the same everywhere in the repository", () =
     expect(engines).toBe("24.x");
   });
 
-  it("every CI workflow pins node-version to the same major, to an exact release", () => {
-    const pins: string[] = [];
+  it("every CI workflow reads its Node version from .nvmrc, so one file sets it", () => {
+    const nvmrc = read(".nvmrc").trim();
+    expect(nvmrc).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(major(nvmrc)).toBe(major(engines));
     for (const file of workflows) {
-      for (const m of read(`.github/workflows/${file}`).matchAll(
-        /node-version:\s*["']?(\d+\.\d+\.\d+|\d+)["']?/g,
-      )) {
-        pins.push(m[1]!);
-      }
+      const text = read(`.github/workflows/${file}`);
+      // A hard-coded version would be a second source that can drift from .nvmrc.
+      expect(text, `${file} must not hard-code node-version`).not.toMatch(
+        /node-version:\s*["']?\d/,
+      );
     }
-    expect(pins.length).toBeGreaterThan(0);
-    for (const pin of pins) {
-      expect(major(pin)).toBe(major(engines));
-      expect(pin).toMatch(/^\d+\.\d+\.\d+$/);
-    }
+    const readers = workflows.filter((f) =>
+      /node-version-file:\s*\.nvmrc\b/.test(read(`.github/workflows/${f}`)),
+    );
+    expect(readers.length).toBeGreaterThan(0);
   });
 
   it("the Dockerfile builds and runs on the same major version, pinned by digest", () => {

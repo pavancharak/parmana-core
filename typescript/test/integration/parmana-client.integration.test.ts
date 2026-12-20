@@ -62,7 +62,7 @@ function buildTransaction(
   overrides: {
     businessTransactionId?: string;
     riskScore?: number;
-    paymentAmount?: number;
+    amount?: number;
     target?: string;
     principalId?: string;
   } = {},
@@ -70,7 +70,7 @@ function buildTransaction(
   trustedFacts.set({
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
     riskScore: overrides.riskScore ?? 10,
   });
@@ -81,7 +81,7 @@ function buildTransaction(
   const intentId = crypto.randomUUID();
   const now = new Date();
   const target = overrides.target ?? "vendor/V-ts-sdk";
-  const paymentAmount = overrides.paymentAmount ?? 4500;
+  const amount = overrides.amount ?? 4500;
 
   // Signed by the hermetic test approver: no agent action is authorized
   // without a signed human approval.
@@ -115,13 +115,13 @@ function buildTransaction(
     intent: {
       intentId,
       authorizationId,
-      // test:fixture-execute (not payments:execute/payment-limit, removed
+      // test:fixture-execute (not workflow:execute/payment-limit, removed
       // per docs/internal/VERIFICATION-GAPS.md G-27) -- registered only when
       // NODE_ENV=test (createTestFixtureConnector.ts). Still governed by
       // the unchanged payment-limit/1.0.0 policy below.
       action: "test:fixture-execute",
       target,
-      parameters: { amount: paymentAmount, currency: "USD" },
+      parameters: { amount: amount, currency: "USD" },
       createdAt: now,
     },
 
@@ -134,9 +134,9 @@ function buildTransaction(
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount,
+      amount,
       riskScore: overrides.riskScore ?? 10,
       // payment-limit@1.0.0 declares boundSignals: vendorId -> target.
       vendorId: target,

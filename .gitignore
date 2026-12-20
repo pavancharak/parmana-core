@@ -19,6 +19,8 @@ PARMANA-*.md
 
 # Private keys
 *.pem
+# Public RDS CA bundle, copied into the image (docker/rds/README.md). Not a key.
+!docker/rds/ap-south-1-bundle.pem
 *.key
 keys/
 

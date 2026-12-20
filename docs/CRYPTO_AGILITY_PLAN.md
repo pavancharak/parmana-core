@@ -42,7 +42,7 @@ These are the standing rules in D32. Rules 1 to 3 and 6 to 10 are open, so the p
 
 1. **Production is classical-only.** D32 rule 4 is adopted, but production signs with Ed25519 through KMS in single mode. KMS cannot sign ML-DSA or hybrid. Closing this requires phase 3, and the owner must decide the production path (see open decisions).
 2. **Version 1 authorizations use one algorithm.** Version 2 authorizations, approvals, step-up and source answers already carry a `signatures` array (D29, steps 1 to 7 on `main`). Version 1 authorizations are still verified under one configured algorithm, they stop being created at the cutover to version 2 signing, and they stay verifiable.
-3. **No test vectors in CI.** Rule 6 is only partly met.
+3. **Test coverage per declared algorithm.** Closed. `packages/crypto/tests/unit/approval-key-algorithm.test.ts` checks that every declared algorithm has a provider, recognises its keys, and round-trips a signature. Every signature dispatch now goes through `SignatureAlgorithmRule.ts`, and `algorithm-literal-ratchet.test.ts` stops new literals from appearing. Known-answer vectors per algorithm are in CI: `packages/crypto/tests/vectors/signature-algorithms.json`, checked by `signature-algorithm-vectors.test.ts`, which fails if a declared algorithm has no vector. Regenerate with `npm run generate:algorithm-vectors`. ML-DSA suites no longer skip: `vitest.global-setup.ts` fails the run when ML-DSA-65 is unavailable, unless a local developer sets `PARMANA_ALLOW_ML_DSA_SKIP=1` (CI refuses it).
 4. **No trusted timestamp source.** Rule 5's anchoring is not built.
 
 ## Phases
@@ -60,6 +60,15 @@ These are the standing rules in D32. Rules 1 to 3 and 6 to 10 are open, so the p
 ## Testing note
 
 On Node 22, ML-DSA and hybrid tests skip themselves. A skipped test is not a passed test. CI on the crypto packages must run on Node 24 with OpenSSL 3.5 and fail, not skip, when those tests cannot run.
+
+Signed-record vectors (phase 4): `packages/approval/tests/vectors/signed-records.json` holds one source answer (version 2) and one approval (version 3) for each declared algorithm, regenerated with `npm run generate:signed-record-vectors`. The test in `packages/approval/tests/unit/signed-record-vectors.test.ts` runs on every CI run and covers:
+
+- verify, tampered payload, downgrade to another algorithm, and a signature from a different key;
+- key lifecycle: a window that ended before signing, a compromised key, a revoked key, and an unrelated key rotated in (the old record still verifies).
+
+The vectors are not regenerated when keys rotate: a rotation adds a key and leaves recorded signatures unchanged. Regenerate only when the signed format changes.
+
+Unknown-key refusal is covered too. **Phase 4 is closed as of 19 December 2026 (D38).**
 
 ## Open decisions for the owner
 

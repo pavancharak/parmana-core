@@ -32,7 +32,7 @@ function setup() {
         keyId: "approver-1-key-1",
         publicKey: approverKeys.publicKey,
         revoked: false,
-        capabilities: ["paytm:refund"],
+        capabilities: ["billing:adjust"],
       },
     ]),
     nonceStore: new MemoryNonceStore(),
@@ -46,10 +46,10 @@ async function sign(scope: ApprovalScope): Promise<SignedApproval> {
       approverId: "approver-1",
       keyId: "approver-1-key-1",
       requestFacts: {
-        action: "paytm:refund",
+        action: "billing:adjust",
         intentParameters: { orderId: "order-1", amount: 75_000 },
       },
-      capability: "paytm:refund",
+      capability: "billing:adjust",
       resourceId: "order-1",
       scope,
       ttlSeconds: 900,
@@ -64,7 +64,7 @@ const POLICY = {
   policyVersion: "1.0.0",
   schemaVersion: "1.0.0",
   approvalSignals: {
-    managerApproved: {
+    signedApproval: {
       resourceId: "parameters.orderId",
       value: "parameters.amount",
     },
@@ -77,7 +77,7 @@ function request(
   overrides: Partial<SignalStateVerificationRequest> = {},
 ): SignalStateVerificationRequest {
   return {
-    action: "paytm:refund",
+    action: "billing:adjust",
     businessTransactionId: "bt-used-1",
     intentParameters: { orderId: "order-1", amount: 75_000 },
     stage: "authorize",
@@ -98,14 +98,16 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     });
 
     const violations = await verifier.findViolations(request(used), {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals);
 
     expect(violations).toEqual([]);
     expect(used).toHaveLength(1);
     expect(used[0]).toEqual({
-      signalKey: "managerApproved",
+      signalKey: "signedApproval",
+      // The whole signed artifact, so the trust record can carry it (D39).
+      artifact: JSON.parse(JSON.stringify(artifact)),
       approvalId: artifact.payload.approvalId,
       approverId: "approver-1",
       keyId: "approver-1-key-1",
@@ -125,7 +127,7 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     });
 
     const violations = await verifier.findViolations(request(used), {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals);
 
@@ -143,7 +145,7 @@ describe("ApprovalSignalVerifier reports the approval it accepted (G-143)", () =
     const violations = await verifier.findViolations(
       { ...request([]), usedApprovals: undefined },
       {
-        managerApproved: true,
+        signedApproval: true,
         approvalArtifact: JSON.parse(JSON.stringify(artifact)),
       } as PolicySignals,
     );
@@ -160,7 +162,7 @@ describe("ApprovalSignalVerifier with deferred consumption (G-143, O1)", () => {
       value: 75_000,
     });
     const signals = {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals;
 
@@ -192,7 +194,7 @@ describe("ApprovalSignalVerifier with deferred consumption (G-143, O1)", () => {
       value: 75_000,
     });
     const signals = {
-      managerApproved: true,
+      signedApproval: true,
       approvalArtifact: JSON.parse(JSON.stringify(artifact)),
     } as PolicySignals;
 

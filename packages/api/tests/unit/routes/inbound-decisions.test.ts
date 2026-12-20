@@ -22,7 +22,7 @@ function grant(
   return {
     grantId: "grant-1",
     callerId: "partner-a",
-    capability: "inbound:refund",
+    capability: "inbound:release",
     limits: { "parameters.amountInr": { max } },
     validFrom: new Date("2026-11-01T00:00:00Z"),
     validUntil: new Date("2026-12-31T00:00:00Z"),
@@ -59,7 +59,7 @@ function buildApp(options: {
   return { app, appended };
 }
 
-const body = { paymentId: "pay_ABC123", amountInr: 800, audience: AUDIENCE };
+const body = { subjectId: "pay_ABC123", amountInr: 800, audience: AUDIENCE };
 
 describe("POST /v1/inbound/decisions", () => {
   it("approves a refund within the partner's limit and signs it", async () => {
@@ -69,7 +69,7 @@ describe("POST /v1/inbound/decisions", () => {
     expect(res.status).toBe(201);
     expect(res.body.outcome).toBe("approved");
     expect(res.body.partnerId).toBe("partner-a");
-    expect(res.body.paymentId).toBe("pay_ABC123");
+    expect(res.body.subjectId).toBe("pay_ABC123");
     const { signature, ...fields } = res.body;
     expect(
       verify(

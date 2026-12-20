@@ -85,6 +85,11 @@ regexes = [
   '''ddf42287da21ad93dbc67f0becd2046ebc630d1c94989e822e9bed93ecbd35ad''',
   '''54e053d18106e0e1da5491cfea125985d9af247cc79a99f32d0ad460a1745870''',
   '''4b81116a9455dcb808ad76bebcd818cdbe9d6f29f54155ccd71baf18c9db615c''',
+  # SHA-256 of packages/crypto/src/providers/signature/assertKeyType.ts on main,
+  # as recorded in docs/assurance/frozen-core.manifest.json (line 11). Public
+  # digest of source code, not a secret. Added because main's copy of this
+  # file has a different digest from the one above.
+  '''6af48fd484335c11e0413548ec3f0ab9e8c9daa7cce73a0b25f63fb7ccc0cc2d''',
 ]
 
 paths = [

@@ -7,6 +7,6 @@ client = ParmanaClient(
     api_key=os.environ["PARMANA_API_KEY"],
 )
 
-result = client.validate_policy("customer-refund", "1.2.0")
+result = client.validate_policy("release-with-approval", "1.2.0")
 
 print(result)

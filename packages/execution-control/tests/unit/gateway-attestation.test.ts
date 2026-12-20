@@ -76,16 +76,16 @@ function fixture() {
 }
 
 describe("SignedTokenConnectorAuthenticator", () => {
-  it("authenticates a validly signed attestation bound to the correct authorizationId", () => {
+  it("authenticates a validly signed attestation bound to the correct authorizationId", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       "authorization-1",
       f.privateKey,
     );
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         attestation,
         "authorization-1",
@@ -93,16 +93,16 @@ describe("SignedTokenConnectorAuthenticator", () => {
     ).toBe(true);
   });
 
-  it("rejects an attestation signed by the wrong key (spoofed gateway)", () => {
+  it("rejects an attestation signed by the wrong key (spoofed gateway)", async () => {
     const f = fixture();
-    const forged = f.signer.sign(
+    const forged = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       "authorization-1",
       f.wrongPrivateKey,
     );
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         forged,
         "authorization-1",
@@ -110,9 +110,9 @@ describe("SignedTokenConnectorAuthenticator", () => {
     ).toBe(false);
   });
 
-  it("rejects a tampered attestation payload", () => {
+  it("rejects a tampered attestation payload", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       "authorization-1",
       f.privateKey,
@@ -123,7 +123,7 @@ describe("SignedTokenConnectorAuthenticator", () => {
     };
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         tampered,
         "authorization-2",
@@ -131,16 +131,16 @@ describe("SignedTokenConnectorAuthenticator", () => {
     ).toBe(false);
   });
 
-  it("rejects an attestation minted for a different authorizationId (replay across requests)", () => {
+  it("rejects an attestation minted for a different authorizationId (replay across requests)", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       "authorization-1",
       f.privateKey,
     );
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         attestation,
         "authorization-2",
@@ -148,35 +148,35 @@ describe("SignedTokenConnectorAuthenticator", () => {
     ).toBe(false);
   });
 
-  it("rejects an undefined attestation (today's production default)", () => {
+  it("rejects an undefined attestation (today's production default)", async () => {
     const f = fixture();
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         undefined,
         "authorization-1",
       ),
     ).toBe(false);
     expect(
-      f.authenticator.authenticateGateway(f.gatewayIdentity, undefined),
+      await f.authenticator.authenticateGateway(f.gatewayIdentity, undefined),
     ).toBe(false);
   });
 
-  it("authenticateGateway validates the signature without checking request binding", () => {
+  it("authenticateGateway validates the signature without checking request binding", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       f.gatewayIdentity.gatewayId,
       "authorization-1",
       f.privateKey,
     );
 
     expect(
-      f.authenticator.authenticateGateway(f.gatewayIdentity, attestation),
+      await f.authenticator.authenticateGateway(f.gatewayIdentity, attestation),
     ).toBe(true);
   });
 
-  it("authenticates trusted connectors and rejects unknown ones", () => {
+  it("authenticates trusted connectors and rejects unknown ones", async () => {
     const f = fixture();
 
     expect(f.authenticator.authenticateConnector(f.connectorIdentity)).toBe(
@@ -193,9 +193,9 @@ describe("SignedTokenConnectorAuthenticator", () => {
 });
 
 describe("gateway attestation expiry (Gap A)", () => {
-  it("accepts an attestation inside its lifetime", () => {
+  it("accepts an attestation inside its lifetime", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       "gateway-1",
       "authorization-1",
       f.privateKey,
@@ -206,7 +206,7 @@ describe("gateway attestation expiry (Gap A)", () => {
     );
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         attestation,
         "authorization-1",
@@ -214,9 +214,9 @@ describe("gateway attestation expiry (Gap A)", () => {
     ).toBe(true);
   });
 
-  it("refuses an attestation at exactly its expiry instant", () => {
+  it("refuses an attestation at exactly its expiry instant", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       "gateway-1",
       "authorization-1",
       f.privateKey,
@@ -225,13 +225,13 @@ describe("gateway attestation expiry (Gap A)", () => {
     f.clock.set(new Date(Date.parse(ISSUED_AT) + GATEWAY_ATTESTATION_TTL_MS));
 
     expect(
-      f.authenticator.authenticateGateway(f.gatewayIdentity, attestation),
+      await f.authenticator.authenticateGateway(f.gatewayIdentity, attestation),
     ).toBe(false);
   });
 
-  it("refuses an attestation long after it was issued, with no grace period", () => {
+  it("refuses an attestation long after it was issued, with no grace period", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       "gateway-1",
       "authorization-1",
       f.privateKey,
@@ -240,7 +240,7 @@ describe("gateway attestation expiry (Gap A)", () => {
     f.clock.set(new Date("2027-01-01T00:00:00Z"));
 
     expect(
-      f.authenticator.authenticateGatewayForRequest(
+      await f.authenticator.authenticateGatewayForRequest(
         f.gatewayIdentity,
         attestation,
         "authorization-1",
@@ -248,9 +248,9 @@ describe("gateway attestation expiry (Gap A)", () => {
     ).toBe(false);
   });
 
-  it("refuses an attestation whose expiry was pushed forward after signing", () => {
+  it("refuses an attestation whose expiry was pushed forward after signing", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       "gateway-1",
       "authorization-1",
       f.privateKey,
@@ -266,13 +266,13 @@ describe("gateway attestation expiry (Gap A)", () => {
     f.clock.set(new Date(Date.parse(ISSUED_AT) + 5 * 60_000));
 
     expect(
-      f.authenticator.authenticateGateway(f.gatewayIdentity, extended),
+      await f.authenticator.authenticateGateway(f.gatewayIdentity, extended),
     ).toBe(false);
   });
 
-  it("refuses an attestation with no parseable expiry", () => {
+  it("refuses an attestation with no parseable expiry", async () => {
     const f = fixture();
-    const attestation = f.signer.sign(
+    const attestation = await f.signer.sign(
       "gateway-1",
       "authorization-1",
       f.privateKey,
@@ -282,8 +282,8 @@ describe("gateway attestation expiry (Gap A)", () => {
       payload: { ...attestation.payload, expiresAt: "not-a-date" },
     };
 
-    expect(f.authenticator.authenticateGateway(f.gatewayIdentity, broken)).toBe(
-      false,
-    );
+    expect(
+      await f.authenticator.authenticateGateway(f.gatewayIdentity, broken),
+    ).toBe(false);
   });
 });

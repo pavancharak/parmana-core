@@ -156,7 +156,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
   }
 
   /**
-   * Scratch policies/ directories created by buildApp() below, one
+   * Scratch policies/ directories created by await buildApp() below, one
    * per test that calls it -- cleaned up after each test so approve
    * tests never leave real-looking policy directories behind. Deliberately
    * NOT the real packages/policies/ tree application.ts's own
@@ -173,8 +173,8 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     }
   });
 
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -265,7 +265,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
   describe("POST /policies/:name/:version/pending-changes (propose)", () => {
     it("allows a human-credentialed caller to propose", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const name = "governance-propose-human";
 
       const response = await request(app)
@@ -277,7 +277,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("refuses to propose a policy that approves without a signed human approval", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const name = "governance-propose-no-approval";
 
       const response = await request(app)
@@ -306,7 +306,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a SERVICE-credentialed caller with 403 NON_HUMAN_CALLER_DENIED", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const name = "governance-propose-service";
 
       const response = await request(app)
@@ -319,7 +319,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("fail-closed default: an unverified (no credentialHolderType) caller is denied the same as a non-human one", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const name = "governance-propose-unverified";
 
       const response = await request(app)
@@ -332,7 +332,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("records a flagged caller.non_human_denied audit event, never the raw key", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
       const name = "governance-propose-audit";
 
       await request(app)
@@ -357,7 +357,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
   describe("GET /policies/pending-changes (list)", () => {
     it("requires caller authentication", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app).get("/policies/pending-changes");
 
@@ -365,7 +365,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a non-human caller with 403 NON_HUMAN_CALLER_DENIED", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .get("/policies/pending-changes")
@@ -376,7 +376,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("allows a human-credentialed caller to list", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app)
         .get("/policies/pending-changes")
@@ -397,7 +397,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     }
 
     it("refuses an approval from a checker not listed for this policy, with 403 CHECKER_NOT_IN_SCOPE (G-50)", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, OUT_OF_SCOPE_POLICY);
 
       // No step-up signature is sent: the scope check runs first, so the
@@ -411,7 +411,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a non-human caller attempting to approve, with 403 NON_HUMAN_CALLER_DENIED", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-non-human");
 
       const response = await request(app)
@@ -423,7 +423,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a non-human caller attempting to reject, with 403 NON_HUMAN_CALLER_DENIED", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-reject-non-human");
 
       const response = await request(app)
@@ -436,7 +436,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("rejects the maker approving its own change with 403 SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-same-actor");
 
       const response = await request(app)
@@ -448,7 +448,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("rejects the maker rejecting its own change with 403 SAME_ACTOR_CANNOT_APPROVE_OWN_CHANGE", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-reject-same-actor");
 
       const response = await request(app)
@@ -461,7 +461,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies approval with a valid bearer token + correct checker identity but NO step-up envelope, 403 STEP_UP_AUTHORIZATION_INVALID", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-missing-step-up");
 
       const consoleError = vi
@@ -493,7 +493,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
         .mockImplementation(() => {});
 
       try {
-        const { app } = buildApp();
+        const { app } = await buildApp();
         const id = await proposeChange(
           app,
           "governance-approve-expired-step-up",
@@ -525,7 +525,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a step-up envelope bound to a different pendingPolicyChangeId", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-wrong-id");
       const otherId = await proposeChange(
         app,
@@ -556,7 +556,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a step-up envelope signed for the wrong action (reject envelope on an approve request)", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-wrong-action");
 
       const stepUpAuthorization = await signStepUp(id, "reject");
@@ -583,7 +583,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a step-up envelope signed with a key other than the checker's registered one", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-approve-wrong-key");
 
       const impostorKeyPair = generateKeyPairSync("ed25519");
@@ -615,7 +615,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("allows a distinct human checker to approve with a valid step-up envelope", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(
         app,
         "governance-approve-distinct-checker",
@@ -635,7 +635,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
     it("writes the live policy.json file and records a signed PolicyChangeApprovalRecord on approval", async () => {
       const { app, scratchPolicyDir, policyChangeApprovalRecordRepository } =
-        buildApp();
+        await buildApp();
       const name = "governance-approve-writes-file";
       const id = await proposeChange(app, name);
 
@@ -677,7 +677,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("refuses to replace an approved version in place with different content (409), and leaves the stored version unchanged", async () => {
-      const { app, policyChangeApprovalRecordRepository } = buildApp();
+      const { app, policyChangeApprovalRecordRepository } = await buildApp();
       const name = "governance-approve-reapproves-version";
 
       const firstId = await proposeChange(app, name);
@@ -733,7 +733,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("rejects a proposal whose proposedContent.policyVersion has a path-traversal shape, before it can ever reach a file write", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const name = "governance-propose-traversal-version";
 
       const response = await request(app)
@@ -753,7 +753,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     it.each([".", ".."])(
       "rejects a proposal whose proposedContent.policyVersion is %j with 400, before any approval (G-88)",
       async (policyVersion) => {
-        const { app } = buildApp();
+        const { app } = await buildApp();
         const name = "governance-propose-dot-version";
 
         const response = await request(app)
@@ -772,7 +772,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     it.each(["%2E", "%2E%2E"])(
       "rejects a proposal whose URL name is %s (a dot-only segment) with 400 (G-88)",
       async (encodedName) => {
-        const { app } = buildApp();
+        const { app } = await buildApp();
 
         // supertest resolves dot segments, even percent-encoded ones,
         // before sending; a raw client does not, so send the path as is.
@@ -792,7 +792,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     );
 
     it("fails closed (never resolves the pending change) when PolicyChangeApprovalService is not configured", async () => {
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,
@@ -863,7 +863,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("allows a distinct human checker to reject with a valid step-up envelope", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, "governance-reject-distinct-checker");
 
       const stepUpAuthorization = await signStepUp(id, "reject");
@@ -879,7 +879,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("refuses a rejection from a checker not listed for this policy, with 403 CHECKER_NOT_IN_SCOPE (G-50)", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const id = await proposeChange(app, OUT_OF_SCOPE_REJECT_POLICY);
 
       // No step-up signature is sent: the scope check runs first, so the
@@ -895,7 +895,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
     it("refuses to approve a change that was already rejected, and applies nothing", async () => {
       const { app, scratchPolicyDir, policyChangeApprovalRecordRepository } =
-        buildApp();
+        await buildApp();
       const name = "governance-approve-after-reject";
       const id = await proposeChange(app, name);
 
@@ -924,7 +924,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("does not spend the step-up envelope when the change is no longer pending", async () => {
-      const { app, stepUpNonceStore } = buildApp();
+      const { app, stepUpNonceStore } = await buildApp();
       const id = await proposeChange(app, "governance-nonce-not-spent");
 
       const rejected = await request(app)
@@ -950,7 +950,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
     it("lets exactly one of two concurrent approvals through, with one approval record", async () => {
       const { app, scratchPolicyDir, policyChangeApprovalRecordRepository } =
-        buildApp();
+        await buildApp();
       const name = "governance-concurrent-approvals";
       const id = await proposeChange(app, name);
 
@@ -974,7 +974,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
     });
 
     it("denies a replayed (reused) step-up envelope on a still-pending change", async () => {
-      const { app, stepUpNonceStore } = buildApp();
+      const { app, stepUpNonceStore } = await buildApp();
       const id = await proposeChange(app, "governance-approve-replay");
 
       const stepUpAuthorization = await signStepUp(id, "approve");

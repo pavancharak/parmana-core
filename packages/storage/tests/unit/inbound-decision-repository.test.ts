@@ -10,7 +10,7 @@ function record(
     decisionId: "dec-1",
     outcome: "approved",
     partnerId: "partner-a",
-    paymentId: "pay_ABC123",
+    subjectId: "pay_ABC123",
     limitInr: 1000,
     expiresAt: "2026-11-02T10:10:00.000Z",
     audience: "billing.example",
@@ -24,7 +24,7 @@ describe("MemoryInboundDecisionRepository", () => {
   it("stores a decision and finds it by ID", async () => {
     const repo = new MemoryInboundDecisionRepository();
     await repo.append(record());
-    expect((await repo.findById("dec-1"))?.paymentId).toBe("pay_ABC123");
+    expect((await repo.findById("dec-1"))?.subjectId).toBe("pay_ABC123");
   });
 
   it("returns null for an unknown decision", async () => {

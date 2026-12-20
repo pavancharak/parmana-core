@@ -6,7 +6,7 @@ description: "Start Parmana on your own machine with one command, approve a poli
 By the end of this page you will have:
 
 1. Parmana and its own Postgres running on your machine.
-2. The shipped `payment-refund` policy approved by two people, the way production requires.
+2. The shipped `release-with-approval` policy approved by two people, the way production requires.
 3. A refund request refused by that policy, with a signed Refusal Record you can verify.
 
 No action goes ahead without a signed approval from a person, and this quickstart has no payment source, so the refund is refused. To see one authorized, connect a payment source and add a manager through
@@ -140,15 +140,15 @@ callerId=bob  credentialHolderType=USER  allowedCapabilities=(none)  allowedPrin
 [api-keys] 3 key(s)
 ```
 
-## Step 4: Approve the `payment-refund` policy
+## Step 4: Approve the `release-with-approval` policy
 
-**4a. Alice proposes the policy** exactly as it ships in `policies/payment-refund/1.0.0/policy.json`:
+**4a. Alice proposes the policy** exactly as it ships in `policies/release-with-approval/1.0.0/policy.json`:
 
 ```bash
-printf '{"reason":"Adopt the shipped payment-refund policy.","proposedContent":%s}' \
-  "$(cat policies/payment-refund/1.0.0/policy.json)" > proposal.json
+printf '{"reason":"Adopt the shipped release-with-approval policy.","proposedContent":%s}' \
+  "$(cat policies/release-with-approval/1.0.0/policy.json)" > proposal.json
 
-curl -s -X POST http://127.0.0.1:3000/policies/payment-refund/1.0.0/pending-changes \
+curl -s -X POST http://127.0.0.1:3000/policies/release-with-approval/1.0.0/pending-changes \
   -H "Authorization: Bearer $ALICE_KEY" -H "Content-Type: application/json" \
   --data @proposal.json > proposed.json
 
@@ -203,7 +203,7 @@ curl -s -w '\nHTTP %{http_code}\n' -X POST http://127.0.0.1:3000/execute \
 Expected output:
 
 ```text
-{"error":"Execution rejected: Rejected: business validation SOURCE_UNAVAILABLE. paymentRefundable: source \"razorpay\" is not registered.","code":"POLICY_DENIED"}
+{"error":"Execution rejected: Rejected: business validation SOURCE_UNAVAILABLE. eligible: source \"eligibility-source\" is not registered.","code":"POLICY_DENIED"}
 HTTP 403
 ```
 
@@ -236,7 +236,7 @@ Expected output:
 Change one value and check again:
 
 ```bash
-sed 's/"refundAmount":50000/"refundAmount":500/' refusal.json > tampered.json
+sed 's/"amount":50000/"amount":500/' refusal.json > tampered.json
 
 curl -s -X POST http://127.0.0.1:3000/refusal/verify \
   -H "Content-Type: application/json" --data @tampered.json

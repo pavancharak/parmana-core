@@ -70,8 +70,8 @@ describe("External connector changes (HTTP boundary)", () => {
     );
   }
 
-  function governanceApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function governanceApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
 
     const authenticator = new StaticKeyAuthenticator([
       {
@@ -163,7 +163,7 @@ describe("External connector changes (HTTP boundary)", () => {
 
   describe("who may propose, approve and reject", () => {
     it("refuses a caller with no credential, and a service credential", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       expect((await request(app).get("/external-connectors")).status).toBe(401);
       expect(
@@ -173,7 +173,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("refuses the proposer as checker", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const proposed = await propose(app, registration(uniqueCapability()));
 
       const response = await request(app)
@@ -191,7 +191,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("refuses an approval with no step up, or a step up for the other action", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const errors = vi.spyOn(console, "error").mockImplementation(() => {});
       const proposed = await propose(app, registration(uniqueCapability()));
       const url = `/external-connectors/changes/${proposed.body.changeId}/approve`;
@@ -220,7 +220,7 @@ describe("External connector changes (HTTP boundary)", () => {
 
   describe("what may be proposed", () => {
     it("refuses malformed fields and a missing reason", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
       const valid = registration(capability);
 
@@ -251,7 +251,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("refuses every built in connector namespace", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       for (const namespace of BUILT_IN_CAPABILITY_NAMESPACES) {
         const response = await propose(
@@ -272,7 +272,7 @@ describe("External connector changes (HTTP boundary)", () => {
       ["any private address among public ones", "https://mixed.example.com/r"],
       ["a host that does not resolve", "https://nowhere.example.com/r"],
     ])("refuses an endpoint with %s", async (_label, endpointUrl) => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       const response = await propose(app, {
         ...registration(uniqueCapability()),
@@ -284,7 +284,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("refuses a second pending change for the same capability, and revoking one never registered", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
 
       expect((await propose(app, registration(capability))).status).toBe(201);
@@ -302,7 +302,7 @@ describe("External connector changes (HTTP boundary)", () => {
 
   describe("register, then revoke", () => {
     it("stores the normalized endpoint and the default timeout, applies on approval, and revokes without deleting", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
 
       const proposed = await propose(app, {
@@ -361,7 +361,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("checks the endpoint's address again on approval", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
 
       dnsTable.set("moving.example.com", ["203.0.114.20"]);
@@ -384,7 +384,7 @@ describe("External connector changes (HTTP boundary)", () => {
 
   describe("reject", () => {
     it("needs a reason, resolves the change, and registers nothing", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
       const proposed = await propose(app, registration(capability));
       const id = proposed.body.changeId;
@@ -427,7 +427,7 @@ describe("External connector changes (HTTP boundary)", () => {
 
   describe("more edges", () => {
     it("accepts the timeout limits and an empty parameter list, and refuses just outside them", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       for (const timeoutMs of [1000, 30000]) {
         const response = await propose(app, {
@@ -464,7 +464,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("refuses a second revoke of the same registration", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const capability = uniqueCapability();
 
       const registered = await propose(app, registration(capability));
@@ -479,7 +479,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("lists changes newest first, and filters by status", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const older = await propose(app, registration(uniqueCapability()));
       const newer = await propose(app, registration(uniqueCapability()));
       await approve(app, older.body.changeId);
@@ -513,7 +513,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("answers 404 for an unknown change, on approve and on reject", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const id = "00000000-0000-0000-0000-000000000000";
 
       const approved = await approve(app, id);
@@ -531,7 +531,7 @@ describe("External connector changes (HTTP boundary)", () => {
     });
 
     it("normalizes the endpoint's host and default port before storing it, so the audience is stable", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       const response = await propose(app, {
         ...registration(uniqueCapability()),

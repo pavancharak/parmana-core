@@ -3,11 +3,8 @@ import crypto from "node:crypto";
 import {
   CanonicalSerializer,
   currentSigningKeyId,
-  Dilithium3SignatureProvider,
-  Ed25519SignatureProvider,
   SignerBootstrap,
   type Signer,
-  type SignatureProvider,
 } from "@parmana/crypto";
 import {
   createPinnedHttpsTransport,
@@ -27,8 +24,14 @@ import {
   type BusinessSignalSourceRepository,
   type EndpointAddressLookup,
   type JsonValue,
+  type SignedSourceAnswerRecord,
   type SignatureEntry,
 } from "@parmana/shared";
+import {
+  algorithmOfKey,
+  KeyValidityStore,
+  signatureProviderFor,
+} from "@parmana/crypto";
 
 /**
  * The wire protocol between Parmana and a business signal source
@@ -74,6 +77,12 @@ export interface SignedBusinessSignalQuery {
   };
 }
 
+/** A verified source answer: the first signature's value, and every entry as verified. */
+interface VerifiedSourceAnswer {
+  readonly value: string;
+  readonly signatures: SignedSourceAnswerRecord["signatures"];
+}
+
 /**
  * What the source answers. A source registered with a public key signs
  * the canonical JSON of this object with Ed25519 and puts the base64
@@ -104,23 +113,6 @@ export interface BusinessSignalAnswerEnvelope {
   readonly signatures?: readonly SignatureEntry[];
 }
 
-/** The algorithm a registered source key is for. Undefined for anything Parmana does not verify. */
-function algorithmOfKey(
-  key: crypto.KeyObject,
-): "ed25519" | "ml-dsa-65" | undefined {
-  if (key.asymmetricKeyType === "ed25519") return "ed25519";
-  if (key.asymmetricKeyType === "ml-dsa-65") return "ml-dsa-65";
-  return undefined;
-}
-
-function providerForAlgorithm(
-  algorithm: string,
-): SignatureProvider | undefined {
-  if (algorithm === "ed25519") return new Ed25519SignatureProvider();
-  if (algorithm === "ml-dsa-65") return new Dilithium3SignatureProvider();
-  return undefined;
-}
-
 export interface HttpBusinessSignalSourceOptions {
   /** Defaults to the configured signer and DEFAULT_KEY_ID. */
   readonly signer?: Signer;
@@ -130,6 +122,13 @@ export interface HttpBusinessSignalSourceOptions {
   /** Defaults to createPinnedHttpsTransport(). */
   readonly transport?: ReleaseTransport;
   readonly now?: () => Date;
+  /**
+   * The windows of business signal source keys (D29 step 10), from
+   * source-key-validity.json. When a file was loaded, a source's key must be
+   * listed, not compromised, and in its window when the answer is received.
+   * Absent: no windows, as before.
+   */
+  readonly keyValidity?: KeyValidityStore;
 }
 
 /**
@@ -292,6 +291,14 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       throw new Error("the source's observed answer has no value");
     }
 
+    // D40: keep the signed answer, so a verifier can check it offline. Only when every
+    // entry names a key id, because a signature without one cannot be matched later.
+    const keepSignedAnswer =
+      verified !== undefined &&
+      (envelope.signatures ?? []).every(
+        (entry) => typeof entry.keyId === "string",
+      );
+
     return {
       kind: "observed",
       value: answer.value,
@@ -305,6 +312,12 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
         }),
         sourceProofVerified: true,
       }),
+      ...(keepSignedAnswer && {
+        sourceAnswer: {
+          answer: answer as unknown as Readonly<Record<string, JsonValue>>,
+          signatures: verified.signatures,
+        },
+      }),
     };
   }
 
@@ -316,7 +329,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
   private async verifySignature(
     answer: BusinessSignalAnswerMessage,
     envelope: BusinessSignalAnswerEnvelope,
-  ): Promise<{ value: string }> {
+  ): Promise<VerifiedSourceAnswer> {
     if (this.publicKey === undefined) {
       throw new Error(
         "the source has no registered key, so its answer is unsigned and cannot be trusted",
@@ -334,7 +347,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
   private async verifySignatureEntries(
     answer: BusinessSignalAnswerMessage,
     signatures: BusinessSignalAnswerEnvelope["signatures"],
-  ): Promise<{ value: string }> {
+  ): Promise<VerifiedSourceAnswer> {
     const publicKey = this.publicKey;
     if (publicKey === undefined) {
       throw new Error("the source has no registered key");
@@ -354,6 +367,7 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
     }
 
     const bytes = Buffer.from(this.serializer.serialize(answer));
+    const receivedAt = (this.options.now ?? (() => new Date()))().getTime();
     let firstValue: string | undefined;
 
     for (const entry of signatures) {
@@ -376,7 +390,19 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
         );
       }
 
-      const provider = providerForAlgorithm(algorithm);
+      const windowRefusal = this.options.keyValidity?.refusalForKey(
+        entry.keyId,
+        entry.algorithm,
+        receivedAt,
+      );
+
+      if (windowRefusal !== undefined && windowRefusal !== null) {
+        throw new Error(
+          `the source's signing key is outside its validity window: ${windowRefusal}`,
+        );
+      }
+
+      const provider = signatureProviderFor(algorithm);
       if (
         provider === undefined ||
         typeof entry.signature !== "string" ||
@@ -390,7 +416,14 @@ export class HttpBusinessSignalSource implements BusinessSignalSource {
       firstValue ??= entry.signature;
     }
 
-    return { value: firstValue as string };
+    return {
+      value: firstValue as string,
+      signatures: signatures.map((entry) => ({
+        algorithm,
+        keyId: String(entry.keyId),
+        signature: entry.signature as string,
+      })),
+    };
   }
 }
 

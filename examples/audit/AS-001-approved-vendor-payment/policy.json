@@ -1,19 +1,19 @@
 {
-  "policyId": "vendor-payment",
+  "policyId": "disbursement",
   "policyVersion": "2.0.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes vendor payments after validating vendor identity, invoice verification, payment approval, available funds, and operational risk.",
   "signalsSchema": {
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number"
   },
   "rules": [
     {
-      "id": "approve-vendor-payment",
+      "id": "approve-disbursement",
       "condition": {
         "all": [
           {
@@ -27,7 +27,7 @@
             "value": true
           },
           {
-            "fact": "paymentApproved",
+            "fact": "approved",
             "operator": "eq",
             "value": true
           },
@@ -113,9 +113,9 @@
       "claim": "fact.invoiceVerified",
       "subject": "target"
     },
-    "paymentApproved": {
+    "approved": {
       "source": "trusted-test",
-      "claim": "fact.paymentApproved",
+      "claim": "fact.approved",
       "subject": "target"
     },
     "riskScore": {

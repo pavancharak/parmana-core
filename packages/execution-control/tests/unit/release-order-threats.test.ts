@@ -48,7 +48,7 @@ function serviceWith(options: {
     verifyRelease: options.verifyRelease,
     gatewayIdentity: {} as never,
     authenticator: {
-      authenticateGateway: () => options.authenticates,
+      authenticateGateway: async () => options.authenticates,
     } as never,
     registry: registry as never,
     sessions: sessions as never,

@@ -48,7 +48,7 @@ export interface PolicySignalRequirements {
 
   /**
    * Signals that must equal a value of the Intent, as signal name to path,
-   * for example `refundAmount` to `parameters.amount`.
+   * for example `amount` to `parameters.amount`.
    */
   readonly bound: Readonly<Record<string, string>>;
 

@@ -22,10 +22,10 @@ transaction = create_business_transaction(
     parameters={"orderId": "ORD-1042", "transactionId": "TXN-9", "amount": 750},
     policy=in_effect.policy,
     signals={
-        "refundEligible": True,
+        "eligible": True,
         "fraudCheckPassed": True,
-        "refundAmount": 750,
-        "managerApproved": True,
+        "amount": 750,
+        "signedApproval": True,
         "approvalArtifact": approval,
     },
 )

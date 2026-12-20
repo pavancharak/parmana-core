@@ -6,14 +6,14 @@
   "signalsSchema": {
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number",
     "financeDirectorApproved": "boolean"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {},
   "approvalSignals": {
@@ -38,7 +38,7 @@
             "value": true
           },
           {
-            "fact": "paymentApproved",
+            "fact": "approved",
             "operator": "eq",
             "value": true
           },
@@ -48,7 +48,7 @@
             "value": true
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 10000
           },
@@ -73,7 +73,7 @@
       "condition": {
         "all": [
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 10000
           },
@@ -108,7 +108,7 @@
             "value": true
           },
           {
-            "fact": "paymentApproved",
+            "fact": "approved",
             "operator": "eq",
             "value": true
           },
@@ -118,12 +118,12 @@
             "value": true
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 0
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "lte",
             "value": 10000
           },
@@ -178,7 +178,7 @@
     {
       "id": "reject-payment-not-approved",
       "condition": {
-        "fact": "paymentApproved",
+        "fact": "approved",
         "operator": "eq",
         "value": false
       },
@@ -202,7 +202,7 @@
     {
       "id": "reject-invalid-payment-amount",
       "condition": {
-        "fact": "paymentAmount",
+        "fact": "amount",
         "operator": "lte",
         "value": 0
       },
@@ -233,7 +233,7 @@
       "claim": "invoice.verified",
       "subject": "target"
     },
-    "paymentApproved": {
+    "approved": {
       "source": "trusted-test",
       "claim": "payment.approved",
       "subject": "target"

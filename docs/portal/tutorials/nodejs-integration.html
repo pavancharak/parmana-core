@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="index.html">Tutorials</a></li><li><a href="maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="nodejs-integration.html" aria-current="page">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -105,7 +105,7 @@ export function buildTransaction(
     target: order.vendorId, // what the action acts on
     parameters: { amount: order.amount, currency: "USD" },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: "2.1.0",
       schemaVersion: "1.0.0",
     },
@@ -114,9 +114,9 @@ export function buildTransaction(
       ...(approval !== undefined &amp;&amp; { approvalArtifact: approval }),
       vendorVerified: true, // declared by the caller in this policy: a condition, not a fact Parmana verifies
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: order.amount, // bound: must equal parameters.amount
+      amount: order.amount, // bound: must equal parameters.amount
       riskScore: order.riskScore,
       vendorId: order.vendorId, // bound: must equal target
     },
@@ -124,7 +124,7 @@ export function buildTransaction(
     sourceSystem: "order-service",
   });
 }</code></pre></div>
-<p><strong>Read what your policy actually verifies.</strong> In the <code>vendor-payment</code> policy used here, <code>vendorVerified</code>, <code>invoiceVerified</code>, <code>paymentApproved</code> and <code>sufficientFunds</code> are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy&#39;s decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy&#39;s owner, made in the policy file and approved through maker-checker. See <a href="../policies/index.html#signals">Policy management</a>.</p>
+<p><strong>Read what your policy actually verifies.</strong> In the <code>disbursement</code> policy used here, <code>vendorVerified</code>, <code>invoiceVerified</code>, <code>approved</code> and <code>sufficientFunds</code> are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy&#39;s decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy&#39;s owner, made in the policy file and approved through maker-checker. See <a href="../policies/index.html#signals">Policy management</a>.</p>
 <h2 id="step-3-ask-a-human-then-attach-the-approval">Step 3: ask a human, then attach the approval<a class="anchor" href="#step-3-ask-a-human-then-attach-the-approval" aria-label="Link to this section">#</a></h2>
 <p>A policy whose approve rule needs a human approval cannot be satisfied by your service alone. Ask the approver through your own workflow, for example a review queue. The approver signs on their machine:</p>
 <div class="code"><div class="code-bar"><span>typescript</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-typescript">// Runs on the approver's machine, or in the approver's own tool. Never in the service.

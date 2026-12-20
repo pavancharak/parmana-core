@@ -36,7 +36,7 @@ describe("EXECUTION_RECORD_INCOMPLETE over HTTP (500)", () => {
     );
 
     let executorCalls = 0;
-    const { executionSystem } = createInspectableExecutionSystem({
+    const { executionSystem } = await createInspectableExecutionSystem({
       executor: {
         async execute() {
           executorCalls += 1;

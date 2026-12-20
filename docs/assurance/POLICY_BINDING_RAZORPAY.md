@@ -3,6 +3,8 @@
 **Status:** Gap open. The binding attempted on branch `claude/bind-razorpay-refund` was dropped by owner decision D15 (14 November 2026). Nothing binds `razorpay:refund` to a policy in `parmana-core`.
 **Owner:** Pavan Charak
 
+**Correction (6 December 2026).** `razorpay-refund` is retired. It lives under `fixtures/policies/razorpay-refund/` and is on the retired list in `tests/architecture/live-policies-only-in-use.test.ts`. `policies/` holds only `payment-refund` 1.0.0. The live policy that approves a Razorpay refund is `payment-refund` 1.0.0: it declares the `razorpay` source for `payment.refundable` and requires a signed manager approval for the exact amount. Where this document names `razorpay-refund` 1.1.0 as the approving policy, or `policies/razorpay-refund/` as its path (sections 1, 7, 8, 11, 12 and 14), read `payment-refund` 1.0.0 instead. The Razorpay signal and evaluator are in `parmana-connectors` (PR #56, merged). The binding itself is still not written: it needs the owner's decision on how G-77 classifies bound writes (D15).
+
 ## 1. The gap
 
 The Razorpay connector in `parmana-connectors` runs one capability, `razorpay:refund` (`RAZORPAY_REFUND_CAPABILITY` in `src/connectors/razorpay/razorpay-connector.ts`). Nothing in `parmana-core` ties that capability to the `customer-refund` policy:

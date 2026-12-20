@@ -25,9 +25,9 @@ describe("approval artifact signer ports (D35)", () => {
   const input = {
     approverId: "manager-priya",
     keyId: "manager-priya-key-1",
-    capability: "paytm:refund",
+    capability: "billing:adjust",
     requestFacts: {
-      action: "paytm:refund",
+      action: "billing:adjust",
       intentParameters: { orderId: "order-1", amount: 75_000 },
     },
     resourceId: "order-1",

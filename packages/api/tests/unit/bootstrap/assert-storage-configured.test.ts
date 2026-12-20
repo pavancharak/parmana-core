@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { assertStorageConfigured } from "../../../src/bootstrap/assertStorageConfigured.js";
 
-const ENV_KEYS = ["NODE_ENV", "PARMANA_STORAGE", "DATABASE_URL"] as const;
+const ENV_KEYS = [
+  "NODE_ENV",
+  "PARMANA_STORAGE",
+  "DATABASE_URL",
+  "PARMANA_DATABASE_CA_FILE",
+  "PARMANA_DATABASE_CA",
+] as const;
 
 describe("assertStorageConfigured", () => {
   const original = Object.fromEntries(
@@ -51,8 +57,20 @@ describe("assertStorageConfigured", () => {
     process.env.PARMANA_STORAGE = "supabase";
     process.env.DATABASE_URL =
       "postgresql://user:pass@example.supabase.co:5432/postgres";
+    process.env.PARMANA_DATABASE_CA_FILE = "/etc/parmana/rds-ca.pem";
 
     expect(() => assertStorageConfigured()).not.toThrow();
+  });
+
+  it("refuses production Postgres storage with no CA, because the server certificate would not be verified", () => {
+    process.env.NODE_ENV = "production";
+    process.env.PARMANA_STORAGE = "postgres";
+    process.env.DATABASE_URL =
+      "postgresql://parmana:parmana@localhost:5432/parmana?sslmode=require";
+    delete process.env.PARMANA_DATABASE_CA_FILE;
+    delete process.env.PARMANA_DATABASE_CA;
+
+    expect(() => assertStorageConfigured()).toThrow(/PARMANA_DATABASE_CA_FILE/);
   });
 
   it("(G-57) fails closed when PARMANA_STORAGE=postgres and DATABASE_URL is not configured", () => {
@@ -68,6 +86,7 @@ describe("assertStorageConfigured", () => {
     process.env.PARMANA_STORAGE = "postgres";
     process.env.DATABASE_URL =
       "postgresql://parmana:parmana@localhost:5432/parmana";
+    process.env.PARMANA_DATABASE_CA_FILE = "/etc/parmana/rds-ca.pem";
 
     expect(() => assertStorageConfigured()).not.toThrow();
   });

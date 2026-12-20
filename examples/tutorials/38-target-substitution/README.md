@@ -61,7 +61,7 @@ sap.payment.release
 Parameters
 invoiceId
 vendorId
-paymentAmount
+amount
 currency
 ```
 
@@ -77,7 +77,7 @@ oracle.payment.release
 Parameters
 invoiceId
 vendorId
-paymentAmount
+amount
 currency
 ```
 

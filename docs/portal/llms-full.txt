@@ -150,19 +150,19 @@ Parmana answers those questions in signed records. An action that goes around Pa
 
 ## Core concepts
 
-| Concept                           | Meaning                                                                                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                    |
-| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                    |
-| **Intent**                        | The action (`intent.action`, a capability such as `payments:refund`), the `target`, and the `parameters`.                                                         |
-| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.  |
-| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                               |
-| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval. |
-| **Human approval**                | An Ed25519-signed artifact from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use.         |
-| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                  |
-| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.              |
-| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.               |
-| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                 |
+| Concept                           | Meaning                                                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                                     |
+| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                                     |
+| **Intent**                        | The action (`intent.action`, a capability such as `billing:adjust`), the `target`, and the `parameters`.                                                                           |
+| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.                   |
+| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                                                |
+| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval.                  |
+| **Human approval**                | An artifact signed with an Ed25519 or ML-DSA-65 key from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use. |
+| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                                   |
+| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.                               |
+| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.                                |
+| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                                  |
 
 ## Who should use Parmana?
 
@@ -353,7 +353,7 @@ npx tsx docs/developer-portal/examples/governed-quickstart/typescript/governed-f
 Its output, in order:
 
 ```text
-1. maker proposes vendor-payment@2.1.0
+1. maker proposes disbursement@2.1.0
    pending change: <id>
 2. maker tries to approve its own change (expected to be refused)
    refused as expected: AuthorizationError (HTTP 403): ... may not also approve or reject it (checker).
@@ -427,15 +427,15 @@ const transaction = createBusinessTransaction({
   action: "test:fixture-execute",
   target: "vendor://payments",
   parameters: { amount: 250, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.1", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.1", schemaVersion: "1.0.0" },
   signals: {
     humanApproved: true,
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 250, // must equal parameters.amount
+    amount: 250, // must equal parameters.amount
     riskScore: 5,
     vendorId: "vendor://payments", // must equal target
   },
@@ -842,7 +842,7 @@ Terms are in alphabetical order. Where a term has a page with more detail, the e
 
 ## Approval artifact
 
-The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's Ed25519 key. The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
+The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's key (Ed25519 or ML-DSA-65). The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
 
 ## Authority
 
@@ -854,7 +854,7 @@ The grant that makes the action allowed (`authorization`), linked to the authori
 
 ## Bound signal
 
-A policy fact that must equal a field of the request, such as `paymentAmount` equals `parameters.amount`. The server checks the equality before the rules run. See [Policy management](policies/README.md#signals).
+A policy fact that must equal a field of the request, such as `amount` equals `parameters.amount`. The server checks the equality before the rules run. See [Policy management](policies/README.md#signals).
 
 ## Business Transaction
 
@@ -966,7 +966,7 @@ The facts a policy reads, on the request (`signals`). Each fact is bound, source
 
 ## Sourced fact
 
-A policy fact that a registered source answers, not the caller. Parmana asks the source about a subject (the target, or a parameter), and the answer is valid for a freshness window (`maxAgeSeconds`). The caller's value is ignored. An example is `paymentRefundable` in the refund policy. See [Refund authorization](tutorials/refund-authorization.md).
+A policy fact that a registered source answers, not the caller. Parmana asks the source about a subject (the target, or a parameter), and the answer is valid for a freshness window (`maxAgeSeconds`). The caller's value is ignored. An example is `eligible` in the refund policy. See [Refund authorization](tutorials/refund-authorization.md).
 
 ## Step-up envelope
 
@@ -1155,19 +1155,19 @@ Policies are JSON files in a **policy directory**. The server reads that directo
 
 ```text
 <PARMANA_POLICY_DIR>/
-  vendor-payment/
+  disbursement/
     2.1.0/
       policy.json
     2.1.1/
       policy.json
-  payment-refund/
+  release-with-approval/
     1.0.0/
       policy.json
 ```
 
 - The folder name is the policy **name**. The folder beneath it is the **version**.
 - Each `policy.json` has a `policyId` that must equal the name, and a `policyVersion` that must equal the version folder.
-- The repository's `policies/` directory holds the policies the project ships (for example `payment-refund/1.0.0`). The `fixtures/policies/` directory holds the policies the tests and tutorials use (for example `vendor-payment/2.1.0`). Your organization keeps its own directory.
+- The repository's `policies/` directory holds the policies the project ships (for example `release-with-approval/1.0.0`). The `fixtures/policies/` directory holds the policies the tests and tutorials use (for example `disbursement/2.1.0`). Your organization keeps its own directory.
 
 Approving a change through maker-checker writes its `policy.json` into this directory. Do not edit the directory by hand in production: a file that does not match its approval record is refused (see [Troubleshooting](../troubleshooting/README.md#a-policy-file-does-not-match-its-approval-record)).
 
@@ -1175,22 +1175,22 @@ Approving a change through maker-checker writes its `policy.json` into this dire
 
 The fields, as the policy-writing guide defines them:
 
-| Field                   | Required                           | Meaning                                                                                            |
-| ----------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `policyId`              | yes                                | The policy name, for example `vendor-payment`.                                                     |
-| `policyVersion`         | yes                                | The version, for example `2.1.0`.                                                                  |
-| `schemaVersion`         | yes                                | The policy language version, `1.0.0`.                                                              |
-| `description`           | no                                 | Plain words for a checker: what the policy approves, and why.                                      |
-| `signalsSchema`         | recommended                        | Each fact the rules read, with its type: `boolean`, `number` or `string`.                          |
-| `boundSignals`          | when a fact equals a request field | A fact that must equal a field of the request, such as `paymentAmount` equals `parameters.amount`. |
-| `signalSources`         | when a fact comes from outside     | A fact a registered source answers, with a freshness limit (`maxAgeSeconds`).                      |
-| `approvalSignals`       | when a person must approve         | A fact that is true only when a signed human approval covers the request.                          |
-| `requireAuthorityGrant` | no                                 | `true` or `false`.                                                                                 |
-| `rules`                 | yes                                | The ordered rules. The first matching rule decides.                                                |
+| Field                   | Required                           | Meaning                                                                                     |
+| ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `policyId`              | yes                                | The policy name, for example `disbursement`.                                                |
+| `policyVersion`         | yes                                | The version, for example `2.1.0`.                                                           |
+| `schemaVersion`         | yes                                | The policy language version, `1.0.0`.                                                       |
+| `description`           | no                                 | Plain words for a checker: what the policy approves, and why.                               |
+| `signalsSchema`         | recommended                        | Each fact the rules read, with its type: `boolean`, `number` or `string`.                   |
+| `boundSignals`          | when a fact equals a request field | A fact that must equal a field of the request, such as `amount` equals `parameters.amount`. |
+| `signalSources`         | when a fact comes from outside     | A fact a registered source answers, with a freshness limit (`maxAgeSeconds`).               |
+| `approvalSignals`       | when a person must approve         | A fact that is true only when a signed human approval covers the request.                   |
+| `requireAuthorityGrant` | no                                 | `true` or `false`.                                                                          |
+| `rules`                 | yes                                | The ordered rules. The first matching rule decides.                                         |
 
 A rule has an `id`, a `condition`, and an `outcome` with an `action` (`approve` or `reject`) and a `reason`. A condition is a single test, an `all` list, an `any` list, or `always: true`. Operators include `is_true`, `is_false`, `eq`, `neq`, `gt`, `gte`, `lt`, `lte` and `between`.
 
-The repository's `vendor-payment@2.1.0` policy is the example used throughout this portal. Its approve rule reads:
+The repository's `disbursement@2.1.0` policy is the example used throughout this portal. Its approve rule reads:
 
 ```json
 {
@@ -1199,7 +1199,7 @@ The repository's `vendor-payment@2.1.0` policy is the example used throughout th
     "all": [
       { "fact": "humanApproved", "operator": "is_true" },
       { "fact": "vendorVerified", "operator": "eq", "value": true },
-      { "fact": "paymentAmount", "operator": "gt", "value": 0 },
+      { "fact": "amount", "operator": "gt", "value": 0 },
       { "fact": "riskScore", "operator": "lte", "value": 20 }
     ]
   },
@@ -1207,22 +1207,22 @@ The repository's `vendor-payment@2.1.0` policy is the example used throughout th
 }
 ```
 
-The complete file is `fixtures/policies/vendor-payment/2.1.0/policy.json`. This snippet is an excerpt, shown for its structure.
+The complete file is `fixtures/policies/disbursement/2.1.0/policy.json`. This snippet is an excerpt, shown for its structure.
 
 ## Signals
 
 Every fact a rule reads comes from one of four places. The place decides whether the caller can make the fact true.
 
-| Kind         | Who provides it                               | Can the caller make it true?                                 | Example                                      |
-| ------------ | --------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------- |
-| **Bound**    | The request. Must equal a request field.      | Only by sending the matching value, which is then checked.   | `paymentAmount` equals `parameters.amount`   |
-| **Sourced**  | A registered source, asked by Parmana.        | **No.** The caller's value is ignored.                       | `paymentRefundable`, from a payment provider |
-| **Approved** | A signed human approval, verified by Parmana. | **No.** The caller's `true` is checked against the approval. | `humanApproved`, `managerApproved`           |
-| **Declared** | The caller.                                   | Yes.                                                         | `vendorVerified` in `vendor-payment@2.1.0`   |
+| Kind         | Who provides it                               | Can the caller make it true?                                 | Example                                  |
+| ------------ | --------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
+| **Bound**    | The request. Must equal a request field.      | Only by sending the matching value, which is then checked.   | `amount` equals `parameters.amount`      |
+| **Sourced**  | A registered source, asked by Parmana.        | **No.** The caller's value is ignored.                       | `eligible`, from a payment provider      |
+| **Approved** | A signed human approval, verified by Parmana. | **No.** The caller's `true` is checked against the approval. | `humanApproved`, `signedApproval`        |
+| **Declared** | The caller.                                   | Yes.                                                         | `vendorVerified` in `disbursement@2.1.0` |
 
 The validator enforces the consequence that matters most: **a declared fact can never be the only fact that approves.** An approve rule must require an approval signal, as tutorial 120 Part 1 shows. Verified: five variants of an approve rule were refused at validation, including one that approved on declared facts alone.
 
-The declared facts in `vendor-payment@2.1.0` (`vendorVerified`, `invoiceVerified`, `paymentApproved`, `sufficientFunds`) are conditions the caller states. Parmana does not verify them, because that policy has no `signalSources`. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.
+The declared facts in `disbursement@2.1.0` (`vendorVerified`, `invoiceVerified`, `approved`, `sufficientFunds`) are conditions the caller states. Parmana does not verify them, because that policy has no `signalSources`. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.
 
 ## Rules are checked in order
 
@@ -1240,10 +1240,10 @@ The evaluation is a pure function of the policy and the signals. It does no I/O 
 - For each policy name, **the version in effect is the one most recently approved.** Earlier versions are superseded.
 - A request names the version it runs under (`policy.version`). If that version is not the one in effect, the server refuses it.
 
-Verified: after `vendor-payment@2.1.1` was approved through the CLI, a request naming `2.1.0` was refused:
+Verified: after `disbursement@2.1.1` was approved through the CLI, a request naming `2.1.0` was refused:
 
 ```text
-Execution rejected: Rejected: policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.
+Execution rejected: Rejected: policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.
 ```
 
 Choose the version your application names deliberately. A version rollout is an approval of the new version, followed by requests that name it. A superseded version is refused for new requests.
@@ -1253,7 +1253,7 @@ Choose the version your application names deliberately. A version rollout is an 
 ```bash
 curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'
 # {"valid":true,"errors":[]}
 ```
 
@@ -1280,7 +1280,7 @@ Every execution produces a decision, inside the record. An approved request's re
     "decisionId": "59b9c769-…",
     "evaluationMethod": { "id": "deterministic-rules", "version": "2" },
     "intentId": "i-1",
-    "policy": { "name": "vendor-payment", "version": "…" }
+    "policy": { "name": "disbursement", "version": "…" }
   }
 }
 ```
@@ -1320,8 +1320,8 @@ A separate, experimental policy v2 surface exists, with decisions, registration,
 
 ---
 
-Page: https://pavancharak.github.io/parmana-core/portal/policies/payment-refund-coverage.html
-Source: docs/developer-portal/policies/payment-refund-coverage.md
+Page: https://pavancharak.github.io/parmana-core/portal/policies/release-with-approval-coverage.html
+Source: docs/developer-portal/policies/release-with-approval-coverage.md
 
 # Coverage of the production policy
 
@@ -1331,13 +1331,13 @@ This page says which policy Parmana runs in production, what the automated tests
 
 ## The policy production runs
 
-Production runs one policy: `payment-refund`, version `1.0.0`. It governs the action `payments:refund`. Every other policy in the repository is retired. Retired policies are kept only as test fixtures, and they do not decide anything in production.
+Production runs one policy: `release-with-approval`, version `1.0.0`. It governs the action `billing:adjust`. Every other policy in the repository is retired. Retired policies are kept only as test fixtures, and they do not decide anything in production.
 
 The policy has three rules, checked in this order:
 
 | Rule                         | What it does                                                                                                                |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `refuse-not-refundable`      | Refuses the refund when the payment is not refundable. The signal comes from the payment source (Razorpay).                 |
+| `refuse-not-eligible`        | Refuses the refund when the payment is not refundable. The signal comes from the payment source (Razorpay).                 |
 | `tier-2-with-exact-approval` | Approves the refund only when a manager approval is present, and that approval is bound to the exact amount in the request. |
 | `reject-by-default`          | Rejects any request that no earlier rule approves.                                                                          |
 
@@ -1383,7 +1383,7 @@ For the full threat model, read [THREAT-MODEL.md](https://github.com/pavancharak
 | **Execution Trust Record**  | the deployment's `default` key                                      | Ed25519; optionally also ML-DSA-65 (`ml-dsa-65`) | The evidence for one Business Transaction: the transaction, the authorization, the decision, the outcome. |
 | **Gateway attestation**     | the `gateway` key                                                   | Ed25519                                          | The gateway's statement about a release. Its public half is in the key directory.                         |
 | **Receipt**                 | the deployment's signing key (and the secondary key in hybrid mode) | Ed25519 (ML-DSA-65 secondary in hybrid mode)     | A signed statement that a verified record existed, with its hash.                                         |
-| **Approval artifact**       | the approver's own key                                              | Ed25519                                          | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
+| **Approval artifact**       | the approver's own key                                              | Ed25519 or ML-DSA-65                             | A human's approval for one action, scoped by capability, target, amount, expiry, and single use.          |
 | **Policy step-up envelope** | the checker's own key                                               | Ed25519                                          | A checker's approval of one policy change, valid for 120 seconds.                                         |
 | **Approval record**         | the deployment's signing key                                        | the signing key's algorithm (Ed25519 by default) | The stored approval of a policy version, written when the checker's approval succeeds.                    |
 
@@ -1960,7 +1960,7 @@ The operator sets two things, in the server's environment:
 
 ```bash
 # Who may approve a change to each policy. An empty list means nobody can, so approval is refused.
-POLICY_CHANGE_CHECKERS='{"vendor-payment":["checker"]}'
+POLICY_CHANGE_CHECKERS='{"disbursement":["checker"]}'
 
 # The callers. The checker's entry carries the public half of its step-up key.
 PARMANA_API_KEYS='[
@@ -1981,9 +1981,9 @@ import { readFileSync } from "node:fs";
 import { ParmanaClient } from "@parmana/sdk";
 
 const maker = new ParmanaClient({ endpoint, apiKey: process.env.MAKER_KEY });
-const policy = JSON.parse(readFileSync("vendor-payment-2.1.1.json", "utf8"));
+const policy = JSON.parse(readFileSync("disbursement-2.1.1.json", "utf8"));
 
-const proposal = await maker.proposePolicyChange("vendor-payment", "2.1.1", {
+const proposal = await maker.proposePolicyChange("disbursement", "2.1.1", {
   proposedContent: policy,
   reason: "Lower the risk threshold from 20 to 15",
 });
@@ -2048,7 +2048,7 @@ Verified: `200`, `APPROVED`, with the approval record stored and the `policy.jso
 
 Once approved, the version is the version in effect for its policy name, and the most recently approved version is the one executed. Earlier versions are superseded:
 
-> `policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`
+> `policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`
 
 Verified: after `2.1.1` was approved through the CLI, a transaction naming `2.1.0` was refused with this message. See [Policy management](../policies/README.md#versions-and-the-version-in-effect).
 
@@ -2064,8 +2064,8 @@ Verified: after `2.1.1` was approved through the CLI, a transaction naming `2.1.
 
 ```bash
 # The maker proposes from a file:
-PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose vendor-payment-2.1.1.json \
-  --name vendor-payment --version 2.1.1 --reason "Lower the risk threshold"
+PARMANA_TOKEN="$MAKER_KEY" parmana-ops policy propose disbursement-2.1.1.json \
+  --name disbursement --version 2.1.1 --reason "Lower the risk threshold"
 
 # The checker signs locally, then submits with their own token:
 parmana-ops approval sign --key-file checker-stepup.private.pem --key-id checker-step-up-key \
@@ -2096,21 +2096,21 @@ Source: docs/developer-portal/tutorials/transaction-limits.md
 
 ## Three kinds of limit
 
-| Limit                                                             | Set by                             | Enforced by                                                          | Example refusal                                           |
-| ----------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Approved amount** (`maxAmount` on the approval)                 | The human approver, when they sign | The server verifies the approval's scope against `parameters.amount` | The approval covers 1000; the payment asks for 5000       |
-| **Bound amount** (`paymentAmount` must equal `parameters.amount`) | The policy (`boundSignals`)        | The server, before the rules run                                     | `paymentAmount=999` but `parameters.amount=1000`          |
-| **Policy threshold** (`riskScore` at most 20)                     | The policy owner (in the rule)     | The policy rules, in order                                           | `riskScore=25`: "exceeds the maximum permitted threshold" |
+| Limit                                                      | Set by                             | Enforced by                                                          | Example refusal                                           |
+| ---------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Approved amount** (`maxAmount` on the approval)          | The human approver, when they sign | The server verifies the approval's scope against `parameters.amount` | The approval covers 1000; the payment asks for 5000       |
+| **Bound amount** (`amount` must equal `parameters.amount`) | The policy (`boundSignals`)        | The server, before the rules run                                     | `amount=999` but `parameters.amount=1000`                 |
+| **Policy threshold** (`riskScore` at most 20)              | The policy owner (in the rule)     | The policy rules, in order                                           | `riskScore=25`: "exceeds the maximum permitted threshold" |
 
 Each is independent. A payment must pass all three. Meeting one does not waive another.
 
 ## What the policy says
 
-From `vendor-payment@2.1.0`:
+From `disbursement@2.1.0`:
 
-- `boundSignals`: `paymentAmount` is bound to `parameters.amount`; `vendorId` is bound to `target`.
+- `boundSignals`: `amount` is bound to `parameters.amount`; `vendorId` is bound to `target`.
 - `approvalSignals`: `humanApproved` is approved by a signed approval for `target`, with the value `parameters.amount`.
-- A rule approves only when `riskScore` is at most 20, and `paymentAmount` is greater than zero.
+- A rule approves only when `riskScore` is at most 20, and `amount` is greater than zero.
 - A rule rejects when `riskScore` is above 20.
 
 The approval's scope is the part a developer most often gets wrong. The approval is not "the payment is approved". It is "this approver approves up to this amount, on this target, for this window".
@@ -2143,7 +2143,7 @@ const transaction = createBusinessTransaction({
     humanApproved: true,
     approvalArtifact: approval,
     // ...
-    paymentAmount: 1000, // must equal parameters.amount
+    amount: 1000, // must equal parameters.amount
     riskScore: 5, // the policy's threshold is 20
     vendorId: "vendor://payments",
   },
@@ -2172,18 +2172,18 @@ refused: risk score above the policy limit
    Execution rejected: Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.
 ```
 
-**3. The bound amount does not match the request.** `paymentAmount` says 999; `parameters.amount` says 1000.
+**3. The bound amount does not match the request.** `amount` says 999; `parameters.amount` says 1000.
 
 ```text
-refused: bound paymentAmount differs from amount
+refused: bound amount differs from amount
    ExecutionRejectedError HTTP 403
-   Execution rejected: Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).
+   Execution rejected: Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).
 ```
 
 ## Run it
 
 ```bash
-# With the server running and vendor-payment approved (see the fintech tutorial):
+# With the server running and disbursement approved (see the fintech tutorial):
 GOVERNED_POLICY_VERSION=2.1.0 npx tsx docs/developer-portal/examples/governed-quickstart/typescript/limits.ts
 ```
 
@@ -2210,7 +2210,7 @@ try {
 
 - **An approver needs a larger amount.** A new approval, for the new amount, signed by the approver. The application does not change the amount on its own.
 - **The risk threshold is too strict for your business.** Change the policy. Changes are made through maker-checker, and the change is in effect only once approved.
-- **The bound amount is wrong in your code.** Build `paymentAmount` and `parameters.amount` from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.
+- **The bound amount is wrong in your code.** Build `amount` and `parameters.amount` from the same variable. The builder does not do this for you, because the policy chooses which signals to bind.
 
 ## Production notes
 
@@ -2232,7 +2232,7 @@ Source: docs/developer-portal/tutorials/refund-authorization.md
 1. **A payment source confirms the payment is refundable.** Parmana asks the source itself, through a registered business signal source.
 2. **A manager signs an approval** for this payment, for at least this amount, used once.
 
-**Verification.** The live `policies/payment-refund/1.0.0/policy.json` decides every case below. Tutorial 129 ([`examples/tutorials/129-payment-refund-stand-in-source/run.ts`](https://github.com/pavancharak/parmana-core/blob/main/examples/tutorials/129-payment-refund-stand-in-source/run.ts)) ran all six cases in the examples runner, and every case behaved as the policy requires. That tutorial uses an in-process stand-in for the payment source. **This portal did not run a refund against a live server with a payment source.** The refund flow on a server needs a registered source and a capability binding, which this portal did not set up.
+**Verification.** The live `policies/release-with-approval/1.0.0/policy.json` decides every case below. Tutorial 129 ([`examples/tutorials/129-release-with-approval-stand-in-source/run.ts`](https://github.com/pavancharak/parmana-core/blob/main/examples/tutorials/129-release-with-approval-stand-in-source/run.ts)) ran all six cases in the examples runner, and every case behaved as the policy requires. That tutorial uses an in-process stand-in for the payment source. **This portal did not run a refund against a live server with a payment source.** The refund flow on a server needs a registered source and a capability binding, which this portal did not set up.
 
 ## Who does what
 
@@ -2246,27 +2246,27 @@ Source: docs/developer-portal/tutorials/refund-authorization.md
 
 ## The policy
 
-`payment-refund@1.0.0` has three rules, checked in order. The first matching rule decides:
+`release-with-approval@1.0.0` has three rules, checked in order. The first matching rule decides:
 
-| Rule                         | Condition                                                                                         | Outcome |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- | ------- |
-| `refuse-not-refundable`      | the source says the payment is not refundable for this amount                                     | reject  |
-| `tier-2-with-exact-approval` | the source confirms refundable, **and** `managerApproved` is true for this payment at this amount | approve |
-| `reject-by-default`          | anything else                                                                                     | reject  |
+| Rule                         | Condition                                                                                        | Outcome |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------- |
+| `refuse-not-eligible`        | the source says the payment is not refundable for this amount                                    | reject  |
+| `tier-2-with-exact-approval` | the source confirms refundable, **and** `signedApproval` is true for this payment at this amount | approve |
+| `reject-by-default`          | anything else                                                                                    | reject  |
 
 Its signals:
 
-| Signal              | Who supplies it  | Notes                                                                                                                                                                  |
-| ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `paymentRefundable` | the **source**   | Sourced: Parmana asks the source for the claim `payment.refundable` about `target`. The result is valid for 60 seconds (`maxAgeSeconds`). The caller must not send it. |
-| `managerApproved`   | the **approval** | Approved: true only when a signed manager approval covers the target and the amount. The approval's `resourceId` is `target`.                                          |
-| `refundAmount`      | the **request**  | Bound: must equal `parameters.amount`.                                                                                                                                 |
+| Signal           | Who supplies it  | Notes                                                                                                                                                                |
+| ---------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eligible`       | the **source**   | Sourced: Parmana asks the source for the claim `subject.eligible` about `target`. The result is valid for 60 seconds (`maxAgeSeconds`). The caller must not send it. |
+| `signedApproval` | the **approval** | Approved: true only when a signed manager approval covers the target and the amount. The approval's `resourceId` is `target`.                                        |
+| `amount`         | the **request**  | Bound: must equal `parameters.amount`.                                                                                                                               |
 
-The policy's approve rule requires the approval, and the sourced fact is checked independently. A caller that declares `managerApproved: true` without an approval gets nothing from it.
+The policy's approve rule requires the approval, and the sourced fact is checked independently. A caller that declares `signedApproval: true` without an approval gets nothing from it.
 
 ## The request
 
-The action is `payments:refund`. The target is the payment. The amount goes in `parameters.amount`.
+The action is `billing:adjust`. The target is the payment. The amount goes in `parameters.amount`.
 
 ```typescript
 import { createBusinessTransaction, signApproval } from "@parmana/sdk";
@@ -2274,26 +2274,30 @@ import { createBusinessTransaction, signApproval } from "@parmana/sdk";
 // The manager signs, on the manager's machine:
 const approval = signApproval({
   privateKeyPem: managerPrivatePem, // the manager's Ed25519 key, held by the manager
-  approverId: "manager-priya", // registered as an approver for payments:refund
+  approverId: "manager-priya", // registered as an approver for billing:adjust
   keyId: "manager-priya-key-1",
-  capability: "payments:refund", // the action
+  capability: "billing:adjust", // the action
   resourceId: "payments/pay_ABC123", // the payment (the target), exactly
   maxAmount: 5000, // up to this amount, and not more
   ttlSeconds: 900,
 });
 
-// The refunds service builds the transaction. It does NOT send paymentRefundable.
+// The refunds service builds the transaction. It does NOT send eligible.
 const refund = createBusinessTransaction({
   principalId: "refunds-service",
   purpose: "Refund for order 7731",
-  action: "payments:refund",
+  action: "billing:adjust",
   target: "payments/pay_ABC123",
   parameters: { amount: 5000 },
-  policy: { name: "payment-refund", version: "1.0.0", schemaVersion: "1.0.0" },
+  policy: {
+    name: "release-with-approval",
+    version: "1.0.0",
+    schemaVersion: "1.0.0",
+  },
   signals: {
-    managerApproved: true, // the approval is what makes this true
+    signedApproval: true, // the approval is what makes this true
     approvalArtifact: approval,
-    refundAmount: 5000, // must equal parameters.amount
+    amount: 5000, // must equal parameters.amount
   },
 });
 ```
@@ -2304,14 +2308,14 @@ The example is illustrative: it shows the shape of the call. The key values, the
 
 These are the outcomes tutorial 129 recorded in the examples runner:
 
-| #   | Case                                           | Outcome               | Reason in the output                                                                           |
-| --- | ---------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
-| 1   | A payment the source says is fully refunded    | refused               | `refuse-not-refundable`: the source does not confirm the payment is refundable for this amount |
-| 2   | A refundable payment, no manager approval      | refused               | `reject-by-default`: neither tier applies                                                      |
-| 3   | The same refund, with the signed approval      | **approved**          | `tier-2-with-exact-approval`                                                                   |
-| 4   | The same approval sent again                   | refused               | an approval is used once                                                                       |
-| 5   | An approval for 5000 used for a refund of 6000 | refused               | the approval does not cover the amount                                                         |
-| 6   | The payment provider cannot be reached         | refused, fails closed | `SOURCE_UNAVAILABLE`: the source did not answer                                                |
+| #   | Case                                           | Outcome               | Reason in the output                                                                         |
+| --- | ---------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------- |
+| 1   | A payment the source says is fully refunded    | refused               | `refuse-not-eligible`: the source does not confirm the payment is refundable for this amount |
+| 2   | A refundable payment, no manager approval      | refused               | `reject-by-default`: neither tier applies                                                    |
+| 3   | The same refund, with the signed approval      | **approved**          | `tier-2-with-exact-approval`                                                                 |
+| 4   | The same approval sent again                   | refused               | an approval is used once                                                                     |
+| 5   | An approval for 5000 used for a refund of 6000 | refused               | the approval does not cover the amount                                                       |
+| 6   | The payment provider cannot be reached         | refused, fails closed | `SOURCE_UNAVAILABLE`: the source did not answer                                              |
 
 Case 6 matters most in production. When the source does not answer, Parmana refuses, and the refusal names `SOURCE_UNAVAILABLE`. A source's answer is accepted only within the policy's freshness window (`maxAgeSeconds`, 60 seconds here).
 
@@ -2328,8 +2332,8 @@ Case 6 matters most in production. When the source does not answer, Parmana refu
 Before a refund can run on a server, these must be in place. Each is a governance decision, and each is approved through maker-checker:
 
 - **The business signal source** `razorpay` (or your provider) is registered with Parmana, with its endpoint and the claims it answers. See `business-signal-sources` in the [endpoint index](../api/endpoint-index.md).
-- **The capability `payments:refund`** is allowed to the refunds service's caller key (`allowedCapabilities` in `PARMANA_API_KEYS`).
-- **The manager's approver key** is registered for `payments:refund` through approval-issuer governance.
+- **The capability `billing:adjust`** is allowed to the refunds service's caller key (`allowedCapabilities` in `PARMANA_API_KEYS`).
+- **The manager's approver key** is registered for `billing:adjust` through approval-issuer governance.
 - **The connector** for the provider is deployed and reached only through the gateway.
 
 ## Limits of this tutorial
@@ -2410,7 +2414,7 @@ export function buildTransaction(
     target: order.vendorId, // what the action acts on
     parameters: { amount: order.amount, currency: "USD" },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: "2.1.0",
       schemaVersion: "1.0.0",
     },
@@ -2419,9 +2423,9 @@ export function buildTransaction(
       ...(approval !== undefined && { approvalArtifact: approval }),
       vendorVerified: true, // declared by the caller in this policy: a condition, not a fact Parmana verifies
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: order.amount, // bound: must equal parameters.amount
+      amount: order.amount, // bound: must equal parameters.amount
       riskScore: order.riskScore,
       vendorId: order.vendorId, // bound: must equal target
     },
@@ -2431,7 +2435,7 @@ export function buildTransaction(
 }
 ```
 
-**Read what your policy actually verifies.** In the `vendor-payment` policy used here, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy's decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy's owner, made in the policy file and approved through maker-checker. See [Policy management](../policies/README.md#signals).
+**Read what your policy actually verifies.** In the `disbursement` policy used here, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are declared by the caller. The policy has no signal source for them, so Parmana does not confirm them. They are conditions the approve rule reads, and the policy's decision rests on the signed human approval. If your organization needs Parmana to confirm vendor verification, the policy must bind that fact to a registered source. That is a decision for the policy's owner, made in the policy file and approved through maker-checker. See [Policy management](../policies/README.md#signals).
 
 ## Step 3: ask a human, then attach the approval
 
@@ -2610,9 +2614,9 @@ def build_transaction(order_id: str, vendor_id: str, amount: float, risk_score: 
         "humanApproved": approval is not None,
         "vendorVerified": True,       # declared by the caller in this policy (a condition, not a verified fact)
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": amount,      # bound: must equal parameters.amount
+        "amount": amount,      # bound: must equal parameters.amount
         "riskScore": risk_score,
         "vendorId": vendor_id,        # bound: must equal the target
     }
@@ -2625,14 +2629,14 @@ def build_transaction(order_id: str, vendor_id: str, amount: float, risk_score: 
         action="test:fixture-execute",              # a capability your key is allowed to invoke
         target=vendor_id,
         parameters={"amount": amount, "currency": "USD"},
-        policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
+        policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
         signals=signals,
         correlation_id=order_id,
         source_system="order-service",
     )
 ```
 
-Read what the policy verifies before you rely on it. In `vendor-payment`, the `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` values are declared by the caller. Parmana does not confirm them. The decision rests on the signed human approval. See the [Node.js tutorial](nodejs-integration.md#step-2-build-the-business-transaction) and [Policy management](../policies/README.md#signals).
+Read what the policy verifies before you rely on it. In `disbursement`, the `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` values are declared by the caller. Parmana does not confirm them. The decision rests on the signed human approval. See the [Node.js tutorial](nodejs-integration.md#step-2-build-the-business-transaction) and [Policy management](../policies/README.md#signals).
 
 ## Step 4: obtain the approval
 
@@ -2770,7 +2774,7 @@ const plan = {
   vendorId: "vendor://payments",
   amount: 1000,
   currency: "USD",
-  policy: { name: "vendor-payment", version: "2.1.0" },
+  policy: { name: "disbursement", version: "2.1.0" },
 };
 await reviewQueue.submit(plan); // your workflow; the approver reads plan.purpose, plan.amount and plan.vendorId
 ```
@@ -2813,15 +2817,15 @@ const request = createBusinessTransaction({
   action: "test:fixture-execute",
   target: plan.vendorId,
   parameters: { amount: plan.amount, currency: plan.currency },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {
     humanApproved: true,
     approvalArtifact: approval, // the person's signature, carried as data
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: plan.amount,
+    amount: plan.amount,
     riskScore: 5,
     vendorId: plan.vendorId,
   },
@@ -2875,9 +2879,9 @@ Source: docs/developer-portal/tutorials/fintech-integration.md
 
 **Goal.** Your payments service releases a vendor payment only when the organization's policy approves it. The policy checks the payment's facts, the amount, and the risk, and a finance approver must have signed an approval for this vendor, this amount, and this time window.
 
-**Verification.** Run against a local server from this repository. [`governed-flow.ts`](../examples/governed-quickstart/typescript/governed-flow.ts) approves and executes a payment through the `vendor-payment` policy. [`limits.ts`](../examples/governed-quickstart/typescript/limits.ts) refuses three payments that exceed the approval, the risk threshold, or the bound amount.
+**Verification.** Run against a local server from this repository. [`governed-flow.ts`](../examples/governed-quickstart/typescript/governed-flow.ts) approves and executes a payment through the `disbursement` policy. [`limits.ts`](../examples/governed-quickstart/typescript/limits.ts) refuses three payments that exceed the approval, the risk threshold, or the bound amount.
 
-> **Important.** The policy in this tutorial is the repository's example, `vendor-payment@2.1.0`. Your organization writes and owns its own policy. Which facts Parmana verifies, which the caller declares, and what the limits are, are decisions for your policy owner. The example shows the mechanism, not your rules.
+> **Important.** The policy in this tutorial is the repository's example, `disbursement@2.1.0`. Your organization writes and owns its own policy. Which facts Parmana verifies, which the caller declares, and what the limits are, are decisions for your policy owner. The example shows the mechanism, not your rules.
 
 ## Who does what
 
@@ -2885,30 +2889,30 @@ Source: docs/developer-portal/tutorials/fintech-integration.md
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Payments service**                               | Builds the payment request, asks the finance approver, calls Parmana, and calls the payment provider only when Parmana approves. |
 | **Finance approver** (a person)                    | Reviews the payment, and signs an approval for this vendor, this amount, and this window.                                        |
-| **Policy owner** (a person, through maker-checker) | Owns the `vendor-payment` policy and approves each version.                                                                      |
+| **Policy owner** (a person, through maker-checker) | Owns the `disbursement` policy and approves each version.                                                                        |
 | **`@parmana/sdk`**                                 | Sends the request and turns refusals into typed errors.                                                                          |
 | **Parmana service**                                | Checks the caller, loads the version in effect, evaluates the rules, verifies the approval, decides, and records the evidence.   |
 | **Payment provider** (through a connector)         | Moves the money. It should accept requests only from Parmana's connector.                                                        |
 
 ## What the example policy decides
 
-From `fixtures/policies/vendor-payment/2.1.0/policy.json`:
+From `fixtures/policies/disbursement/2.1.0/policy.json`:
 
-| Rule                                                                                                                                                                      | Outcome                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `humanApproved` is true, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are all true, the amount is positive, and `riskScore` is at most 20 | **approve**                                                                   |
-| `riskScore` is above 20                                                                                                                                                   | reject: "the assessed payment risk exceeds the maximum permitted threshold"   |
-| `vendorVerified` is false                                                                                                                                                 | reject: "the vendor has not been verified"                                    |
-| `invoiceVerified` is false                                                                                                                                                | reject: "the invoice has not been verified"                                   |
-| `paymentApproved` is false                                                                                                                                                | reject: "the required payment approval has not been granted"                  |
-| `sufficientFunds` is false                                                                                                                                                | reject: "Vendor payment rejected because sufficient funds are not available." |
+| Rule                                                                                                                                                               | Outcome                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `humanApproved` is true, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are all true, the amount is positive, and `riskScore` is at most 20 | **approve**                                                                   |
+| `riskScore` is above 20                                                                                                                                            | reject: "the assessed payment risk exceeds the maximum permitted threshold"   |
+| `vendorVerified` is false                                                                                                                                          | reject: "the vendor has not been verified"                                    |
+| `invoiceVerified` is false                                                                                                                                         | reject: "the invoice has not been verified"                                   |
+| `approved` is false                                                                                                                                                | reject: "the required payment approval has not been granted"                  |
+| `sufficientFunds` is false                                                                                                                                         | reject: "Vendor payment rejected because sufficient funds are not available." |
 
 Two bindings matter as much as the rules:
 
 - **The approval** is scoped to `target` (the vendor) and to `parameters.amount` (the amount). An approval for 1000 does not cover a payment of 5000.
-- **Bound signals** must equal request fields. `paymentAmount` must equal `parameters.amount`, and `vendorId` must equal `target`. A mismatch is refused before the rules run.
+- **Bound signals** must equal request fields. `amount` must equal `parameters.amount`, and `vendorId` must equal `target`. A mismatch is refused before the rules run.
 
-In this policy, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `sufficientFunds` are declared by the caller. Parmana does not confirm them, because the policy has no signal source for them. If your organization needs Parmana to confirm a fact (for example, that the vendor is on an approved list), the policy must bind that fact to a registered source. Write that in the policy and approve the policy through [maker-checker](maker-checker.md).
+In this policy, `vendorVerified`, `invoiceVerified`, `approved` and `sufficientFunds` are declared by the caller. Parmana does not confirm them, because the policy has no signal source for them. If your organization needs Parmana to confirm a fact (for example, that the vendor is on an approved list), the policy must bind that fact to a registered source. Write that in the policy and approve the policy through [maker-checker](maker-checker.md).
 
 ## Step 1: approve and run the example
 
@@ -2917,7 +2921,7 @@ In this policy, `vendorVerified`, `invoiceVerified`, `paymentApproved` and `suff
 npx tsx docs/developer-portal/examples/governed-quickstart/typescript/governed-flow.ts
 ```
 
-The flow proposes `vendor-payment@2.1.0`, has a checker approve it, and then executes a payment for 1000 with an approval for 1000. The output ends with `outcome: APPROVED` and `offline (SDK): valid=true`.
+The flow proposes `disbursement@2.1.0`, has a checker approve it, and then executes a payment for 1000 with an approval for 1000. The output ends with `outcome: APPROVED` and `offline (SDK): valid=true`.
 
 ## Step 2: refuse the payments that should not go through
 
@@ -2933,9 +2937,9 @@ refused: amount above the human approval
 refused: risk score above the policy limit
    ExecutionRejectedError HTTP 403
    Execution rejected: Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.
-refused: bound paymentAmount differs from amount
+refused: bound amount differs from amount
    ExecutionRejectedError HTTP 403
-   Execution rejected: Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).
+   Execution rejected: Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).
 ```
 
 Each refusal names its reason. The first refusal reports that Parmana's independent check of the human approval returned false. The approval covers 1000 and the payment is 5000, so the check does not pass. The message does not say "amount" in so many words: it names the signal that failed.
@@ -2995,7 +2999,7 @@ Then, in a second terminal, run the examples in this order. Each one notes the p
 | File                                                                                                                     | What it does                                                                                                                                                                                                                                                                                             | Policy version                                       | Run here                                          |
 | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------- |
 | [`governed-quickstart/setup.mjs`](governed-quickstart/setup.mjs)                                                         | Writes the local configuration (keys, policies, caller keys) and prints the server start command. Refuses to overwrite an existing directory.                                                                                                                                                            | n/a                                                  | Yes                                               |
-| [`governed-quickstart/typescript/governed-flow.ts`](governed-quickstart/typescript/governed-flow.ts)                     | Maker proposes `vendor-payment@2.1.0`; the maker's self-approval is refused; the checker approves with a step-up envelope; the demo caller executes; the record is verified by the server and offline; a repeat is refused.                                                                              | Approves `2.1.0`                                     | **Yes, passed**                                   |
+| [`governed-quickstart/typescript/governed-flow.ts`](governed-quickstart/typescript/governed-flow.ts)                     | Maker proposes `disbursement@2.1.0`; the maker's self-approval is refused; the checker approves with a step-up envelope; the demo caller executes; the record is verified by the server and offline; a repeat is refused.                                                                                | Approves `2.1.0`                                     | **Yes, passed**                                   |
 | [`governed-quickstart/python/governed_flow.py`](governed-quickstart/python/governed_flow.py)                             | The same flow with the Python SDK.                                                                                                                                                                                                                                                                       | Approves `2.1.0`                                     | **Yes, passed**                                   |
 | [`governed-quickstart/python/declare_then_execute.py`](governed-quickstart/python/declare_then_execute.py)               | The declare-then-execute flow with the Python SDK: declare, read the status, execute, read the status with history.                                                                                                                                                                                      | `GOVERNED_POLICY_VERSION` (default `2.1.0`)          | **Yes, passed** against a live server             |
 | [`governed-quickstart/python/approval_cases.py`](governed-quickstart/python/approval_cases.py)                           | The five approval cases with the Python SDK: A to D refused, E approved.                                                                                                                                                                                                                                 | `GOVERNED_POLICY_VERSION`                            | **Yes, passed**: A to D refused, E approved       |
@@ -3137,7 +3141,7 @@ The error catalogue, with each code, its status and its meaning, is in [Error co
 
 - `businessTransactionId`: a UUID the caller chooses. It is single-use. The server returns `400` if it is not a valid UUID.
 - `pendingPolicyChangeId`, `changeId`, `trustRecordId`, `receiptId`, `verificationId`: UUIDs assigned by the server.
-- `policy.name` and `policy.version`: the policy identifier and version, for example `vendor-payment` and `2.1.0`. The server looks the version up by its exact string.
+- `policy.name` and `policy.version`: the policy identifier and version, for example `disbursement` and `2.1.0`. The server looks the version up by its exact string.
 
 ## Pagination
 
@@ -3359,7 +3363,7 @@ The request body for each of the three routes below is a Business Transaction. I
     "createdAt": "2026-11-20T05:00:00.000Z"
   },
   "policy": {
-    "name": "vendor-payment",
+    "name": "disbursement",
     "version": "2.1.1",
     "schemaVersion": "1.0.0"
   },
@@ -3368,9 +3372,9 @@ The request body for each of the three routes below is a Business Transaction. I
     "approvalArtifact": { "…": "the signed approval, from signApproval()" },
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 1000,
+    "amount": 1000,
     "riskScore": 5,
     "vendorId": "vendor://payments"
   }
@@ -3387,7 +3391,7 @@ The server checks these before anything is evaluated, and returns `400` on failu
 
 The server assigns `status` and `createdAt`, and overwrites `metadata.submittedBy` with the caller's identity. The SDK builder includes `status` and `createdAt` in what it sends, and the server accepts the request, but the values you send are not used. Do not rely on them.
 
-The signal names in the example are the ones the `vendor-payment` policy reads. Each policy declares its own signals; see [Policy management](../policies/README.md).
+The signal names in the example are the ones the `disbursement` policy reads. Each policy declares its own signals; see [Policy management](../policies/README.md).
 
 The full schema is `schemas/requests/transaction-create-request.schema.json`.
 
@@ -3413,7 +3417,7 @@ Responses:
 | `403`  | `{"error":"Caller is not permitted to invoke this capability.","code":"CAPABILITY_NOT_ALLOWED"}`                                 | The key may not invoke this action.                                                       |
 | `403`  | `{"error":"Caller is not permitted to act for this tenantId.","code":"TENANT_NOT_ALLOWED"}`                                      | The key may not act for this tenant.                                                      |
 | `403`  | `{"error":"Caller is not permitted to assert this authority.principalId."}`                                                      | The key may not act for this principal.                                                   |
-| `404`  | `{"error":"Policy 'vendor-payment' version '2.1.0' was not found."}`                                                             | No such policy version on this server.                                                    |
+| `404`  | `{"error":"Policy 'disbursement' version '2.1.0' was not found."}`                                                               | No such policy version on this server.                                                    |
 | `409`  | `{"error":"Business Transaction '…' already exists."}`                                                                           | The id was used before. Nothing ran again.                                                |
 | `500`  | `EXECUTION_RECORD_INCOMPLETE`                                                                                                    | Released, but the signed record could not be produced. Do not retry as a new transaction. |
 | `502`  | `EXECUTION_OUTCOME_UNKNOWN`                                                                                                      | Released, and the connector call failed. Reconcile.                                       |
@@ -3490,7 +3494,7 @@ curl -s -X POST "$PARMANA_API_URL/transactions/$TXN_ID/execute" \
   -H "Authorization: Bearer $PARMANA_API_KEY"
 ```
 
-Responses: `200` with the record; `202` for an `EXECUTING` status; `404` if the policy version is not found; `403` as for `/execute`; `409` if the status does not allow execution (for example `VERIFIED`), or the outcome is pending. Verified: `200` with `APPROVED` for a transaction declared with `2.1.1` in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with `ExecutionRejectedError`: `policy "vendor-payment"@"2.1.0" was superseded`.
+Responses: `200` with the record; `202` for an `EXECUTING` status; `404` if the policy version is not found; `403` as for `/execute`; `409` if the status does not allow execution (for example `VERIFIED`), or the outcome is pending. Verified: `200` with `APPROVED` for a transaction declared with `2.1.1` in effect, where the approval was in the transaction at declaration. A transaction declared without its approval was refused on execution. An approval cannot be added to a declared transaction. Verified: a declared transaction whose policy version had been superseded was refused with `ExecutionRejectedError`: `policy "disbursement"@"2.1.0" was superseded`.
 
 ### `GET /transactions/{businessTransactionId}/status`
 
@@ -3662,7 +3666,7 @@ Check a refusal record you hold. No key. The body must be a refusal record with 
 The policy bound to a capability. `capability` is required.
 
 ```bash
-curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=payments:refund"
+curl -s -H "Authorization: Bearer $PARMANA_API_KEY" "$PARMANA_API_URL/policies/in-effect?capability=billing:adjust"
 ```
 
 Verified: `400` with `capability is required, for example ?capability=erp:invoice-pay.` when the parameter is missing. For a capability with no binding on this build, the response is `404` with `{"error":"No policy is bound to capability \"test:fixture-execute\".","code":"CAPABILITY_NOT_BOUND"}`. Verified.
@@ -3675,24 +3679,24 @@ Check that a policy version can be loaded by the server, by name and version. It
 curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'
 ```
 
 ```json
 { "valid": true, "errors": [] }
 ```
 
-Verified: `200`, `valid: true`, for `vendor-payment` `2.1.0` and `payment-refund` `1.0.0`.
+Verified: `200`, `valid: true`, for `vendor-payment` `2.1.0` and `payment-refund` `1.0.0`, before the 18 December 2026 rename. Those names are now `disbursement` and `release-with-approval`. The check was not re-run under the new names.
 
 ### `POST /policies/{name}/{version}/pending-changes`
 
 Propose a policy version (maker). Operator route: requires a human caller (`USER`). The body is the policy document and a reason.
 
 ```bash
-curl -s -X POST "$PARMANA_API_URL/policies/vendor-payment/2.1.1/pending-changes" \
+curl -s -X POST "$PARMANA_API_URL/policies/disbursement/2.1.1/pending-changes" \
   -H "Authorization: Bearer $MAKER_KEY" \
   -H "Content-Type: application/json" \
-  -d "{\"proposedContent\": $(cat vendor-payment-2.1.1.json), \"reason\": \"Limit change\"}"
+  -d "{\"proposedContent\": $(cat disbursement-2.1.1.json), \"reason\": \"Limit change\"}"
 ```
 
 Responses: `201` with `pendingPolicyChangeId` and the proposal (status `PENDING_APPROVAL`). `403 NON_HUMAN_CALLER_DENIED` for a service caller. Verified: `201` and `403` for the service caller, in the maker-checker tutorial.
@@ -4109,7 +4113,7 @@ The maker-checker flow, with the step-up signature, is in the [maker-checker tut
 
 ### Policy v2 (experimental, opt-in)
 
-`decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
+`decidePolicyV2` takes an optional `{ idempotencyKey }`: send the same key to retry a decision safely. The first decision under a key is stored, and a retry with the same key and request returns it without recording a second decision. A key is kept for 24 hours. `decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
 
 ## Governance changes: every method
 
@@ -4146,10 +4150,10 @@ import {
 const options: CreateBusinessTransactionOptions = {
   principalId: "alice@example.com", // the person or service the action is for
   purpose: "Vendor payment approval", // why the authority exists
-  action: "payments:refund", // the capability, format namespace:name
+  action: "billing:adjust", // the capability, format namespace:name
   target: "vendor/V-100", // the resource the action acts on
   parameters: { amount: 4500, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {/* facts the policy reads; see Policy management */},
   // optional:
   businessTransactionId: undefined, // a UUID; generated when omitted
@@ -4185,7 +4189,7 @@ const approval = signApproval({
   privateKeyPem: readFileSync("approver.private.pem", "utf8"), // stays with the approver
   approverId: "finance-approver-1", // as registered on the server
   keyId: "finance-approver-key-1", // as registered on the server
-  capability: "payments:refund", // must match intent.action
+  capability: "billing:adjust", // must match intent.action
   resourceId: "vendor/V-100", // must match the target the policy names
   maxAmount: 5000, // optional: the largest amount approved
   ttlSeconds: 900, // optional: default 900, at most 86400
@@ -4194,7 +4198,7 @@ const approval = signApproval({
 
 - Without `maxAmount`, the approval names exactly `resourceId`. With `maxAmount`, it approves any amount up to that value on that resource, under the policy's `approvalSignals` value path.
 - An approval is usable once. A second use is refused (tutorial 129 shows the refusal in its own run).
-- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519.
+- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519 or ML-DSA-65. The signature names the key's own algorithm.
 
 ## Policy change step-up: `signPolicyChangeStepUp`
 
@@ -4369,7 +4373,7 @@ client = ParmanaClient(
 
 ### Retries
 
-The transport retries only idempotent `GET` requests, with exponential backoff, and honors a numeric `Retry-After` on `429`. It never retries a `POST`. Do not add your own retry loop around `execute`: a retry with the same `business_transaction_id` returns `409`, and a retry with a new id runs the action again.
+The transport retries only idempotent `GET` requests, with exponential backoff, and honors a numeric `Retry-After` on `429`. It never retries a `POST`. To retry a policy version 2 decision safely, pass the same `idempotency_key` to `decide_policy_v2`; the first decision under a key is stored and a retry returns it. Do not add your own retry loop around `execute`: a retry with the same `business_transaction_id` returns `409`, and a retry with a new id runs the action again.
 
 ## Top-level names
 
@@ -4486,11 +4490,11 @@ from parmana import PolicyReference, create_business_transaction
 transaction = create_business_transaction(
     principal_id="ap-automation-svc",
     purpose="Authorize vendor payment disbursement",
-    action="payments:execute",
+    action="workflow:execute",
     target="vendor/V-100",
     parameters={"amount": 4500, "currency": "USD"},
-    policy=PolicyReference(name="vendor-payment", version="2.1.0", schema_version="1.0.0"),
-    signals={"humanApproved": True, "approvalArtifact": approval, "paymentAmount": 4500},  # see Policy management
+    policy=PolicyReference(name="disbursement", version="2.1.0", schema_version="1.0.0"),
+    signals={"humanApproved": True, "approvalArtifact": approval, "amount": 4500},  # see Policy management
     # optional keyword arguments:
     business_transaction_id=None,         # a UUID; generated when None
     authority_type=AuthorityType.SERVICE, # AuthorityType.USER | ROLE | SERVICE | ORGANIZATION
@@ -4514,7 +4518,7 @@ approval = sign_approval(
     private_key_pem=Path("approver.private.pem").read_text(),  # stays with the approver
     approver_id="finance-approver-1",    # as registered on the server
     key_id="finance-approver-key-1",     # as registered on the server
-    capability="payments:execute",       # must match intent.action
+    capability="workflow:execute",       # must match intent.action
     resource_id="vendor/V-100",          # must match the target the policy names
     max_amount=5000,                     # optional: the largest amount approved
     ttl_seconds=900,                     # default 900, at most 86400
@@ -4652,7 +4656,7 @@ In `@parmana/cli` 4.1.1 on npm, running the installed `parmana-ops` printed noth
 ```bash
 CLI="$(npm root -g)/@parmana/cli/dist/index.js"
 node "$CLI" --help
-node "$CLI" policy status vendor-payment 2.1.1
+node "$CLI" policy status disbursement 2.1.1
 ```
 
 From a repository checkout, `node packages/cli/dist/index.js` works, and so does `parmana-ops` through a symlink once the package is built.
@@ -4697,8 +4701,8 @@ export PARMANA_API_URL=http://localhost:3000
 CLI=packages/cli/dist/index.js
 
 # 1. The maker proposes a version from a file.
-PARMANA_TOKEN="$MAKER_KEY" node $CLI policy propose vendor-payment-2.1.1.json \
-  --name vendor-payment --version 2.1.1 --reason "Limit change"
+PARMANA_TOKEN="$MAKER_KEY" node $CLI policy propose disbursement-2.1.1.json \
+  --name disbursement --version 2.1.1 --reason "Limit change"
 # -> pendingPolicyChangeId: <id>
 
 # 2. The maker tries to approve (refused, as it must be).
@@ -4997,7 +5001,7 @@ Source: docs/developer-portal/sdk/typescript-method-index.md
 | `authorityGrantChanges` | `authorityGrantChanges(status?: PendingPolicyChangeStatus): Promise<AuthorityGrantChange[]>` | GET | `/authority-grants/changes` |
 | `approveAuthorityGrantChange` | `approveAuthorityGrantChange(changeId: string, stepUpAuthorization: PolicyChangeStepUpAuthorization): Promise<AuthorityGrantChange>` | POST | `/authority-grants/changes/{param}/approve` |
 | `rejectAuthorityGrantChange` | `rejectAuthorityGrantChange(changeId: string, rejectionReason: string, stepUpAuthorization: PolicyChangeStepUpAuthorization): Promise<AuthorityGrantChange>` | POST | `/authority-grants/changes/{param}/reject` |
-| `decidePolicyV2` | `decidePolicyV2(request: PolicyV2DecisionRequest): Promise<PolicyV2Decision>` | POST | `/v2/decisions` |
+| `decidePolicyV2` | `decidePolicyV2(request: PolicyV2DecisionRequest, options?: { idempotencyKey?: string }): Promise<PolicyV2Decision>` | POST | `/v2/decisions` |
 | `policyV2Review` | `policyV2Review(itemId: string): Promise<PolicyV2ReviewView>` | GET | `/v2/reviews/{param}` |
 | `decidePolicyV2Review` | `decidePolicyV2Review(itemId: string, decision: PolicyV2ReviewDecisionValue): Promise<PolicyV2ReviewDecision>` | POST | `/v2/reviews/{param}/decision` |
 | `policyV2Replay` | `policyV2Replay(recordId: string): Promise<PolicyV2ReplayResult>` | GET | `/v2/evidence/{param}/replay` |
@@ -5046,7 +5050,7 @@ Source: docs/developer-portal/sdk/python-method-index.md
 | `policy_changes` | `policy_changes(self, status: str \| None = None) -> list[PolicyChangeForReview]` | GET | `/policies/pending-changes` |
 | `approve_policy_change` | `approve_policy_change(self, pending_policy_change_id: str, step_up_authorization: dict[str, Any],) -> PendingPolicyChange` | POST | `/policies/pending-changes/{param}/approve` |
 | `reject_policy_change` | `reject_policy_change(self, pending_policy_change_id: str, rejection_reason: str, step_up_authorization: dict[str, Any],) -> PendingPolicyChange` | POST | `/policies/pending-changes/{param}/reject` |
-| `decide_policy_v2` | `decide_policy_v2(self, *, capability: str, transaction_id: str, target: str, parameters: dict[str, Any] \| None = None, signals: dict[str, Any] \| None = None, approvals: dict[str, Any] \| None = None,) -> PolicyV2Decision` | POST | `/v2/decisions` |
+| `decide_policy_v2` | `decide_policy_v2(self, *, capability: str, transaction_id: str, target: str, parameters: dict[str, Any] \| None = None, signals: dict[str, Any] \| None = None, approvals: dict[str, Any] \| None = None, idempotency_key: str \| None = None,) -> PolicyV2Decision` | POST | `/v2/decisions` |
 | `policy_v2_review` | `policy_v2_review(self, item_id: str) -> PolicyV2ReviewView` | GET | `/v2/reviews/{param}` |
 | `decide_policy_v2_review` | `decide_policy_v2_review(self, item_id: str, decision: Literal["approve", "reject"],) -> PolicyV2ReviewDecision` | POST | `/v2/reviews/{param}/decision` |
 | `policy_v2_replay` | `policy_v2_replay(self, record_id: str) -> PolicyV2ReplayResult` | GET | `/v2/evidence/{param}/replay` |
@@ -5387,7 +5391,7 @@ node docs/developer-portal/examples/governed-quickstart/setup.mjs
 bash ~/.parmana/governed-quickstart/start-server.sh
 ```
 
-`npm run dev:setup` starts a local server in one command, with local keys in `keys/` and `.parmana-dev/`. It sets `NODE_ENV=test` and `PARMANA_POLICY_DIR=./policies`. Verified: the server started and `GET /health` returned `UP`. Its policy directory holds `payment-refund`, not `vendor-payment`, so a request for `vendor-payment@2.1.0` is refused with `404 Policy … was not found`. Use the governed setup for the fixture flows.
+`npm run dev:setup` starts a local server in one command, with local keys in `keys/` and `.parmana-dev/`. It sets `NODE_ENV=test` and `PARMANA_POLICY_DIR=./policies`. Verified: the server started and `GET /health` returned `UP`. Its policy directory holds `release-with-approval`, not `disbursement`, so a request for `disbursement@2.1.0` is refused with `404 Policy … was not found`. Use the governed setup for the fixture flows.
 
 The server refuses to start with missing configuration, and says what is missing. In production it also refuses memory storage (`PARMANA_STORAGE` unset or `memory`), and refuses hybrid signing without a distinct secondary provider:
 
@@ -5726,7 +5730,7 @@ DATABASE_URL=postgresql://…                      # a secret
 PARMANA_POLICY_DIR=/srv/parmana/policies
 PARMANA_KEY_DIR=/srv/parmana/keys                # or KEY_PROVIDER=aws-kms with its settings
 PARMANA_API_KEYS='[{"callerId":"…","keyHash":"…","allowedCapabilities":["…"]}]'
-POLICY_CHANGE_CHECKERS='{"vendor-payment":["…"]}'
+POLICY_CHANGE_CHECKERS='{"disbursement":["…"]}'
 CRYPTO_MODE=hybrid
 SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is always 3. Schema version 2 is discarded (decision D24); setting 2 is refused at start-up.
@@ -5787,7 +5791,7 @@ Plain error bodies without a code are also common. Each row below was observed u
 | `403`  | `{"error":"Execution rejected: Rejected: …"}`                                                                 | An execution refused by the decision. The message names the reason.                                 |
 | `404`  | `{"error":"Business Transaction not found."}`                                                                 | Unknown transaction for this key.                                                                   |
 | `404`  | `{"error":"Execution Trust Record not found."}`                                                               | Unknown record.                                                                                     |
-| `404`  | `{"error":"Policy 'vendor-payment' version '2.1.0' was not found."}`                                          | No such version on this server.                                                                     |
+| `404`  | `{"error":"Policy 'disbursement' version '2.1.0' was not found."}`                                            | No such version on this server.                                                                     |
 | `409`  | `{"error":"Business Transaction '…' already exists."}`                                                        | The id was used. Nothing ran again.                                                                 |
 | `400`  | `{"error":"Request body must be a Refusal Record (refusalRecordId, …)."}`                                     | A verification body is missing fields. The message names them.                                      |
 | `404`  | `{"error":"Route not found.","code":"ROUTE_NOT_FOUND"}`                                                       | An unknown path, sent with a valid key. Added in this change; earlier builds returned an HTML page. |
@@ -5796,15 +5800,15 @@ Plain error bodies without a code are also common. Each row below was observed u
 
 A refused execution comes back as `403` with a message that begins `Execution rejected:`. The message is the reason. The observed reasons:
 
-| Reason (observed)                                                                                                                            | Cause                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Rejected: policy "vendor-payment"@"2.1.0" has no PolicyChangeApprovalRecord -- it has never completed the Policy Governance approval flow.` | The version was never approved through maker-checker.                                  |
-| `Rejected: policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`                | The request named an older version.                                                    |
-| `Rejected: declared signal(s) do not match independently verified state (humanApproved=true != verified humanApproved=false).`               | The verified human approval is false: expired, wrong target or amount, or not trusted. |
-| `Rejected: declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).`                        | A bound signal differs from the request.                                               |
-| `Rejected: no approval verifier is configured, so the signed human approval this action needs cannot be checked.`                            | The server has no approval verifier configured (tutorial 120).                         |
-| `Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.`                                         | A policy rule rejected the request.                                                    |
-| `Vendor payment rejected because one or more required policy conditions were not satisfied.`                                                 | A required condition is not met, for example no approval attached.                     |
+| Reason (observed)                                                                                                                          | Cause                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `Rejected: policy "disbursement"@"2.1.0" has no PolicyChangeApprovalRecord -- it has never completed the Policy Governance approval flow.` | The version was never approved through maker-checker.                                  |
+| `Rejected: policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.`                | The request named an older version.                                                    |
+| `Rejected: declared signal(s) do not match independently verified state (humanApproved=true != verified humanApproved=false).`             | The verified human approval is false: expired, wrong target or amount, or not trusted. |
+| `Rejected: declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).`                             | A bound signal differs from the request.                                               |
+| `Rejected: no approval verifier is configured, so the signed human approval this action needs cannot be checked.`                          | The server has no approval verifier configured (tutorial 120).                         |
+| `Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.`                                       | A policy rule rejected the request.                                                    |
+| `Vendor payment rejected because one or more required policy conditions were not satisfied.`                                               | A required condition is not met, for example no approval attached.                     |
 
 ## Codes from source and the OpenAPI document
 
@@ -6014,13 +6018,13 @@ For the CLI, add `--verbose` to log each request and response code with secrets 
 
 | Symptom                                                                                                              | Code                              | Cause                                                                                                                 | Fix                                                                                                                                 |
 | -------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `Policy 'vendor-payment' version '2.1.0' was not found.`                                                             | none (`404`)                      | The version is not on this server.                                                                                    | Check the name and version. Check `PARMANA_POLICY_DIR`.                                                                             |
+| `Policy 'disbursement' version '2.1.0' was not found.`                                                               | none (`404`)                      | The version is not on this server.                                                                                    | Check the name and version. Check `PARMANA_POLICY_DIR`.                                                                             |
 | `No policy is bound to capability "…".`                                                                              | `CAPABILITY_NOT_BOUND` (`404`)    | The capability has no policy binding on this build. The test capability `test:fixture-execute` is unbound on purpose. | Name the policy and version in `policy` (as the examples do). A capability needs a binding for `GET /policies/in-effect` to answer. |
 | `…was superseded: the version in effect is "2.1.1", the one most recently approved.`                                 | (`403`, `ExecutionRejectedError`) | You named a version that is no longer the one in effect.                                                              | Name the version in effect. See [Policy management](../policies/README.md#versions-and-the-version-in-effect).                      |
 | `…has no PolicyChangeApprovalRecord -- it has never completed the Policy Governance approval flow.`                  | (`403`, `ExecutionRejectedError`) | The version was never approved through maker-checker. On a fresh server this is the normal first state.               | Approve the version. See [Maker-checker](../tutorials/maker-checker.md).                                                            |
 | `Vendor payment rejected because the assessed payment risk exceeds the maximum permitted threshold.`                 | `POLICY_DENIED` (`403`)           | A policy rule rejected the request.                                                                                   | The reason is the policy's own. Show it. Do not retry the same request.                                                             |
 | `Vendor payment rejected because one or more required policy conditions were not satisfied.`                         | `POLICY_DENIED` (`403`)           | A required condition is not met, for example no approval was attached.                                                | Attach the approval, or supply the required facts.                                                                                  |
-| `declared signal(s) do not match the executed intent (paymentAmount=999 != intent.parameters.amount=1000).`          | (`403`)                           | A bound signal differs from the request.                                                                              | Build both values from the same variable.                                                                                           |
+| `declared signal(s) do not match the executed intent (amount=999 != intent.parameters.amount=1000).`                 | (`403`)                           | A bound signal differs from the request.                                                                              | Build both values from the same variable.                                                                                           |
 | `declared signal(s) do not match independently verified state (humanApproved=true != verified humanApproved=false).` | (`403`)                           | Parmana's independent check of the approval returned false.                                                           | See [Approval failures](#approval-failures).                                                                                        |
 
 ### Approval failures
@@ -6082,12 +6086,12 @@ These were the problems in the quickstart. The quickstart page and the code are 
 1. **The server refused to start without `PARMANA_POLICY_DIR`.** Fixed: the quickstart's server command sets `PARMANA_POLICY_DIR=./fixtures/policies`.
 2. **The server refused to start without `PARMANA_KEY_DIR`.** Fixed: the command sets `PARMANA_KEY_DIR=./keys`. The setting is required in every environment, including `NODE_ENV=test`.
 3. **The approver key generator did not create its output folder.** Fixed: `generate-approver-key` creates the folder, so no `mkdir` is needed.
-4. **The first execution is refused until the policy is approved.** Still true, and deliberate: `vendor-payment@2.1.0` has no approval record on a fresh server. The quickstart now says so and points to the maker-checker flow. It is not automated (see [FINDINGS](../FINDINGS.md), F7).
+4. **The first execution is refused until the policy is approved.** Still true, and deliberate: `disbursement@2.1.0` has no approval record on a fresh server. The quickstart now says so and points to the maker-checker flow. It is not automated (see [FINDINGS](../FINDINGS.md), F7).
 5. **`PARMANA_ALLOW_UNGOVERNED_POLICY=true` did nothing.** Fixed: the setting is removed from the examples runner, the load test and tutorial 81. Governance is enforced in every environment.
 
 ### `npm run dev:setup` refuses the fixture flows
 
-`npm run dev:setup` starts a server with `PARMANA_POLICY_DIR=./policies`, which does not include `vendor-payment`. Its caller key can invoke only `test:fixture-execute`, which is unbound by design. Verified: `POST /execute` for `vendor-payment@2.1.0` returns `404 Policy 'vendor-payment' version '2.1.0' was not found.`, and `GET /policies/in-effect?capability=test:fixture-execute` returns `404 CAPABILITY_NOT_BOUND`. Use the governed setup for the fixture flows.
+`npm run dev:setup` starts a server with `PARMANA_POLICY_DIR=./policies`, which does not include `disbursement`. Its caller key can invoke only `test:fixture-execute`, which is unbound by design. Verified: `POST /execute` for `disbursement@2.1.0` returns `404 Policy 'disbursement' version '2.1.0' was not found.`, and `GET /policies/in-effect?capability=test:fixture-execute` returns `404 CAPABILITY_NOT_BOUND`. Use the governed setup for the fixture flows.
 
 ### Hybrid signing without a secondary provider (now refused at start-up)
 
@@ -6138,7 +6142,9 @@ Versions follow the packages the portal documents: SDKs and server 4.1.1, offlin
 
 - `POST /v2/decisions` accepts an `Idempotency-Key` header (1 to 200 characters: letters, digits, `.`, `:`, `_`, `-`). The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new. The same key with a different request is refused with `422 idempotency_key_reused`. Keys are scoped to the caller.
 - The OpenAPI description, the bundle, the code samples and the Postman collection are regenerated from `openapi/openapi.yaml`.
-- The SDKs do not yet send the header on `decidePolicyV2` or `decide_policy_v2`. A client that retries through an SDK can record a second decision. Send the header over HTTP until they do.
+- The SDKs accept the key: `decidePolicyV2(request, { idempotencyKey })` in TypeScript and `decide_policy_v2(..., idempotency_key=...)` in Python.
+- A key holds its stored response for 24 hours. After that the key is free, and the same key is a new decision. Expired keys are removed on each write.
+- Decisions for the same capability run one at a time, here and across processes. Two identical requests are decided in order: the second finds the review item and the spent approvals the first left, rather than racing and retrying.
 
 ## 2026-11-20: execution system defects fixed; publishing decided
 

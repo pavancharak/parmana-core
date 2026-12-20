@@ -381,7 +381,7 @@ function approvalChecker(approvers: ApproverKeys) {
   };
 }
 
-function approvalFor(invoice: number): unknown {
+async function approvalFor(invoice: number): Promise<unknown> {
   const view: ApprovalView = {
     capability: CAPABILITY,
     target: "INV-1001",
@@ -468,7 +468,7 @@ describe("replay", () => {
   it("reproduces a tier 2 approval after the approver has since been revoked", async () => {
     const w = world();
     const record = await decideAndRecord(w, 9000, {
-      approvals: { financeApproval: approvalFor(9000) },
+      approvals: { financeApproval: await approvalFor(9000) },
     });
     expect(record.decision.matchedRuleId).toBe(
       "tier2-finance-approved-payment",

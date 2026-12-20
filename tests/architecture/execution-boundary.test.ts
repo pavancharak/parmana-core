@@ -95,7 +95,7 @@ describe("execution boundary — exactly one production execution pipeline", () 
       // registration) — scaffold and hermetic tests only.
       "packages/execution-gateway/src/connector-execution/GatewayGitHubAdapter.ts",
       // Payment refund connector: a REMOTE connector (forwards an
-      // already-authorized paytm:refund ConnectorRequest to a separate,
+      // already-authorized billing:adjust ConnectorRequest to a separate,
       // trusted, out-of-process payment connector service over HTTPS,
       // never calling the provider's own API in-process) — see
       // docs/internal/connectors/PAYTM_CONNECTOR.md and docs/internal/CLAIMS.md §3.22.
@@ -111,8 +111,8 @@ describe("execution boundary — exactly one production execution pipeline", () 
       // Explicit, intentional test double — never executes a real vendor
       // call. Constructed by production bootstrap (createVendorPaymentConnector.ts,
       // via createConnectorRegistry.ts) ONLY when NODE_ENV=test; outside test
-      // mode it returns undefined and "vendor-payment" is not registered at
-      // all, so payments:execute fails closed like any other unimplemented
+      // mode it returns undefined and "disbursement" is not registered at
+      // all, so workflow:execute fails closed like any other unimplemented
       // capability (Phase 2A — see
       // the Phase 2A production connectors record (in git history); the prior
       // unconditional-registration gap is documented in

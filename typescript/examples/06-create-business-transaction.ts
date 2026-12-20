@@ -20,7 +20,7 @@ import {
  * 02-execute.ts uses, so this example is hermetic and runs against any
  * local server with no external connector configured. To see this
  * reach a real business system (Paytm, staging), swap `action`,
- * `target`, `parameters`, and `policy` for the real paytm:refund shape
+ * `target`, `parameters`, and `policy` for the real billing:adjust shape
  * -- see docs/site/guides/end-to-end-paytm-flow.mdx /
  * docs/site/guides/end-to-end-paytm-flow.mdx for the complete, verified-live
  * version of exactly that, including every real error message you'd
@@ -46,7 +46,7 @@ export async function runCreateBusinessTransactionExample(
       currency: "USD",
     },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: "2.1.0",
       schemaVersion: "1.0.0",
     },
@@ -59,11 +59,11 @@ export async function runCreateBusinessTransactionExample(
       approvalArtifact: approvalArtifact as never,
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 100,
+      amount: 100,
       riskScore: 5,
-      // vendor-payment@2.1.0 declares boundSignals: vendorId -> target;
+      // disbursement@2.1.0 declares boundSignals: vendorId -> target;
       // SignalIntentBinder rejects this transaction unless this signal
       // exactly equals `target` above, checked before policy evaluation
       // ever runs (docs/internal/VERIFICATION-GAPS.md G-24).

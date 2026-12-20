@@ -76,7 +76,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -124,7 +124,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -161,7 +161,7 @@ describe("ApprovalVerifier", () => {
             keyId: "manager-jane-key-1",
             publicKey,
             revoked: false,
-            capabilities: ["hubspot:deal-update", "payments:refund"],
+            capabilities: ["hubspot:deal-update", "billing:adjust"],
           },
         ]),
         nonceStore: new MemoryNonceStore(),
@@ -201,7 +201,7 @@ describe("ApprovalVerifier", () => {
           keyId: "manager-jane-key-1",
           publicKey,
           revoked: false,
-          capabilities: ["hubspot:deal-update", "payments:refund"],
+          capabilities: ["hubspot:deal-update", "billing:adjust"],
         },
       ]),
       nonceStore: new MemoryNonceStore(),
@@ -270,7 +270,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: true,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -309,7 +309,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -354,7 +354,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey: legitimate.publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -392,7 +392,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -428,7 +428,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -443,8 +443,8 @@ describe("ApprovalVerifier", () => {
     const result = await verifier.verify(
       artifact,
       {
-        action: "payments:refund",
-        requestFacts: { action: "payments:refund" },
+        action: "billing:adjust",
+        requestFacts: { action: "billing:adjust" },
         resourceId: "9005",
         requestedValue: 40_000,
       },
@@ -464,7 +464,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -500,7 +500,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -541,7 +541,7 @@ describe("ApprovalVerifier", () => {
           keyId: "manager-jane-key-1",
           publicKey,
           revoked: false,
-          capabilities: ["hubspot:deal-update", "payments:refund"],
+          capabilities: ["hubspot:deal-update", "billing:adjust"],
         },
       ]),
       nonceStore: new MemoryNonceStore(),
@@ -586,7 +586,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -629,7 +629,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -665,7 +665,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -717,7 +717,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -764,7 +764,7 @@ describe("ApprovalVerifier", () => {
         keyId: "manager-jane-key-1",
         publicKey,
         revoked: false,
-        capabilities: ["hubspot:deal-update", "payments:refund"],
+        capabilities: ["hubspot:deal-update", "billing:adjust"],
       },
     ]);
 
@@ -810,7 +810,7 @@ describe("ApprovalVerifier", () => {
             keyId: "manager-jane-key-1",
             publicKey,
             revoked: false,
-            capabilities: ["hubspot:deal-update", "payments:refund"],
+            capabilities: ["hubspot:deal-update", "billing:adjust"],
           },
         ]),
         nonceStore,

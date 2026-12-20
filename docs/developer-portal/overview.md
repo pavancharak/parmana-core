@@ -51,19 +51,19 @@ Parmana answers those questions in signed records. An action that goes around Pa
 
 ## Core concepts
 
-| Concept                           | Meaning                                                                                                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                    |
-| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                    |
-| **Intent**                        | The action (`intent.action`, a capability such as `payments:refund`), the `target`, and the `parameters`.                                                         |
-| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.  |
-| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                               |
-| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval. |
-| **Human approval**                | An Ed25519-signed artifact from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use.         |
-| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                  |
-| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.              |
-| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.               |
-| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                 |
+| Concept                           | Meaning                                                                                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Business Transaction**          | The declared request. Identified by `businessTransactionId`, a UUID chosen by the caller. It can be used once.                                                                     |
+| **Authority and authorization**   | Who the request acts for (`authority`), and the grant that makes it allowed (`authorization`).                                                                                     |
+| **Intent**                        | The action (`intent.action`, a capability such as `billing:adjust`), the `target`, and the `parameters`.                                                                           |
+| **Policy**                        | A JSON document, named and versioned (`policy.name`, `policy.version`), that the organization owns. It is approved through maker-checker before it takes effect.                   |
+| **Policy version in effect**      | The most recently approved version for a policy name. A request that names an older, superseded version is refused.                                                                |
+| **Signals**                       | The facts the policy reads: values the caller declares, values the server binds to the request, values a registered source confirms, and a signed human approval.                  |
+| **Human approval**                | An artifact signed with an Ed25519 or ML-DSA-65 key from a trusted approver, scoped to a capability, a resource (target), an optional maximum amount, an expiry, and a single use. |
+| **Maker-checker**                 | The rule that a policy change is proposed by one human (maker) and approved by a different, listed human (checker) who signs a step-up envelope.                                   |
+| **Execution Trust Record**        | The signed evidence for one Business Transaction: the transaction, the authorization, the policy decision, the execution outcome and the signatures.                               |
+| **Verification, replay, receipt** | Checks on a record: server verification (`VERIFIED`/`FAILED`), replay of the stored hash and signature, and a signed receipt for a verified record.                                |
+| **Connector**                     | The component that performs the business call (for example a payment provider). It is reached only through the execution gateway.                                                  |
 
 ## Who should use Parmana?
 

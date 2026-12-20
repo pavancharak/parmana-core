@@ -15,10 +15,9 @@ import {
 } from "./ExecutionTrustRecordCanonicalView.js";
 import { SHA256HashProvider } from "./providers/hash/SHA256HashProvider.js";
 import { Ed25519SignatureProvider } from "./providers/signature/Ed25519SignatureProvider.js";
-import { Dilithium3SignatureProvider } from "./providers/signature/Dilithium3SignatureProvider.js";
-import type { SignatureProvider } from "./providers/SignatureProvider.js";
 import { SignatureVerifier } from "./SignatureVerifier.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
+import { signatureProviderFor } from "./providers/signature/SignatureAlgorithmRule.js";
 
 /**
  * Standalone, offline verification of an Execution Trust Record
@@ -42,27 +41,6 @@ import { TrustRecordHasher } from "./TrustRecordHasher.js";
  * code. Any change to what is signed here must be mirrored there, or
  * third-party verification of new records will fail.
  */
-
-/**
- * Registry of the signature algorithms this module can actually
- * verify. Deliberately the same two this repository's
- * SignatureRegistry (CryptoBootstrap.ts) registers. "ecdsa-p256",
- * "ml-dsa-87" and "slh-dsa-sha2-128s" were removed from
- * SignatureAlgorithms because they have no implementation; an offline
- * verifier claiming to support them would be worse than refusing outright.
- */
-function signatureProviderFor(
-  algorithm: string,
-): SignatureProvider | undefined {
-  switch (algorithm) {
-    case "ed25519":
-      return new Ed25519SignatureProvider();
-    case "ml-dsa-65":
-      return new Dilithium3SignatureProvider();
-    default:
-      return undefined;
-  }
-}
 
 export interface OfflineVerificationResult {
   /**

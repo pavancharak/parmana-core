@@ -25,9 +25,9 @@ describe("Caller authentication (HTTP boundary)", () => {
   const CALLER_A_KEY = "caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "caller-b-raw-key-for-tests-only";
 
-  function buildApp() {
+  async function buildApp() {
     const { executionSystem, auditSink: executionAuditSink } =
-      createInspectableExecutionSystem();
+      await createInspectableExecutionSystem();
 
     const application = createApplication(
       executionSystem,
@@ -63,7 +63,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("valid credential", () => {
     it("reaches the route handler and executes normally", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const transaction = await createBusinessTransaction();
 
       const response = await request(app)
@@ -77,7 +77,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("missing credential", () => {
     it("is rejected 401 before any Business Transaction is constructed", async () => {
-      const { app, executionAuditSink } = buildApp();
+      const { app, executionAuditSink } = await buildApp();
       const transaction = await createBusinessTransaction();
 
       const response = await request(app).post("/execute").send(transaction);
@@ -91,7 +91,7 @@ describe("Caller authentication (HTTP boundary)", () => {
     });
 
     it('records a caller.rejected event with reason "missing credential"', async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -109,7 +109,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("invalid credential", () => {
     it("is rejected 401 with no downstream side effects", async () => {
-      const { app, executionAuditSink } = buildApp();
+      const { app, executionAuditSink } = await buildApp();
 
       const response = await request(app)
         .post("/execute")
@@ -121,7 +121,7 @@ describe("Caller authentication (HTTP boundary)", () => {
     });
 
     it('records a caller.rejected event with reason "invalid credential"', async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -138,7 +138,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("scoping and revocation", () => {
     it("a key valid for one caller does not grant a different caller's identity", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -157,7 +157,7 @@ describe("Caller authentication (HTTP boundary)", () => {
       const oldKey = "orchestrator-old-key";
       const newKey = "orchestrator-new-key";
 
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,
@@ -232,7 +232,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("audit trail content", () => {
     it("records caller identity and timestamp for every outcome, never the raw key", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       await request(app)
         .post("/execute")
@@ -259,7 +259,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("POST /transactions parity with POST /execute (NF-004)", () => {
     it("sets metadata.grantedCapability and records caller.capability_granted, same as /execute", async () => {
-      const { app, callerAuditSink } = buildApp();
+      const { app, callerAuditSink } = await buildApp();
 
       const executeResponse = await request(app)
         .post("/execute")
@@ -302,7 +302,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("principal identity binding", () => {
     it("blocks the exact live exploit: an ordinary caller cannot self-declare an unrelated authority.principalId (e.g. impersonating a CEO)", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const spoofedTransaction = await createBusinessTransaction();
       // @ts-expect-error -- test fixture's authority is typed loosely
@@ -322,10 +322,10 @@ describe("Caller authentication (HTTP boundary)", () => {
     });
 
     it("still allows a caller to assert a principalId it is explicitly permitted to assert", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       // createBusinessTransaction()'s fixture authority.principalId is
-      // "integration-test", which buildApp()'s authenticator grants to
+      // "integration-test", which await buildApp()'s authenticator grants to
       // both caller-a and caller-b via allowedPrincipalIds.
       const response = await request(app)
         .post("/execute")
@@ -338,7 +338,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("composition with policy evaluation", () => {
     it("a well-authenticated caller submitting a policy-rejected transaction is still rejected by policy", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const rejectedTransaction = await createBusinessTransaction();
       // @ts-expect-error -- test fixture's signals are typed loosely enough
@@ -366,7 +366,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("gateway attestation stays a separate, caller-independent layer", () => {
     it("two different authenticated callers both execute successfully with no callerId leaking into execution evidence", async () => {
-      const { app, executionAuditSink } = buildApp();
+      const { app, executionAuditSink } = await buildApp();
 
       const responseA = await request(app)
         .post("/execute")
@@ -393,7 +393,7 @@ describe("Caller authentication (HTTP boundary)", () => {
 
   describe("route inventory", () => {
     it("GET /health requires no credential", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app).get("/health");
 
@@ -401,7 +401,7 @@ describe("Caller authentication (HTTP boundary)", () => {
     });
 
     it("GET /ready requires no credential", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app).get("/ready");
 
@@ -421,7 +421,7 @@ describe("Caller authentication (HTTP boundary)", () => {
       "/verification",
       "/callers/me",
     ])("%s requires a credential", async (route) => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app).get(route);
 
@@ -429,7 +429,7 @@ describe("Caller authentication (HTTP boundary)", () => {
     });
 
     it("POST /execute requires a credential", async () => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
 
       const response = await request(app).post("/execute").send({});
 

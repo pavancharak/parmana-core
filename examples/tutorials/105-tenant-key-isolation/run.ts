@@ -112,9 +112,9 @@ async function transactionFor(
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: 5000,
+      amount: 5000,
       riskScore: 10,
       vendorId: "sap.payment.release",
     },

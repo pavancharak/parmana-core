@@ -25,7 +25,7 @@ const config = loadConfig();
 
 const transaction = JSON.parse(
   readFileSync(
-    path.join(root, "../../shared/vendor-payment-transaction.json"),
+    path.join(root, "../../shared/disbursement-transaction.json"),
     "utf8",
   ),
 ) as BusinessTransaction;

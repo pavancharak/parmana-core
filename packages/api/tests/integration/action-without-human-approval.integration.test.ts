@@ -28,7 +28,8 @@ function refused(status: number): boolean {
 
 describe("Action without a human approval (HTTP boundary)", () => {
   it("authorizes the same transaction when its signed approval is present (control)", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem();
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem();
     const app = createApp(
       createApplication(
         executionSystem,
@@ -54,7 +55,8 @@ describe("Action without a human approval (HTTP boundary)", () => {
   });
 
   it("refuses an action that carries no approval at all", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem();
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem();
     const app = createApp(
       createApplication(
         executionSystem,
@@ -85,7 +87,8 @@ describe("Action without a human approval (HTTP boundary)", () => {
   });
 
   it("refuses an action that claims approval with a plain flag and no signed artifact", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem();
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem();
     const app = createApp(
       createApplication(
         executionSystem,
@@ -113,7 +116,8 @@ describe("Action without a human approval (HTTP boundary)", () => {
   });
 
   it("refuses an action whose signed approval has been forged", async () => {
-    const { executionSystem, auditSink } = createInspectableExecutionSystem();
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem();
     const app = createApp(
       createApplication(
         executionSystem,

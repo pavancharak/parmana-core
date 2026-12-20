@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="index.html" aria-current="page">Policy management</a></li><li><a href="payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="../security/key-management.html">Key management</a></li><li><a href="index.html" aria-current="page">Policy management</a></li><li><a href="release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="../security/index.html">Security and cryptographic verification</a></li><li><a href="../security/evidence-verification.html">Evidence verification</a></li><li><a href="../security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="../tutorials/index.html">Tutorials</a></li><li><a href="../tutorials/maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="../tutorials/transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="../tutorials/refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="../tutorials/nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="../tutorials/python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="../tutorials/ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="../tutorials/fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -45,18 +45,18 @@
 <h2 id="where-policies-live">Where policies live<a class="anchor" href="#where-policies-live" aria-label="Link to this section">#</a></h2>
 <p>Policies are JSON files in a <strong>policy directory</strong>. The server reads that directory, set with <code>PARMANA_POLICY_DIR</code>, which is required: the server refuses to start without it.</p>
 <div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">&lt;PARMANA_POLICY_DIR&gt;/
-  vendor-payment/
+  disbursement/
     2.1.0/
       policy.json
     2.1.1/
       policy.json
-  payment-refund/
+  release-with-approval/
     1.0.0/
       policy.json</code></pre></div>
 <ul>
 <li>The folder name is the policy <strong>name</strong>. The folder beneath it is the <strong>version</strong>.</li>
 <li>Each <code>policy.json</code> has a <code>policyId</code> that must equal the name, and a <code>policyVersion</code> that must equal the version folder.</li>
-<li>The repository&#39;s <code>policies/</code> directory holds the policies the project ships (for example <code>payment-refund/1.0.0</code>). The <code>fixtures/policies/</code> directory holds the policies the tests and tutorials use (for example <code>vendor-payment/2.1.0</code>). Your organization keeps its own directory.</li>
+<li>The repository&#39;s <code>policies/</code> directory holds the policies the project ships (for example <code>release-with-approval/1.0.0</code>). The <code>fixtures/policies/</code> directory holds the policies the tests and tutorials use (for example <code>disbursement/2.1.0</code>). Your organization keeps its own directory.</li>
 </ul>
 <p>Approving a change through maker-checker writes its <code>policy.json</code> into this directory. Do not edit the directory by hand in production: a file that does not match its approval record is refused (see <a href="../troubleshooting/index.html#a-policy-file-does-not-match-its-approval-record">Troubleshooting</a>).</p>
 <h2 id="anatomy-of-a-policy">Anatomy of a policy<a class="anchor" href="#anatomy-of-a-policy" aria-label="Link to this section">#</a></h2>
@@ -72,7 +72,7 @@
 <tbody><tr>
 <td><code>policyId</code></td>
 <td>yes</td>
-<td>The policy name, for example <code>vendor-payment</code>.</td>
+<td>The policy name, for example <code>disbursement</code>.</td>
 </tr>
 <tr>
 <td><code>policyVersion</code></td>
@@ -97,7 +97,7 @@
 <tr>
 <td><code>boundSignals</code></td>
 <td>when a fact equals a request field</td>
-<td>A fact that must equal a field of the request, such as <code>paymentAmount</code> equals <code>parameters.amount</code>.</td>
+<td>A fact that must equal a field of the request, such as <code>amount</code> equals <code>parameters.amount</code>.</td>
 </tr>
 <tr>
 <td><code>signalSources</code></td>
@@ -121,20 +121,20 @@
 </tr>
 </tbody></table></div>
 <p>A rule has an <code>id</code>, a <code>condition</code>, and an <code>outcome</code> with an <code>action</code> (<code>approve</code> or <code>reject</code>) and a <code>reason</code>. A condition is a single test, an <code>all</code> list, an <code>any</code> list, or <code>always: true</code>. Operators include <code>is_true</code>, <code>is_false</code>, <code>eq</code>, <code>neq</code>, <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code> and <code>between</code>.</p>
-<p>The repository&#39;s <code>vendor-payment@2.1.0</code> policy is the example used throughout this portal. Its approve rule reads:</p>
+<p>The repository&#39;s <code>disbursement@2.1.0</code> policy is the example used throughout this portal. Its approve rule reads:</p>
 <div class="code"><div class="code-bar"><span>json</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-json">{
   "id": "approve-payment",
   "condition": {
     "all": [
       { "fact": "humanApproved", "operator": "is_true" },
       { "fact": "vendorVerified", "operator": "eq", "value": true },
-      { "fact": "paymentAmount", "operator": "gt", "value": 0 },
+      { "fact": "amount", "operator": "gt", "value": 0 },
       { "fact": "riskScore", "operator": "lte", "value": 20 }
     ]
   },
   "outcome": { "action": "approve", "reason": "Vendor payment authorized. …" }
 }</code></pre></div>
-<p>The complete file is <code>fixtures/policies/vendor-payment/2.1.0/policy.json</code>. This snippet is an excerpt, shown for its structure.</p>
+<p>The complete file is <code>fixtures/policies/disbursement/2.1.0/policy.json</code>. This snippet is an excerpt, shown for its structure.</p>
 <h2 id="signals">Signals<a class="anchor" href="#signals" aria-label="Link to this section">#</a></h2>
 <p>Every fact a rule reads comes from one of four places. The place decides whether the caller can make the fact true.</p>
 <div class="table-wrap"><table>
@@ -150,29 +150,29 @@
 <td><strong>Bound</strong></td>
 <td>The request. Must equal a request field.</td>
 <td>Only by sending the matching value, which is then checked.</td>
-<td><code>paymentAmount</code> equals <code>parameters.amount</code></td>
+<td><code>amount</code> equals <code>parameters.amount</code></td>
 </tr>
 <tr>
 <td><strong>Sourced</strong></td>
 <td>A registered source, asked by Parmana.</td>
 <td><strong>No.</strong> The caller&#39;s value is ignored.</td>
-<td><code>paymentRefundable</code>, from a payment provider</td>
+<td><code>eligible</code>, from a payment provider</td>
 </tr>
 <tr>
 <td><strong>Approved</strong></td>
 <td>A signed human approval, verified by Parmana.</td>
 <td><strong>No.</strong> The caller&#39;s <code>true</code> is checked against the approval.</td>
-<td><code>humanApproved</code>, <code>managerApproved</code></td>
+<td><code>humanApproved</code>, <code>signedApproval</code></td>
 </tr>
 <tr>
 <td><strong>Declared</strong></td>
 <td>The caller.</td>
 <td>Yes.</td>
-<td><code>vendorVerified</code> in <code>vendor-payment@2.1.0</code></td>
+<td><code>vendorVerified</code> in <code>disbursement@2.1.0</code></td>
 </tr>
 </tbody></table></div>
 <p>The validator enforces the consequence that matters most: <strong>a declared fact can never be the only fact that approves.</strong> An approve rule must require an approval signal, as tutorial 120 Part 1 shows. Verified: five variants of an approve rule were refused at validation, including one that approved on declared facts alone.</p>
-<p>The declared facts in <code>vendor-payment@2.1.0</code> (<code>vendorVerified</code>, <code>invoiceVerified</code>, <code>paymentApproved</code>, <code>sufficientFunds</code>) are conditions the caller states. Parmana does not verify them, because that policy has no <code>signalSources</code>. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.</p>
+<p>The declared facts in <code>disbursement@2.1.0</code> (<code>vendorVerified</code>, <code>invoiceVerified</code>, <code>approved</code>, <code>sufficientFunds</code>) are conditions the caller states. Parmana does not verify them, because that policy has no <code>signalSources</code>. If your organization needs Parmana to confirm one, the policy must bind it to a registered source. That is a policy change.</p>
 <h2 id="rules-are-checked-in-order">Rules are checked in order<a class="anchor" href="#rules-are-checked-in-order" aria-label="Link to this section">#</a></h2>
 <p>The first rule whose condition holds decides. Write the rules in this order, as the guide recommends:</p>
 <ol>
@@ -187,13 +187,13 @@
 <li>For each policy name, <strong>the version in effect is the one most recently approved.</strong> Earlier versions are superseded.</li>
 <li>A request names the version it runs under (<code>policy.version</code>). If that version is not the one in effect, the server refuses it.</li>
 </ul>
-<p>Verified: after <code>vendor-payment@2.1.1</code> was approved through the CLI, a request naming <code>2.1.0</code> was refused:</p>
-<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">Execution rejected: Rejected: policy "vendor-payment"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.</code></pre></div>
+<p>Verified: after <code>disbursement@2.1.1</code> was approved through the CLI, a request naming <code>2.1.0</code> was refused:</p>
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">Execution rejected: Rejected: policy "disbursement"@"2.1.0" was superseded: the version in effect is "2.1.1", the one most recently approved.</code></pre></div>
 <p>Choose the version your application names deliberately. A version rollout is an approval of the new version, followed by requests that name it. A superseded version is refused for new requests.</p>
 <p><code>POST /policies/validate</code> checks that a named version can be loaded. It is not a check that the version is in effect:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">curl -s -X POST "$PARMANA_API_URL/policies/validate" \
   -H "Authorization: Bearer $PARMANA_API_KEY" -H "Content-Type: application/json" \
-  -d '{"policyId":"vendor-payment","policyVersion":"2.1.0"}'
+  -d '{"policyId":"disbursement","policyVersion":"2.1.0"}'
 # {"valid":true,"errors":[]}</code></pre></div>
 <h2 id="how-a-policy-version-is-approved">How a policy version is approved<a class="anchor" href="#how-a-policy-version-is-approved" aria-label="Link to this section">#</a></h2>
 <p>No version takes effect until a second person approves it. The flow, verified in <a href="https://github.com/pavancharak/parmana-core/blob/main/examples/tutorials/103-policy-governance-maker-checker/run.ts">tutorial 103</a> and the <a href="https://github.com/pavancharak/parmana-core/blob/main/docs/developer-portal/examples/governed-quickstart/typescript/governed-flow.ts">governed flow</a>:</p>
@@ -212,7 +212,7 @@
     "decisionId": "59b9c769-…",
     "evaluationMethod": { "id": "deterministic-rules", "version": "2" },
     "intentId": "i-1",
-    "policy": { "name": "vendor-payment", "version": "…" }
+    "policy": { "name": "disbursement", "version": "…" }
   }
 }</code></pre></div>
 <p>This excerpt shows the fields observed in the refusal record. The record&#39;s schemas are in <code>schemas/common/</code> in the repository, and the complete set is there.</p>
@@ -247,7 +247,7 @@
 
     </article>
     <div class="meta"><a href="https://github.com/pavancharak/parmana-core/edit/main/docs/developer-portal/policies/README.md" rel="noopener" target="_blank">Edit this page on GitHub</a></div>
-    <nav class="pager" aria-label="Pager"><a class="pn prev" href="../security/key-management.html"><span>Previous</span>Key management</a><a class="pn next" href="payment-refund-coverage.html"><span>Next</span>Coverage of the production policy</a></nav>
+    <nav class="pager" aria-label="Pager"><a class="pn prev" href="../security/key-management.html"><span>Previous</span>Key management</a><a class="pn next" href="release-with-approval-coverage.html"><span>Next</span>Coverage of the production policy</a></nav>
     <footer class="foot">Generated from docs/developer-portal. Verified against the repository at the time of writing; see the Project section for coverage and open findings.</footer>
   </main>
   <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#where-policies-live">Where policies live</a></li><li class="d2"><a href="#anatomy-of-a-policy">Anatomy of a policy</a></li><li class="d2"><a href="#signals">Signals</a></li><li class="d2"><a href="#rules-are-checked-in-order">Rules are checked in order</a></li><li class="d2"><a href="#versions-and-the-version-in-effect">Versions and the version in effect</a></li><li class="d2"><a href="#how-a-policy-version-is-approved">How a policy version is approved</a></li><li class="d2"><a href="#what-the-decision-looks-like">What the decision looks like</a></li><li class="d2"><a href="#policy-changes-over-time">Policy changes over time</a></li><li class="d2"><a href="#keeping-ownership">Keeping ownership</a></li><li class="d2"><a href="#experimental-policy-v2">Experimental: policy v2</a></li><li class="d2"><a href="#checklist-for-a-new-policy-version">Checklist for a new policy version</a></li></ul></nav>

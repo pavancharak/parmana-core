@@ -46,7 +46,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
 
       # Runs before any production call. It writes SUPABASE_PROJECT_ID for the later steps.
       - name: Preflight - check the secrets and the target project
@@ -107,7 +107,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version-file: .nvmrc
 
       - name: Preflight - check the secrets and the target project
         run: scripts/check-production-config.sh apply

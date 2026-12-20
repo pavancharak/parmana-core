@@ -25,8 +25,8 @@ const trustedFacts = createTrustedFacts();
  * verifying a fetched record with zero further network calls.
  */
 describe("Public-key discovery (HTTP boundary)", () => {
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -41,7 +41,7 @@ describe("Public-key discovery (HTTP boundary)", () => {
   }
 
   it("GET /keys/default returns the real default public key as PEM", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app).get("/keys/default");
 
@@ -52,15 +52,32 @@ describe("Public-key discovery (HTTP boundary)", () => {
   });
 
   it("GET /keys/:keyId returns 404 for an unknown keyId", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app).get("/keys/does-not-exist");
 
     expect(response.status).toBe(404);
   });
 
+  it.each([
+    "..%2F..%2F..%2Fetc%2Fpasswd",
+    "..%2F..%2F.env",
+    "default%00.pem",
+    "bad%20id",
+  ])(
+    "GET /keys/:keyId answers 400, not 500, for a malformed keyId (%s)",
+    async (keyId) => {
+      const app = await buildApp();
+
+      const response = await request(app).get(`/keys/${keyId}`);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toBe("keyId has an invalid format.");
+    },
+  );
+
   it("GET /.well-known/jwks.json lists every available key, including 'default'", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app).get("/.well-known/jwks.json");
 
@@ -74,7 +91,7 @@ describe("Public-key discovery (HTTP boundary)", () => {
   });
 
   it("does not require caller authentication", async () => {
-    const { executionSystem } = createInspectableExecutionSystem();
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -105,7 +122,7 @@ describe("Public-key discovery (HTTP boundary)", () => {
   });
 
   it("a key fetched over HTTP verifies a real Trust Record fully offline (RED-1 + RED-2 combined)", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const keyResponse = await request(app).get("/keys/default");
     expect(keyResponse.status).toBe(200);

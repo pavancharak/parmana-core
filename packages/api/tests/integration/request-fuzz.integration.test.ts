@@ -23,8 +23,8 @@ const trustedFacts = createTrustedFacts();
 
 const KEY = "request-fuzz-caller-raw-key-for-tests-only";
 
-function buildApp() {
-  const { executionSystem } = createInspectableExecutionSystem();
+async function buildApp() {
+  const { executionSystem } = await createInspectableExecutionSystem();
   const application = createApplication(
     executionSystem,
     undefined,
@@ -106,7 +106,7 @@ describe("request fuzzing (G-87)", () => {
   it.each(["/execute", "/transactions"])(
     "POST %s never answers 500 for a damaged transaction",
     async (route) => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const valid = JSON.parse(
         JSON.stringify(await createBusinessTransaction()),
       );
@@ -142,7 +142,7 @@ describe("request fuzzing (G-87)", () => {
   it.each(["metadata", "authority", "authorization", "intent", "policy"])(
     "POST /execute without %s answers 400 naming it",
     async (key) => {
-      const { app } = buildApp();
+      const { app } = await buildApp();
       const body = JSON.parse(
         JSON.stringify(await createBusinessTransaction()),
       ) as Record<string, unknown>;
@@ -161,7 +161,7 @@ describe("request fuzzing (G-87)", () => {
   );
 
   it("POST /execute never answers 500 for an arbitrary JSON body", async () => {
-    const { app } = buildApp();
+    const { app } = await buildApp();
     await fc.assert(
       fc.asyncProperty(fc.jsonValue({ maxDepth: 3 }), async (body) => {
         const response = await request(app)

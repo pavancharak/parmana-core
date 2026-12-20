@@ -1,5 +1,7 @@
 import { createPublicKey } from "node:crypto";
 
+import { SIGNATURE_ALGORITHMS, algorithmOfKey } from "@parmana/crypto";
+
 import type {
   ApprovalIssuerRegistry,
   ResolvedApprovalIssuer,
@@ -71,13 +73,12 @@ export class GovernedApprovalIssuerRegistry implements ApprovalIssuerRegistry {
       const publicKey = createPublicKey(record.publicKeyPem);
 
       // The algorithm is the key's own type, so a stored key cannot be
-      // presented under a weaker one (D29 step 4). Only the two algorithms
-      // this server verifies are accepted.
-      const algorithm = publicKey.asymmetricKeyType;
+      // presented under a weaker one (D29 step 4).
+      const algorithm = algorithmOfKey(publicKey);
 
-      if (algorithm !== "ed25519" && algorithm !== "ml-dsa-65") {
+      if (algorithm === undefined) {
         throw new Error(
-          `the stored key is ${algorithm}, not a supported approval key`,
+          `the stored key is ${publicKey.asymmetricKeyType}, not a supported approval key. Approval keys must be one of: ${SIGNATURE_ALGORITHMS.join(", ")}.`,
         );
       }
 

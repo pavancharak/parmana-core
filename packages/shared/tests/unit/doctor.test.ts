@@ -28,6 +28,8 @@ function readers(
     "/keys/default.private.pem":
       "-----BEGIN PRIVATE KEY-----\nplaceholder\n-----END PRIVATE KEY-----",
     "/keys/default.public.pem": PUBLIC_PEM,
+    "/etc/parmana/rds-ca.pem":
+      "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----",
     ...overrides.files,
   };
   return {
@@ -388,6 +390,7 @@ const PROD_ENV = {
   AWS_REGION: "ap-south-1",
   KILL_SWITCH_ENABLED: "true",
   KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR: "true",
+  PARMANA_DATABASE_CA_FILE: "/etc/parmana/rds-ca.pem",
 };
 
 describe("configuration doctor, production rules", () => {
@@ -441,6 +444,95 @@ describe("configuration doctor, production rules", () => {
     );
     expect(check(checks, "DATABASE_URL").level).toBe("warn");
     expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+  });
+
+  it("fails production with no CA, whatever the sslmode, because the server certificate is not verified", () => {
+    for (const sslmode of ["require", "verify-full", "verify-ca"]) {
+      const checks = diagnoseConfiguration(
+        env({
+          ...PROD_ENV,
+          PARMANA_DATABASE_CA_FILE: undefined,
+          DATABASE_URL: `postgresql://parmana:secret-password-value@db.internal/parmana?sslmode=${sslmode}`,
+        }),
+        readers(),
+        PRODUCTION,
+      );
+      const result = check(checks, "DATABASE_URL");
+      expect(result.level, sslmode).toBe("fail");
+      expect(result.fix).toContain("PARMANA_DATABASE_CA_FILE");
+      expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+    }
+  });
+
+  it("fails production with no CA and no sslmode too", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: undefined,
+        DATABASE_URL:
+          "postgresql://parmana:secret-password-value@db.internal/parmana",
+      }),
+      readers(),
+      PRODUCTION,
+    );
+    expect(check(checks, "DATABASE_URL").level).toBe("fail");
+  });
+
+  it("warns outside production that sslmode=require does not verify the certificate when no CA is set", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        NODE_ENV: "development",
+        PARMANA_DATABASE_CA_FILE: undefined,
+      }),
+      readers(),
+      { production: false },
+    );
+    const result = check(checks, "DATABASE_URL");
+    expect(result.level).toBe("warn");
+    expect(result.message).toContain(
+      "does not verify the database certificate",
+    );
+    expect(result.fix).toContain("PARMANA_DATABASE_CA_FILE");
+    expect(JSON.stringify(checks)).not.toContain("secret-password-value");
+  });
+
+  it("passes outside production with sslmode=verify-full and no CA, which verifies against the system roots", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        NODE_ENV: "development",
+        PARMANA_DATABASE_CA_FILE: undefined,
+        DATABASE_URL:
+          "postgresql://parmana:secret-password-value@db.internal/parmana?sslmode=verify-full",
+      }),
+      readers(),
+      { production: false },
+    );
+    expect(check(checks, "DATABASE_URL").level).toBe("pass");
+  });
+
+  it("does not warn about certificate verification when a CA file is set", () => {
+    const checks = diagnoseConfiguration(
+      env({
+        ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: "/ca.pem",
+      }),
+      readers({
+        files: {
+          "/ca.pem":
+            "-----BEGIN CERTIFICATE-----\nx\n-----END CERTIFICATE-----",
+        },
+      }),
+      PRODUCTION,
+    );
+    expect(
+      checks.some(
+        (item) =>
+          item.name === "DATABASE_URL" &&
+          item.message.includes("does not verify the database certificate"),
+      ),
+    ).toBe(false);
   });
 
   it("fails aws-kms without AWS_REGION", () => {
@@ -661,6 +753,7 @@ describe("configuration doctor, production rules", () => {
     const checks = diagnoseConfiguration(
       env({
         ...PROD_ENV,
+        PARMANA_DATABASE_CA_FILE: undefined,
         PARMANA_DATABASE_CA:
           "-----BEGIN CERTIFICATE-----\\nx\\n-----END CERTIFICATE-----",
       }),
@@ -844,5 +937,70 @@ describe("outbound destinations (self-hosted: a closed deployment lists where it
     expect(
       outbound(checks).find((item) => item.name === "OUTBOUND")?.level,
     ).toBe("pass");
+  });
+});
+
+describe("configuration doctor, KMS-only signing", () => {
+  const FLAG = "PARMANA_REQUIRE_KMS_SIGNING";
+  const kmsSettings = {
+    KEY_PROVIDER: "aws-kms",
+    PARMANA_SIGNING_KEY_ID: "alias/parmana-prod",
+    PARMANA_KEY_MATERIAL_JSON: JSON.stringify({
+      gateway: { private: "placeholder" },
+    }),
+  };
+  const gatewayOnlyDir = {
+    directoryExists: (path: string) => path === "/policies" || path === "/keys",
+    listDirectory: (path: string) => {
+      if (path === "/policies") return ["refund.json"];
+      if (path === "/keys") return ["gateway.private.pem"];
+      return [];
+    },
+  };
+
+  function flagChecks(checks: DoctorCheck[]): DoctorCheck[] {
+    return checks.filter((item) => item.name === FLAG);
+  }
+
+  it("warns in production when the flag is unset", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(env(), readers(), PRODUCTION),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.level).toBe("warn");
+  });
+
+  it("is silent outside production when the flag is unset", () => {
+    expect(flagChecks(diagnoseConfiguration(env(), readers()))).toEqual([]);
+  });
+
+  it("passes a KMS-only configuration", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(
+        env({ [FLAG]: "true", ...kmsSettings }),
+        readers({ ...gatewayOnlyDir }),
+        PRODUCTION,
+      ),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.level).toBe("pass");
+  });
+
+  it("fails each rule the configuration breaks", () => {
+    const found = flagChecks(
+      diagnoseConfiguration(
+        env({ [FLAG]: "true", KEY_PROVIDER: "local" }),
+        readers(),
+        PRODUCTION,
+      ),
+    );
+    const bad = found.filter((item) => item.level === "fail");
+    expect(bad.length).toBeGreaterThanOrEqual(2);
+    expect(bad.some((item) => item.message.includes("KEY_PROVIDER"))).toBe(
+      true,
+    );
+    expect(
+      bad.some((item) => item.message.includes("default.private.pem")),
+    ).toBe(true);
   });
 });

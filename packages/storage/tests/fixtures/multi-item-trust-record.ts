@@ -52,7 +52,7 @@ export function buildBusinessTransaction(
     intent: {
       intentId,
       authorizationId,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
       parameters: {},
       createdAt: new Date("2026-07-11T00:00:00Z"),

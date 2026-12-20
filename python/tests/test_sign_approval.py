@@ -6,6 +6,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1, generate_private_key
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 
 from parmana.crypto import canonical_serialize, sign_approval
 
@@ -132,3 +133,19 @@ def test_refuses_a_key_that_is_not_ed25519():
 
     with pytest.raises(ValueError, match="Ed25519"):
         sign_approval(**_base(pem))
+
+
+def test_signs_with_an_ml_dsa_65_key_and_labels_the_algorithm():
+    private_key = MLDSA65PrivateKey.generate()
+    pem = private_key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ).decode("ascii")
+
+    approval = sign_approval(**_base(pem), max_amount=75000)
+
+    assert approval["signature"]["algorithm"] == "ml-dsa-65"
+    signature = base64.b64decode(approval["signature"]["value"])
+    # The signature covers the same canonical payload as the Ed25519 path.
+    private_key.public_key().verify(signature, canonical_serialize(approval["payload"]))

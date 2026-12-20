@@ -1,10 +1,17 @@
-import { createPrivateKey, randomUUID, sign } from "node:crypto";
+import { createPrivateKey, randomUUID } from "node:crypto";
+
+import {
+  Dilithium3SignatureProvider,
+  Ed25519SignatureProvider,
+  type SignatureProvider,
+} from "@parmana/crypto";
 
 import {
   runBypassProbe,
   type BypassProbeRecord,
   type BypassProbeTarget,
 } from "./bypass-probe.js";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 /**
  * Configures and runs the no-bypass probe (RFC-0024 decision 6, gap G-146) from environment variables.
@@ -101,10 +108,26 @@ export async function runBypassProbeFromEnv(
     };
   }
 
+  // The probe signs through a provider chosen by key type. Any other key type is refused, so the
+  // record is never signed with an algorithm the verifiers do not know.
+  let provider: SignatureProvider;
+  if (key.asymmetricKeyType === SignatureAlgorithms.ED25519) {
+    provider = new Ed25519SignatureProvider();
+  } else if (key.asymmetricKeyType === SignatureAlgorithms.ML_DSA_65) {
+    provider = new Dilithium3SignatureProvider();
+  } else {
+    return {
+      kind: "config-error",
+      message:
+        "BYPASS_PROBE_SIGNING_KEY_PEM must be an Ed25519 or ML-DSA-65 private key.",
+    };
+  }
+  const signingKey = key;
+
   try {
     const record = await runBypassProbe(target, {
       fetch: deps.fetch ?? ((url, init) => fetch(url, init)),
-      sign: async (bytes) => sign(null, bytes, key).toString("base64"),
+      sign: async (bytes) => provider.sign(bytes, signingKey),
       log: { record: async () => undefined },
       alert: async () => undefined,
       newId: () => randomUUID(),

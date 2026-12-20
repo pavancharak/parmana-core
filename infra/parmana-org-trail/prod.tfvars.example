@@ -1,0 +1,10 @@
+# Copy to prod.tfvars (gitignored in practice: keep the real values out of commits).
+# Values in angle brackets are placeholders.
+
+expected_account_id = "<MANAGEMENT_ACCOUNT_ID>"
+region              = "ap-south-1"
+aws_profile         = "parmana-admin"
+alert_email         = "<SECURITY_ALERT_ADDRESS>"
+
+# Owner decision: compliance-mode retention cannot be shortened once applied.
+log_retention_days = 365

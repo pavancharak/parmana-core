@@ -24,7 +24,7 @@ function record(
     decisionId: `dec-${randomUUID()}`,
     outcome: "approved",
     partnerId: "partner-a",
-    paymentId: "pay_TEST_ROLLBACK",
+    subjectId: "pay_TEST_ROLLBACK",
     limitInr: 1000,
     expiresAt: "2026-11-02T10:10:00.000Z",
     audience: "billing.example",
@@ -64,7 +64,7 @@ describe.skipIf(!resolveDatabaseGate("inbound decision repository"))(
       expect(found).not.toBeNull();
       expect(found?.outcome).toBe("approved");
       expect(found?.partnerId).toBe("partner-a");
-      expect(found?.paymentId).toBe("pay_TEST_ROLLBACK");
+      expect(found?.subjectId).toBe("pay_TEST_ROLLBACK");
       expect(found?.limitInr).toBe(1000);
       expect(found?.audience).toBe("billing.example");
       expect(found?.signature).toBe("c2lnbmF0dXJl");

@@ -38,7 +38,7 @@ approver is a person added through [Manage approvers](/guides/manage-approvers).
 | 11  | Execution Authorization  | The `SignedExecutionAuthorization` envelope itself, printed directly, see [Authorize and execute end to end](/guides/authorize-and-execute)       |
 | 12  | Envelope Verification    | `EnvelopeVerifier`'s per-check breakdown on a valid envelope                                                                                      |
 | 13  | Post-Quantum Signatures  | `config.crypto.primarySignatureProvider` read and printed                                                                                         |
-| 14  | Custom Policy            | Writing and evaluating a policy outside the shipped `vendor-payment` one, see [Write your first policy](/guides/write-your-first-policy)          |
+| 14  | Custom Policy            | Writing and evaluating a policy outside the shipped `disbursement` one, see [Write your first policy](/guides/write-your-first-policy)            |
 | 15  | Custom Runtime Component | Extending `RuntimePipeline` with a custom `RuntimeComponent`                                                                                      |
 | 16  | Runtime Pipeline         | The pipeline's stage composition, inspected directly                                                                                              |
 | 17  | Multi-Policy Routing     | Routing different transactions to different policies                                                                                              |
@@ -246,7 +246,7 @@ No AI agent action is authorized without a signed human approval, reads included
 
 | #   | Name                          | Demonstrates                                                                                                                                                                                                                  |
 | --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 119 | Human approval for one action | A refund under `customer-refund` 1.2.0 runs only with a manager's signed approval for that order and amount, used once; the gateway checks it again at release                                                                |
+| 119 | Human approval for one action | A refund under `release-with-approval` 1.2.0 runs only with a manager's signed approval for that order and amount, used once; the gateway checks it again at release                                                          |
 | 120 | No action without approval    | `PolicyValidator` refuses every approve rule not gated by a signed approval (`always`, caller facts, an `any` branch, an undeclared signal); every policy in `policies/` checked; a runtime with no approval verifier refuses |
 | 121 | An approval for a read        | `github-pr-read` 1.1.0: a pull request read needs an approval for that pull request and that action; a reused approval, one for another pull request, and one for a merge are refused                                         |
 
@@ -257,7 +257,7 @@ No AI agent action is authorized without a signed human approval, reads included
 
 Two production-shaped scenarios also live in `examples/scenarios/`, run manually via `npm
 run examples` (`scripts/run-examples.ts`), not currently part of CI: `expense-approval`,
-`purchase-order`. (A third, `vendor-payment`, existed here until `payments:execute` was
+`purchase-order`. (A third, `disbursement`, existed here until `workflow:execute` was
 removed from the repository entirely.)
 
 ## Next

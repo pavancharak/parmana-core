@@ -9,7 +9,7 @@ description: "Write a custom Policy, evaluate a transaction against it, and conf
 
 ## Goal
 
-Write a new Policy from scratch, distinct from the shipped `vendor-payment` one, and confirm
+Write a new Policy from scratch, distinct from the shipped `disbursement` one, and confirm
 it approves and rejects correctly.
 
 ## Prerequisites
@@ -36,19 +36,19 @@ rules this walkthrough exercises:
   "signalsSchema": {
     "vendorVerified": "boolean",
     "invoiceVerified": "boolean",
-    "paymentApproved": "boolean",
+    "approved": "boolean",
     "sufficientFunds": "boolean",
-    "paymentAmount": "number",
+    "amount": "number",
     "riskScore": "number",
     "financeDirectorApproved": "boolean"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {
     "vendorVerified": "Independently attested by upstream vendor verification; no Intent-side equivalent field exists to bind against.",
     "invoiceVerified": "Result of an independent invoice-verification check; not a value the Intent itself declares.",
-    "paymentApproved": "Attested by a separate payment-approval step; the Intent carries no approval-status field to bind against.",
+    "approved": "Attested by a separate payment-approval step; the Intent carries no approval-status field to bind against.",
     "sufficientFunds": "Result of an independent funds-availability check against account state; not expressible via the Intent's target/parameters.",
     "riskScore": "A computed payment-risk score, not a value the caller's Intent declares or could be checked against."
   },
@@ -65,9 +65,9 @@ rules this walkthrough exercises:
         "all": [
           { "fact": "vendorVerified", "operator": "eq", "value": true },
           { "fact": "invoiceVerified", "operator": "eq", "value": true },
-          { "fact": "paymentApproved", "operator": "eq", "value": true },
+          { "fact": "approved", "operator": "eq", "value": true },
           { "fact": "sufficientFunds", "operator": "eq", "value": true },
-          { "fact": "paymentAmount", "operator": "gt", "value": 10000 },
+          { "fact": "amount", "operator": "gt", "value": 10000 },
           { "fact": "financeDirectorApproved", "operator": "is_true" },
           { "fact": "riskScore", "operator": "lte", "value": 20 }
         ]
@@ -81,7 +81,7 @@ rules this walkthrough exercises:
       "id": "reject-high-value-without-director-approval",
       "condition": {
         "all": [
-          { "fact": "paymentAmount", "operator": "gt", "value": 10000 },
+          { "fact": "amount", "operator": "gt", "value": 10000 },
           {
             "fact": "financeDirectorApproved",
             "operator": "eq",
@@ -112,7 +112,7 @@ Every approve rule must require such a signal with `is_true` at its top level: n
 authorized without a signed human approval, and `PolicyValidator` refuses to load a policy that
 breaks this ([Human approval](/concepts/human-approval)).
 
-The real file has more rules than shown above: a lower-value approve path (`paymentAmount`
+The real file has more rules than shown above: a lower-value approve path (`amount`
 at or below 10000, still with the director's signed approval), and individual rejection rules for an
 unverified vendor, unverified invoice, unapproved payment, insufficient funds, an invalid
 amount, and high risk score, each with its own specific reason string, plus the trailing
@@ -126,18 +126,17 @@ the policy file itself.
   neither in `boundSignals` nor `unboundSignalReasons`, an uncovered,
   unacknowledged fact throws `PolicyValidationError` and the policy never loads
   at all, it does not merely warn. This policy has one fact with a genuine
-  Intent-side equivalent, `paymentAmount` (an amount, bound to
-  `parameters.amount` above), so it belongs in `boundSignals`, where
-  `SignalIntentBinder` checks it before evaluation runs rather than trusting a
-  caller's declaration unchecked. `financeDirectorApproved` is covered by its
-  `approvalSignals` entry. Every other fact here (`vendorVerified`,
-  `invoiceVerified`, `paymentApproved`, `sufficientFunds`, `riskScore`) is an
-  independently attested boolean or score with no Intent-side equivalent, so
-  each needs its own `unboundSignalReasons` entry explaining why, not silence.
-  See [Policies and the decision](/concepts/policies-and-the-decision) for the
-  mechanism and why it exists: failing closed here, instead of an easily-missed
-  load-time warning, is what makes an uncovered fact impossible to ship by
-  accident.
+  Intent-side equivalent, `amount` (an amount, bound to `parameters.amount`
+  above), so it belongs in `boundSignals`, where `SignalIntentBinder` checks it
+  before evaluation runs rather than trusting a caller's declaration unchecked.
+  `financeDirectorApproved` is covered by its `approvalSignals` entry. Every
+  other fact here (`vendorVerified`, `invoiceVerified`, `approved`,
+  `sufficientFunds`, `riskScore`) is an independently attested boolean or score
+  with no Intent-side equivalent, so each needs its own `unboundSignalReasons`
+  entry explaining why, not silence. See [Policies and the
+  decision](/concepts/policies-and-the-decision) for the mechanism and why it
+  exists: failing closed here, instead of an easily-missed load-time warning, is
+  what makes an uncovered fact impossible to ship by accident.
 </Note>
 
 ### 2. Reference it from a Business Transaction
@@ -152,9 +151,9 @@ the policy file itself.
   "signals": {
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 25000,
+    "amount": 25000,
     "riskScore": 10,
     "financeDirectorApproved": true,
     "approvalArtifact": {

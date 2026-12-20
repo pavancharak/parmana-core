@@ -14,9 +14,9 @@ describe("ApprovalArtifactSigner", () => {
   const input = {
     approverId: "manager-priya",
     keyId: "manager-priya-key-1",
-    capability: "paytm:refund",
+    capability: "billing:adjust",
     requestFacts: {
-      action: "paytm:refund",
+      action: "billing:adjust",
       intentParameters: { orderId: "order-1", amount: 75_000 },
     },
     resourceId: "order-1",
@@ -43,7 +43,7 @@ describe("ApprovalArtifactSigner", () => {
       version: 3,
       requestDigest: expect.any(String),
       issuer: { approverId: "manager-priya", keyId: "manager-priya-key-1" },
-      capability: "paytm:refund",
+      capability: "billing:adjust",
       resourceId: "order-1",
       scope: input.scope,
       issuedAt: "2026-09-27T10:00:00.000Z",
@@ -105,9 +105,9 @@ describe("ApprovalArtifactSigner with an ML-DSA-65 approver key (D29 step 7)", (
   const input = {
     approverId: "manager-priya",
     keyId: "manager-priya-pq-1",
-    capability: "paytm:refund",
+    capability: "billing:adjust",
     requestFacts: {
-      action: "paytm:refund",
+      action: "billing:adjust",
       intentParameters: { orderId: "order-1", amount: 75_000 },
     },
     resourceId: "order-1",
@@ -141,6 +141,6 @@ describe("ApprovalArtifactSigner with an ML-DSA-65 approver key (D29 step 7)", (
     const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
     await expect(
       new ApprovalArtifactSigner().sign(input, privateKey),
-    ).rejects.toThrow(/Ed25519 or ML-DSA-65/);
+    ).rejects.toThrow(/one of ed25519, ml-dsa-65/);
   });
 });

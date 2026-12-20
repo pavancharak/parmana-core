@@ -19,20 +19,20 @@ const trustedFacts = createTrustedFacts();
  * (packages/api/src/middleware/rate-limit.ts): a real finding from load
  * testing against a live deployment (no rate limiting existed anywhere,
  * confirmed by firing thousands of unthrottled requests with zero 429s).
- * Mirrors caller-auth.integration.test.ts's own buildApp() shape.
+ * Mirrors caller-auth.integration.test.ts's own await buildApp() shape.
  */
 describe("Rate limiting (HTTP boundary)", () => {
   const CALLER_A_KEY = "rate-limit-caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "rate-limit-caller-b-raw-key-for-tests-only";
 
-  function buildApp(rateLimit: {
+  async function buildApp(rateLimit: {
     executePerMinute: number;
     healthPerMinute: number;
     publicPerMinute?: number;
     authFailurePerMinute?: number;
   }) {
     const { executionSystem, auditSink: executionAuditSink } =
-      createInspectableExecutionSystem();
+      await createInspectableExecutionSystem();
 
     const application = createApplication(
       executionSystem,
@@ -69,7 +69,10 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("POST /execute, keyed by authenticated caller identity", () => {
     it("normal traffic under the limit passes through unaffected", async () => {
-      const { app } = buildApp({ executePerMinute: 5, healthPerMinute: 300 });
+      const { app } = await buildApp({
+        executePerMinute: 5,
+        healthPerMinute: 300,
+      });
 
       const first = await request(app)
         .post("/execute")
@@ -86,7 +89,7 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("traffic over the limit gets a clean 429 with a Retry-After header, and never reaches signing/execution", async () => {
-      const { app, executionAuditSink } = buildApp({
+      const { app, executionAuditSink } = await buildApp({
         executePerMinute: 2,
         healthPerMinute: 300,
       });
@@ -136,7 +139,10 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("a rate-limited caller does not block a different caller's traffic (limits are per-key, not global)", async () => {
-      const { app } = buildApp({ executePerMinute: 1, healthPerMinute: 300 });
+      const { app } = await buildApp({
+        executePerMinute: 1,
+        healthPerMinute: 300,
+      });
 
       const callerAFirst = await request(app)
         .post("/execute")
@@ -164,7 +170,10 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("GET /health and GET /ready, keyed by IP", () => {
     it("normal traffic under the limit passes through unaffected, no credential required", async () => {
-      const { app } = buildApp({ executePerMinute: 30, healthPerMinute: 5 });
+      const { app } = await buildApp({
+        executePerMinute: 30,
+        healthPerMinute: 5,
+      });
 
       const health = await request(app).get("/health");
       const ready = await request(app).get("/ready");
@@ -174,7 +183,10 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("traffic over the limit gets a clean 429 with a Retry-After header", async () => {
-      const { app } = buildApp({ executePerMinute: 30, healthPerMinute: 2 });
+      const { app } = await buildApp({
+        executePerMinute: 30,
+        healthPerMinute: 2,
+      });
 
       // /health and /ready share one limiter instance (mounted once in
       // app.ts, used on both routes) -- deliberately: both are the same
@@ -193,7 +205,10 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("exhausting the limit via /health also rate-limits /ready (shared limiter)", async () => {
-      const { app } = buildApp({ executePerMinute: 30, healthPerMinute: 1 });
+      const { app } = await buildApp({
+        executePerMinute: 30,
+        healthPerMinute: 1,
+      });
 
       await request(app).get("/health");
       const readyAfterHealthExhausted = await request(app).get("/ready");
@@ -204,7 +219,7 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("unauthenticated verify routes and /handbook, keyed by IP (G-78)", () => {
     it("traffic over the limit gets a clean 429, before the route does any work", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 30,
         healthPerMinute: 300,
         publicPerMinute: 2,
@@ -224,7 +239,7 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("one limiter covers every public route that does work", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 30,
         healthPerMinute: 300,
         publicPerMinute: 3,
@@ -242,7 +257,7 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("does not count against /health", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 30,
         healthPerMinute: 300,
         publicPerMinute: 1,
@@ -257,7 +272,7 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("failed caller authentication, keyed by IP", () => {
     it("bad keys over the limit get a clean 429 and stop writing caller.rejected audit events", async () => {
-      const { app, callerAuditSink } = buildApp({
+      const { app, callerAuditSink } = await buildApp({
         executePerMinute: 100,
         healthPerMinute: 300,
         authFailurePerMinute: 2,
@@ -280,7 +295,7 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("requests with a valid key do not count against the limit", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 100,
         healthPerMinute: 300,
         authFailurePerMinute: 2,
@@ -302,7 +317,7 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("key discovery, keyed by IP with the public routes", () => {
     it("GET /keys/:keyId over the public limit gets a clean 429", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 100,
         healthPerMinute: 300,
         publicPerMinute: 1,
@@ -316,7 +331,7 @@ describe("Rate limiting (HTTP boundary)", () => {
     });
 
     it("the public limiter does not count authenticated routes", async () => {
-      const { app } = buildApp({
+      const { app } = await buildApp({
         executePerMinute: 100,
         healthPerMinute: 300,
         publicPerMinute: 1,
@@ -333,7 +348,7 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("caller-auth disabled: /execute rate limiting is skipped entirely", () => {
     it("no caller identity to key off, so the limiter is not mounted at all", async () => {
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,
@@ -361,7 +376,7 @@ describe("Rate limiting (HTTP boundary)", () => {
 
   describe("omitted rateLimit option falls back to sane defaults", () => {
     it("createApp without a rateLimit option still applies the health/ready limiter with its default", async () => {
-      const { executionSystem } = createInspectableExecutionSystem();
+      const { executionSystem } = await createInspectableExecutionSystem();
       const application = createApplication(
         executionSystem,
         undefined,

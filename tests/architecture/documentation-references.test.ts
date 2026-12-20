@@ -62,7 +62,7 @@ const HYPOTHETICAL_EXAMPLE_PATHS = new Set([
  * whose subject was later deliberately removed rather than renamed or
  * fixed. The doc's own narrative is the historical record of what was
  * true at the time and why it changed — rewriting the citation itself
- * would falsify that record. `payments:execute`/vendor-payment was
+ * would falsify that record. `workflow:execute`/disbursement was
  * removed outright, not independently verified (docs/internal/VERIFICATION-GAPS.md
  * G-27) — `createVendorPaymentConnector.ts` and its dedicated credential
  * provider no longer exist anywhere in this repository. The same applies
@@ -77,7 +77,7 @@ const HISTORICALLY_REAL_NOW_REMOVED_PATHS = new Set([
   // Surfaced when docs/internal/CLAIMS.md and a wider PATH_PATTERN were added to
   // this check (G-31 docs pass) -- each is explicitly self-caveated in
   // its own doc as a historical citation, not a currently-resolvable path.
-  "packages/api/tests/integration/razorpay-refund.integration.test.ts",
+  "packages/api/tests/integration/eligibility-release.integration.test.ts",
   "packages/storage/tests/integration/supabase-razorpay-daily-refund-ledger.integration.test.ts",
   "scripts/process-razorpay-settlements.ts",
   // "as originally shipped ... see the Phase 1C update below for where

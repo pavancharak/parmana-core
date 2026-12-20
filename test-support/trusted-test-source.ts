@@ -37,7 +37,7 @@ function factsFor(subject: string): Readonly<Record<string, JsonValue>> {
   return {
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
     riskScore: RISK_SCORE_BY_SUBJECT[subject] ?? DEFAULT_RISK_SCORE,
   };

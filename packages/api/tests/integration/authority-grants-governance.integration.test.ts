@@ -49,8 +49,8 @@ describe("Authority grant changes (HTTP boundary)", () => {
     );
   }
 
-  function governanceApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function governanceApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
 
     const authenticator = new StaticKeyAuthenticator([
       {
@@ -145,7 +145,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
 
   describe("who may propose, approve and reject", () => {
     it("refuses a caller with no credential, and a service credential", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       expect((await request(app).get("/authority-grants")).status).toBe(401);
 
@@ -155,7 +155,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("refuses granting authority to oneself", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       const self = await propose(app, grant("grant-maker"));
 
@@ -164,7 +164,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("refuses the grantee as checker", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const proposed = await propose(app, grant("grant-checker"));
       expect(proposed.status).toBe(201);
 
@@ -175,7 +175,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("refuses the proposer as checker", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const proposed = await propose(app, grant(uniqueAgent()));
 
       const response = await approve(app, proposed.body.changeId, MAKER_KEY);
@@ -185,7 +185,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("refuses an approval with no step up", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const errors = vi.spyOn(console, "error").mockImplementation(() => {});
       const proposed = await propose(app, grant(uniqueAgent()));
 
@@ -200,7 +200,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("answers 404 for an unknown change", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
 
       const response = await approve(
         app,
@@ -214,7 +214,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
 
   describe("what may be proposed", () => {
     it("refuses malformed fields, limits and expiry", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const callerId = uniqueAgent();
       const valid = grant(callerId);
 
@@ -270,7 +270,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("refuses a second pending change for the same caller and capability, and revoking one never made", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const callerId = uniqueAgent();
 
       expect((await propose(app, grant(callerId))).status).toBe(201);
@@ -289,7 +289,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
 
   describe("grant, then revoke", () => {
     it("stores the grant only on approval, keeps one active per caller and capability, and revokes without deleting", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const callerId = uniqueAgent();
 
       const proposed = await propose(app, grant(callerId));
@@ -355,7 +355,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
     });
 
     it("keeps a validFrom in the future", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const callerId = uniqueAgent();
       const validFrom = inDays(2);
 
@@ -377,7 +377,7 @@ describe("Authority grant changes (HTTP boundary)", () => {
 
   describe("reject", () => {
     it("needs a reason, resolves once, and grants nothing", async () => {
-      const app = governanceApp();
+      const app = await governanceApp();
       const callerId = uniqueAgent();
       const proposed = await propose(app, grant(callerId));
       const id = proposed.body.changeId;

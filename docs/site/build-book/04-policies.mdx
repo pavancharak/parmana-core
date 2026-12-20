@@ -9,33 +9,33 @@ approves it.
 
 ## The shape of a policy
 
-The real `customer-refund` 1.2.0, shortened:
+The real `release-with-approval` 1.2.0, shortened:
 
 ```json
 {
-  "policyId": "customer-refund",
+  "policyId": "release-with-approval",
   "policyVersion": "1.2.0",
   "schemaVersion": "1.0.0",
   "description": "Authorizes customer refunds. Every refund above 0 and up to 100000 needs a signed manager approval...",
 
   "signalsSchema": {
-    "refundEligible": "boolean",
-    "managerApproved": "boolean",
+    "eligible": "boolean",
+    "signedApproval": "boolean",
     "fraudCheckPassed": "boolean",
-    "refundAmount": "number"
+    "amount": "number"
   },
 
-  "boundSignals": { "refundAmount": "parameters.amount" },
+  "boundSignals": { "amount": "parameters.amount" },
 
   "approvalSignals": {
-    "managerApproved": {
+    "signedApproval": {
       "resourceId": "parameters.orderId",
       "value": "parameters.amount"
     }
   },
 
   "unboundSignalReasons": {
-    "refundEligible": "Declared by the caller; nothing checks it against the order. It can refuse a refund, never authorize one on its own...",
+    "eligible": "Declared by the caller; nothing checks it against the order. It can refuse a refund, never authorize one on its own...",
     "fraudCheckPassed": "Declared by the caller; nothing checks it against a fraud system...."
   },
 
@@ -51,7 +51,7 @@ The real `customer-refund` 1.2.0, shortened:
     {
       "id": "reject-above-maximum",
       "condition": {
-        "fact": "refundAmount",
+        "fact": "amount",
         "operator": "gt",
         "value": 100000
       },
@@ -64,11 +64,11 @@ The real `customer-refund` 1.2.0, shortened:
       "id": "approve-refund-with-manager-approval",
       "condition": {
         "all": [
-          { "fact": "managerApproved", "operator": "is_true" },
-          { "fact": "refundEligible", "operator": "is_true" },
+          { "fact": "signedApproval", "operator": "is_true" },
+          { "fact": "eligible", "operator": "is_true" },
           { "fact": "fraudCheckPassed", "operator": "is_true" },
-          { "fact": "refundAmount", "operator": "gt", "value": 0 },
-          { "fact": "refundAmount", "operator": "lte", "value": 100000 }
+          { "fact": "amount", "operator": "gt", "value": 0 },
+          { "fact": "amount", "operator": "lte", "value": 100000 }
         ]
       },
       "outcome": {
@@ -88,7 +88,7 @@ The real `customer-refund` 1.2.0, shortened:
 }
 ```
 
-The full file is `policies/customer-refund/1.2.0/policy.json`. A policy lives at
+The full file is `policies/release-with-approval/1.0.0/policy.json`. A policy lives at
 `policies/<policyId>/<policyVersion>/policy.json`.
 
 | Field                  | Required                          | What it is                                                                                                                                                                 |
@@ -138,7 +138,7 @@ A signal is a claim. The policy says how each claim the rules read is held to ac
 
 | The signal is             | Declare it in          | What the server does                                                                             |
 | ------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
-| A copy of a request field | `boundSignals`         | Refuses the request unless the signal equals that field (`"refundAmount": "parameters.amount"`). |
+| A copy of a request field | `boundSignals`         | Refuses the request unless the signal equals that field (`"amount": "parameters.amount"`).       |
 | A person's decision       | `approvalSignals`      | Treats it as `true` only with a valid signed approval for this action and resource (and amount). |
 | Anything else             | `unboundSignalReasons` | Nothing. The reason says why, so a reviewer sees the gap. Such a signal should only ever refuse. |
 
@@ -224,6 +224,6 @@ setup supplies one.
 
 ## See it run
 
-- Tutorial 119: the real `customer-refund` 1.2.0, each rule in turn.
+- Tutorial 119: the real `release-with-approval` 1.2.0, each rule in turn.
 - `examples/tutorials/14-custom-policy`: a custom policy, approved and refused.
 - [Write your first policy](/guides/write-your-first-policy): a policy from scratch, step by step.

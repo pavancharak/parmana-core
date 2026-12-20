@@ -91,7 +91,7 @@ async function main(): Promise<void> {
 
   console.log("--------------------------------------------------");
 
-  const attestation = attestationSigner.sign(
+  const attestation = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     authorization.payload.authorizationId,
     gatewayPrivateKey,
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
 
   console.log(
     "✓ Authenticates for its own authorizationId:",
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       attestation,
       authorization.payload.authorizationId,
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
 
   const { privateKey: attackerPrivateKey } = generateKeyPairSync("ed25519");
 
-  const spoofed = attestationSigner.sign(
+  const spoofed = await attestationSigner.sign(
     gatewayIdentity.gatewayId,
     authorization.payload.authorizationId,
     attackerPrivateKey,
@@ -133,7 +133,7 @@ async function main(): Promise<void> {
 
   console.log(
     "✗ Accepted:",
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       spoofed,
       authorization.payload.authorizationId,
@@ -153,7 +153,7 @@ async function main(): Promise<void> {
 
   console.log(
     '✗ Accepted for "authorization-999":',
-    authenticator.authenticateGatewayForRequest(
+    await authenticator.authenticateGatewayForRequest(
       gatewayIdentity,
       attestation,
       "authorization-999",
@@ -205,7 +205,6 @@ async function main(): Promise<void> {
     identity: connectorIdentity,
     capabilities: ["sap:post-invoice"],
     policy,
-    gatewayAuthentication: attestation,
     sessionCredentials,
     executor,
     audit,
@@ -249,19 +248,22 @@ async function main(): Promise<void> {
   console.log("--------------------------------------------------");
 
   try {
-    await connector.execute({
-      authorization,
-      executableContent: content,
-      verifiedTransaction: release.verifiedTransaction,
-      executionTimestamp: release.executionTimestamp,
-      gatewayIdentity,
-      gatewaySession: {
-        sessionId: "forged",
-        createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 30_000).toISOString(),
-        authorizationId: authorization.payload.authorizationId,
+    await connector.execute(
+      {
+        authorization,
+        executableContent: content,
+        verifiedTransaction: release.verifiedTransaction,
+        executionTimestamp: release.executionTimestamp,
+        gatewayIdentity,
+        gatewaySession: {
+          sessionId: "forged",
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 30_000).toISOString(),
+          authorizationId: authorization.payload.authorizationId,
+        },
       },
-    });
+      attestation,
+    );
 
     console.log("✗ Unexpected: execution succeeded.");
   } catch (error) {
@@ -279,7 +281,7 @@ async function main(): Promise<void> {
 
   console.log("--------------------------------------------------");
 
-  const result = await connector.execute(requestWithSession());
+  const result = await connector.execute(requestWithSession(), attestation);
 
   console.log(`Result: ${result.success ? "SUCCESS" : "FAILURE"}`);
 

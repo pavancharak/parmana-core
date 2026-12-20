@@ -1,0 +1,100 @@
+{
+  "policyId": "release-with-approval",
+  "policyVersion": "1.0.0",
+  "schemaVersion": "1.0.0",
+  "description": "Authorizes customer refunds after validating refund eligibility, approval, fraud assessment, and refund amount limits.",
+  "signalsSchema": {
+    "eligible": "boolean",
+    "signedApproval": "boolean",
+    "fraudCheckPassed": "boolean",
+    "amount": "number"
+  },
+  "boundSignals": {
+    "amount": "parameters.amount"
+  },
+  "unboundSignalReasons": {},
+  "rules": [
+    {
+      "id": "approve-refund",
+      "condition": {
+        "all": [
+          {
+            "fact": "eligible",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "fact": "signedApproval",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "fact": "fraudCheckPassed",
+            "operator": "eq",
+            "value": true
+          },
+          {
+            "fact": "amount",
+            "operator": "lte",
+            "value": 10000
+          }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Refund authorized. Eligibility, approval, fraud assessment, and refund amount requirements were satisfied."
+      }
+    },
+    {
+      "id": "reject-excessive-refund",
+      "condition": {
+        "fact": "amount",
+        "operator": "gt",
+        "value": 10000
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund rejected because the requested refund amount exceeds the maximum permitted threshold."
+      }
+    },
+    {
+      "id": "reject-fraud-check",
+      "condition": {
+        "fact": "fraudCheckPassed",
+        "operator": "eq",
+        "value": false
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund rejected because the transaction did not pass fraud assessment."
+      }
+    },
+    {
+      "id": "reject-default",
+      "condition": {
+        "always": true
+      },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund rejected because one or more required policy conditions were not satisfied."
+      }
+    }
+  ],
+  "signalSources": {
+    "fraudCheckPassed": {
+      "source": "trusted-test",
+      "claim": "fact.fraudCheckPassed",
+      "subject": "target"
+    },
+    "signedApproval": {
+      "source": "trusted-test",
+      "claim": "fact.signedApproval",
+      "subject": "target"
+    },
+    "eligible": {
+      "source": "trusted-test",
+      "claim": "fact.eligible",
+      "subject": "target"
+    }
+  }
+}
