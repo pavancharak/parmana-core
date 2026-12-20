@@ -65,7 +65,7 @@ function tableSigner(): { signer: TestApprovalSigner; publicKeyPem: string } {
   };
 }
 
-function appWith(repository: ApprovalIssuerRepository) {
+async function appWith(repository: ApprovalIssuerRepository) {
   const registry = new GovernedApprovalIssuerRegistry(
     new StaticApprovalIssuerRegistry([]),
     repository,
@@ -75,7 +75,8 @@ function appWith(repository: ApprovalIssuerRepository) {
     issuerRegistry: registry,
     nonceStore: new MemoryApprovalNonceLedger(),
   });
-  const { executionSystem, auditSink } = createInspectableExecutionSystem();
+  const { executionSystem, auditSink } =
+    await createInspectableExecutionSystem();
   const app = createApp(
     createApplication(
       executionSystem,
@@ -126,7 +127,7 @@ describe("Approver table unavailable (HTTP boundary, end to end)", () => {
       undefined,
       signer,
     );
-    const { app, auditSink } = appWith(
+    const { app, auditSink } = await appWith(
       workingTable(publicKeyPem, transaction.intent.action),
     );
 
@@ -147,7 +148,7 @@ describe("Approver table unavailable (HTTP boundary, end to end)", () => {
       signer,
     );
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { app, auditSink } = appWith(brokenTable);
+    const { app, auditSink } = await appWith(brokenTable);
 
     const response = await request(app).post("/execute").send(transaction);
 

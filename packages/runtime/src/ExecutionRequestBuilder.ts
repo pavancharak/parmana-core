@@ -1,6 +1,6 @@
 import {
   BusinessTransaction,
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
   toExecutableContent,
 } from "@parmana/shared";
 
@@ -26,7 +26,7 @@ export class ExecutionRequestBuilder {
    */
   public build(
     transaction: BusinessTransaction,
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
   ): ExecutionRequest {
     return {
       ...toExecutableContent({

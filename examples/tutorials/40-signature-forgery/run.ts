@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import {
   AuthorizationVerifier,
   CryptoBootstrap,
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
   // Copy the authorization and forge the signature.
   //
   const forged = {
-    ...context.authorization,
+    ...version1Authorization(context.authorization),
     signature:
       "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
   };

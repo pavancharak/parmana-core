@@ -1,6 +1,10 @@
-﻿# Contributing to Parmana
+# Contributing to Parmana
 
 Thank you for helping. Parmana decides whether an automated action may run, and records the evidence for that decision. Correctness, determinism and verifiable evidence come before convenience, so every change is reviewed carefully. This guide takes you from a fresh clone to an accepted pull request.
+
+## Start here
+
+New to the project? Pick an open issue labelled [good first issue](https://github.com/pavancharak/parmana-core/labels/good%20first%20issue). Each one has a level, an area, the code it concerns, and a next step. Read [MAINTAINERS.md](MAINTAINERS.md) to see who reviews what, and [SUPPORT.md](SUPPORT.md) if you're not sure where a question belongs.
 
 ## Before you start
 

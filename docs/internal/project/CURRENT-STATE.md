@@ -251,7 +251,7 @@ their migrations, and in SDK 1.6.0 on npm and PyPI (2026-10-11). `docs/internal/
 - **Separate statuses on every decision:** authority, business validation and, for a refusal, execution, signed in
   the Execution Trust Record and Refusal Record.
 - **Business signal sources:** a business system is registered through maker checker (`/business-signal-sources`);
-  Parmana asks it with a signed query and accepts only answers signed with its registered Ed25519 key. A policy names
+  Parmana asks it with a signed query and accepts only answers signed with its registered key (Ed25519 or ML-DSA-65). A policy names
   the source of a fact in `signalSources`.
 - **Authority grants:** which agent may have which action decided, within per request limits, until when, through
   maker checker (`/authority-grants`). A policy opts in with `requireAuthorityGrant`.

@@ -6,7 +6,7 @@ Terms are in alphabetical order. Where a term has a page with more detail, the e
 
 ## Approval artifact
 
-The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's Ed25519 key. The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
+The signed JSON that a human approver produces with `signApproval()` (TypeScript) or `sign_approval()` (Python). It names the capability, the target (`resourceId`), an optional maximum amount (`maxAmount`), an expiry, and a nonce, and is signed with the approver's key (Ed25519 or ML-DSA-65). The agent or application attaches it to `signals.approvalArtifact`. See [Overview](overview.md#core-concepts) and the [TypeScript SDK](sdk/typescript.md#human-approvals-signapproval).
 
 ## Authority
 
@@ -18,7 +18,7 @@ The grant that makes the action allowed (`authorization`), linked to the authori
 
 ## Bound signal
 
-A policy fact that must equal a field of the request, such as `paymentAmount` equals `parameters.amount`. The server checks the equality before the rules run. See [Policy management](policies/README.md#signals).
+A policy fact that must equal a field of the request, such as `amount` equals `parameters.amount`. The server checks the equality before the rules run. See [Policy management](policies/README.md#signals).
 
 ## Business Transaction
 
@@ -130,7 +130,7 @@ The facts a policy reads, on the request (`signals`). Each fact is bound, source
 
 ## Sourced fact
 
-A policy fact that a registered source answers, not the caller. Parmana asks the source about a subject (the target, or a parameter), and the answer is valid for a freshness window (`maxAgeSeconds`). The caller's value is ignored. An example is `paymentRefundable` in the refund policy. See [Refund authorization](tutorials/refund-authorization.md).
+A policy fact that a registered source answers, not the caller. Parmana asks the source about a subject (the target, or a parameter), and the answer is valid for a freshness window (`maxAgeSeconds`). The caller's value is ignored. An example is `eligible` in the refund policy. See [Refund authorization](tutorials/refund-authorization.md).
 
 ## Step-up envelope
 

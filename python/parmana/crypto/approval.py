@@ -6,7 +6,7 @@ limited time, once.
 The result is accepted by any policy that declares approvalSignals exactly as
 one made by the server's ApprovalArtifactSigner (packages/crypto/src/
 ApprovalArtifactCrypto.ts), scripts/sign-approval.ts or the TypeScript SDK's
-signApproval(): the same payload, the same canonical JSON, the same Ed25519
+signApproval(): the same payload, the same canonical JSON, the same Ed25519 or ML-DSA-65
 signature. The agent sends it in the signal the policy names (by default
 signals.approvalArtifact), with the approval signal set to true. The private
 key never leaves the process that calls this function.
@@ -26,6 +26,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 from .canonical import canonical_serialize
@@ -70,8 +71,9 @@ def sign_approval(
     Parameters
     ----------
     private_key_pem:
-        The approver's Ed25519 private key, PEM (PKCS #8), as made by
-        scripts/generate-approver-key.ts.
+        The approver's private key, PEM (PKCS #8), as made by
+        scripts/generate-approver-key.ts: Ed25519 (the default) or
+        ML-DSA-65. The signature's algorithm is the key's own type.
 
     approver_id, key_id:
         The approver and key as registered on the server.
@@ -135,8 +137,14 @@ def sign_approval(
 
     private_key = load_pem_private_key(private_key_pem.encode("utf-8"), password=None)
 
-    if not isinstance(private_key, Ed25519PrivateKey):
-        raise ValueError("the approver private key must be an Ed25519 key.")
+    if isinstance(private_key, Ed25519PrivateKey):
+        algorithm = "ed25519"
+    elif isinstance(private_key, MLDSA65PrivateKey):
+        algorithm = "ml-dsa-65"
+    else:
+        raise ValueError(
+            "the approver private key must be an Ed25519 or ML-DSA-65 key."
+        )
 
     # Millisecond precision, like the JavaScript Date the server uses.
     issued_at = datetime.now(timezone.utc)
@@ -176,7 +184,7 @@ def sign_approval(
     return {
         "payload": payload,
         "signature": {
-            "algorithm": "ed25519",
+            "algorithm": algorithm,
             "keyId": key_id,
             "value": base64.b64encode(signature).decode("ascii"),
             "signedAt": _iso(issued_at),

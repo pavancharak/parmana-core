@@ -26,7 +26,7 @@ const trustedFacts = createTrustedFacts();
  * check (the release hook) sees it on.
  */
 describe("kill switch between the HTTP guard and release", () => {
-  function buildApp(tripAfterGuard: boolean) {
+  async function buildApp(tripAfterGuard: boolean) {
     const execute = vi.fn(
       async (executableContent: Record<string, unknown>) => ({
         ...executableContent,
@@ -35,7 +35,7 @@ describe("kill switch between the HTTP guard and release", () => {
         metadata: {},
       }),
     );
-    const { executionSystem } = createInspectableExecutionSystem({
+    const { executionSystem } = await createInspectableExecutionSystem({
       executor: { execute } as unknown as ConnectorExecutor,
     });
     const killSwitch = new KillSwitchService(new MemoryKillSwitchStore(), {
@@ -67,7 +67,7 @@ describe("kill switch between the HTTP guard and release", () => {
   }
 
   it("refuses the release with KILL_SWITCH_ACTIVE when the switch trips after the guard", async () => {
-    const { app, execute } = buildApp(true);
+    const { app, execute } = await buildApp(true);
 
     const response = await request(app)
       .post("/execute")
@@ -79,7 +79,7 @@ describe("kill switch between the HTTP guard and release", () => {
   });
 
   it("releases the same request when the switch stays off (control)", async () => {
-    const { app, execute } = buildApp(false);
+    const { app, execute } = await buildApp(false);
 
     const response = await request(app)
       .post("/execute")

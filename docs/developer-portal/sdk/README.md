@@ -23,8 +23,8 @@ This page lists every package in the repository that is marked public, what it i
 | ---------------------------- | -------- | ---------------- | ------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `@parmana/sdk`               | npm      | 4.1.1            | 4.1.1              | **Implemented**                                                                   | TypeScript SDK. The client, builders, errors, approval and step-up signing, offline verification.                                                                                    |
 | `parmana`                    | PyPI     | 4.1.1            | 4.1.1              | **Implemented**                                                                   | Python SDK. The same surface as the TypeScript SDK, synchronous.                                                                                                                     |
-| `@parmana/verifier`          | npm      | 2.0.3            | 2.0.3              | **Implemented**                                                                   | Offline verifier and `parmana-verify` command. No dependencies.                                                                                                                      |
-| `parmana-verifier`           | PyPI     | 2.0.3            | 2.0.3              | **Implemented**                                                                   | Python version of the offline verifier, same results.                                                                                                                                |
+| `@parmana/verifier`          | npm      | 6.0.0            | 6.0.0              | **Implemented**                                                                   | Offline verifier and `parmana-verify` command. No dependencies.                                                                                                                      |
+| `parmana-verifier`           | PyPI     | 6.0.0            | 6.0.0              | **Implemented**                                                                   | Python version of the offline verifier, same results.                                                                                                                                |
 | `@parmana/cli`               | npm      | 4.1.1            | 4.1.1              | **Implemented**, with a known defect in its command launch. See [cli.md](cli.md). | `parmana-ops`: policy, approver, step-up and key commands.                                                                                                                           |
 | `@parmana/connector-sdk`     | npm      | 4.1.1            | 4.1.1              | Documented elsewhere; not exercised here                                          | Connector authoring contracts.                                                                                                                                                       |
 | `parmana-connector-sdk`      | PyPI     | 4.1.1            | 4.1.1              | Documented elsewhere; not exercised here                                          | Python connector authoring contracts.                                                                                                                                                |
@@ -39,11 +39,11 @@ Packages marked public in `package.json` but **not on npm** are server building 
 
 ```bash
 npm install @parmana/sdk@4.1.1
-npm install @parmana/verifier@2.0.3
+npm install @parmana/verifier@6.0.0
 npm install -g @parmana/cli@4.1.1          # see cli.md for how to run it
 pip install "parmana==4.1.1"
 pip install "parmana[verify]==4.1.1"       # for parmana.crypto signing and offline checks
-pip install "parmana-verifier==2.0.3"
+pip install "parmana-verifier==6.0.0"
 ```
 
 The install commands were run in fresh directories and confirmed that the packages resolve, the exports exist, and the verifier's `parmana-verify` command runs.
@@ -68,8 +68,8 @@ Some OpenAPI operations have no SDK method (for example the kill switch, the han
 ## Versioning and compatibility
 
 - The SDK packages share one version number with the server repository (4.1.1 at the time of writing).
-- The offline verifiers have their own version (2.0.3).
-- A record carries a `schemaVersion`. The verifiers and the SDKs handle schema version 2 (legacy) and 3 (whole-record). See [Evidence verification](../security/evidence-verification.md).
+- The offline verifiers have their own version (6.0.0).
+- A record carries a `schemaVersion`. The verifiers accept only schema version 3 (decision D24). The SDKs still read schema version 2 records written by earlier builds and report them as `coverage: legacy`. See [Evidence verification](../security/evidence-verification.md).
 - The server's `GET /version` reports the `@parmana/api` package version (4.1.1 in this build). An earlier build reported a hand-typed `0.4.0`; that is fixed, and the value now matches the packages.
 
 ## Next

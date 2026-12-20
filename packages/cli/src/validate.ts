@@ -103,7 +103,8 @@ export function buildApprovalBody(envelopeText: string): {
   if (
     !isRecord(parsed) ||
     !isRecord(parsed["payload"]) ||
-    typeof parsed["signature"] !== "string"
+    (typeof parsed["signature"] !== "string" &&
+      !Array.isArray(parsed["signatures"]))
   ) {
     throw new CliUsageError(
       "The envelope file does not look like a signed step-up envelope.",

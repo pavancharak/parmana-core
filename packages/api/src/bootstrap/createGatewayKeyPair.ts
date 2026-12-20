@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { loadConfig } from "@parmana/shared";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 const DEFAULT_GATEWAY_KEY_ID = "gateway";
 
@@ -68,6 +69,14 @@ export function createGatewayKeyPair(): GatewayKeyPair {
   const privateKey = createPrivateKey(readFileSync(privateKeyPath, "utf8"));
 
   const publicKey = createPublicKey(readFileSync(publicKeyPath, "utf8"));
+
+  // Gateway attestations are signed and checked as Ed25519 (GatewayAttestation.ts). A key of
+  // another type would sign under a label the verifiers do not expect, so it is refused here.
+  if (privateKey.asymmetricKeyType !== SignatureAlgorithms.ED25519) {
+    throw new Error(
+      `Gateway key ${keyId} is ${privateKey.asymmetricKeyType}, not Ed25519. Gateway attestations are Ed25519 only.`,
+    );
+  }
 
   return { privateKey, publicKey };
 }

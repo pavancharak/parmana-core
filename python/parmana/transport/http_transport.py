@@ -167,6 +167,7 @@ class HttpTransport(Transport):
         method: str,
         path: str,
         body: Any | None = None,
+        headers: dict[str, str] | None = None,
         response_model: None = None,
         non_throwing_statuses: frozenset[int] = frozenset(),
     ) -> Any: ...
@@ -178,6 +179,7 @@ class HttpTransport(Transport):
         method: str,
         path: str,
         body: Any | None = None,
+        headers: dict[str, str] | None = None,
         response_model: type[T],
         non_throwing_statuses: frozenset[int] = frozenset(),
     ) -> T: ...
@@ -188,6 +190,7 @@ class HttpTransport(Transport):
         method: str,
         path: str,
         body: Any | None = None,
+        headers: dict[str, str] | None = None,
         response_model: type[T] | None = None,
         non_throwing_statuses: frozenset[int] = frozenset(),
     ) -> T | Any:
@@ -212,6 +215,7 @@ class HttpTransport(Transport):
                 method=method,
                 url=url,
                 json=body,
+                headers=headers,
                 timeout=self._timeout,
             )
 

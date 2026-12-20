@@ -61,3 +61,4 @@ export * from "./alerts/AlertSink.js";
 export * from "./alerts/DecisionAlertHook.js";
 export { replayStoredDecision } from "./DecisionReplay.js";
 export type { DecisionReplay } from "./DecisionReplay.js";
+export { RuntimeAuthorizationSigner } from "./RuntimeAuthorizationSigner.js";

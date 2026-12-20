@@ -4,28 +4,28 @@
 
 Show a person signing off on one critical action: a refund runs only when the payment source
 confirms it is refundable, and a signed approval from a trusted manager covers this payment, up
-to this amount, used once. It uses the live `policies/payment-refund/1.0.0/policy.json` and the
+to this amount, used once. It uses the live `policies/release-with-approval/1.0.0/policy.json` and the
 real components the server runs.
 
 ## What the policy says
 
 | Condition                                                                 | Result                                  |
 | ------------------------------------------------------------------------- | --------------------------------------- |
-| The payment source does not confirm the payment is refundable             | refused (`refuse-not-refundable`)       |
+| The payment source does not confirm the payment is refundable             | refused (`refuse-not-eligible`)         |
 | The source confirms, and no signed approval                               | refused (`reject-by-default`)           |
 | The source confirms, and a signed approval covers this payment and amount | approved (`tier-2-with-exact-approval`) |
 
-`managerApproved` is declared in the policy's `approvalSignals`:
+`signedApproval` is declared in the policy's `approvalSignals`:
 
 ```json
 "approvalSignals": {
-  "managerApproved": { "resourceId": "target", "value": "parameters.amount" }
+  "signedApproval": { "resourceId": "target", "value": "parameters.amount" }
 }
 ```
 
 So the signal counts as `true` only when `signals.approvalArtifact` holds an approval that
 `ApprovalSignalVerifier` accepts: signed by a trusted, not revoked approver, not expired, for
-`payments:refund`, for this payment (the Intent target), with an amount limit at least the amount
+`billing:adjust`, for this payment (the Intent target), with an amount limit at least the amount
 in the request (taken from the request, never from the agent's signals), and never used before.
 
 The agent sends no approval flag of its own. The policy reads only what the payment source

@@ -32,16 +32,16 @@ curl -X POST https://parmana-api-real.vercel.app/transactions \
       "createdAt": "2026-09-14T17:18:27.000Z"
     },
     "policy": {
-      "name": "vendor-payment",
+      "name": "disbursement",
       "version": "2.0.0",
       "schemaVersion": "1.0.0"
     },
     "signals": {
       "vendorVerified": true,
       "invoiceVerified": true,
-      "paymentApproved": true,
+      "approved": true,
       "sufficientFunds": true,
-      "paymentAmount": 250,
+      "amount": 250,
       "riskScore": 5,
       "vendorId": "vendor://payments"
     }

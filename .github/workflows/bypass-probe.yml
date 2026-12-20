@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 24.22.2
+          node-version-file: .nvmrc
 
       # Shows the register of covered routes in the run summary, before the probe runs, so the
       # coverage is visible even when the probe itself fails. The register is config/bypass-probe-routes.json.

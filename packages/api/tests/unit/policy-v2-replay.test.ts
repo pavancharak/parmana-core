@@ -37,6 +37,10 @@ function memoryStore() {
       state.set(component, { body, version: current + 1 });
       return current + 1;
     },
+    // Sequential tests: nothing else runs for a capability, so the lock passes straight through.
+    async withCapabilityLock<T>(_capability: string, decide: () => Promise<T>) {
+      return decide();
+    },
     async commitDecision(commit: policyV2.persistence.DecisionCommit) {
       if (commit.record.prevHash !== (evidence.at(-1)?.hash ?? "genesis")) {
         throw new policyV2.persistence.PersistenceConflictError(

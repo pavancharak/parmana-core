@@ -35,8 +35,8 @@ import {
 
 /**
  * G-66, end to end through RuntimeBuilder with policy governance
- * enforced, the way production wires it: paytm:refund is bound to the
- * policy NAME customer-refund in code, and the version in effect is the
+ * enforced, the way production wires it: billing:adjust is bound to the
+ * policy NAME release-with-approval in code, and the version in effect is the
  * one most recently approved. A new version goes live by being approved,
  * an older one is refused, and approving an older one again rolls back.
  *
@@ -74,16 +74,16 @@ describe("policy version taken from policy governance (G-66)", () => {
 
   function refundPolicy(version: string): Policy {
     return {
-      policyId: "customer-refund",
+      policyId: "release-with-approval",
       policyVersion: version,
       schemaVersion: "1.0.0",
       approvalSignals: {
-        managerApproved: { resourceId: "parameters.orderId" },
+        signedApproval: { resourceId: "parameters.orderId" },
       },
       rules: [
         {
           id: "approve",
-          condition: { fact: "managerApproved", operator: "is_true" },
+          condition: { fact: "signedApproval", operator: "is_true" },
           outcome: {
             action: PolicyAction.APPROVE,
             reason: `approved under ${version}`,
@@ -99,7 +99,7 @@ describe("policy version taken from policy governance (G-66)", () => {
 
     const change: PendingPolicyChange = {
       pendingPolicyChangeId: crypto.randomUUID(),
-      policyName: "customer-refund",
+      policyName: "release-with-approval",
       policyVersion: version,
       proposedContent: refundPolicy(
         version,
@@ -125,12 +125,16 @@ describe("policy version taken from policy governance (G-66)", () => {
         intent: {
           intentId: `${id}-intent`,
           authorizationId: `${id}-authorization`,
-          action: "paytm:refund",
+          action: "billing:adjust",
           target: "paytm://orders/order-1",
           parameters: { orderId: "order-1", amount: 500 },
           createdAt: new Date(),
         },
-        policy: { name: "customer-refund", version, schemaVersion: "1.0.0" },
+        policy: {
+          name: "release-with-approval",
+          version,
+          schemaVersion: "1.0.0",
+        },
         signals: {},
         status: BusinessTransactionStatus.RECEIVED,
         createdAt: new Date(),
@@ -150,7 +154,7 @@ describe("policy version taken from policy governance (G-66)", () => {
 
   it("with no approved version, refuses every version", async () => {
     await policyRepository.save(
-      "customer-refund",
+      "release-with-approval",
       "1.0.0",
       refundPolicy("1.0.0"),
     );

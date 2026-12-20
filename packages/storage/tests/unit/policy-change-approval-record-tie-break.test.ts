@@ -15,7 +15,7 @@ function record(
   return {
     policyChangeApprovalRecordId: id,
     pendingPolicyChangeId: `change-${id}`,
-    policyName: "customer-refund",
+    policyName: "release-with-approval",
     policyVersion,
     proposedBy: "maker",
     approvedBy: "checker",
@@ -45,11 +45,11 @@ describe("approval records with the same approvedAt", () => {
     await repository.create(record("aaa-second", "1.0.0", at));
 
     expect(
-      (await repository.findMostRecentForName("customer-refund"))
+      (await repository.findMostRecentForName("release-with-approval"))
         ?.policyChangeApprovalRecordId,
     ).toBe("aaa-second");
     expect(
-      (await repository.findMostRecentFor("customer-refund", "1.1.0"))
+      (await repository.findMostRecentFor("release-with-approval", "1.1.0"))
         ?.policyChangeApprovalRecordId,
     ).toBe("zzz-first");
   });
@@ -64,8 +64,8 @@ describe("approval records with the same approvedAt", () => {
     } as unknown as Pool;
     const repository = new PostgresPolicyChangeApprovalRecordRepository(pool);
 
-    await repository.findMostRecentForName("customer-refund");
-    await repository.findMostRecentFor("customer-refund", "1.0.0");
+    await repository.findMostRecentForName("release-with-approval");
+    await repository.findMostRecentFor("release-with-approval", "1.0.0");
     await repository.findByPendingPolicyChangeId("change-1");
     await repository.list();
 

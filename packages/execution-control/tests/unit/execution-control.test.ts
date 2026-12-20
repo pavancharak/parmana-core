@@ -74,7 +74,6 @@ async function fixture() {
     identity: connectorIdentity,
     capabilities: ["CreateCharge"],
     policy,
-    gatewayAuthentication,
     credentialVault: vault,
     executor: {
       async execute(executableContent, credential): Promise<ExecutionResult> {
@@ -173,7 +172,10 @@ describe("execution control", () => {
       new Date(Date.now() - 10),
     );
     await expect(
-      f.connector.execute(connectorRequest(f, session)),
+      f.connector.execute(
+        connectorRequest(f, session),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("expired");
     expect(f.credentialUses()).toBe(0);
   });
@@ -181,8 +183,10 @@ describe("execution control", () => {
   it("rejects a reused session", async () => {
     const f = await fixture();
     const request = connectorRequest(f);
-    await f.connector.execute(request);
-    await expect(f.connector.execute(request)).rejects.toThrow("reused");
+    await f.connector.execute(request, f.gatewayAuthentication);
+    await expect(
+      f.connector.execute(request, f.gatewayAuthentication),
+    ).rejects.toThrow("reused");
     expect(f.credentialUses()).toBe(1);
   });
 
@@ -190,10 +194,13 @@ describe("execution control", () => {
     const f = await fixture();
     const request = connectorRequest(f);
     await expect(
-      f.connector.execute({
-        ...request,
-        executableContent: { ...content, parameters: { amount: 9999 } },
-      }),
+      f.connector.execute(
+        {
+          ...request,
+          executableContent: { ...content, parameters: { amount: 9999 } },
+        },
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("modified");
     expect(f.credentialUses()).toBe(0);
   });
@@ -202,13 +209,16 @@ describe("execution control", () => {
     const f = await fixture();
     const request = connectorRequest(f);
     await expect(
-      f.connector.execute({
-        ...request,
-        authorization: {
-          ...f.authorization,
-          signature: `${f.authorization.signature}x`,
+      f.connector.execute(
+        {
+          ...request,
+          authorization: {
+            ...f.authorization,
+            signature: `${f.authorization.signature}x`,
+          },
         },
-      }),
+        f.gatewayAuthentication,
+      ),
     ).rejects.toThrow("modified");
     expect(f.credentialUses()).toBe(0);
   });
@@ -218,15 +228,18 @@ describe("execution control", () => {
     async () => {
       const f = await fixture();
       await expect(
-        f.connector.execute({
-          ...connectorRequest(f),
-          gatewaySession: {
-            sessionId: "forged",
-            createdAt: new Date().toISOString(),
-            expiresAt: new Date(Date.now() + 30_000).toISOString(),
-            authorizationId: f.authorization.payload.authorizationId,
+        f.connector.execute(
+          {
+            ...connectorRequest(f),
+            gatewaySession: {
+              sessionId: "forged",
+              createdAt: new Date().toISOString(),
+              expiresAt: new Date(Date.now() + 30_000).toISOString(),
+              authorizationId: f.authorization.payload.authorizationId,
+            },
           },
-        }),
+          f.gatewayAuthentication,
+        ),
       ).rejects.toThrow("invalid");
       expect(f.credentialUses()).toBe(0);
     },

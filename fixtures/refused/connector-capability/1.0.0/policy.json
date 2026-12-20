@@ -5,10 +5,10 @@
   "description": "Reference policy demonstrating capability-based authorization for Connector SDK connectors. Outcomes are strictly approve (ALLOW) or reject (BLOCK) — there is no approval-workflow, pending, or human-approval outcome.",
   "signalsSchema": {
     "capability": "string",
-    "paymentAmount": "number"
+    "amount": "number"
   },
   "boundSignals": {
-    "paymentAmount": "parameters.amount"
+    "amount": "parameters.amount"
   },
   "unboundSignalReasons": {},
   "rules": [
@@ -31,10 +31,10 @@
           {
             "fact": "capability",
             "operator": "eq",
-            "value": "payments:refund"
+            "value": "billing:adjust"
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "lte",
             "value": 5000
           }
@@ -42,7 +42,7 @@
       },
       "outcome": {
         "action": "approve",
-        "reason": "ALLOW: payments:refund is authorized because the requested amount does not exceed the configured refund threshold of 5000."
+        "reason": "ALLOW: billing:adjust is authorized because the requested amount does not exceed the configured refund threshold of 5000."
       }
     },
     {
@@ -64,10 +64,10 @@
           {
             "fact": "capability",
             "operator": "eq",
-            "value": "payments:refund"
+            "value": "billing:adjust"
           },
           {
-            "fact": "paymentAmount",
+            "fact": "amount",
             "operator": "gt",
             "value": 5000
           }
@@ -75,7 +75,7 @@
       },
       "outcome": {
         "action": "reject",
-        "reason": "BLOCK: payments:refund is rejected because the requested amount exceeds the configured refund threshold of 5000."
+        "reason": "BLOCK: billing:adjust is rejected because the requested amount exceeds the configured refund threshold of 5000."
       }
     },
     {

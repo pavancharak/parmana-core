@@ -1,5 +1,7 @@
 # Documentation coverage and verification report
 
+> Rows that name `@parmana/verifier` 2.0.3 or `parmana-verifier` 2.0.3 record runs of that version, kept as history. The verifier is now 6.0.0, which accepts only schema 3 records. See the [changelog](CHANGELOG.md) for 2026-12-11.
+
 [Portal home](README.md) · [Changelog](CHANGELOG.md) · [Known issues](#known-issues-found-during-this-review)
 
 This report says what was documented, what was checked, what was run, what failed, and what remains. It was produced on **2026-11-20** from the parmana-core checkout on branch `ccr-ead4b602-t6o6n7`. The checkout's HEAD commit before this work was `1845194`. Every result below was observed in that run. Nothing is reported as passing that was not run.

@@ -65,9 +65,9 @@ export interface InspectableExecutionSystemOptions {
   readonly signAttestationWithWrongKey?: boolean;
 }
 
-export function createInspectableExecutionSystem(
+export async function createInspectableExecutionSystem(
   options: InspectableExecutionSystemOptions = {},
-): InspectableExecutionSystem {
+): Promise<InspectableExecutionSystem> {
   const auditSink = new MemoryExecutionAuditSink();
 
   const gatewayIdentity = createGatewayIdentity();
@@ -122,17 +122,10 @@ export function createInspectableExecutionSystem(
     authenticationMetadata: {},
   };
 
-  const registrationAttestation = attestationSigner.sign(
-    gatewayIdentity.gatewayId,
-    "registration",
-    signingKey,
-  );
-
   const secureConnector = new SessionCredentialSecureConnector({
     identity: connectorIdentity,
     capabilities: ["test:fixture-execute"],
     policy: new DefaultConnectorPolicy(authenticator, sessions),
-    gatewayAuthentication: registrationAttestation,
     sessionCredentials: sessionCredentialVault,
     executor,
     audit: auditSink,

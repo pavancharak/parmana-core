@@ -7,7 +7,7 @@
  * production key may be given to it.
  */
 
-import { randomBytes, type KeyObject } from "node:crypto";
+import type { KeyObject } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -49,12 +49,16 @@ const CLAIMS = {
   },
 } as const;
 
+/** The query Parmana issues: the fields of the question, and the nonce and expiry it sent. */
 export interface FixtureQuery {
   readonly source: string;
+  readonly signalKey: string;
   readonly claim: string;
   readonly subject: string;
   readonly action: string;
   readonly transactionId: string;
+  readonly nonce: string;
+  readonly expiresAt: string;
 }
 
 export class FixtureRefusal extends Error {
@@ -70,16 +74,23 @@ export class FixtureRefusal extends Error {
 function isQuery(value: unknown): value is FixtureQuery {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return ["source", "claim", "subject", "action", "transactionId"].every(
-    (key) => typeof v[key] === "string" && (v[key] as string) !== "",
-  );
+  return [
+    "source",
+    "signalKey",
+    "claim",
+    "subject",
+    "action",
+    "transactionId",
+    "nonce",
+    "expiresAt",
+  ].every((key) => typeof v[key] === "string" && (v[key] as string) !== "");
 }
 
 /** Answers one query. Throws FixtureRefusal for a query it cannot answer. */
 export function answerFixtureQuery(
   query: unknown,
   options: FixtureSourceOptions,
-): policyV2.sourceAnswer.SignedAnswer {
+): policyV2.sourceAnswer.SignedSourceAnswer {
   if (!isQuery(query)) throw new FixtureRefusal(400, "The query is not valid.");
   if (query.source !== options.source)
     throw new FixtureRefusal(404, "Unknown source.");
@@ -100,20 +111,24 @@ export function answerFixtureQuery(
     observedAt.getTime() + (options.validMs ?? 5 * 60 * 1000),
   );
 
-  const payload: policyV2.sourceAnswer.AnswerPayload = {
-    source: options.source,
-    keyId: options.keyId,
-    claim: query.claim,
-    subject: query.subject,
-    value: claim.read(invoice),
-    ...(claim.unit !== undefined ? { unit: claim.unit } : {}),
-    action: query.action,
-    transactionId: query.transactionId,
-    nonce: randomBytes(16).toString("hex"),
-    observedAt: observedAt.toISOString(),
-    expiresAt: expiresAt.toISOString(),
-  };
-  return policyV2.sourceAnswer.signAnswer(payload, options.privateKey);
+  // The answer echoes the query's nonce and signal, so it is bound to this query.
+  return policyV2.sourceAnswer.signSourceAnswer(
+    {
+      version: 2,
+      source: options.source,
+      nonce: query.nonce,
+      signalKey: query.signalKey,
+      claim: query.claim,
+      subject: query.subject,
+      status: "observed",
+      value: claim.read(invoice),
+      ...(claim.unit !== undefined ? { unit: claim.unit } : {}),
+      observedAt: observedAt.toISOString(),
+      validUntil: expiresAt.toISOString(),
+    },
+    options.privateKey,
+    options.keyId,
+  );
 }
 
 /** The fixture as an HTTP server: POST /answers, with a bearer token. */

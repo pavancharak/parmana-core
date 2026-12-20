@@ -32,3 +32,8 @@
 # Production readiness gate: rules and owner records are security-sensitive.
 /production-readiness/ @pavancharak
 /.github/workflows/production-readiness.yml @pavancharak
+
+# Documentation. Owned by the repository owner until a second maintainer is named
+# in MAINTAINERS.md; then name them here and require their review.
+/docs/ @pavancharak
+/governance/ @pavancharak

@@ -15,7 +15,7 @@ const EVENT: AlertEvent = {
   occurredAt: "2026-11-08T12:00:00.000Z",
   businessTransactionId: "bt-1",
   decisionId: "dec-1",
-  policyName: "customer-refund",
+  policyName: "release-with-approval",
   policyVersion: "1.3.0",
   submittedBy: "agent-7",
   reason: "amount above limit",
@@ -151,7 +151,7 @@ describe("DecisionAlertHook", () => {
         decisionId: "dec-9",
         outcome,
         reason: "ok",
-        policy: { name: "customer-refund", version: "1.3.0" },
+        policy: { name: "release-with-approval", version: "1.3.0" },
       },
     }) as never;
 
@@ -170,7 +170,7 @@ describe("DecisionAlertHook", () => {
     ]);
     expect(sink.events[0]).toMatchObject({
       businessTransactionId: "bt-9",
-      policyName: "customer-refund",
+      policyName: "release-with-approval",
       policyVersion: "1.3.0",
       submittedBy: "agent-7",
     });

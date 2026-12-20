@@ -1,5 +1,6 @@
 import type { JsonValue } from "../types/Json.js";
 import type { Signature } from "./signature.js";
+import type { SignatureEntry } from "./signature-entry.js";
 
 /**
  * Parmana Trust Core
@@ -156,4 +157,41 @@ export interface SignedApproval {
    * by the issuer's own private key -- never Parmana's runtime key.
    */
   readonly signature: Signature;
+}
+
+/**
+ * Version-3 approval payload (D29 step 4). Identical to ApprovalPayload
+ * (version 2) except for the version. The version-2 payload already uses
+ * "2" for its own format, so the envelope move gets the next number.
+ */
+export interface ApprovalPayloadV3 extends Omit<ApprovalPayload, "version"> {
+  readonly version: 3;
+}
+
+/**
+ * Version-3 approval envelope: one signature entry per approver key, each
+ * naming its algorithm and keyId. Verified per entry; every entry must
+ * verify under the algorithm its key is registered for.
+ */
+export interface SignedApprovalV3 {
+  readonly payload: ApprovalPayloadV3;
+
+  readonly signatures: readonly SignatureEntry[];
+}
+
+/** Either approval envelope. Narrow with isVersion2Approval / isVersion3Approval. */
+export type AnySignedApproval = SignedApproval | SignedApprovalV3;
+
+/** True for a version-2 approval (single signature). */
+export function isVersion2Approval(
+  approval: AnySignedApproval,
+): approval is SignedApproval {
+  return approval.payload.version === 2;
+}
+
+/** True for a version-3 approval (signatures array). */
+export function isVersion3Approval(
+  approval: AnySignedApproval,
+): approval is SignedApprovalV3 {
+  return approval.payload.version === 3;
 }

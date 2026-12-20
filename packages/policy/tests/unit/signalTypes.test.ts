@@ -20,14 +20,14 @@ const refundPolicy = {
   policyVersion: "1.0.0",
   schemaVersion: "1.0",
   signalsSchema: {
-    refundAmount: "number",
+    amount: "number",
     customerVerified: "boolean",
     region: "string",
   },
   rules: [
     {
       id: "reject-large",
-      condition: { fact: "refundAmount", operator: "gt", value: 1000 },
+      condition: { fact: "amount", operator: "gt", value: 1000 },
       outcome: { action: "reject", reason: "too large" },
     },
     {
@@ -43,7 +43,7 @@ const decide = (signals: Record<string, unknown>) =>
 
 describe("signal types are enforced before rules run", () => {
   it("a number sent as text is refused, where the rules alone would approve it", () => {
-    const decision = decide({ refundAmount: "150000" });
+    const decision = decide({ amount: "150000" });
     expect(decision).toMatchObject({
       outcome: "REJECT",
       matchedRuleId: "signal-type-violation",
@@ -51,7 +51,7 @@ describe("signal types are enforced before rules run", () => {
       matchedPath: [],
     });
     expect(decision.reason).toBe(
-      "Rejected: signal(s) do not have the type the policy declares (refundAmount must be number, got string).",
+      "Rejected: signal(s) do not have the type the policy declares (amount must be number, got string).",
     );
   });
 
@@ -59,18 +59,18 @@ describe("signal types are enforced before rules run", () => {
     ["a boolean sent as text", { customerVerified: "true" }],
     ["a boolean sent as a number", { customerVerified: 1 }],
     ["a string sent as a number", { region: 44 }],
-    ["null", { refundAmount: null }],
-    ["an array", { refundAmount: [100] }],
+    ["null", { amount: null }],
+    ["an array", { amount: [100] }],
     ["an object", { region: { name: "eu" } }],
-    ["NaN", { refundAmount: Number.NaN }],
-    ["Infinity", { refundAmount: Number.POSITIVE_INFINITY }],
+    ["NaN", { amount: Number.NaN }],
+    ["Infinity", { amount: Number.POSITIVE_INFINITY }],
   ])("%s is refused", (_label, signals) => {
     expect(decide(signals).matchedRuleId).toBe("signal-type-violation");
   });
 
   it("names null and arrays as such", () => {
-    expect(decide({ refundAmount: null }).reason).toBe(
-      "Rejected: signal(s) do not have the type the policy declares (refundAmount must be number, got null).",
+    expect(decide({ amount: null }).reason).toBe(
+      "Rejected: signal(s) do not have the type the policy declares (amount must be number, got null).",
     );
     expect(decide({ region: ["eu"] }).reason).toBe(
       "Rejected: signal(s) do not have the type the policy declares (region must be string, got array).",
@@ -79,25 +79,24 @@ describe("signal types are enforced before rules run", () => {
 
   it("names every mismatching signal", () => {
     expect(
-      decide({ refundAmount: "5", customerVerified: "yes", region: "eu" })
-        .reason,
+      decide({ amount: "5", customerVerified: "yes", region: "eu" }).reason,
     ).toBe(
-      "Rejected: signal(s) do not have the type the policy declares (refundAmount must be number, got string, customerVerified must be boolean, got string).",
+      "Rejected: signal(s) do not have the type the policy declares (amount must be number, got string, customerVerified must be boolean, got string).",
     );
   });
 
   it("correctly typed signals reach the rules", () => {
-    expect(decide({ refundAmount: 150000 })).toMatchObject({
+    expect(decide({ amount: 150000 })).toMatchObject({
       outcome: "REJECT",
       matchedRuleId: "reject-large",
     });
     expect(
-      decide({ refundAmount: 50, customerVerified: false, region: "eu" }),
+      decide({ amount: 50, customerVerified: false, region: "eu" }),
     ).toMatchObject({ outcome: "APPROVE", matchedRuleId: "approve-rest" });
   });
 
   it("an absent signal is not a type violation: it is refused as a missing fact", () => {
-    for (const signals of [{}, { refundAmount: undefined }]) {
+    for (const signals of [{}, { amount: undefined }]) {
       const decision = decide(signals);
       expect(decision.matchedRuleId).toBe("missing-fact");
       expect(decision.reason).not.toMatch(/do not have the type/);
@@ -105,9 +104,7 @@ describe("signal types are enforced before rules run", () => {
   });
 
   it("a signal the schema does not declare is not checked", () => {
-    expect(decide({ note: 12, refundAmount: 5 }).matchedRuleId).toBe(
-      "approve-rest",
-    );
+    expect(decide({ note: 12, amount: 5 }).matchedRuleId).toBe("approve-rest");
   });
 
   it("a policy without signalsSchema is evaluated as before", () => {
@@ -116,13 +113,13 @@ describe("signal types are enforced before rules run", () => {
     } & Record<string, unknown>;
     const decision = engine.evaluate(
       rest as unknown as Policy,
-      { refundAmount: "150000" } as unknown as PolicySignals,
+      { amount: "150000" } as unknown as PolicySignals,
     );
     expect(decision.matchedRuleId).toBe("approve-rest");
   });
 
   it("an inherited property is not read as a signal", () => {
-    const signals = Object.create({ refundAmount: "1" }) as PolicySignals;
+    const signals = Object.create({ amount: "1" }) as PolicySignals;
     expect(findSignalTypeViolations(refundPolicy, signals)).toEqual([]);
   });
 });

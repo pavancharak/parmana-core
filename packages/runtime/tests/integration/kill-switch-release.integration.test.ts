@@ -49,9 +49,9 @@ describe("Runtime release refused by a kill switch", () => {
         signals: {
           vendorVerified: true,
           invoiceVerified: true,
-          paymentApproved: true,
+          approved: true,
           sufficientFunds: true,
-          paymentAmount: 5000,
+          amount: 5000,
           riskScore: 10,
           vendorId: "vendor://payments",
         },
@@ -60,7 +60,7 @@ describe("Runtime release refused by a kill switch", () => {
         intent: {
           intentId: "intent-001",
           authorizationId: "authorization-001",
-          action: "payments:execute",
+          action: "workflow:execute",
           target: "vendor://payments",
           parameters: { amount: 5000 },
           createdAt: new Date(),

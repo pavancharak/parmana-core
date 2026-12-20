@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="index.html">Parmana developer portal</a></li><li><a href="overview.html">Overview</a></li><li><a href="getting-started.html" aria-current="page">Getting started</a></li><li><a href="faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="architecture.html">Architecture</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="security/key-management.html">Key management</a></li><li><a href="policies/index.html">Policy management</a></li><li><a href="policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="security/index.html">Security and cryptographic verification</a></li><li><a href="security/evidence-verification.html">Evidence verification</a></li><li><a href="security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="architecture.html">Architecture</a></li><li><a href="glossary.html">Glossary</a></li><li><a href="security/key-management.html">Key management</a></li><li><a href="policies/index.html">Policy management</a></li><li><a href="policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="security/index.html">Security and cryptographic verification</a></li><li><a href="security/evidence-verification.html">Evidence verification</a></li><li><a href="security/schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="tutorials/index.html">Tutorials</a></li><li><a href="tutorials/maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="tutorials/transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="tutorials/refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="tutorials/nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="tutorials/python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="tutorials/ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="tutorials/fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="api/index.html">REST API reference</a></li><li><a href="api/endpoints.html">Core endpoints</a></li><li><a href="api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="sdk/index.html">SDKs and packages</a></li><li><a href="sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="sdk/python.html">Python SDK: parmana</a></li><li><a href="sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="sdk/python-method-index.html">Python SDK method index</a></li><li><a href="packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -152,7 +152,7 @@ print(caller.caller_id, caller.allowed_capabilities)</code></pre></div>
 <p>This step is performed by the example. Run it once from the repository root:</p>
 <div class="code"><div class="code-bar"><span>bash</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-bash">npx tsx docs/developer-portal/examples/governed-quickstart/typescript/governed-flow.ts</code></pre></div>
 <p>Its output, in order:</p>
-<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">1. maker proposes vendor-payment@2.1.0
+<div class="code"><div class="code-bar"><span>text</span><button type="button" class="copy" aria-label="Copy code">Copy</button></div><pre><code class="language-text">1. maker proposes disbursement@2.1.0
    pending change: &lt;id&gt;
 2. maker tries to approve its own change (expected to be refused)
    refused as expected: AuthorizationError (HTTP 403): ... may not also approve or reject it (checker).
@@ -213,15 +213,15 @@ const transaction = createBusinessTransaction({
   action: "test:fixture-execute",
   target: "vendor://payments",
   parameters: { amount: 250, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.1", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.1", schemaVersion: "1.0.0" },
   signals: {
     humanApproved: true,
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 250, // must equal parameters.amount
+    amount: 250, // must equal parameters.amount
     riskScore: 5,
     vendorId: "vendor://payments", // must equal target
   },
@@ -258,7 +258,7 @@ exit 0
 == record with the amount changed (expect valid: false, exit 1)
 {"valid":false,"coverage":"legacy","errors":["trustRecordHash mismatch: ...", ...],...}
 exit 1 (rejected, as expected)</code></pre></div>
-<p><strong>Read the <code>coverage</code> field.</strong> <code>legacy</code> means the record is a schema version 2 record, which signs only seven top-level fields. The default configuration produces that version, and the hybrid configuration with schema version 3 produces <code>full</code> (see <a href="security/index.html#schema-versions-and-coverage">Security</a>). The standalone verifier refuses it unless you set <code>allowLegacyV2</code> and <code>allowLegacyOnly</code> in the trust file, and the script does that deliberately. The SDK&#39;s offline check reports <code>valid: true</code> for it, so your code must check <code>coverage</code> itself if it needs every field covered. The full rules are in <a href="security/evidence-verification.html">Evidence verification</a>.</p>
+<p><strong>Read the <code>coverage</code> field.</strong> <code>legacy</code> means the record is a schema version 2 record, written by a build before decision D24, which signs only seven top-level fields. This build writes schema version 3, which gives <code>full</code> (see <a href="security/index.html#schema-versions-and-coverage">Security</a>). The standalone verifier refuses schema 2 records. The SDK&#39;s offline check reports <code>valid: true</code> for a schema 2 record, so your code must check <code>coverage</code> itself if it needs every field covered. The full rules are in <a href="security/evidence-verification.html">Evidence verification</a>.</p>
 <h2 id="8-where-to-go-next">8. Where to go next<a class="anchor" href="#8-where-to-go-next" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>Build an integration: <a href="tutorials/nodejs-integration.html">Node.js</a>, <a href="tutorials/python-integration.html">Python</a>, or <a href="tutorials/fintech-integration.html">Fintech</a>.</li>

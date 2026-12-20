@@ -5,15 +5,15 @@
     "decisionId": "2164c336-403e-4149-861e-d7413983f1cd",
     "intentId": "34c30cc0-932f-454b-ad6c-d39aef3ea6bd",
     "policy": {
-      "name": "customer-refund",
+      "name": "release-with-approval",
       "version": "1.2.0",
       "schemaVersion": "1.0.0"
     },
     "signals": {
-      "refundEligible": true,
+      "eligible": true,
       "managerApproved": true,
       "fraudCheckPassed": true,
-      "refundAmount": 500,
+      "amount": 500,
       "approvalArtifact": {
         "payload": {
           "version": 1,
@@ -24,7 +24,7 @@
           },
           "issuedAt": "2026-10-10T19:13:30.553Z",
           "expiresAt": "2026-10-10T19:28:30.553Z",
-          "capability": "paytm:refund",
+          "capability": "billing:adjust",
           "resourceId": "order-eval-1",
           "scope": {
             "field": "value",

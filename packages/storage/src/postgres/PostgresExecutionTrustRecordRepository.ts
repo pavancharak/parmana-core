@@ -61,6 +61,9 @@ export class PostgresExecutionTrustRecordRepository implements ExecutionTrustRec
         ? JSON.stringify(record.evidenceAnchor)
         : null,
       record.hashAlgorithm ?? null,
+      record.approvals !== undefined && record.approvals.length > 0
+        ? JSON.stringify(record.approvals)
+        : null,
     ]);
 
     return record;
@@ -117,6 +120,9 @@ export class PostgresExecutionTrustRecordRepository implements ExecutionTrustRec
         : {}),
       ...(header.evidence_anchor_json != null
         ? { evidenceAnchor: header.evidence_anchor_json }
+        : {}),
+      ...(header.approvals_json != null
+        ? { approvals: header.approvals_json }
         : {}),
       ...(header.hash_algorithm != null
         ? { hashAlgorithm: header.hash_algorithm }
@@ -229,9 +235,9 @@ const INSERT_TRUST_RECORD_SQL = `
     (trust_record_id, business_transaction_id, transaction_json,
      trust_record_hash, created_at, updated_at,
      authorization_json, schema_version, signatures_json, evidence_anchor_json,
-     hash_algorithm)
+     hash_algorithm, approvals_json)
   VALUES
-    ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9::jsonb, $10::jsonb, $11)
+    ($1, $2, $3::jsonb, $4, $5, $6, $7::jsonb, $8, $9::jsonb, $10::jsonb, $11, $12::jsonb)
 `;
 
 const SELECT_HEADER_SQL = `
@@ -301,4 +307,5 @@ interface TrustRecordHeaderRow {
   readonly signatures_json?: ExecutionTrustRecord["signatures"] | null;
   readonly evidence_anchor_json?: ExecutionTrustRecord["evidenceAnchor"] | null;
   readonly hash_algorithm?: ExecutionTrustRecord["hashAlgorithm"] | null;
+  readonly approvals_json?: ExecutionTrustRecord["approvals"] | null;
 }

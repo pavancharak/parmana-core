@@ -60,7 +60,7 @@
 | `authorityGrantChanges` | `authorityGrantChanges(status?: PendingPolicyChangeStatus): Promise<AuthorityGrantChange[]>` | GET | `/authority-grants/changes` |
 | `approveAuthorityGrantChange` | `approveAuthorityGrantChange(changeId: string, stepUpAuthorization: PolicyChangeStepUpAuthorization): Promise<AuthorityGrantChange>` | POST | `/authority-grants/changes/{param}/approve` |
 | `rejectAuthorityGrantChange` | `rejectAuthorityGrantChange(changeId: string, rejectionReason: string, stepUpAuthorization: PolicyChangeStepUpAuthorization): Promise<AuthorityGrantChange>` | POST | `/authority-grants/changes/{param}/reject` |
-| `decidePolicyV2` | `decidePolicyV2(request: PolicyV2DecisionRequest): Promise<PolicyV2Decision>` | POST | `/v2/decisions` |
+| `decidePolicyV2` | `decidePolicyV2(request: PolicyV2DecisionRequest, options?: { idempotencyKey?: string }): Promise<PolicyV2Decision>` | POST | `/v2/decisions` |
 | `policyV2Review` | `policyV2Review(itemId: string): Promise<PolicyV2ReviewView>` | GET | `/v2/reviews/{param}` |
 | `decidePolicyV2Review` | `decidePolicyV2Review(itemId: string, decision: PolicyV2ReviewDecisionValue): Promise<PolicyV2ReviewDecision>` | POST | `/v2/reviews/{param}/decision` |
 | `policyV2Replay` | `policyV2Replay(recordId: string): Promise<PolicyV2ReplayResult>` | GET | `/v2/evidence/{param}/replay` |

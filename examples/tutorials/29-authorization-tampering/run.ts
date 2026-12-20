@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import {
   AuthorizationVerifier,
   CryptoBootstrap,
@@ -50,9 +51,9 @@ async function main(): Promise<void> {
   // Tamper with the payload
   //
   const tampered = {
-    ...context.authorization,
+    ...version1Authorization(context.authorization),
     payload: {
-      ...context.authorization.payload,
+      ...version1Authorization(context.authorization).payload,
       policyVersion: "2.0.1",
     },
   };
@@ -65,7 +66,9 @@ async function main(): Promise<void> {
   //
   const keyProvider = new FileKeyProvider();
 
-  const publicKey = await keyProvider.getPublicKey(context.authorization.keyId);
+  const publicKey = await keyProvider.getPublicKey(
+    version1Authorization(context.authorization).keyId,
+  );
 
   //
   // Verify

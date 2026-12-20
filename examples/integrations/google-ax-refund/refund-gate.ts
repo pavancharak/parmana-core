@@ -13,7 +13,10 @@ import {
   TrustedSignalResolver,
   type BusinessSignalSource,
 } from "@parmana/runtime";
-import { BusinessValidationStatus, type SignedApproval } from "@parmana/shared";
+import {
+  BusinessValidationStatus,
+  type AnySignedApproval,
+} from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,9 +24,9 @@ import { join } from "node:path";
 /**
  * The Parmana side of the refund integration.
  *
- * It applies the live payment-refund policy and the approval rules, in the
+ * It applies the live release-with-approval policy and the approval rules, in the
  * order RuntimeEngine runs them: the payment source first (the policy's
- * paymentRefundable fact is taken from the source, never from the caller),
+ * eligible fact is taken from the source, never from the caller),
  * then the policy, then the approval check. The approval is checked again at
  * release, without being used up. It never calls a business system.
  *
@@ -31,7 +34,7 @@ import { join } from "node:path";
  * it is the payment provider's signal service, registered with Parmana.
  */
 
-export const REFUND_ACTION = "payments:refund";
+export const REFUND_ACTION = "billing:adjust";
 
 export type IssuerRegistry = ConstructorParameters<
   typeof ApprovalVerifier
@@ -43,7 +46,7 @@ export interface RefundRequest {
   /** The payment to refund, as the Intent target, for example "payments/pay_ABC123". */
   readonly target: string;
   readonly amount: number;
-  readonly approval?: SignedApproval;
+  readonly approval?: AnySignedApproval;
 }
 
 export interface GateDecision {
@@ -56,7 +59,13 @@ export interface GateDecision {
 export function loadRefundPolicy(repoRoot: string): Policy {
   const policy = JSON.parse(
     readFileSync(
-      join(repoRoot, "policies", "payment-refund", "1.0.0", "policy.json"),
+      join(
+        repoRoot,
+        "policies",
+        "release-with-approval",
+        "1.0.0",
+        "policy.json",
+      ),
       "utf8",
     ),
   ) as Policy;
@@ -66,8 +75,8 @@ export function loadRefundPolicy(repoRoot: string): Policy {
 
 function signalsFor(refund: RefundRequest): PolicySignals {
   return {
-    refundAmount: refund.amount,
-    managerApproved: refund.approval !== undefined,
+    amount: refund.amount,
+    signedApproval: refund.approval !== undefined,
     // Arrives over HTTP as JSON inside the request's signals.
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),
@@ -121,7 +130,7 @@ export class RefundGate {
         target: refund.target,
         parameters: { amount: refund.amount },
       },
-      proposedSignals: { refundAmount: refund.amount },
+      proposedSignals: { amount: refund.amount },
     });
 
     if (resolved.assessment.status !== BusinessValidationStatus.VALID) {

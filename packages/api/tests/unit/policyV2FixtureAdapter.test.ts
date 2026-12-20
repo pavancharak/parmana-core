@@ -40,10 +40,13 @@ const options: FixtureSourceOptions = {
 
 const query = {
   source: "accounts",
+  signalKey: "invoiceAmount",
   claim: "invoice.amount",
   subject: "INV-100",
   action: "erp:invoice-pay",
   transactionId: "txn-1",
+  nonce: "query-nonce-1",
+  expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
 };
 
 function verify(
@@ -68,7 +71,11 @@ function verify(
 describe("fixture adapter: a valid answer", () => {
   it("signs an answer the verifier accepts, with the value the invoice holds", async () => {
     const answer = answerFixtureQuery(query, options);
-    expect(await verify(answer)).toEqual({ ok: true, value: 1200 });
+    expect(await verify(answer)).toMatchObject({
+      ok: true,
+      status: "observed",
+      value: 1200,
+    });
   });
 
   it("states the unit for an amount, and no unit for a vendor claim", () => {
@@ -77,15 +84,15 @@ describe("fixture adapter: a valid answer", () => {
       { ...query, claim: "vendor.status" },
       options,
     );
-    expect(amount.payload.unit).toBe("USD");
-    expect(status.payload.unit).toBeUndefined();
-    expect(status.payload.value).toBe("active");
+    expect(amount.answer.unit).toBe("USD");
+    expect(status.answer.unit).toBeUndefined();
+    expect(status.answer.value).toBe("active");
   });
 
-  it("gives every answer a new nonce", () => {
-    const first = answerFixtureQuery(query, options);
-    const second = answerFixtureQuery(query, options);
-    expect(first.payload.nonce).not.toBe(second.payload.nonce);
+  it("echoes the query's nonce, so each answer is bound to its query", () => {
+    const answer = answerFixtureQuery(query, options);
+    expect(answer.answer.nonce).toBe(query.nonce);
+    expect(answer.answer.signalKey).toBe(query.signalKey);
   });
 });
 
@@ -163,7 +170,7 @@ describe("fixture adapter: each refusal the verifier produces", () => {
 
   it("UNSIGNED: an answer with no signature", async () => {
     const answer = answerFixtureQuery(query, options);
-    expect(await verify({ payload: answer.payload })).toMatchObject({
+    expect(await verify({ answer: answer.answer })).toMatchObject({
       ok: false,
       code: "UNSIGNED",
     });
@@ -187,5 +194,8 @@ describe("fixture adapter: refusals it gives instead of a value", () => {
     expect(() => answerFixtureQuery({ source: "accounts" }, options)).toThrow(
       "The query is not valid.",
     );
+    expect(() =>
+      answerFixtureQuery({ ...query, nonce: undefined }, options),
+    ).toThrow("The query is not valid.");
   });
 });

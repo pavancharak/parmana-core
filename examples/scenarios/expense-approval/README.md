@@ -48,7 +48,6 @@ Receipt generated
 
 | File               | Purpose                               |
 | ------------------ | ------------------------------------- |
-| `policy.json`      | Expense Approval Policy Reference     |
 | `transaction.json` | Expense Approval Business Transaction |
 | `run.ts`           | Executes the complete workflow        |
 
@@ -89,7 +88,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- expense-approval
+npm run examples -- expense-approval
 ```
 
 or

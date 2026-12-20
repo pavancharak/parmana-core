@@ -25,14 +25,23 @@ export class PolicyV2Api {
   /**
    * Runs and records a decision under policy version 2. Maps to
    * POST /v2/decisions. The caller must be authenticated.
+   *
+   * Pass an idempotencyKey to make a retry safe: the first decision under a key
+   * is stored, and a retry with the same key and request returns it without
+   * recording a second decision. Use a new key for a new request. 1 to 200
+   * characters: letters, digits, ".", ":", "_" or "-".
    */
   public async decide(
     request: PolicyV2DecisionRequest,
+    options: { readonly idempotencyKey?: string } = {},
   ): Promise<PolicyV2Decision> {
     const response = await this.transport.send<PolicyV2Decision>({
       method: "POST",
       path: "/v2/decisions",
       body: request,
+      ...(options.idempotencyKey !== undefined
+        ? { headers: { "Idempotency-Key": options.idempotencyKey } }
+        : {}),
     });
 
     return response.body;

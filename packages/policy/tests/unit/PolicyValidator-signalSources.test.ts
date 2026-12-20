@@ -17,7 +17,7 @@ import type {
 
 const SOURCE: SignalSourceDeclaration = {
   source: "orders-system",
-  claim: "refund.eligible",
+  claim: "subject.eligible",
   subject: "parameters.orderId",
   maxAgeSeconds: 60,
 };
@@ -27,11 +27,11 @@ function policy(overrides: Partial<Policy> = {}): Policy {
     policyId: "refund",
     policyVersion: "1.0.0",
     schemaVersion: "1.0.0",
-    signalSources: { refundEligible: SOURCE },
+    signalSources: { eligible: SOURCE },
     rules: [
       {
         id: "reject-ineligible",
-        condition: { fact: "refundEligible", operator: "eq", value: false },
+        condition: { fact: "eligible", operator: "eq", value: false },
         outcome: { action: PolicyAction.REJECT, reason: "not eligible" },
       },
     ],
@@ -41,7 +41,7 @@ function policy(overrides: Partial<Policy> = {}): Policy {
 
 function withSource(declaration: unknown): Policy {
   return policy({
-    signalSources: { refundEligible: declaration as SignalSourceDeclaration },
+    signalSources: { eligible: declaration as SignalSourceDeclaration },
   });
 }
 
@@ -91,15 +91,15 @@ describe("PolicyValidator signalSources", () => {
     ],
     [
       "no rule reads the fact",
-      policy({ signalSources: { refundEligible: SOURCE, unused: SOURCE } }),
+      policy({ signalSources: { eligible: SOURCE, unused: SOURCE } }),
     ],
     [
       "the fact is also bound to the Intent",
-      policy({ boundSignals: { refundEligible: "parameters.eligible" } }),
+      policy({ boundSignals: { eligible: "parameters.eligible" } }),
     ],
     [
       "the fact is also given an unbound reason",
-      policy({ unboundSignalReasons: { refundEligible: "caller says so" } }),
+      policy({ unboundSignalReasons: { eligible: "caller says so" } }),
     ],
   ])("refuses a policy where %s", (_, invalid) => {
     expect(() => validator.validate(invalid)).toThrow(
@@ -112,7 +112,7 @@ describe("PolicyValidator signalSources", () => {
       validator.validate(
         policy({
           signalSources: {
-            refundEligible: { ...SOURCE, parameters: ["amount", "currency"] },
+            eligible: { ...SOURCE, parameters: ["amount", "currency"] },
           },
         }),
       ),
@@ -137,7 +137,7 @@ describe("PolicyValidator signalSources", () => {
     (_label, parameters, message) => {
       const invalid = policy({
         signalSources: {
-          refundEligible: {
+          eligible: {
             ...SOURCE,
             parameters: parameters as unknown as string[],
           },
@@ -149,7 +149,7 @@ describe("PolicyValidator signalSources", () => {
 
   it("refuses a fact that is both sourced and approval backed", () => {
     const invalid = policy({
-      approvalSignals: { refundEligible: { resourceId: "parameters.orderId" } },
+      approvalSignals: { eligible: { resourceId: "parameters.orderId" } },
     });
 
     expect(() => validator.validate(invalid)).toThrow(/contradictory/);
@@ -159,7 +159,7 @@ describe("PolicyValidator signalSources", () => {
 describe("describePolicySignalRequirements sourced", () => {
   it("tells the caller which facts the server establishes itself", () => {
     expect(describePolicySignalRequirements(policy()).sourced).toEqual({
-      refundEligible: SOURCE,
+      eligible: SOURCE,
     });
   });
 

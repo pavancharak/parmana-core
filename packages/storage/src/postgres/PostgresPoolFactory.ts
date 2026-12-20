@@ -133,12 +133,10 @@ export class PostgresPoolFactory {
       );
     }
 
-    // A database on this machine (the local Docker Postgres) does not use
-    // TLS, so the CA check is skipped for it. The CA still applies to every
-    // other host, so production verification is unchanged.
-    const tls = isLoopbackUrl(connectionString)
-      ? {}
-      : databaseSslOptions(process.env);
+    // A configured CA is always applied, including for a database on this
+    // machine. Without one, the pool uses the sslmode in DATABASE_URL as before,
+    // so the local Docker Postgres still runs without TLS.
+    const tls = databaseSslOptions(process.env);
 
     this.pool = new Pool({
       connectionString: tls.ssl

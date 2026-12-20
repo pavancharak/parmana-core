@@ -53,6 +53,18 @@ from .execution_authorization import (
     AuthorizationGrantBound,
     ExecutionAuthorizationPayload,
     SignedExecutionAuthorization,
+    ExecutionAuthorizationPayloadV2,
+    SignedExecutionAuthorizationV2,
+    SignedSourceAnswerRecord,
+)
+from .approval_artifact import (
+    ApprovalScopeComparator,
+    ApprovalScope,
+    ApprovalArtifactIssuer,
+    ApprovalPayload,
+    SignedApproval,
+    ApprovalPayloadV3,
+    SignedApprovalV3,
 )
 from .refusal_record import (
     RefusalIntentSnapshot,
@@ -70,6 +82,11 @@ from .policy_change import PendingPolicyChangeStatus, PendingPolicyChange
 from .replay_result import ReplayResult
 
 __all__ = [
+    "ApprovalArtifactIssuer",
+    "ApprovalPayload",
+    "ApprovalPayloadV3",
+    "ApprovalScope",
+    "ApprovalScopeComparator",
     "Authority",
     "AuthorityAssessment",
     "AuthorityGrantLimit",
@@ -93,6 +110,7 @@ __all__ = [
     "ExecutionAssessment",
     "ExecutionAssessmentStatus",
     "ExecutionAuthorizationPayload",
+    "ExecutionAuthorizationPayloadV2",
     "ExecutionCorrespondence",
     "ExecutionEvidence",
     "ExecutionIntent",
@@ -118,7 +136,11 @@ __all__ = [
     "Signature",
     "SignatureAlgorithm",
     "SignatureEntry",
+    "SignedApproval",
+    "SignedApprovalV3",
     "SignedExecutionAuthorization",
+    "SignedExecutionAuthorizationV2",
+    "SignedSourceAnswerRecord",
     "TrustedSignal",
     "TrustedSignalIntegrityProof",
     "Verification",

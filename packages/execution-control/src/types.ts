@@ -2,7 +2,7 @@ import type {
   ExecutableContent,
   ExecutionResult,
   ReleaseApproval,
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
 } from "@parmana/shared";
 
 export interface GatewayIdentity {
@@ -31,7 +31,7 @@ export interface GatewaySession {
 }
 
 export interface GatewayExecutionRequest {
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly executableContent: Readonly<ExecutableContent>;
   readonly verifiedTransaction: VerifiedTransaction;
   readonly executionTimestamp: string;
@@ -61,7 +61,7 @@ export interface CredentialVault {
  * release; every other connector ignores them.
  */
 export interface ConnectorReleaseInput {
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly approvals: readonly ReleaseApproval[];
 }
 
@@ -77,7 +77,18 @@ export interface SecureConnector {
   readonly connectorId: string;
   readonly capabilities: readonly string[];
   readonly identity: ConnectorIdentity;
-  execute(request: GatewayExecutionRequest): Promise<ExecutionResult>;
+
+  /**
+   * Runs the request. `gatewayAuthentication` is the attestation minted for
+   * this request (bound to its authorization id), passed by the execution
+   * control that already verified it. A connector must check that value, not a
+   * value stored at registration: a registration-time attestation expires, and
+   * the check would then refuse every later call.
+   */
+  execute(
+    request: GatewayExecutionRequest,
+    gatewayAuthentication: unknown,
+  ): Promise<ExecutionResult>;
 }
 
 export interface ConnectorRegistry {
@@ -97,7 +108,7 @@ export interface ConnectorAuthenticator {
   authenticateGateway(
     identity: GatewayIdentity,
     authentication: unknown,
-  ): boolean;
+  ): Promise<boolean>;
   authenticateConnector(identity: ConnectorIdentity): boolean;
 }
 
@@ -121,7 +132,8 @@ export interface ConnectorPolicy {
 export type { ExecutionAuditEvent, ExecutionAuditSink } from "@parmana/shared";
 
 export interface ExecutionRelease {
-  readonly authorization: SignedExecutionAuthorization;
+  /** Either envelope version (D29). */
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly executableContent: Readonly<ExecutableContent>;
   readonly verifiedTransaction: VerifiedTransaction;
   readonly executionTimestamp: string;

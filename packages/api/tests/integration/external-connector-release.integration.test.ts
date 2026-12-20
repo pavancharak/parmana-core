@@ -175,7 +175,7 @@ async function releaseFor(
     60,
   );
 
-  const attestation = new GatewayAttestationSigner(
+  const attestation = await new GatewayAttestationSigner(
     new SystemClock(),
     new RandomIdGenerator(),
   ).sign(
@@ -218,7 +218,7 @@ function content(
   };
 }
 
-function control(
+async function control(
   repository: ExternalConnectorRepository,
   transport: ReleaseTransport,
 ) {
@@ -249,10 +249,9 @@ describe("External connector release through the production bootstrap", () => {
     const request = content("erp:create-invoice");
     const { release, attestation } = await releaseFor(request);
 
-    const result = await control(repository, transport).execute(
-      release,
-      attestation,
-    );
+    const result = await (
+      await control(repository, transport)
+    ).execute(release, attestation);
 
     expect(result.success).toBe(true);
     expect(seen).toHaveLength(1);
@@ -284,7 +283,7 @@ describe("External connector release through the production bootstrap", () => {
     );
 
     await expect(
-      control(repository, transport).execute(release, attestation),
+      (await control(repository, transport)).execute(release, attestation),
     ).rejects.toBeInstanceOf(ConnectorNotRegisteredError);
     expect(seen).toHaveLength(0);
   });
@@ -293,7 +292,7 @@ describe("External connector release through the production bootstrap", () => {
     const repository = new MemoryExternalConnectorRepository();
     await register(repository, "erp:create-invoice");
     const first = endpoint();
-    const executionControl = control(repository, first.transport);
+    const executionControl = await control(repository, first.transport);
 
     const one = await releaseFor(content("erp:create-invoice"));
     await executionControl.execute(one.release, one.attestation);
@@ -312,7 +311,7 @@ describe("External connector release through the production bootstrap", () => {
     const moved = "https://erp2.example.com/parmana/release";
     await register(repository, "erp:create-invoice", moved);
     const second = endpoint(moved);
-    const movedControl = control(repository, second.transport);
+    const movedControl = await control(repository, second.transport);
 
     const three = await releaseFor(content("erp:create-invoice"));
     const result = await movedControl.execute(three.release, three.attestation);
@@ -330,7 +329,7 @@ describe("External connector release through the production bootstrap", () => {
     );
 
     await expect(
-      control(repository, transport).execute(release, attestation),
+      (await control(repository, transport)).execute(release, attestation),
     ).rejects.toThrow(/bankAccount/);
     expect(seen).toHaveLength(0);
   });
@@ -356,7 +355,10 @@ describe("External connector release through the production bootstrap", () => {
       content("erp:create-invoice"),
     );
 
-    const failure = control(failing, transport).execute(release, attestation);
+    const failure = (await control(failing, transport)).execute(
+      release,
+      attestation,
+    );
 
     await expect(failure).rejects.toThrow(/storage unreachable/);
     await expect(failure).rejects.not.toBeInstanceOf(
@@ -373,10 +375,9 @@ describe("External connector release through the production bootstrap", () => {
 
     // test:fixture-execute is the built in test connector: it answers,
     // and the registry never asks for a registration.
-    const result = await control(repository, transport).execute(
-      release,
-      attestation,
-    );
+    const result = await (
+      await control(repository, transport)
+    ).execute(release, attestation);
 
     expect(result.success).toBe(true);
     expect(seen).toHaveLength(0);

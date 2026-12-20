@@ -90,6 +90,25 @@ describe.skipIf(!databaseConfigured)(
       expect(await store.readEvidence()).toHaveLength(1);
     });
 
+    it("frees a key once its window has passed: the same key is then a new decision", async () => {
+      const first = await service().decide(FLAGGED, "partner-a", "pg-expiring");
+      // Expire the stored key as if the retention window had passed.
+      await pool.query(
+        "UPDATE policy_v2_idempotency SET expires_at = $1 WHERE idempotency_key = $2",
+        [new Date(NOW.getTime() - 1000).toISOString(), "pg-expiring"],
+      );
+
+      const after = await service().decide(FLAGGED, "partner-a", "pg-expiring");
+
+      expect(after.recordId).not.toBe(first.recordId);
+      expect(await store.readEvidence()).toHaveLength(2);
+      const rows = await pool.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM policy_v2_idempotency WHERE idempotency_key = $1",
+        ["pg-expiring"],
+      );
+      expect(rows.rows[0]!.n).toBe(1);
+    });
+
     it("refuses a key used for a different request, and records nothing", async () => {
       await service().decide(FLAGGED, "partner-a", "pg-reused");
 

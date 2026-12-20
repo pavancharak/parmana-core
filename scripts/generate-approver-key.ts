@@ -1,5 +1,9 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { approverKeyFileStem, generateApproverKeyPair } from "@parmana/crypto";
+import {
+  approverKeyFileStem,
+  generateApproverKeyPair,
+  type ApproverKeyAlgorithm,
+} from "@parmana/crypto";
 import { join } from "node:path";
 
 /**
@@ -20,6 +24,8 @@ import { join } from "node:path";
  *     --approver-id manager-priya \
  *     --key-id manager-priya-key-1 \
  *     --out-dir ~/.parmana
+ *
+ * --algorithm ed25519 (default) or ml-dsa-65 (FIPS 204) chooses the key type.
  */
 
 export interface ApproverKeyFiles {
@@ -44,6 +50,7 @@ export function generateApproverKey(
   outDir: string,
   approverId: string,
   keyId: string,
+  algorithm: ApproverKeyAlgorithm = "ed25519",
 ): ApproverKeyFiles {
   const files = approverKeyFileNames(outDir, approverId, keyId);
 
@@ -57,7 +64,7 @@ export function generateApproverKey(
     }
   }
 
-  const pair = generateApproverKeyPair();
+  const pair = generateApproverKeyPair(algorithm);
 
   writeFileSync(files.privateKeyPath, pair.privateKeyPem, { mode: 0o600 });
   writeFileSync(files.publicKeyPath, pair.publicKeyPem);
@@ -81,7 +88,15 @@ function main(args = process.argv.slice(2)): void {
     const keyId = argument(args, "--key-id");
     const outDir = argument(args, "--out-dir");
 
-    const files = generateApproverKey(outDir, approverId, keyId);
+    const algorithm = args.includes("--algorithm")
+      ? argument(args, "--algorithm")
+      : "ed25519";
+
+    if (algorithm !== "ed25519" && algorithm !== "ml-dsa-65") {
+      throw new Error("--algorithm must be ed25519 or ml-dsa-65.");
+    }
+
+    const files = generateApproverKey(outDir, approverId, keyId, algorithm);
 
     console.log();
     console.log(

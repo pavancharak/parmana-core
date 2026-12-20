@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { FileKeyProvider } from "@parmana/crypto";
 
 import { EnvelopeVerifier, MemoryNonceStore } from "@parmana/envelope-verifier";
@@ -42,7 +43,9 @@ async function main(): Promise<void> {
 
   const keyProvider = new FileKeyProvider();
 
-  const publicKey = await keyProvider.getPublicKey(context.authorization.keyId);
+  const publicKey = await keyProvider.getPublicKey(
+    version1Authorization(context.authorization).keyId,
+  );
 
   //
   // Shared nonce store

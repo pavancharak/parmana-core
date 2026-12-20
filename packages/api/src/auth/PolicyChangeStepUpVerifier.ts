@@ -1,7 +1,7 @@
 import type { KeyObject } from "node:crypto";
 
 import { PolicyChangeStepUpAuthorizationVerifier } from "@parmana/crypto";
-import type { PolicyChangeStepUpAuthorization } from "@parmana/shared";
+import type { AnyPolicyChangeStepUpAuthorization } from "@parmana/shared";
 import type { NonceStore } from "@parmana/envelope-verifier";
 
 const DEFAULT_MAX_TTL_SECONDS = 120;
@@ -74,7 +74,7 @@ export class PolicyChangeStepUpVerifier {
    * Runs every side-effect-free check. Never touches the nonce store.
    */
   async verifyChecks(
-    authorization: PolicyChangeStepUpAuthorization,
+    authorization: AnyPolicyChangeStepUpAuthorization,
     publicKey: KeyObject,
     expected: {
       readonly pendingPolicyChangeId: string;
@@ -137,7 +137,7 @@ export class PolicyChangeStepUpVerifier {
    * composition.
    */
   async consumeNonce(
-    authorization: PolicyChangeStepUpAuthorization,
+    authorization: AnyPolicyChangeStepUpAuthorization,
   ): Promise<boolean> {
     return this.nonceStore.checkAndRecord(
       authorization.payload.nonce,
@@ -152,7 +152,7 @@ export class PolicyChangeStepUpVerifier {
    * or expired envelope must not burn a nonce.
    */
   async verify(
-    authorization: PolicyChangeStepUpAuthorization,
+    authorization: AnyPolicyChangeStepUpAuthorization,
     publicKey: KeyObject,
     expected: {
       readonly pendingPolicyChangeId: string;

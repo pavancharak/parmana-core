@@ -110,16 +110,16 @@
         "decisionId": "3919f4b6-cbc8-44ec-a6a1-8887ee85f314",
         "intentId": "4ba6b14a-c593-4f5c-ab58-dcef38a29364",
         "policy": {
-          "name": "vendor-payment",
+          "name": "disbursement",
           "version": "2.0.0",
           "schemaVersion": "1.0.0"
         },
         "signals": {
           "vendorVerified": false,
           "invoiceVerified": true,
-          "paymentApproved": true,
+          "approved": true,
           "sufficientFunds": true,
-          "paymentAmount": 1000,
+          "amount": 1000,
           "riskScore": 5,
           "vendorId": "vendor://payments"
         },

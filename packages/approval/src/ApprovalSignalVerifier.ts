@@ -6,7 +6,7 @@ import {
   type SignalStateVerifier,
   type SignalStateViolation,
 } from "@parmana/policy";
-import type { SignedApproval } from "@parmana/shared";
+import type { AnySignedApproval } from "@parmana/shared";
 
 import type {
   ApprovalVerificationRequest,
@@ -26,7 +26,7 @@ export const APPROVAL_SCOPE_FIELD_RESOURCE_ID = "resourceId";
 
 interface PendingApproval {
   readonly signalKey: string;
-  readonly artifact: SignedApproval;
+  readonly artifact: AnySignedApproval;
   readonly request: ApprovalVerificationRequest;
 }
 
@@ -140,6 +140,7 @@ export class ApprovalSignalVerifier implements SignalStateVerifier {
         // Record who approved, for the caller. Only an approval that verified and was consumed is recorded.
         request.usedApprovals?.add({
           signalKey: approval.signalKey,
+          artifact: approval.artifact,
           approvalId: approval.artifact.payload.approvalId,
           approverId: approval.artifact.payload.issuer.approverId,
           keyId: approval.artifact.payload.issuer.keyId,

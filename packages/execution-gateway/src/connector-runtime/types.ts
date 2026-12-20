@@ -1,7 +1,7 @@
 import type {
   ExecutableContent,
   ExecutionResult,
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
 } from "@parmana/shared";
 
 import type { GatewayVerificationResult } from "../GatewayVerificationResult.js";
@@ -29,7 +29,7 @@ export interface GatewayExecutionRequest {
   readonly executionId: string;
   readonly connectorId: string;
   readonly transaction: Readonly<ExecutableContent>;
-  readonly authorization: SignedExecutionAuthorization;
+  readonly authorization: AnySignedExecutionAuthorization;
   readonly verification: GatewayVerificationResult;
 }
 

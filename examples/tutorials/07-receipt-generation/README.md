@@ -54,7 +54,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- 07-receipt-generation
+npm run examples -- 07-receipt-generation
 ```
 
 or

@@ -73,6 +73,7 @@ Parmana is configured through environment variables. The server reads them at st
 
 | Variable                                                          | Default                                     | Status                                   | Notes                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXECUTION_AUTHORIZATION_PAYLOAD_VERSION`                         | `1`                                         | Experimental                             | Signs new execution authorizations as version 1 (default) or version 2 (`2`). Version 2 is for the release that also ships the connectors.                                                                            |
 | `PARMANA_POLICY_V2_DECISIONS`                                     | off                                         | Experimental                             | Mounts the policy v2 decision routes (`/v2/...`). Read with `PARMANA_POLICY_V2_CAPABILITIES`, `PARMANA_POLICY_V2_SOURCE_URL` and `PARMANA_POLICY_V2_SOURCE_TOKEN` (the source token is required when the URL is set). |
 | `PARMANA_POLICY_V2_SNS_EVENTS`, `PARMANA_POLICY_V2_EVENTS_SECRET` | off                                         | Experimental                             | Event channels for the v2 surface.                                                                                                                                                                                    |
 | `EXECUTION_INTENTS_CHECK`                                         | per the example file                        | Experimental                             | Execution intents (ADR-0012). The example file says it is ignored in production, where the gate is always on.                                                                                                         |
@@ -132,7 +133,7 @@ DATABASE_URL=postgresql://…                      # a secret
 PARMANA_POLICY_DIR=/srv/parmana/policies
 PARMANA_KEY_DIR=/srv/parmana/keys                # or KEY_PROVIDER=aws-kms with its settings
 PARMANA_API_KEYS='[{"callerId":"…","keyHash":"…","allowedCapabilities":["…"]}]'
-POLICY_CHANGE_CHECKERS='{"vendor-payment":["…"]}'
+POLICY_CHANGE_CHECKERS='{"disbursement":["…"]}'
 CRYPTO_MODE=hybrid
 SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is always 3. Schema version 2 is discarded (decision D24); setting 2 is refused at start-up.

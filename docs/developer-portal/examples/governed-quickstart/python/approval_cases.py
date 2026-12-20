@@ -46,7 +46,7 @@ CONFIG_DIR = Path(
     )
 )
 ENDPOINT = os.environ.get("PARMANA_ENDPOINT", "http://localhost:3000")
-POLICY_NAME = "vendor-payment"
+POLICY_NAME = "disbursement"
 POLICY_VERSION = os.environ.get("GOVERNED_POLICY_VERSION", "2.1.0")
 
 
@@ -75,9 +75,9 @@ def request(transaction_id: str, approval_artifact: dict[str, Any] | None) -> An
         "humanApproved": approval_artifact is not None,
         "vendorVerified": True,
         "invoiceVerified": True,
-        "paymentApproved": True,
+        "approved": True,
         "sufficientFunds": True,
-        "paymentAmount": 1000,
+        "amount": 1000,
         "riskScore": 5,
         "vendorId": "vendor://payments",
     }

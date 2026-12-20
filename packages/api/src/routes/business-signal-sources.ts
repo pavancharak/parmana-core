@@ -26,6 +26,7 @@ import {
 import type { PolicyChangeStepUpVerifier } from "../auth/PolicyChangeStepUpVerifier.js";
 import type { CallerAuditSink } from "../auth/CallerAuditSink.js";
 import { businessSignalSourceRepository } from "../repositories.js";
+import { algorithmOfKey } from "@parmana/crypto";
 
 /**
  * Business signal sources registered without a deploy (RFC-0023 phase
@@ -94,13 +95,13 @@ function parseTimeoutMs(value: unknown): number {
 }
 
 /**
- * An Ed25519 public key in PEM, returned in the canonical SPKI PEM form
+ * An Ed25519 or ML-DSA-65 public key in PEM, returned in the canonical SPKI PEM form
  * so the stored key is exactly what the verifier will load.
  */
 function parsePublicKey(value: unknown): string {
   if (typeof value !== "string" || value.length > MAX_PUBLIC_KEY_LENGTH) {
     throw new InvalidSourceError(
-      `publicKeyPem must be an Ed25519 public key in PEM, at most ${MAX_PUBLIC_KEY_LENGTH} characters.`,
+      `publicKeyPem must be an Ed25519 or ML-DSA-65 public key in PEM, at most ${MAX_PUBLIC_KEY_LENGTH} characters.`,
     );
   }
 
@@ -114,8 +115,10 @@ function parsePublicKey(value: unknown): string {
     );
   }
 
-  if (key.asymmetricKeyType !== "ed25519") {
-    throw new InvalidSourceError("publicKeyPem must be an Ed25519 key.");
+  if (algorithmOfKey(key) === undefined) {
+    throw new InvalidSourceError(
+      "publicKeyPem must be an Ed25519 or ML-DSA-65 key.",
+    );
   }
 
   return key.export({ format: "pem", type: "spki" }).toString();

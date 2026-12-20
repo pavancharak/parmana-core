@@ -51,14 +51,15 @@ describe("Execution Failure", () => {
   it("marks execution as failed, with no fabricated success and no evidentiary artifacts, when the connector executor throws", async () => {
     let executorCalls = 0;
 
-    const { executionSystem, auditSink } = createInspectableExecutionSystem({
-      executor: {
-        async execute() {
-          executorCalls += 1;
-          throw new Error("simulated downstream connector failure");
+    const { executionSystem, auditSink } =
+      await createInspectableExecutionSystem({
+        executor: {
+          async execute() {
+            executorCalls += 1;
+            throw new Error("simulated downstream connector failure");
+          },
         },
-      },
-    });
+      });
 
     const application = createApplication(
       executionSystem,
@@ -153,7 +154,7 @@ describe("Execution Failure", () => {
   });
 
   it("fails deterministically across repeated attempts against the same failing connector (not flaky)", async () => {
-    const { executionSystem } = createInspectableExecutionSystem({
+    const { executionSystem } = await createInspectableExecutionSystem({
       executor: {
         async execute() {
           throw new Error("simulated downstream connector failure");

@@ -1,6 +1,6 @@
 import type { DecisionRequest } from "../RuntimeEngine.js";
 import {
-  SignedExecutionAuthorization,
+  AnySignedExecutionAuthorization,
   ExecutionTrustRecord,
 } from "@parmana/shared";
 
@@ -63,7 +63,7 @@ export interface RuntimeHook {
   afterAuthorization?(
     transaction: DecisionRequest,
     decision: PolicyDecision,
-    authorization: SignedExecutionAuthorization,
+    authorization: AnySignedExecutionAuthorization,
   ): Promise<void>;
 
   //

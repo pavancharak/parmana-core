@@ -1,5 +1,6 @@
 import { isPostgresStorage, loadConfig } from "@parmana/shared";
 
+import { assertDatabaseTlsConfigured } from "./assertDatabaseTlsConfigured.js";
 import { assertDatabaseUrlConfigured } from "./assertDatabaseUrlConfigured.js";
 
 /**
@@ -50,5 +51,7 @@ export function assertStorageConfigured(): void {
     assertDatabaseUrlConfigured(
       "Storage (business transactions / trust records)",
     );
+    // Production must verify the database certificate, not only encrypt the connection.
+    assertDatabaseTlsConfigured(process.env);
   }
 }

@@ -25,18 +25,21 @@ import {
   TrustedSignalResolver,
   type BusinessSignalSource,
 } from "@parmana/runtime";
-import { BusinessValidationStatus, type SignedApproval } from "@parmana/shared";
+import {
+  BusinessValidationStatus,
+  type AnySignedApproval,
+} from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 
 //
 // Refund a payment with a payment source that confirms the refund is
-// allowed. Uses the live policy policies/payment-refund/1.0.0/policy.json.
+// allowed. Uses the live policy policies/release-with-approval/1.0.0/policy.json.
 //
 // The policy needs two things the caller cannot declare:
-//   * paymentRefundable: a trusted source (named "razorpay" in the policy)
-//     must confirm the payment is refundable. Parmana asks the source
+//   * eligible: a trusted source (named "eligibility-source" in the policy)
+//     must confirm the payment is eligible. Parmana asks the source
 //     itself; the caller's signals do not count.
-//   * managerApproved: a signed approval from a manager, for this payment
+//   * signedApproval: a signed approval from a manager, for this payment
 //     and at least this amount, used once.
 //
 // The payment source here is a STAND-IN: an in-process table of payments,
@@ -56,24 +59,24 @@ const repoRoot = dirname(
 
 const policy = JSON.parse(
   readFileSync(
-    join(repoRoot, "policies", "payment-refund", "1.0.0", "policy.json"),
+    join(repoRoot, "policies", "release-with-approval", "1.0.0", "policy.json"),
     "utf8",
   ),
 ) as Policy;
 new PolicyValidator().validate(policy);
 
-const ACTION = "payments:refund";
+const ACTION = "billing:adjust";
 
 // The stand-in payment source. Keys are the Intent targets.
-const PAYMENTS: Record<string, { refundable: boolean }> = {
-  "payments/pay_ABC123": { refundable: true },
-  "payments/pay_DEF456": { refundable: false },
+const PAYMENTS: Record<string, { eligible: boolean }> = {
+  "payments/pay_ABC123": { eligible: true },
+  "payments/pay_DEF456": { eligible: false },
 };
 const OFFLINE_TARGET = "payments/pay_OFFLINE";
 
 const now = new Date();
 const paymentSource: BusinessSignalSource = {
-  name: "razorpay",
+  name: "eligibility-source",
   resolve: async (query) => {
     if (query.subject === OFFLINE_TARGET) {
       // The payment provider cannot be reached. Parmana fails closed.
@@ -85,7 +88,7 @@ const paymentSource: BusinessSignalSource = {
     }
     return {
       kind: "observed",
-      value: payment.refundable,
+      value: payment.eligible,
       sourceIdentity: "razorpay:stand-in",
       observedAt: now,
       validUntil: new Date(now.getTime() + 60_000),
@@ -122,7 +125,7 @@ let requestNumber = 0;
 interface RefundRequest {
   readonly target: string;
   readonly amount: number;
-  readonly approval?: SignedApproval;
+  readonly approval?: AnySignedApproval;
 }
 
 function verificationRequest(
@@ -154,7 +157,7 @@ async function decide(
       target: refund.target,
       parameters: { amount: refund.amount },
     },
-    proposedSignals: { refundAmount: refund.amount },
+    proposedSignals: { amount: refund.amount },
   });
 
   if (resolved.assessment.status !== BusinessValidationStatus.VALID) {
@@ -166,12 +169,12 @@ async function decide(
 
   // 2. The policy, with the trusted values and the caller's amount.
   const signals: PolicySignals = {
-    refundAmount: refund.amount,
+    amount: refund.amount,
     ...resolved.trustedValues,
     ...(refund.approval !== undefined && {
       approvalArtifact: JSON.parse(JSON.stringify(refund.approval)),
     }),
-    managerApproved: refund.approval !== undefined,
+    signedApproval: refund.approval !== undefined,
   };
   const decision = engine.evaluate(policy, signals);
 
@@ -204,7 +207,7 @@ async function decide(
 async function managerSigns(
   target: string,
   maxAmount: number,
-): Promise<SignedApproval> {
+): Promise<AnySignedApproval> {
   return new ApprovalArtifactSigner().sign(
     {
       ...MANAGER,
@@ -244,13 +247,13 @@ console.log(
 console.log();
 
 await step(
-  "1. A refund on a payment the source says is fully refunded: refused, the source does not confirm it is refundable",
+  "1. A refund on a payment the source says is fully refunded: refused, the source does not confirm it is eligible",
   { target: "payments/pay_DEF456", amount: 5_000 },
   false,
 );
 
 await step(
-  "2. A refund on a refundable payment with no manager approval: refused, neither tier applies",
+  "2. A refund on a eligible payment with no manager approval: refused, neither tier applies",
   { target: "payments/pay_ABC123", amount: 5_000 },
   false,
 );

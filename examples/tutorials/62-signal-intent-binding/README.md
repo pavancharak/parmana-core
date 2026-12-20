@@ -16,7 +16,7 @@ This is not a hypothetical concern. It closes a real, previously live gap: a cal
 
 ```json
 "boundSignals": {
-  "paymentAmount": "parameters.amount",
+  "amount": "parameters.amount",
   "vendorId": "target"
 }
 ```

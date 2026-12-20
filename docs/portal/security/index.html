@@ -28,7 +28,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Documentation navigation">
 <div class="nav-group"><div class="nav-title">Get started</div><ul><li><a href="../index.html">Parmana developer portal</a></li><li><a href="../overview.html">Overview</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="../faq.html">Frequently asked questions</a></li></ul></div>
-<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/payment-refund-coverage.html">Coverage of the production policy</a></li><li><a href="index.html" aria-current="page">Security and cryptographic verification</a></li><li><a href="evidence-verification.html">Evidence verification</a></li><li><a href="schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
+<div class="nav-group"><div class="nav-title">Concepts</div><ul><li><a href="../architecture.html">Architecture</a></li><li><a href="../glossary.html">Glossary</a></li><li><a href="key-management.html">Key management</a></li><li><a href="../policies/index.html">Policy management</a></li><li><a href="../policies/release-with-approval-coverage.html">Coverage of the production policy</a></li><li><a href="index.html" aria-current="page">Security and cryptographic verification</a></li><li><a href="evidence-verification.html">Evidence verification</a></li><li><a href="schema-v3.html">Schema version 3: whole-record signatures, the cutover and the rollout</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">Tutorials</div><ul><li><a href="../tutorials/index.html">Tutorials</a></li><li><a href="../tutorials/maker-checker.html">Tutorial: maker-checker approval of a policy change</a></li><li><a href="../tutorials/transaction-limits.html">Tutorial: enforce transaction limits</a></li><li><a href="../tutorials/refund-authorization.html">Tutorial: authorize a refund</a></li><li><a href="../tutorials/nodejs-integration.html">Tutorial: integrate Parmana into a Node.js service</a></li><li><a href="../tutorials/python-integration.html">Tutorial: integrate Parmana into a Python application</a></li><li><a href="../tutorials/ai-agents.html">Tutorial: let an AI agent act through Parmana</a></li><li><a href="../tutorials/fintech-integration.html">Tutorial: gate vendor payments in a fintech application</a></li><li><a href="../examples/index.html">Runnable examples</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">API reference</div><ul><li><a href="../api/index.html">REST API reference</a></li><li><a href="../api/endpoints.html">Core endpoints</a></li><li><a href="../api/endpoint-index.html">Endpoint index</a></li></ul></div>
 <div class="nav-group"><div class="nav-title">SDKs and packages</div><ul><li><a href="../sdk/index.html">SDKs and packages</a></li><li><a href="../sdk/typescript.html">TypeScript SDK: @parmana/sdk</a></li><li><a href="../sdk/python.html">Python SDK: parmana</a></li><li><a href="../sdk/cli.html">Operator CLI: @parmana/cli (parmana-ops)</a></li><li><a href="../sdk/verifier.html">Offline verifier: @parmana/verifier and parmana-verifier</a></li><li><a href="../sdk/connector-sdk.html">Connector SDK: @parmana/connector-sdk and parmana-connector-sdk</a></li><li><a href="../sdk/typescript-method-index.html">TypeScript SDK method index</a></li><li><a href="../sdk/python-method-index.html">Python SDK method index</a></li><li><a href="../packages/envelope-verifier-api.html">@parmana/envelope-verifier: API reference</a></li><li><a href="../packages/execution-system-api.html">@parmana/execution-system: API reference</a></li><li><a href="../packages/publishing-envelope-verifier-and-execution-system.html">Publishing @parmana/envelope-verifier and @parmana/execution-system</a></li></ul></div>
@@ -73,7 +73,7 @@
 <tr>
 <td><strong>Approval artifact</strong></td>
 <td>the approver&#39;s own key</td>
-<td>Ed25519</td>
+<td>Ed25519 or ML-DSA-65</td>
 <td>A human&#39;s approval for one action, scoped by capability, target, amount, expiry, and single use.</td>
 </tr>
 <tr>
@@ -106,7 +106,7 @@
 <li><strong>Checker step-up keys</strong> are stored in the checker&#39;s caller entry (<code>stepUpPublicKey</code>).</li>
 </ul>
 <h2 id="schema-versions-and-coverage">Schema versions and coverage<a class="anchor" href="#schema-versions-and-coverage" aria-label="Link to this section">#</a></h2>
-<p>The record&#39;s <code>schemaVersion</code> says which fields the signatures cover. The verifier reports this as <code>coverage</code>. The <a href="schema-v3.html">complete schema 3 reference</a> covers the cutover, the configuration, the decision and the rollout.</p>
+<p>The record&#39;s <code>schemaVersion</code> says which fields the signatures cover. The SDKs report this as <code>coverage</code>. The standalone verifier accepts only schema 3. The <a href="schema-v3.html">complete schema 3 reference</a> covers the cutover, the configuration, the decision and the rollout.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -119,8 +119,8 @@
 <tbody><tr>
 <td><strong>2</strong> (or unversioned)</td>
 <td>Seven top-level fields: <code>trustRecordId</code>, <code>businessTransactionId</code>, <code>transaction</code>, <code>authorization</code>, <code>executions</code>, <code>createdAt</code>.</td>
-<td><code>legacy</code></td>
-<td>No. Rollback only (<code>HYBRID_SCHEMA_VERSION=2</code>).</td>
+<td>Refused by the standalone verifier</td>
+<td>No. Discarded (decision D24): <code>HYBRID_SCHEMA_VERSION=2</code> is refused at start-up.</td>
 </tr>
 <tr>
 <td><strong>3</strong> (hybrid)</td>
@@ -129,7 +129,7 @@
 <td><strong>Yes</strong>, since 2026-11-20 (ADR-0016).</td>
 </tr>
 </tbody></table></div>
-<p><strong>Verified in this portal, on records from the same run:</strong></p>
+<p><strong>Verified in this portal with <code>@parmana/verifier</code> 2.0.3, before it refused schema 2, on records from the same run:</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -156,7 +156,7 @@
 PRIMARY_SIGNATURE_PROVIDER=ed25519
 SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 # HYBRID_SCHEMA_VERSION is 3 when unset. Set 2 only to roll back.</code></pre></div>
-<p>Verified: with this configuration, a record reported <code>&quot;coverage&quot;:&quot;full&quot;</code> under the verifier&#39;s default trust rules (no legacy flags), and the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>). A tampered copy was rejected by all three. The server&#39;s source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.</p>
+<p>Verified with <code>@parmana/verifier</code> 6.0.0 on a hybrid test record with a signed trust file and no legacy flags: <code>valid: true</code>. Earlier, with 2.0.3, the TypeScript and Python SDK offline checks agreed (<code>coverage: &quot;full&quot;</code>), and a tampered copy was rejected by all three. The server&#39;s source describes the schema 3 setting as an issuance decision (ADR-0016), and it is off unless set. Choose it deliberately for production, and confirm the verifiers you hand records to accept it.</p>
 <p>Configuration notes:</p>
 <ul>
 <li><strong><code>CRYPTO_MODE=hybrid</code> without <code>SECONDARY_SIGNATURE_PROVIDER</code> breaks execution.</strong> The action is released, and the server then fails to produce the record. In a run for this portal the response was <code>500</code> with <code>Secondary signature provider is not configured.</code> See <a href="../troubleshooting/index.html#hybrid-signing-without-a-secondary-provider-now-refused-at-start-up">Troubleshooting</a>.</li>
@@ -172,7 +172,7 @@ SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 </tr>
 </thead>
 <tbody><tr>
-<td>Original record, schema 2, legacy settings</td>
+<td>Original record, schema 2, legacy settings (2.0.3 only; 6.0.0 refuses schema 2)</td>
 <td><code>valid: true</code>, exit 0</td>
 </tr>
 <tr>
@@ -338,7 +338,7 @@ SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65
 
     </article>
     <div class="meta"><a href="https://github.com/pavancharak/parmana-core/edit/main/docs/developer-portal/security/README.md" rel="noopener" target="_blank">Edit this page on GitHub</a></div>
-    <nav class="pager" aria-label="Pager"><a class="pn prev" href="../policies/payment-refund-coverage.html"><span>Previous</span>Coverage of the production policy</a><a class="pn next" href="evidence-verification.html"><span>Next</span>Evidence verification</a></nav>
+    <nav class="pager" aria-label="Pager"><a class="pn prev" href="../policies/release-with-approval-coverage.html"><span>Previous</span>Coverage of the production policy</a><a class="pn next" href="evidence-verification.html"><span>Next</span>Evidence verification</a></nav>
     <footer class="foot">Generated from docs/developer-portal. Verified against the repository at the time of writing; see the Project section for coverage and open findings.</footer>
   </main>
   <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-is-signed">What is signed</a></li><li class="d2"><a href="#hashing-and-canonical-json">Hashing and canonical JSON</a></li><li class="d2"><a href="#trust-roots">Trust roots</a></li><li class="d2"><a href="#schema-versions-and-coverage">Schema versions and coverage</a></li><li class="d2"><a href="#tamper-detection">Tamper detection</a></li><li class="d2"><a href="#evidence-integrity">Evidence integrity</a></li><li class="d2"><a href="#fail-closed-behaviour">Fail-closed behaviour</a></li><li class="d2"><a href="#caller-authentication">Caller authentication</a></li><li class="d2"><a href="#key-management">Key management</a></li><li class="d2"><a href="#limits">Limits</a></li><li class="d2"><a href="#checklist-for-a-production-deployment">Checklist for a production deployment</a></li></ul></nav>

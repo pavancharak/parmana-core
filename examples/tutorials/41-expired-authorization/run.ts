@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import {
   AuthorizationVerifier,
   CryptoBootstrap,
@@ -41,7 +42,9 @@ async function main(): Promise<void> {
 
   const keyProvider = new FileKeyProvider();
 
-  const publicKey = await keyProvider.getPublicKey(context.authorization.keyId);
+  const publicKey = await keyProvider.getPublicKey(
+    version1Authorization(context.authorization).keyId,
+  );
 
   const verifier = new AuthorizationVerifier(CryptoBootstrap.create());
 
@@ -53,7 +56,7 @@ async function main(): Promise<void> {
   );
 
   const result = await verifier.verify(
-    context.authorization,
+    version1Authorization(context.authorization),
     publicKey,
     afterExpiry,
   );

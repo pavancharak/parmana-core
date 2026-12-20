@@ -85,7 +85,7 @@ const authorization = await new AuthorizationSigner(crypto).signWithSigner(
   {
     decisionId: "decision-114",
     businessTransactionId: "tx-114",
-    policyName: "customer-refund",
+    policyName: "release-with-approval",
     policyVersion: "1.0.0",
     executableContent,
   },

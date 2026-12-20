@@ -52,6 +52,7 @@ function fixtureOptions(
 
 const query = {
   source: "accounts",
+  signalKey: "invoiceAmount",
   claim: "invoice.amount",
   subject: "INV-100",
   action: "erp:invoice-pay",
@@ -92,10 +93,10 @@ describe("source client round trip", () => {
       timeoutMs: 2000,
     });
 
-    const answer = await client(query);
+    const { issued, envelope } = await client(query);
     const result = await policyV2.sourceAnswer.verifySourceAnswer(
-      answer,
-      query,
+      envelope,
+      issued,
       {
         keyFor: () => publicKey,
         nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => new Date()),
@@ -103,21 +104,21 @@ describe("source client round trip", () => {
       },
     );
 
-    expect(result).toEqual({ ok: true, value: 1200 });
+    expect(result).toMatchObject({ ok: true, status: "observed", value: 1200 });
   });
 
   it("refuses a second use of the same answer as REPLAYED", async () => {
     await startFixture();
     const client = createPolicyV2SourceClient({ url: baseUrl, token: TOKEN });
     const nonces = new policyV2.sourceAnswer.MemoryNonceStore(() => new Date());
-    const answer = await client(query);
+    const { issued, envelope } = await client(query);
     const deps = { keyFor: () => publicKey, nonces, now: new Date() };
 
     expect(
-      await policyV2.sourceAnswer.verifySourceAnswer(answer, query, deps),
+      await policyV2.sourceAnswer.verifySourceAnswer(envelope, issued, deps),
     ).toMatchObject({ ok: true });
     expect(
-      await policyV2.sourceAnswer.verifySourceAnswer(answer, query, deps),
+      await policyV2.sourceAnswer.verifySourceAnswer(envelope, issued, deps),
     ).toMatchObject({
       ok: false,
       code: "REPLAYED",
@@ -129,10 +130,10 @@ describe("source client round trip", () => {
     await startFixture({ now: () => past, validMs: 60_000 });
     const client = createPolicyV2SourceClient({ url: baseUrl, token: TOKEN });
 
-    const answer = await client(query);
+    const { issued, envelope } = await client(query);
     const result = await policyV2.sourceAnswer.verifySourceAnswer(
-      answer,
-      query,
+      envelope,
+      issued,
       {
         keyFor: () => publicKey,
         nonces: new policyV2.sourceAnswer.MemoryNonceStore(() => new Date()),

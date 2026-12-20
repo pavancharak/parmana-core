@@ -18,7 +18,7 @@ if (!inputPath) {
 }
 const approvalRules = [];
 let outPath;
-let approvalSignal = "managerApproved";
+let approvalSignal = "signedApproval";
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--rule") approvalRules.push(args[++i]);
   if (args[i] === "--out") outPath = args[++i];

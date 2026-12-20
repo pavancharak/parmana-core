@@ -46,9 +46,9 @@ function buildTransaction(
     intent: {
       intentId,
       authorizationId,
-      action: "payments:execute",
+      action: "workflow:execute",
       target: "vendor://payments",
-      parameters: Object.freeze({ paymentId: "payment-001", amount }),
+      parameters: Object.freeze({ subjectId: "payment-001", amount }),
       createdAt: now,
     },
     policy: {

@@ -146,7 +146,7 @@ npx tsx docs/developer-portal/examples/governed-quickstart/typescript/governed-f
 Its output, in order:
 
 ```text
-1. maker proposes vendor-payment@2.1.0
+1. maker proposes disbursement@2.1.0
    pending change: <id>
 2. maker tries to approve its own change (expected to be refused)
    refused as expected: AuthorizationError (HTTP 403): ... may not also approve or reject it (checker).
@@ -220,15 +220,15 @@ const transaction = createBusinessTransaction({
   action: "test:fixture-execute",
   target: "vendor://payments",
   parameters: { amount: 250, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.1", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.1", schemaVersion: "1.0.0" },
   signals: {
     humanApproved: true,
     approvalArtifact: approval,
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 250, // must equal parameters.amount
+    amount: 250, // must equal parameters.amount
     riskScore: 5,
     vendorId: "vendor://payments", // must equal target
   },
@@ -285,7 +285,7 @@ exit 0
 exit 1 (rejected, as expected)
 ```
 
-**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, which signs only seven top-level fields. The default configuration produces that version, and the hybrid configuration with schema version 3 produces `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses it unless you set `allowLegacyV2` and `allowLegacyOnly` in the trust file, and the script does that deliberately. The SDK's offline check reports `valid: true` for it, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
+**Read the `coverage` field.** `legacy` means the record is a schema version 2 record, written by a build before decision D24, which signs only seven top-level fields. This build writes schema version 3, which gives `full` (see [Security](security/README.md#schema-versions-and-coverage)). The standalone verifier refuses schema 2 records. The SDK's offline check reports `valid: true` for a schema 2 record, so your code must check `coverage` itself if it needs every field covered. The full rules are in [Evidence verification](security/evidence-verification.md).
 
 ## 8. Where to go next
 

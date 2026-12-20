@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import { FileKeyProvider } from "@parmana/crypto";
 
 import type {
@@ -139,7 +140,7 @@ async function main(): Promise<void> {
   // exact same declared signals -- only what they *find* differs.
   //
   const publicKey = await new FileKeyProvider().getPublicKey(
-    authorization.keyId,
+    version1Authorization(authorization).keyId,
   );
 
   const request: ExecutionRequest = {

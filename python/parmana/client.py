@@ -529,10 +529,12 @@ class ParmanaClient:
         parameters: dict[str, Any] | None = None,
         signals: dict[str, Any] | None = None,
         approvals: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
     ) -> PolicyV2Decision:
         """
         Decide an action under policy version 2. See PolicyV2Api.decide.
         Nothing is released by a decision; the result reports released False.
+        Pass idempotency_key to make a retry safe.
         """
 
         return self.policy_v2.decide(
@@ -542,6 +544,7 @@ class ParmanaClient:
             parameters=parameters,
             signals=signals,
             approvals=approvals,
+            idempotency_key=idempotency_key,
         )
 
     def policy_v2_review(self, item_id: str) -> PolicyV2ReviewView:

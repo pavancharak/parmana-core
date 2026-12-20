@@ -27,7 +27,7 @@
     "intentId": "intent-001",
     "authorizationId": "authorization-001",
 
-    "action": "payments:execute",
+    "action": "workflow:execute",
 
     "target": "vendor://payments",
 
@@ -50,9 +50,9 @@
   "signals": {
     "vendorVerified": true,
     "invoiceVerified": true,
-    "paymentApproved": true,
+    "approved": true,
     "sufficientFunds": true,
-    "paymentAmount": 5000,
+    "amount": 5000,
     "riskScore": 10
   },
 

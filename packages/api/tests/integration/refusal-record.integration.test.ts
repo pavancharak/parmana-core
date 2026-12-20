@@ -19,12 +19,12 @@ const trustedFacts = createTrustedFacts();
  * PolicyEngine.evaluate shape and the G-24 signal/intent-binding
  * shape) now produces a durable, signed, independently verifiable
  * Refusal Record -- proven through the real Express app and the real
- * payment-limit/2.0.0 policy file (boundSignals: paymentAmount ->
+ * payment-limit/2.0.0 policy file (boundSignals: amount ->
  * parameters.amount, vendorId -> target), not a stub.
  */
 describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
-  function buildApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -40,7 +40,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
   }
 
   it("blocks the exact G-24 exploit shape and produces a verifiable Refusal Record with the mismatched fields", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const transaction = await createBusinessTransaction();
 
@@ -52,7 +52,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
     transaction.intent = {
       ...transaction.intent,
       target: "ATTACKER-CONTROLLED-ACCOUNT-9999",
-      parameters: { paymentId: "payment-001", amount: 999999999 },
+      parameters: { subjectId: "payment-001", amount: 999999999 },
     };
 
     const executeResponse = await request(app)
@@ -76,12 +76,11 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
     expect(refusalRecord.decision.outcome).toBe("REJECTED");
     expect(refusalRecord.bindingViolations).toBeDefined();
 
-    const paymentAmountViolation = refusalRecord.bindingViolations.find(
-      (violation: { signalKey: string }) =>
-        violation.signalKey === "paymentAmount",
+    const amountViolation = refusalRecord.bindingViolations.find(
+      (violation: { signalKey: string }) => violation.signalKey === "amount",
     );
-    expect(paymentAmountViolation).toMatchObject({
-      signalKey: "paymentAmount",
+    expect(amountViolation).toMatchObject({
+      signalKey: "amount",
       intentPath: "parameters.amount",
       signalValue: 1000,
       intentValue: 999999999,
@@ -106,7 +105,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
   });
 
   it("produces a verifiable Refusal Record with no bindingViolations for an ordinary policy REJECT", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const transaction = await createBusinessTransaction();
 
@@ -146,7 +145,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
   });
 
   it("reports a tampered Refusal Record as invalid, not as a crash", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const transaction = await createBusinessTransaction();
     transaction.signals = { ...transaction.signals, riskScore: 999 };
@@ -186,7 +185,7 @@ describe("Refusal Record (RFC-0021, HTTP boundary)", () => {
   });
 
   it("rejects a structurally malformed verify request with 400, not a 500", async () => {
-    const app = buildApp();
+    const app = await buildApp();
 
     const response = await request(app)
       .post("/refusal/verify")
@@ -200,8 +199,8 @@ describe("Refusal Record ownership scoping (RFC-0021, IDOR regression)", () => {
   const CALLER_A_KEY = "refusal-scoping-caller-a-raw-key-for-tests-only";
   const CALLER_B_KEY = "refusal-scoping-caller-b-raw-key-for-tests-only";
 
-  function buildScopedApp() {
-    const { executionSystem } = createInspectableExecutionSystem();
+  async function buildScopedApp() {
+    const { executionSystem } = await createInspectableExecutionSystem();
     const application = createApplication(
       executionSystem,
       undefined,
@@ -231,7 +230,7 @@ describe("Refusal Record ownership scoping (RFC-0021, IDOR regression)", () => {
   }
 
   it("blocks caller-b from reading caller-a's Refusal Record (GET /refusal/:id), but caller-a can read their own", async () => {
-    const app = buildScopedApp();
+    const app = await buildScopedApp();
 
     const transaction = await createBusinessTransaction();
     transaction.signals = { ...transaction.signals, riskScore: 999 };
@@ -260,7 +259,7 @@ describe("Refusal Record ownership scoping (RFC-0021, IDOR regression)", () => {
   });
 
   it("POST /refusal/verify requires no caller authentication at all, even when caller-auth is enabled for every other route", async () => {
-    const app = buildScopedApp();
+    const app = await buildScopedApp();
 
     const transaction = await createBusinessTransaction();
     transaction.signals = { ...transaction.signals, riskScore: 999 };

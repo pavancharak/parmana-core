@@ -4,13 +4,23 @@
 
 This changelog records changes to the developer portal in `docs/developer-portal/`. It does not record changes to the Parmana software. For those, see the repository's release notes and the packages' own changelogs (for example `parmana-verifier`'s `CHANGELOG.md`).
 
-Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 2.0.3.
+Versions follow the packages the portal documents: SDKs and server 4.1.1, offline verifier 6.0.0.
+
+## 2026-12-11: offline verifier 6.0.0 across the portal
+
+- The offline verifier pin moves from 2.0.3 to 6.0.0 on npm and PyPI, in the README tables, the SDK pages, the FAQ, the reference table, the getting-started and troubleshooting pages, and the governed quickstart script.
+- The verifier needs a signed trust file: pass `--trust-anchor` and keep `trust.json.sig` next to the trust file (decision D30). The steps are in [Evidence verification](security/evidence-verification.md).
+- The verifier accepts only schema 3 records (decision D24). The legacy trust-file settings `allowLegacyV2` and `allowLegacyOnly` are removed, and no page tells you to set them any more.
+- `verify-standalone.sh` writes and signs a test trust file with a generated anchor, and changes `transaction.status` for its tamper check.
+- Pages that record a 2.0.3 run keep that run as history and say so. The [coverage report](COVERAGE.md) has a note at the top.
 
 ## 2026-12-09: `Idempotency-Key` on policy version 2 decisions
 
 - `POST /v2/decisions` accepts an `Idempotency-Key` header (1 to 200 characters: letters, digits, `.`, `:`, `_`, `-`). The first decision under a key is stored. The same key with the same request returns the stored response and records nothing new. The same key with a different request is refused with `422 idempotency_key_reused`. Keys are scoped to the caller.
 - The OpenAPI description, the bundle, the code samples and the Postman collection are regenerated from `openapi/openapi.yaml`.
-- The SDKs do not yet send the header on `decidePolicyV2` or `decide_policy_v2`. A client that retries through an SDK can record a second decision. Send the header over HTTP until they do.
+- The SDKs accept the key: `decidePolicyV2(request, { idempotencyKey })` in TypeScript and `decide_policy_v2(..., idempotency_key=...)` in Python.
+- A key holds its stored response for 24 hours. After that the key is free, and the same key is a new decision. Expired keys are removed on each write.
+- Decisions for the same capability run one at a time, here and across processes. Two identical requests are decided in order: the second finds the review item and the spent approvals the first left, rather than racing and retrying.
 
 ## 2026-11-20: execution system defects fixed; publishing decided
 

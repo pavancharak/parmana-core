@@ -82,7 +82,6 @@ async function fixture(grantedCapability?: string) {
     identity: connectorIdentity,
     capabilities: ["hubspot:deal-update"],
     policy,
-    gatewayAuthentication,
     credentialVault: vault,
     executor: {
       async execute(executableContent): Promise<ExecutionResult> {
@@ -116,6 +115,7 @@ async function fixture(grantedCapability?: string) {
 
   return {
     connector,
+    gatewayAuthentication,
     request: {
       authorization,
       executableContent: content,
@@ -129,26 +129,34 @@ async function fixture(grantedCapability?: string) {
 
 describe("DefaultConnectorPolicy grantedCapability consistency check", () => {
   it("allows execution when grantedCapability matches the executed action", async () => {
-    const { connector, request } = await fixture("hubspot:deal-update");
+    const { connector, request, gatewayAuthentication } = await fixture(
+      "hubspot:deal-update",
+    );
 
-    await expect(connector.execute(request)).resolves.toMatchObject({
+    await expect(
+      connector.execute(request, gatewayAuthentication),
+    ).resolves.toMatchObject({
       success: true,
     });
   });
 
   it("allows execution when grantedCapability is absent (caller-auth was disabled)", async () => {
-    const { connector, request } = await fixture(undefined);
+    const { connector, request, gatewayAuthentication } =
+      await fixture(undefined);
 
-    await expect(connector.execute(request)).resolves.toMatchObject({
+    await expect(
+      connector.execute(request, gatewayAuthentication),
+    ).resolves.toMatchObject({
       success: true,
     });
   });
 
   it("rejects execution when grantedCapability names a different action than the one executed", async () => {
-    const { connector, request } = await fixture("hubspot:deal-fetch");
+    const { connector, request, gatewayAuthentication } =
+      await fixture("hubspot:deal-fetch");
 
-    await expect(connector.execute(request)).rejects.toThrow(
-      "granted capability",
-    );
+    await expect(
+      connector.execute(request, gatewayAuthentication),
+    ).rejects.toThrow("granted capability");
   });
 });

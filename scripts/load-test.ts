@@ -4,7 +4,7 @@
  *
  * Closes the "no load testing exists anywhere in the repo" production-
  * readiness gap: this exercises the real HTTP surface (a real server
- * process, real policy evaluation against fixtures/policies/vendor-payment, real
+ * process, real policy evaluation against fixtures/policies/disbursement, real
  * Ed25519 signing, the real test-fixture connector) rather than a unit
  * benchmark of one function in isolation.
  *
@@ -105,11 +105,11 @@ function businessTransactionBody(): Record<string, unknown> {
       authorizationId,
       action: CAPABILITY,
       target: TARGET,
-      parameters: { paymentId: "payment-001", amount: AMOUNT },
+      parameters: { subjectId: "payment-001", amount: AMOUNT },
       createdAt: new Date().toISOString(),
     },
     policy: {
-      name: "vendor-payment",
+      name: "disbursement",
       version: "2.1.0",
       schemaVersion: "1.0.0",
     },
@@ -125,9 +125,9 @@ function businessTransactionBody(): Record<string, unknown> {
       }),
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: true,
-      paymentAmount: AMOUNT,
+      amount: AMOUNT,
       riskScore: 10,
       vendorId: TARGET,
     },
@@ -197,7 +197,7 @@ function startServer(
           PARMANA_AUTH_DISABLED: "true",
           // The server refuses to start without a policy directory
           // (Config.ts requirePolicyDirectory). The /execute benchmark
-          // evaluates fixtures/policies/vendor-payment from this repository.
+          // evaluates fixtures/policies/disbursement from this repository.
           PARMANA_POLICY_DIR:
             process.env.PARMANA_POLICY_DIR ?? path.join(root, "policies"),
           PARMANA_KEY_DIR: keyDirectory,

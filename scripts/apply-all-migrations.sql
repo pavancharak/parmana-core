@@ -3744,3 +3744,128 @@ CREATE TABLE IF NOT EXISTS policy_v2_idempotency (
 ALTER TABLE policy_v2_idempotency ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON policy_v2_idempotency FROM anon, authenticated;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261211120000_add_policy_v2_idempotency_expiry.sql
+-- Policy version 2: idempotency keys expire.
+--
+-- A key holds its stored response for a retention window (IDEMPOTENCY_RETENTION_MS in
+-- packages/policy/src/v2/persistence.ts, 24 hours). After it, the key is free and the same key is a
+-- new decision. Each write removes the expired rows, so the table holds only keys still in force.
+--
+-- Rows written before this migration are given the window from their creation time.
+
+ALTER TABLE policy_v2_idempotency
+  ADD COLUMN IF NOT EXISTS stored_at timestamptz,
+  ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+
+UPDATE policy_v2_idempotency
+   SET stored_at = created_at,
+       expires_at = created_at + interval '24 hours'
+ WHERE stored_at IS NULL OR expires_at IS NULL;
+
+ALTER TABLE policy_v2_idempotency
+  ALTER COLUMN stored_at SET NOT NULL,
+  ALTER COLUMN expires_at SET NOT NULL;
+
+CREATE INDEX IF NOT EXISTS policy_v2_idempotency_expires_at
+  ON policy_v2_idempotency (expires_at);
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261212120000_rename_inbound_payment_refund_columns.sql
+-- Generic vocabulary for inbound decisions and outcomes (domain-agnostic
+-- release). payment_id becomes subject_id; refund_id becomes completion_id;
+-- the outcome status "refunded" becomes "completed". Nothing is deployed yet,
+-- so no data is migrated beyond the status rename.
+
+ALTER TABLE inbound_decisions RENAME COLUMN payment_id TO subject_id;
+
+ALTER TABLE inbound_outcomes RENAME COLUMN payment_id TO subject_id;
+ALTER TABLE inbound_outcomes RENAME COLUMN refund_id TO completion_id;
+ALTER TABLE inbound_outcomes DROP CONSTRAINT IF EXISTS inbound_outcomes_status_check;
+UPDATE inbound_outcomes SET status = 'completed' WHERE status = 'refunded';
+ALTER TABLE inbound_outcomes
+    ADD CONSTRAINT inbound_outcomes_status_check
+    CHECK (status IN ('completed', 'refused', 'error'));
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261216120000_add_transaction_status_expired.sql
+-- Declarations that are never released (EXPIRED status).
+--
+-- A declared transaction that is not released within its window is moved to
+-- EXPIRED by the declaration expiry sweep, or at the moment a release is
+-- refused for age. EXPIRED is terminal. The stage "expire" is the stage that
+-- writes it. Status events are unsigned operational state (ADR-0012), so no
+-- signed record changes.
+--
+-- The CHECK constraints from 20261115140000 list the values and stages allowed
+-- then. They are replaced here, not extended by a separate table.
+
+ALTER TABLE transaction_status_events
+    DROP CONSTRAINT IF EXISTS transaction_status_events_status_check;
+
+ALTER TABLE transaction_status_events
+    ADD CONSTRAINT transaction_status_events_status_check CHECK (status IN (
+        'RECEIVED',
+        'POLICY_EVALUATED',
+        'APPROVED',
+        'REJECTED',
+        'EXECUTING',
+        'EXECUTED',
+        'FAILED',
+        'VERIFIED',
+        'EXPIRED'
+    ));
+
+ALTER TABLE transaction_status_events
+    DROP CONSTRAINT IF EXISTS transaction_status_events_stage_check;
+
+ALTER TABLE transaction_status_events
+    ADD CONSTRAINT transaction_status_events_stage_check CHECK (stage IN (
+        'declare',
+        'decide',
+        'sign',
+        'execute',
+        'verify',
+        'reconcile',
+        'expire'
+    ));
+
+-- The expiry sweep looks for RECEIVED events by age.
+CREATE INDEX IF NOT EXISTS idx_transaction_status_events_received_at
+    ON transaction_status_events (occurred_at)
+    WHERE status = 'RECEIVED';
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261219120000_add_approvals_to_execution_trust_records.sql
+-- =============================================================================
+-- Persist the signed approvals a trust record relied on (decision D39)
+--
+-- approvals_json: ExecutionTrustRecord.approvals, the signed Approval
+-- Artifacts the approval signals verified before the authorization was
+-- issued. Nullable: absent for a record with no approval, and for any record
+-- built before this column existed. The whole-record signature covers it.
+-- =============================================================================
+
+ALTER TABLE execution_trust_records
+ADD COLUMN IF NOT EXISTS approvals_json JSONB;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql
+-- =============================================================================
+-- Policy change approval records carry the checker's step-up authorization (D40).
+--
+-- step_up_authorization_json holds the version 1 or version 2 step-up
+-- authorization that PolicyChangeApprovalService verified when the change
+-- was approved. It is part of the record's signed bytes, so the record shows
+-- which checker key authorized the approval. NULL on records written before
+-- D40, which are not re-signed.
+-- =============================================================================
+
+ALTER TABLE policy_change_approval_records
+ADD COLUMN IF NOT EXISTS step_up_authorization_json JSONB;

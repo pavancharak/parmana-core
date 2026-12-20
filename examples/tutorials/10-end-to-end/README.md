@@ -60,7 +60,7 @@ Receipt
 ## Run
 
 ```bash
-npm run example -- 10-end-to-end
+npm run examples -- 10-end-to-end
 ```
 
 or

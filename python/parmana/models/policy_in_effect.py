@@ -31,7 +31,7 @@ class PolicySignalRequirements:
     schema: dict[str, str]
 
     #: Signals that must equal a value of the Intent, as signal name to
-    #: path, for example "refundAmount" to "parameters.amount".
+    #: path, for example "amount" to "parameters.amount".
     bound: dict[str, str]
 
     #: Signals that count as true only with a signed approval in

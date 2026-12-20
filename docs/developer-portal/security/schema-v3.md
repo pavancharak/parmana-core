@@ -8,7 +8,7 @@ The decision record is [ADR-0016](../../../docs/internal/adr/ADR-0016-Whole-Reco
 
 ## Summary
 
-- **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20, and is now the rollback setting.
+- **Schema 2** signs seven top-level fields with the legacy signature. A change to any other field, such as `updatedAt`, still verifies. The verifier reports `coverage: "legacy"`. It was the default until 2026-11-20. The server now refuses `HYBRID_SCHEMA_VERSION=2` at start-up (decision D24), and the standalone verifier refuses schema 2 records.
 - **Schema 3** signs every top-level field except five excluded fields, with hybrid signatures (ed25519 and ml-dsa-65). A change to any covered field fails. The verifier reports `coverage: "full"`.
 - **Schema 3 is the default** (decided 2026-11-20, ADR-0016). An unset `HYBRID_SCHEMA_VERSION` means 3. The former acknowledgement gate, `HYBRID_SCHEMA_V3_ACKNOWLEDGED`, is no longer read. The default applies to hybrid signing: a server in `CRYPTO_MODE=single` issues records with no hybrid envelope, and so no schema 3 record.
 - **The downgrade gap is decided.** Someone who can write to stored records can remove the hybrid envelope and set the version back to 2. The chosen fix (ADR-0016 option 2) is a cutover instant. From that instant, a record without a valid hybrid envelope is rejected. The instant is `2026-11-20T13:01:38Z`.
@@ -39,7 +39,7 @@ The following were checked in this portal, on records from the same run (see [Ev
 | A covered field (`executions[0].decision.outcome`) | Detected: `trustRecordHash mismatch`, signature fails | Detected                       |
 | An uncovered field (`updatedAt`)                   | **Not detected: `valid: true`**                       | Detected: both signatures fail |
 
-With the v3 settings below, a record reported `"coverage":"full"` under the verifier's default trust rules (no legacy flags). The TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three.
+With the v3 settings below, `@parmana/verifier` 6.0.0 reports `valid: true` for a hybrid record under a signed trust file with no legacy flags. Earlier, the TypeScript and Python SDK offline checks agreed (`coverage: "full"`), and a tampered copy was rejected by all three.
 
 ## Server configuration
 
@@ -67,9 +67,8 @@ The verifiers are the parties who rely on the record, so they set the policy for
 
 - **The trust file** (`trust.json` for the standalone verifier):
   - `hybridRequiredFrom`: the cutover. It must be the same instant the server uses.
-  - `allowLegacyV2`: `true` to accept schema 2 records. Without it, schema 2 and unversioned records are refused, because they sign seven fields.
-  - `allowLegacyOnly`: `true` to accept a record with no hybrid envelope where no cutover is set. Refused by default.
-- **Coverage in the result.** Every verifier reports `coverage`. A caller that needs the whole record covered must reject `legacy`.
+  - Schema 2 and unversioned records are refused. The legacy settings `allowLegacyV2` and `allowLegacyOnly` were removed (decision D24); a trust file that sets them is a read error.
+- **Coverage in the result.** The SDKs report `coverage`. The standalone verifier does not, because it accepts only schema 3. A caller that uses an SDK and needs the whole record covered must reject `legacy`.
 - **SDK option.** The TypeScript SDK takes `{ requireFullCoverage: true }` as the third argument to `verifyExecutionTrustRecordOffline`. The Python SDK takes `require_full_coverage=True` to `verify_execution_trust_record_offline`. With it, a record that is not `full` is `valid: false`, and the error names the option. The default result is unchanged.
 
 ## The decision
@@ -92,12 +91,12 @@ The owner's decisions on 2026-11-20:
 
 ADR-0016 set four conditions for issuing v3. Each was checked on 2026-11-20:
 
-| Condition                                                                   | Status | Evidence                                                                                                  |
-| --------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| The downgrade gap is closed, or accepted in writing, with the option chosen | Met    | Option 2 recorded in ADR-0016, cutover `2026-11-20T13:01:38Z`                                             |
-| The public verifier and the SDKs read v3 and report `coverage`              | Met    | `parmana-verifier` 2.0.3 on npm and PyPI; `@parmana/sdk` 4.1.1 on npm; both read v3 and report `coverage` |
-| `docs/FORMAT.md` describes v3 coverage exactly as the code signs it         | Met    | Exclusion list matches `WHOLE_RECORD_EXCLUDED_FIELDS` in the signing code                                 |
-| The downgrade decision is recorded in the ADR                               | Met    | ADR-0016, "Decision recorded" and "Issuance gate: status"                                                 |
+| Condition                                                                   | Status | Evidence                                                                                                                      |
+| --------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| The downgrade gap is closed, or accepted in writing, with the option chosen | Met    | Option 2 recorded in ADR-0016, cutover `2026-11-20T13:01:38Z`                                                                 |
+| The public verifier and the SDKs read v3 and report `coverage`              | Met    | `parmana-verifier` 6.0.0 on npm and PyPI reads v3 and refuses v2; `@parmana/sdk` 4.1.1 on npm reads v3 and reports `coverage` |
+| `docs/FORMAT.md` describes v3 coverage exactly as the code signs it         | Met    | Exclusion list matches `WHOLE_RECORD_EXCLUDED_FIELDS` in the signing code                                                     |
+| The downgrade decision is recorded in the ADR                               | Met    | ADR-0016, "Decision recorded" and "Issuance gate: status"                                                                     |
 
 The gate is met, and on 2026-11-20 the owner made schema 3 the default. The acknowledgement that the gate used to require is no longer read.
 
@@ -137,10 +136,10 @@ What this means:
 ## Known limits and open items
 
 - **The default was changed on 2026-11-20** by the owner's decision, recorded in [FINDINGS F1](../FINDINGS.md#f1-default-record-schema-version-3-since-2026-11-20-was-version-2-signing-7-fields). Changing it again is a new decision.
-- **Third-party readers are unknown, and the owner reports no active consumer.** Only the TypeScript and Python SDKs and `parmana-verifier` 2.0.3 have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.
+- **Third-party readers are unknown, and the owner reports no active consumer.** Only the TypeScript and Python SDKs and `parmana-verifier` (2.0.3, then 6.0.0 checked on 2026-12-11) have been checked to read v3. Whether other tools do is not known (F11). Any consumer added later must read v3 before it receives records.
 - **Size and speed were measured** (see [Cost](#cost-size-and-speed)). Re-measure on the deployment's own hardware before sizing storage or latency budgets.
 - **The cutover and the default rest on owner statements.** The owner reports that no `single`-mode record exists and that no consumer is active. The repository cannot confirm either, or that every issuing server is in hybrid mode.
-- **Verifier-side changes are in another repository.** The `hybridRequiredFrom` and `allowLegacyV2` handling lives in `parmana-verifier`. This portal documents it but does not change it.
+- **Verifier-side changes are in another repository.** The `hybridRequiredFrom` handling and the removal of the legacy settings live in `parmana-verifier`. This portal documents it but does not change it.
 
 ## Related
 

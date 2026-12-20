@@ -22,7 +22,8 @@ on:
         required: true
         type: string
 
-permissions: read-all
+# No permissions by default. Each job below declares the ones it needs.
+permissions: {}
 
 env:
   IMAGE: ghcr.io/pavancharak/parmana-cli

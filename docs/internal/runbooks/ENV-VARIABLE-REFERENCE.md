@@ -197,6 +197,19 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Used:** `KmsSigner.ts` and `AwsSecretsManagerProvider.ts`. When set, the server exchanges its Vercel OIDC token for credentials for this role. When unset, no role is assumed.
 - **Values:** `arn:aws:iam::<account-id>:role/<role-name>`.
 
+### PARMANA_REQUIRE_KMS_SIGNING
+
+- **What it is:** the production boot guard. When `true`, the server refuses to start unless the classical signing key lives only in KMS.
+- **Required:** no. Defaults to off, so local and self-hosted deployments are unchanged.
+- **Used:** at startup, in `assertKmsOnlySigning.ts`, after the Secrets Manager key material is written and before the key checks. `Doctor.ts` reports the same rules.
+- **Refuses to start when:**
+  - `KEY_PROVIDER` is not `aws-kms`.
+  - `PARMANA_SIGNING_KEY_ID` is not a KMS alias (`alias/...`).
+  - `PARMANA_KEY_MATERIAL_JSON` is not valid JSON, or has a `default` entry. The `gateway` entry is allowed (ADR-0009).
+  - `PARMANA_KEY_DIR` holds `default.private.pem`.
+- **If missing in production:** `Doctor` warns. Nothing fails, so set it once the production key provider is `aws-kms` and the `default` entry is removed from `PARMANA_KEY_MATERIAL_JSON`.
+- **Values:** `true`, `false` or unset. Any other value counts as off.
+
 ---
 
 ## Crypto
@@ -258,6 +271,13 @@ Every claim is taken from the code, unless marked **(not tested)**. Read [ENV-FI
 - **Required:** no. Defaults to `120` (`Config.ts`).
 - **Used:** read into config (`Config.ts`).
 - **Values:** whole seconds. A longer value gives callers more time to use an authorization, and a larger window for misuse.
+
+### EXECUTION_AUTHORIZATION_PAYLOAD_VERSION
+
+- **What it is:** the payload version new execution authorizations are signed as (D29 step 3).
+- **Required:** no. Defaults to `1`, the single-signature envelope, so nothing changes until it is set.
+- **Used:** read into config (`Config.ts`), at the signer in `RuntimeAuthorizationSigner`.
+- **Values:** `1` or `2`. `2` signs a version-2 envelope with a `signatures` array; the gateway accepts it (step 2c). Any other value stops startup, and the value is not echoed.
 
 ---
 

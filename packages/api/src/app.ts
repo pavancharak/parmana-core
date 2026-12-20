@@ -562,7 +562,7 @@ export function createApp(
             ? {
                 decisionId: decision.decisionId,
                 partnerId: decision.partnerId,
-                paymentId: decision.paymentId,
+                subjectId: decision.subjectId,
                 limitInr: decision.limitInr,
               }
             : null;
@@ -589,7 +589,7 @@ export function createApp(
             }),
         },
         findGrant: (partnerId) =>
-          authorityGrantRepository.findActive(partnerId, "inbound:refund"),
+          authorityGrantRepository.findActive(partnerId, "inbound:release"),
       }),
     );
     // The policy bound to each capability: the same binder the policy-in-effect route uses.

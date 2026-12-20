@@ -2,6 +2,12 @@ import { BusinessTransaction } from "@parmana/shared";
 
 import { BusinessTransactionValidationError } from "../errors/BusinessTransactionValidationError.js";
 
+/**
+ * A policy name or version must be a single safe path segment. The same
+ * pattern guards FilePolicyRepository (packages/policy); keep them in step.
+ */
+const SAFE_POLICY_SEGMENT = /^[A-Za-z0-9._-]+$/;
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -116,6 +122,22 @@ export class BusinessTransactionValidator {
       throw new BusinessTransactionValidationError(
         "policy.version is required.",
       );
+    }
+
+    //
+    // The policy name and version become path segments when the policy is
+    // read from a file (FilePolicyRepository). Refuse anything outside the
+    // same set at intake, so a traversal-shaped name is never stored.
+    //
+    for (const [field, value] of [
+      ["policy.name", transaction.policy.name],
+      ["policy.version", transaction.policy.version],
+    ] as const) {
+      if (!SAFE_POLICY_SEGMENT.test(value) || value === "." || value === "..") {
+        throw new BusinessTransactionValidationError(
+          `${field} may contain only letters, digits, dots, underscores and hyphens.`,
+        );
+      }
     }
 
     if (!transaction.intent.action.trim()) {

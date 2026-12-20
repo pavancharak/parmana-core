@@ -3,7 +3,7 @@ Maker-checker with a policy file and a locally signed envelope (Python). The sam
 `parmana-ops` flow in docs/developer-portal/sdk/cli.md, using the public `parmana` package
 against a local server started by ../start-server.sh:
 
-  1. The maker proposes vendor-payment@2.1.1 from a policy file.
+  1. The maker proposes disbursement@2.1.1 from a policy file.
   2. The maker submits a step-up envelope for its own change. The server refuses it.
   3. The checker signs the envelope locally, writes it to a file, and submits that file with
      the checker's own key. The change is approved.
@@ -43,7 +43,7 @@ CONFIG_DIR = Path(
     )
 )
 ENDPOINT = os.environ.get("PARMANA_ENDPOINT", "http://localhost:3000")
-POLICY_NAME = "vendor-payment"
+POLICY_NAME = "disbursement"
 BASE_VERSION = "2.1.0"
 NEW_VERSION = "2.1.1"
 STEP_UP_KEY_ID = "checker-step-up-key"

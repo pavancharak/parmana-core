@@ -46,9 +46,9 @@ authority, see [Grant an agent authority](/guides/grant-an-agent-authority).
 
 ```json
 "signalSources": {
-  "refundEligible": {
+  "eligible": {
     "source": "orders-system",
-    "claim": "refund.eligible",
+    "claim": "subject.eligible",
     "subject": "parameters.orderId",
     "maxAgeSeconds": 60
   }
@@ -73,10 +73,10 @@ Each answer is recorded as a Trusted Signal, bound to the business object and th
 
 ```json
 {
-  "signalKey": "refundEligible",
+  "signalKey": "eligible",
   "source": "orders-system",
   "sourceIdentity": "https://orders.example.com/parmana/signals",
-  "claim": "refund.eligible",
+  "claim": "subject.eligible",
   "subject": "123",
   "observedValue": true,
   "observedAt": "2026-10-10T12:00:00.000Z",
@@ -96,7 +96,7 @@ Each answer is recorded as a Trusted Signal, bound to the business object and th
 
 The digest is the SHA-256 of the signal without its proof, and the decision that carries it is
 signed. That proves what Parmana observed. When the source is registered with a key,
-`sourceProof` is the source's own Ed25519 signature over its answer, which Parmana verified before
+`sourceProof` is the source's own signature over its answer, under its registered key (Ed25519 or ML-DSA-65), which Parmana verified before
 trusting it (`sourceProofVerified: true`). That proves the source said it. A source registered with
 a key cannot give an unsigned answer: it is refused as `SOURCE_UNAVAILABLE`. A source registered
 without one has no `sourceProof`; its answer is trusted on the pinned HTTPS connection alone.
@@ -162,7 +162,7 @@ Every decision carries `assessment`, inside the signed Execution Trust Record or
   "authority": { "status": "AUTHORIZED", "reason": "…" },
   "businessValidation": {
     "status": "INVALID",
-    "reason": "refundEligible: the request proposed true, but source \"orders-system\" reports false for 123.",
+    "reason": "eligible: the request proposed true, but source \"orders-system\" reports false for 123.",
     "signals": [ … ]
   },
   "execution": { "status": "NOT_EXECUTED", "reason": "Not executed: business validation failed." }
@@ -185,8 +185,8 @@ verification. Records made before this change have no `assessment` and still ver
 - **Grants are opt in, per policy.** A policy without `requireAuthorityGrant` keeps today's
   authority checks. No shipped policy requires a grant yet. Grant limits are per request, not per
   day.
-- **Refund eligibility has no source yet.** `refundEligible` and `fraudCheckPassed` in
-  `customer-refund` are still declared by the caller and can only refuse (see
+- **Refund eligibility has no source yet.** `eligible` and `fraudCheckPassed` in
+  `release-with-approval` are still declared by the caller and can only refuse (see
   [Limitations](/security/limitations)).
 
 ## What is left
@@ -199,7 +199,7 @@ list, with owners and evidence, is section L of
 1. Run one real refund end to end with the current keys and verify its record offline.
 2. Name the system that owns refund eligibility (the merchant's order system) and connect it as a signal source.
 3. Make the first real grant, with an amount limit and an end date.
-4. Change `customer-refund` through policy governance to require a grant and to declare its sources.
+4. Change `release-with-approval` through policy governance to require a grant and to declare its sources.
 5. Run one real refund under the changed policy and record it.
 
 **Evidence not yet collected:** a grant revoked or a fact expiring between decision and release, refused at

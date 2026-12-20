@@ -1,10 +1,11 @@
 import { generateKeyPairSync } from "node:crypto";
+import { SignatureAlgorithms } from "@parmana/shared";
 
 let cached: boolean | undefined;
 
 /**
  * Detects at runtime whether the current Node/OpenSSL build supports
- * ML-DSA-65 (generateKeyPairSync("ml-dsa-65")). Requires Node >=24 with
+ * ML-DSA-65 (generateKeyPairSync with SignatureAlgorithms.ML_DSA_65). Requires Node >=24 with
  * OpenSSL >=3.5; older runtimes throw synchronously. Cached after the
  * first call since the answer cannot change within a process lifetime.
  */
@@ -14,7 +15,7 @@ export function isMlDsa65Supported(): boolean {
   }
 
   try {
-    generateKeyPairSync("ml-dsa-65");
+    generateKeyPairSync(SignatureAlgorithms.ML_DSA_65);
     cached = true;
   } catch {
     cached = false;

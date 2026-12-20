@@ -128,7 +128,7 @@
         "metadata": {
           "businessTransactionId": "eed2a972-1bf5-4166-8472-761f76fbf1b2",
           "correlationId": "6b97caca-1605-4711-bf00-7e5a65434d93",
-          "sourceSystem": "vendor-payment-service",
+          "sourceSystem": "disbursement-service",
           "submittedBy": "ap-automation",
           "submittedAt": "2026-07-07T16:38:59.285Z"
         },
@@ -148,7 +148,7 @@
         "intent": {
           "intentId": "ae5865f6-181b-409a-90ec-1b4b8b8414ba",
           "authorizationId": "6e9d6aa6-6d20-40a8-b05d-383516365cc7",
-          "action": "payments:execute",
+          "action": "workflow:execute",
           "target": "vendor/V-100",
           "parameters": {
             "amount": 4500,
@@ -157,16 +157,16 @@
           "createdAt": "2026-07-07T16:38:59.285Z"
         },
         "policy": {
-          "name": "vendor-payment",
+          "name": "disbursement",
           "version": "2.0.0",
           "schemaVersion": "1.0.0"
         },
         "signals": {
           "vendorVerified": true,
           "invoiceVerified": true,
-          "paymentApproved": true,
+          "approved": true,
           "sufficientFunds": true,
-          "paymentAmount": 4500,
+          "amount": 4500,
           "riskScore": 10
         },
         "status": "RECEIVED",
@@ -180,16 +180,16 @@
             "decisionId": "9d69dc0b-333a-4be3-b09f-358fece806f3",
             "intentId": "ae5865f6-181b-409a-90ec-1b4b8b8414ba",
             "policy": {
-              "name": "vendor-payment",
+              "name": "disbursement",
               "version": "2.0.0",
               "schemaVersion": "1.0.0"
             },
             "signals": {
               "vendorVerified": true,
               "invoiceVerified": true,
-              "paymentApproved": true,
+              "approved": true,
               "sufficientFunds": true,
-              "paymentAmount": 4500,
+              "amount": 4500,
               "riskScore": 10
             },
             "outcome": "APPROVED",
@@ -204,7 +204,7 @@
           },
           "evidence": {
             "businessTransactionId": "eed2a972-1bf5-4166-8472-761f76fbf1b2",
-            "action": "payments:execute",
+            "action": "workflow:execute",
             "target": "vendor/V-100",
             "parameters": {
               "amount": 4500,
@@ -214,14 +214,14 @@
             "executedAt": "2026-07-07T16:38:59.328Z",
             "attributes": {
               "connector": {
-                "connectorId": "vendor-payment",
+                "connectorId": "disbursement",
                 "connectorVersion": "1.0.0",
-                "capability": "payments:execute",
+                "capability": "workflow:execute",
                 "sanitizedEndpoint": "vendor/V-100",
                 "credentialProviderId": "environment",
                 "requestSummary": {
                   "businessTransactionId": "eed2a972-1bf5-4166-8472-761f76fbf1b2",
-                  "action": "payments:execute",
+                  "action": "workflow:execute",
                   "target": "vendor/V-100",
                   "parameters": {
                     "amount": 4500,

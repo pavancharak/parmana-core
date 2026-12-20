@@ -28,7 +28,6 @@ function buildRegistry() {
     authenticator,
     sessions,
     audit,
-    Object.freeze({ token: "test" }),
     // No external connector is registered here (ADR-0013), and none is
     // read from real storage.
     new MemoryExternalConnectorRepository(),

@@ -21,7 +21,8 @@ export type BusinessTransactionStatus =
   | "EXECUTING"
   | "EXECUTED"
   | "FAILED"
-  | "VERIFIED";
+  | "VERIFIED"
+  | "EXPIRED";
 
 export interface BusinessTransaction {
   readonly businessTransactionId: string;

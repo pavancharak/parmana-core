@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ApproverKeys,
   approvalChecker,
+  isApproverKey,
   signApproval,
   verifyApproval,
   viewDigest,
@@ -56,10 +57,15 @@ function approversWith(keys: { revoked?: boolean } = {}): ApproverKeys {
 }
 
 /** Signs an approval the way the console does: the approver confirms the digest of the view they read. */
-function sign(
+async function sign(
   v: ApprovalView = view(),
-  overrides: { value?: number; validityMinutes?: number; nonce?: string } = {},
-): SignedApproval {
+  overrides: {
+    value?: number;
+    validityMinutes?: number;
+    nonce?: string;
+    privateKey?: KeyObject;
+  } = {},
+): Promise<SignedApproval> {
   return signApproval({
     view: v,
     signal: "invoiceAmount",
@@ -71,7 +77,7 @@ function sign(
     },
     approverId: APPROVER,
     keyId: KEY_ID,
-    privateKey: approverPair.privateKey,
+    privateKey: overrides.privateKey ?? approverPair.privateKey,
     validityMinutes: overrides.validityMinutes ?? 15,
     nonce: overrides.nonce ?? `nonce-${Math.random().toString(36).slice(2)}`,
     now: NOW,
@@ -127,7 +133,7 @@ describe("signing an approval", () => {
         invoiceAmount: { value: 9500, provenance: "sourced" },
       },
     });
-    expect(() =>
+    await expect(
       signApproval({
         view: changed,
         signal: "invoiceAmount",
@@ -144,27 +150,27 @@ describe("signing an approval", () => {
         nonce: "n",
         now: NOW,
       }),
-    ).toThrow(/changed after it was shown/);
+    ).rejects.toThrow(/changed after it was shown/);
   });
 
   it("refuses a value that was not the one shown", async () => {
-    expect(() => sign(view(), { value: 9999 })).toThrow(
+    await expect(sign(view(), { value: 9999 })).rejects.toThrow(
       /must be the one shown/,
     );
   });
 
   it("refuses a validity above the cap, or below one minute", async () => {
-    expect(() => sign(view(), { validityMinutes: 61 })).toThrow(
+    await expect(sign(view(), { validityMinutes: 61 })).rejects.toThrow(
       /between 1 and 60/,
     );
-    expect(() => sign(view(), { validityMinutes: 0 })).toThrow(
+    await expect(sign(view(), { validityMinutes: 0 })).rejects.toThrow(
       /between 1 and 60/,
     );
   });
 
   it("refuses a confirmation made by someone other than the approver", async () => {
     const v = view();
-    expect(() =>
+    await expect(
       signApproval({
         view: v,
         signal: "invoiceAmount",
@@ -181,13 +187,13 @@ describe("signing an approval", () => {
         nonce: "n",
         now: NOW,
       }),
-    ).toThrow(/different approver/);
+    ).rejects.toThrow(/different approver/);
   });
 });
 
 describe("verifying an approval", () => {
   it("accepts an approval for the exact value, once", async () => {
-    const approvals = sign();
+    const approvals = await sign();
     const nonces = new MemoryNonceStore(() => NOW);
     expect(
       await verifyApproval(approvals, expected(), {
@@ -204,16 +210,20 @@ describe("verifying an approval", () => {
   });
 
   it("refuses a different amount, because an approval is exact", async () => {
-    const result = await verifyApproval(sign(), expected({ value: 9500 }), {
-      approvers: approversWith(),
-      nonces: new MemoryNonceStore(() => NOW),
-    });
+    const result = await verifyApproval(
+      await sign(),
+      expected({ value: 9500 }),
+      {
+        approvers: approversWith(),
+        nonces: new MemoryNonceStore(() => NOW),
+      },
+    );
     expect(result).toMatchObject({ ok: false, code: "MISMATCH" });
   });
 
   it("refuses an approval for a different resource", async () => {
     const result = await verifyApproval(
-      sign(),
+      await sign(),
       expected({ resource: "INV-2002" }),
       {
         approvers: approversWith(),
@@ -225,7 +235,7 @@ describe("verifying an approval", () => {
 
   it("refuses an approval whose digest no longer matches what is being decided", async () => {
     const result = await verifyApproval(
-      sign(),
+      await sign(),
       expected({ digest: "0".repeat(64) }),
       { approvers: approversWith(), nonces: new MemoryNonceStore(() => NOW) },
     );
@@ -234,15 +244,19 @@ describe("verifying an approval", () => {
 
   it("refuses an expired approval", async () => {
     const later = new Date(NOW.getTime() + 16 * 60_000);
-    const result = await verifyApproval(sign(), expected({ now: later }), {
-      approvers: approversWith(),
-      nonces: new MemoryNonceStore(() => later),
-    });
+    const result = await verifyApproval(
+      await sign(),
+      expected({ now: later }),
+      {
+        approvers: approversWith(),
+        nonces: new MemoryNonceStore(() => later),
+      },
+    );
     expect(result).toMatchObject({ ok: false, code: "EXPIRED" });
   });
 
   it("refuses a tampered approval", async () => {
-    const approval = sign();
+    const approval = await sign();
     const tampered = {
       ...approval,
       payload: {
@@ -261,7 +275,7 @@ describe("verifying an approval", () => {
 
   it("refuses an approval signed with another approver's key", async () => {
     const v = view();
-    const forged = signApproval({
+    const forged = await signApproval({
       view: v,
       signal: "invoiceAmount",
       value: 9000,
@@ -285,7 +299,7 @@ describe("verifying an approval", () => {
   });
 
   it("refuses an approver who is not registered", async () => {
-    const result = await verifyApproval(sign(), expected(), {
+    const result = await verifyApproval(await sign(), expected(), {
       approvers: new ApproverKeys(),
       nonces: new MemoryNonceStore(() => NOW),
     });
@@ -293,7 +307,7 @@ describe("verifying an approval", () => {
   });
 
   it("refuses an approval once its approver is revoked", async () => {
-    const result = await verifyApproval(sign(), expected(), {
+    const result = await verifyApproval(await sign(), expected(), {
       approvers: approversWith({ revoked: true }),
       nonces: new MemoryNonceStore(() => NOW),
     });
@@ -302,7 +316,7 @@ describe("verifying an approval", () => {
 
   it("does not use up the approval when it is refused for another reason", async () => {
     const nonces = new MemoryNonceStore(() => NOW);
-    const approval = sign(view(), { nonce: "shared" });
+    const approval = await sign(view(), { nonce: "shared" });
     expect(
       await verifyApproval(approval, expected({ value: 9500 }), {
         approvers: approversWith(),
@@ -319,17 +333,21 @@ describe("verifying an approval", () => {
 
   it("is refused if the approval is dated in the future beyond the clock skew", async () => {
     const earlier = new Date(NOW.getTime() - 120_000);
-    const result = await verifyApproval(sign(), expected({ now: earlier }), {
-      approvers: approversWith(),
-      nonces: new MemoryNonceStore(() => earlier),
-    });
+    const result = await verifyApproval(
+      await sign(),
+      expected({ now: earlier }),
+      {
+        approvers: approversWith(),
+        nonces: new MemoryNonceStore(() => earlier),
+      },
+    );
     expect(result).toMatchObject({ ok: false, code: "NOT_YET_VALID" });
   });
 });
 
 describe("the checker the decision flow uses", () => {
   it("returns true for a valid approval and false for a revoked one", async () => {
-    const approval = sign();
+    const approval = await sign();
     const ok = approvalChecker({
       approvers: approversWith(),
       nonces: new MemoryNonceStore(() => NOW),
@@ -348,12 +366,56 @@ describe("the checker the decision flow uses", () => {
       nonces: new MemoryNonceStore(() => NOW),
     });
     expect(
-      await revoked("invoiceAmount", sign(), {
+      await revoked("invoiceAmount", await sign(), {
         resource: "INV-1001",
         value: 9000,
         action: "erp:pay-invoice",
         now: NOW,
       }),
     ).toBe(false);
+  });
+});
+
+describe("approver key algorithm (D29 step 4, decision 10 December 2026)", () => {
+  const mlDsaPair = generateKeyPairSync("ml-dsa-65");
+  const rsaPair = generateKeyPairSync("rsa", { modulusLength: 2048 });
+
+  it("allows Ed25519 and ML-DSA-65 approver keys, and no other algorithm", () => {
+    expect(isApproverKey(approverPair.publicKey)).toBe(true);
+    expect(isApproverKey(mlDsaPair.publicKey)).toBe(true);
+    expect(isApproverKey(rsaPair.publicKey)).toBe(false);
+  });
+
+  it("signs and verifies an approval with an ML-DSA-65 approver key", async () => {
+    const approvers = new ApproverKeys();
+    approvers.register(APPROVER, KEY_ID, pem(mlDsaPair.publicKey));
+    const checker = approvalChecker({
+      approvers,
+      nonces: new MemoryNonceStore(() => NOW),
+    });
+    const approval = await sign(view(), { privateKey: mlDsaPair.privateKey });
+
+    expect(
+      await checker("invoiceAmount", approval, {
+        resource: "INV-1001",
+        value: 9000,
+        action: "erp:pay-invoice",
+        now: NOW,
+      }),
+    ).toBe(true);
+  });
+
+  it("registers an ML-DSA-65 approver key", () => {
+    const approvers = new ApproverKeys();
+    expect(() =>
+      approvers.register(APPROVER, KEY_ID, pem(mlDsaPair.publicKey)),
+    ).not.toThrow();
+  });
+
+  it("refuses to register an RSA approver key", () => {
+    const approvers = new ApproverKeys();
+    expect(() =>
+      approvers.register(APPROVER, KEY_ID, pem(rsaPair.publicKey)),
+    ).toThrow("must be one of: ed25519, ml-dsa-65");
   });
 });

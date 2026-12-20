@@ -188,13 +188,31 @@ export interface DecisionCommit {
   readonly idempotency?: IdempotencyEntry;
 }
 
+/**
+ * How long an idempotency key holds its stored response. A retry inside this window gets the same
+ * response. After it, the key is free: the same key is a new decision. Retries are expected within
+ * minutes, so a day is a generous window that keeps the table small.
+ */
+export const IDEMPOTENCY_RETENTION_MS = 24 * 60 * 60 * 1000;
+
 /** A decision stored under a caller's idempotency key. */
 export interface IdempotencyEntry {
   readonly caller: string;
   readonly key: string;
   readonly requestHash: string;
   readonly response: unknown;
+  /** When the entry was stored, and when it stops holding its key. */
+  readonly storedAt: Date;
+  readonly expiresAt: Date;
 }
+
+/**
+ * Serialises decisions for one capability, in this process and across processes. The in-process
+ * queue means a waiting decision holds no database connection; the advisory lock holds across
+ * processes. Other writers (reviews, sweeps) are not serialised by it and still rely on the
+ * version checks.
+ */
+const capabilityQueues = new Map<string, Promise<void>>();
 
 export class PolicyV2Store {
   constructor(private readonly pool: Pool) {}
@@ -369,17 +387,59 @@ export class PolicyV2Store {
     }
   }
 
-  /** The decision stored under a caller's idempotency key, if any. */
+  /**
+   * Runs one decision for a capability with no other decision for that capability running, here or
+   * in another process. A decision reads the state and then commits; serialising them removes the
+   * race between two identical requests, rather than retrying it after the fact.
+   */
+  async withCapabilityLock<T>(
+    capability: string,
+    decide: () => Promise<T>,
+  ): Promise<T> {
+    const previous = capabilityQueues.get(capability) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const queued = previous.then(() => current);
+    capabilityQueues.set(capability, queued);
+    await previous;
+    const client = await this.pool.connect();
+    try {
+      await client.query("SELECT pg_advisory_lock(hashtextextended($1, 0))", [
+        `policy-v2-decision:${capability}`,
+      ]);
+      try {
+        return await decide();
+      } finally {
+        await client.query(
+          "SELECT pg_advisory_unlock(hashtextextended($1, 0))",
+          [`policy-v2-decision:${capability}`],
+        );
+      }
+    } finally {
+      client.release();
+      release();
+      if (capabilityQueues.get(capability) === queued)
+        capabilityQueues.delete(capability);
+    }
+  }
+
+  /** The decision stored under a caller's idempotency key, if it is still held at `now`. */
   async findDecision(
     caller: string,
     key: string,
+    now: Date,
   ): Promise<IdempotencyEntry | undefined> {
     const result = await this.pool.query<{
       request_hash: string;
       response: unknown;
+      stored_at: Date;
+      expires_at: Date;
     }>(
-      "SELECT request_hash, response FROM policy_v2_idempotency WHERE caller_id = $1 AND idempotency_key = $2",
-      [caller, key],
+      `SELECT request_hash, response, stored_at, expires_at FROM policy_v2_idempotency
+       WHERE caller_id = $1 AND idempotency_key = $2 AND expires_at > $3`,
+      [caller, key, now.toISOString()],
     );
     const row = result.rows[0];
     return row === undefined
@@ -389,6 +449,8 @@ export class PolicyV2Store {
           key,
           requestHash: row.request_hash,
           response: row.response,
+          storedAt: new Date(row.stored_at),
+          expiresAt: new Date(row.expires_at),
         };
   }
 
@@ -468,15 +530,24 @@ async function recordIdempotency(
   client: PoolClient,
   entry: IdempotencyEntry,
 ): Promise<void> {
+  // Keys that have expired are removed first. The table then holds only keys still in force, and the
+  // caller's own expired key does not block a new decision under it.
+  await client.query(
+    "DELETE FROM policy_v2_idempotency WHERE expires_at <= $1",
+    [entry.storedAt.toISOString()],
+  );
   try {
     await client.query(
-      `INSERT INTO policy_v2_idempotency (caller_id, idempotency_key, request_hash, response)
-       VALUES ($1, $2, $3, $4)`,
+      `INSERT INTO policy_v2_idempotency
+         (caller_id, idempotency_key, request_hash, response, stored_at, expires_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         entry.caller,
         entry.key,
         entry.requestHash,
         JSON.stringify(entry.response),
+        entry.storedAt.toISOString(),
+        entry.expiresAt.toISOString(),
       ],
     );
   } catch (error) {

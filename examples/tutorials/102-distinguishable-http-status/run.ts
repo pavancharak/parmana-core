@@ -1,3 +1,4 @@
+import { version1Authorization } from "../../shared/helpers/version1Authorization.js";
 import crypto from "node:crypto";
 
 import { FileKeyProvider } from "@parmana/crypto";
@@ -90,9 +91,9 @@ function rejectingTransaction(): BusinessTransaction {
     signals: {
       vendorVerified: true,
       invoiceVerified: true,
-      paymentApproved: true,
+      approved: true,
       sufficientFunds: false,
-      paymentAmount: 25000,
+      amount: 25000,
       riskScore: 12,
       vendorId: "vendor",
     },
@@ -197,9 +198,9 @@ const approvedTransaction = {
   signals: {
     vendorVerified: true,
     invoiceVerified: true,
-    paymentApproved: true,
+    approved: true,
     sufficientFunds: true,
-    paymentAmount: 25000,
+    amount: 25000,
     riskScore: 12,
     vendorId: "vendor",
   },
@@ -217,7 +218,7 @@ if (!context.authorization)
   throw new Error("Execution Authorization was not generated.");
 
 const publicKey = await new FileKeyProvider().getPublicKey(
-  context.authorization.keyId,
+  version1Authorization(context.authorization).keyId,
 );
 
 const gateway = new ExecutionGateway({

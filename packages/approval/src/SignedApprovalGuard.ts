@@ -1,6 +1,21 @@
-import type { ApprovalScope, SignedApproval } from "@parmana/shared";
+import type { AnySignedApproval, ApprovalScope } from "@parmana/shared";
 
 const SUPPORTED_PAYLOAD_VERSION = 2;
+const SUPPORTED_PAYLOAD_VERSION_3 = 3;
+
+function isSignatureEntryShape(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const entry = value as Record<string, unknown>;
+
+  return (
+    typeof entry.algorithm === "string" &&
+    typeof entry.keyId === "string" &&
+    typeof entry.signature === "string"
+  );
+}
 
 function isApprovalScopeShape(
   value: unknown,
@@ -49,7 +64,9 @@ function isApprovalScopeShape(
  * closed the same way a fetch error or missing field does elsewhere in
  * this codebase's SignalStateVerifier implementations.
  */
-export function isSignedApprovalShape(value: unknown): value is SignedApproval {
+export function isSignedApprovalShape(
+  value: unknown,
+): value is AnySignedApproval {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -60,12 +77,7 @@ export function isSignedApprovalShape(value: unknown): value is SignedApproval {
     return false;
   }
 
-  if (typeof artifact.signature !== "object" || artifact.signature === null) {
-    return false;
-  }
-
   const payload = artifact.payload as Record<string, unknown>;
-  const signature = artifact.signature as Record<string, unknown>;
 
   if (typeof payload.issuer !== "object" || payload.issuer === null) {
     return false;
@@ -73,8 +85,7 @@ export function isSignedApprovalShape(value: unknown): value is SignedApproval {
 
   const issuer = payload.issuer as Record<string, unknown>;
 
-  return (
-    payload.version === SUPPORTED_PAYLOAD_VERSION &&
+  const commonFieldsOk =
     typeof payload.approvalId === "string" &&
     typeof payload.requestDigest === "string" &&
     typeof payload.issuedAt === "string" &&
@@ -84,9 +95,34 @@ export function isSignedApprovalShape(value: unknown): value is SignedApproval {
     typeof payload.nonce === "string" &&
     typeof issuer.approverId === "string" &&
     typeof issuer.keyId === "string" &&
-    isApprovalScopeShape(payload.scope) &&
-    typeof signature.value === "string" &&
-    typeof signature.algorithm === "string" &&
-    typeof signature.keyId === "string"
-  );
+    isApprovalScopeShape(payload.scope);
+
+  if (!commonFieldsOk) {
+    return false;
+  }
+
+  // Version 2: one signature object. Version 3: a signatures array (D29 step 4).
+  if (payload.version === SUPPORTED_PAYLOAD_VERSION) {
+    if (typeof artifact.signature !== "object" || artifact.signature === null) {
+      return false;
+    }
+
+    const signature = artifact.signature as Record<string, unknown>;
+
+    return (
+      typeof signature.value === "string" &&
+      typeof signature.algorithm === "string" &&
+      typeof signature.keyId === "string"
+    );
+  }
+
+  if (payload.version === SUPPORTED_PAYLOAD_VERSION_3) {
+    return (
+      Array.isArray(artifact.signatures) &&
+      artifact.signatures.length > 0 &&
+      artifact.signatures.every(isSignatureEntryShape)
+    );
+  }
+
+  return false;
 }

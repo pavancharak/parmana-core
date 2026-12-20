@@ -2,14 +2,14 @@
 
 ## Objective
 
-Show how the live `payment-refund` policy decides a refund. A refund runs only when two things
+Show how the live `release-with-approval` policy decides a refund. A refund runs only when two things
 hold, and the caller cannot declare either one:
 
 1. **A payment source confirms the payment is refundable.** Parmana asks the source itself
-   (`razorpay`, claim `payment.refundable`) through the same resolver the runtime uses.
+   (`razorpay`, claim `subject.eligible`) through the same resolver the runtime uses.
 2. **A manager signs an approval** for this payment and at least this amount, used once.
 
-The policy is the live `policies/payment-refund/1.0.0/policy.json`.
+The policy is the live `policies/release-with-approval/1.0.0/policy.json`.
 
 ## The payment source is a stand-in
 
@@ -23,7 +23,7 @@ The stand-in is for the example only. It is not a substitute for a real source.
 
 | Condition                                                                 | Result                                       |
 | ------------------------------------------------------------------------- | -------------------------------------------- |
-| The source says the payment is not refundable                             | refused (`refuse-not-refundable`)            |
+| The source says the payment is not refundable                             | refused (`refuse-not-eligible`)              |
 | The source confirms, no manager approval                                  | refused (`reject-by-default`)                |
 | The source confirms, and a signed approval covers this payment and amount | approved (`tier-2-with-exact-approval`)      |
 | The source cannot be reached                                              | refused, fails closed (`SOURCE_UNAVAILABLE`) |

@@ -40,7 +40,13 @@ export interface PolicyV2StateStore {
   findDecision(
     caller: string,
     key: string,
+    now: Date,
   ): Promise<policyV2.persistence.IdempotencyEntry | undefined>;
+  /** Runs one decision with no other decision for the same capability running. */
+  withCapabilityLock<T>(
+    capability: string,
+    decide: () => Promise<T>,
+  ): Promise<T>;
 }
 
 export class PolicyV2NotEnabledError extends Error {
@@ -126,14 +132,30 @@ export class PolicyV2DecisionService {
   }
 
   /**
-   * Decides one request. A try refused because another writer saved first is decided again, from
-   * the state now stored, up to MAX_DECISION_ATTEMPTS. A conflict after the commit is never retried:
-   * the decision has been recorded, and running it again would record it twice.
+   * Decides one request. Decisions for the same capability run one at a time, here and in every
+   * process, so two identical requests are decided in order: the second sees the first's review item
+   * and spent approvals. A try still refused because another writer saved first (a review, a sweep)
+   * is decided again, from the state now stored, up to MAX_DECISION_ATTEMPTS. A conflict after the
+   * commit is never retried: the decision has been recorded, and running it again would record it
+   * twice.
    */
   async decide(
     request: policyV2.decision.DecisionRequest,
     caller: string,
     idempotencyKey?: string,
+  ): Promise<PolicyV2DecisionResponse> {
+    if (!this.options.enabledCapabilities.has(request.capability)) {
+      throw new PolicyV2NotEnabledError(request.capability);
+    }
+    return this.options.store.withCapabilityLock(request.capability, () =>
+      this.decideWithRetry(request, caller, idempotencyKey),
+    );
+  }
+
+  private async decideWithRetry(
+    request: policyV2.decision.DecisionRequest,
+    caller: string,
+    idempotencyKey: string | undefined,
   ): Promise<PolicyV2DecisionResponse> {
     for (let attempt = 1; ; attempt += 1) {
       const progress: DecisionProgress = { committed: false };
@@ -165,7 +187,7 @@ export class PolicyV2DecisionService {
     // spent again. The same key with a different request is refused, not answered.
     const requestHash = requestHashOf(request);
     if (idempotencyKey !== undefined) {
-      const prior = await store.findDecision(caller, idempotencyKey);
+      const prior = await store.findDecision(caller, idempotencyKey, now);
       if (prior !== undefined) {
         if (prior.requestHash !== requestHash)
           throw new IdempotencyKeyReusedError();
@@ -343,6 +365,10 @@ export class PolicyV2DecisionService {
               key: idempotencyKey,
               requestHash,
               response,
+              storedAt: now,
+              expiresAt: new Date(
+                now.getTime() + policyV2.persistence.IDEMPOTENCY_RETENTION_MS,
+              ),
             },
           }
         : {}),

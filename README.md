@@ -54,7 +54,7 @@ The first three stages provide pre-execution control. The fourth provides post-e
 
 ## Worked example: a refund
 
-The shipped `payment-refund` policy ([policies/payment-refund/1.0.0/policy.json](policies/payment-refund/1.0.0/policy.json)) covers refunds. Its rules, in order:
+The shipped `release-with-approval` policy ([policies/release-with-approval/1.0.0/policy.json](policies/release-with-approval/1.0.0/policy.json)) covers refunds. Its rules, in order:
 
 1. **Refused.** The payment source says the payment is not refundable. The action is rejected.
 2. **Approved with a signed manager approval.** The source confirms the payment is refundable, and a signed manager approval covers the exact amount. The approval is for that amount only and can be used once.
@@ -136,4 +136,4 @@ Every claim about what Parmana does, with its evidence and known gaps, is listed
 
 ## Contributing, security and license
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. To report a vulnerability, follow [SECURITY.md](SECURITY.md), and do not open a public issue. Licensed under [Apache 2.0](LICENSE).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [SUPPORT.md](SUPPORT.md) to find the right place for a question, bug or idea. To report a vulnerability, follow [SECURITY.md](SECURITY.md), and do not open a public issue. New developers: set up Node.js 24 and gitleaks or Docker, run `npm ci`, start the test database, and run `npm test`. The steps are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/dev/RUNNING.md](docs/dev/RUNNING.md). To be recognised for contributions, or to ask for a reference, see the [community repository](https://github.com/pavancharak/parmana-community) and the [join form](https://forms.gle/RDzTVSQ8sdu8QNqMA). Joining is optional. Licensed under [Apache 2.0](LICENSE).

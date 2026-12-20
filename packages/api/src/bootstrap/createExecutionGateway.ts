@@ -1,7 +1,10 @@
 import { ExecutionGateway } from "@parmana/execution-gateway";
 
+import { loadConfig } from "@parmana/shared";
+
 import {
   FileKeyExpiryStore,
+  KeyValidityStore,
   SignerBootstrap,
   SignerKeyProviderAdapter,
 } from "@parmana/crypto";
@@ -77,9 +80,18 @@ export async function createExecutionGateway(): Promise<ExecutionSystem> {
 
   const keyExpiryStore = new FileKeyExpiryStore();
 
+  // D30 key windows for version-2 envelopes (same directory as the release verifier).
+  const keyValidity = KeyValidityStore.load(
+    loadConfig().keys.keyDirectory ?? "./keys",
+  );
+
   const nonceStore = createNonceStore();
 
-  const executionControl = createExecutionControl({}, keyProvider, nonceStore);
+  const executionControl = await createExecutionControl(
+    {},
+    keyProvider,
+    nonceStore,
+  );
 
   const route = createConnectorRoute();
 
@@ -105,6 +117,7 @@ export async function createExecutionGateway(): Promise<ExecutionSystem> {
     publicKey,
     keyProvider,
     keyExpiryStore,
+    keyValidity,
     nonceStore,
 
     // G-125: the outcome of each authorization is recorded against its

@@ -75,7 +75,7 @@ Because the canonical JSON is identical, the hash is identical.
 Tutorial 48 - Deterministic Hashing
 ==================================================
 Canonical JSON
-{"currency":"USD","invoiceId":"INV-2026-001","paymentAmount":25000,"vendorId":"VENDOR-1001"}
+{"currency":"USD","invoiceId":"INV-2026-001","amount":25000,"vendorId":"VENDOR-1001"}
 Hash #1 : 4b7761...
 Hash #2 : 4b7761...
 ✓ Deterministic hashing verified.

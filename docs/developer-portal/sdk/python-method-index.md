@@ -37,7 +37,7 @@
 | `policy_changes` | `policy_changes(self, status: str \| None = None) -> list[PolicyChangeForReview]` | GET | `/policies/pending-changes` |
 | `approve_policy_change` | `approve_policy_change(self, pending_policy_change_id: str, step_up_authorization: dict[str, Any],) -> PendingPolicyChange` | POST | `/policies/pending-changes/{param}/approve` |
 | `reject_policy_change` | `reject_policy_change(self, pending_policy_change_id: str, rejection_reason: str, step_up_authorization: dict[str, Any],) -> PendingPolicyChange` | POST | `/policies/pending-changes/{param}/reject` |
-| `decide_policy_v2` | `decide_policy_v2(self, *, capability: str, transaction_id: str, target: str, parameters: dict[str, Any] \| None = None, signals: dict[str, Any] \| None = None, approvals: dict[str, Any] \| None = None,) -> PolicyV2Decision` | POST | `/v2/decisions` |
+| `decide_policy_v2` | `decide_policy_v2(self, *, capability: str, transaction_id: str, target: str, parameters: dict[str, Any] \| None = None, signals: dict[str, Any] \| None = None, approvals: dict[str, Any] \| None = None, idempotency_key: str \| None = None,) -> PolicyV2Decision` | POST | `/v2/decisions` |
 | `policy_v2_review` | `policy_v2_review(self, item_id: str) -> PolicyV2ReviewView` | GET | `/v2/reviews/{param}` |
 | `decide_policy_v2_review` | `decide_policy_v2_review(self, item_id: str, decision: Literal["approve", "reject"],) -> PolicyV2ReviewDecision` | POST | `/v2/reviews/{param}/decision` |
 | `policy_v2_replay` | `policy_v2_replay(self, record_id: str) -> PolicyV2ReplayResult` | GET | `/v2/evidence/{param}/replay` |

@@ -54,7 +54,7 @@ Ready for Runtime Execution
 ## Run
 
 ```bash
-npm run example -- 08-human-approval
+npm run examples -- 08-human-approval
 ```
 
 or

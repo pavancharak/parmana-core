@@ -32,13 +32,13 @@ or database.
 Install it, or run it without installing:
 
 ```sh
-npm install -g @parmana/verifier
-parmana-verify <proof.json> <trust.json>
+npm install -g @parmana/verifier@6.0.0
+parmana-verify <proof.json> <trust.json> --trust-anchor <anchor-public-key.pem>
 parmana-verify key-fingerprint <public-key.pem>
 ```
 
 ```sh
-npx @parmana/verifier <proof.json> <trust.json>
+npx @parmana/verifier@6.0.0 <proof.json> <trust.json> --trust-anchor <anchor-public-key.pem>
 ```
 
 From a clone of `parmana-verifier`, use `node bin/parmana-verify.mjs` in place of `parmana-verify`.
@@ -49,8 +49,8 @@ The Python version has the same checks, output and exit codes. It needs the `cry
 package. Install it from PyPI:
 
 ```sh
-pip install parmana-verifier
-parmana-verify <proof.json> <trust.json>
+pip install "parmana-verifier==6.0.0"
+python -m parmana_verifier <proof.json> <trust.json> --trust-anchor <anchor-public-key.pem>
 ```
 
 Or install from a clone of the repository:
@@ -84,7 +84,9 @@ A hybrid record is reported as invalid. Use the Node version to check those reco
 ```
 
 The command prints one line of JSON and exits with `0` when the record is valid, `1` when it is
-invalid (with the reasons), and `2` for a usage error, a missing file or invalid JSON.
+invalid (with the reasons), and `2` for a usage error, a missing file, invalid JSON, or a trust file
+that is unsigned or whose signature does not verify against the anchor. The trust file is trusted
+only with a detached Ed25519 signature, `trust.json.sig`, made by the anchor's key (decision D30).
 
 ## Pin a key
 
@@ -105,14 +107,11 @@ A key is used only when all of these hold:
 
 A compromised key is rejected whatever the timestamp, so signatures it made stay void.
 
-## Records with no hybrid envelope
+## Records without a signature entry
 
-A record with no `signatures` array is refused unless one of these holds:
+A record with no `signatures` array is refused. A schema 3 record always has one entry (single signing) or two (hybrid).
 
-- the trust file sets `hybridRequiredFrom` and the record was created before that instant;
-- the trust file sets `"allowLegacyOnly": true` and does not set `hybridRequiredFrom`.
-
-A record created at or after `hybridRequiredFrom` always needs a valid hybrid envelope. The default is refusal so that a removed envelope cannot pass unnoticed.
+A record created at or after `hybridRequiredFrom` must carry both hybrid entries. A record created before it may carry one valid entry. The default is refusal, so that a removed envelope cannot pass unnoticed.
 
 ## What it does not show
 
@@ -123,3 +122,4 @@ A record created at or after `hybridRequiredFrom` always needs a valid hybrid en
   rules apply.
 - It does not check the policy a record cites, the decision logic, or whether the action reached
   the external system.
+- The check of an embedded execution authorization's signature (decision D29, and the downgrade guard of D30 for version 2) is in the verifier's unreleased changes, not in the published version. Approvals, step-up authorizations and source answers are not checked offline.

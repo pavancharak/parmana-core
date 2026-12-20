@@ -105,8 +105,10 @@ Each decision below was made by the project owner. Each is recorded in the merge
 # Still to do before this is built
 
 - **Option A itself.** Each business system that accepts external agent requests calls Parmana before it
-  acts. Not started.
-- **The no-bypass probe.** A scheduled check, as in decision 6. Not started.
+  acts. Not started in any business system. A reference guard exists in `packages/api/src/inbound/requireInboundDecision.ts`
+  (2026-12-12), with tests. Business systems must mount it.
+- **The no-bypass probe.** A scheduled check, as in decision 6. Built and scheduled (`bypass-probe.yml`, every six
+  hours). No target is configured yet, so it probes nothing until one is set.
 - **The no-bypass check in the deployment runbook.** Acceptance requires that a checkable answer exists
   there. Not written.
 - **A per-agent identity** to replace the interim partner API key (decision 3).

@@ -80,9 +80,9 @@ def run_builder_example(
             "approvalArtifact": approval,
             "vendorVerified": True,
             "invoiceVerified": True,
-            "paymentApproved": True,
+            "approved": True,
             "sufficientFunds": True,
-            "paymentAmount": 1000,
+            "amount": 1000,
             "riskScore": 5,
             # payment-limit@1.0.0 declares boundSignals: { "vendorId": "target" }.
             # SignalIntentBinder rejects this transaction unless this signal exactly

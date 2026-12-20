@@ -164,7 +164,7 @@ The maker-checker flow, with the step-up signature, is in the [maker-checker tut
 
 ### Policy v2 (experimental, opt-in)
 
-`decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
+`decidePolicyV2` takes an optional `{ idempotencyKey }`: send the same key to retry a decision safely. The first decision under a key is stored, and a retry with the same key and request returns it without recording a second decision. A key is kept for 24 hours. `decidePolicyV2`, `policyV2Review`, `decidePolicyV2Review` and `policyV2Replay` call `/v2/...` routes. These routes are in the OpenAPI document, marked `x-stability: experimental`. The server mounts them only when `PARMANA_POLICY_V2_DECISIONS` and its related settings are set (see [Environment variables](../reference/environment-variables.md)). Without them the routes return `404`. Status: **Experimental**.
 
 ## Governance changes: every method
 
@@ -201,10 +201,10 @@ import {
 const options: CreateBusinessTransactionOptions = {
   principalId: "alice@example.com", // the person or service the action is for
   purpose: "Vendor payment approval", // why the authority exists
-  action: "payments:refund", // the capability, format namespace:name
+  action: "billing:adjust", // the capability, format namespace:name
   target: "vendor/V-100", // the resource the action acts on
   parameters: { amount: 4500, currency: "USD" },
-  policy: { name: "vendor-payment", version: "2.1.0", schemaVersion: "1.0.0" },
+  policy: { name: "disbursement", version: "2.1.0", schemaVersion: "1.0.0" },
   signals: {/* facts the policy reads; see Policy management */},
   // optional:
   businessTransactionId: undefined, // a UUID; generated when omitted
@@ -240,7 +240,7 @@ const approval = signApproval({
   privateKeyPem: readFileSync("approver.private.pem", "utf8"), // stays with the approver
   approverId: "finance-approver-1", // as registered on the server
   keyId: "finance-approver-key-1", // as registered on the server
-  capability: "payments:refund", // must match intent.action
+  capability: "billing:adjust", // must match intent.action
   resourceId: "vendor/V-100", // must match the target the policy names
   maxAmount: 5000, // optional: the largest amount approved
   ttlSeconds: 900, // optional: default 900, at most 86400
@@ -249,7 +249,7 @@ const approval = signApproval({
 
 - Without `maxAmount`, the approval names exactly `resourceId`. With `maxAmount`, it approves any amount up to that value on that resource, under the policy's `approvalSignals` value path.
 - An approval is usable once. A second use is refused (tutorial 129 shows the refusal in its own run).
-- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519.
+- `signApproval` throws if `ttlSeconds` is not a whole number from 1 to 86400, if `capability` does not match `namespace:name`, if `resourceId` is empty, or if the key is not Ed25519 or ML-DSA-65. The signature names the key's own algorithm.
 
 ## Policy change step-up: `signPolicyChangeStepUp`
 

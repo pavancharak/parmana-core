@@ -42,12 +42,26 @@ export function memoryStore() {
     },
   };
   const idempotent = new Map<string, policyV2.persistence.IdempotencyEntry>();
+  const capabilityQueue = new Map<string, Promise<unknown>>();
   return {
     evidence,
     usedNonces,
     nonceLedger,
-    async findDecision(caller: string, key: string) {
-      return idempotent.get(`${caller}\u0000${key}`);
+    async findDecision(caller: string, key: string, now: Date) {
+      const entry = idempotent.get(`${caller}\u0000${key}`);
+      return entry !== undefined && entry.expiresAt > now ? entry : undefined;
+    },
+    async withCapabilityLock<T>(capability: string, decide: () => Promise<T>) {
+      const previous = capabilityQueue.get(capability) ?? Promise.resolve();
+      const run = previous.then(decide, decide);
+      capabilityQueue.set(
+        capability,
+        run.then(
+          () => undefined,
+          () => undefined,
+        ),
+      );
+      return run;
     },
     async load<T>(component: string) {
       return state.get(component) as { body: T; version: number } | undefined;
@@ -89,7 +103,12 @@ export function memoryStore() {
       const slot = commit.idempotency
         ? `${commit.idempotency.caller}\u0000${commit.idempotency.key}`
         : undefined;
-      if (slot !== undefined && idempotent.has(slot))
+      const held = slot !== undefined ? idempotent.get(slot) : undefined;
+      if (
+        held !== undefined &&
+        commit.idempotency !== undefined &&
+        held.expiresAt > commit.idempotency.storedAt
+      )
         throw new policyV2.persistence.PersistenceConflictError(
           "This idempotency key was just used by another request.",
         );
@@ -335,24 +354,42 @@ export function approvalRegister(): policyV2.register.PolicyRegister {
 /** Answers the decision's source queries with a signed answer from the accounts source. */
 export function accountsSource(): policyV2.decision.SourceClient {
   return async (query) => {
-    const payload: policyV2.sourceAnswer.AnswerPayload = {
-      source: query.source,
-      keyId: SOURCE_KEY,
-      claim: query.claim,
-      subject: query.subject,
-      value: true,
-      action: query.action,
-      transactionId: query.transactionId,
-      nonce: `n-${Math.random().toString(36).slice(2)}`,
-      observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
-      expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+    const nonce = `n-${Math.random().toString(36).slice(2)}`;
+    return {
+      issued: {
+        source: query.source,
+        signalKey: query.signalKey,
+        claim: query.claim,
+        subject: query.subject,
+        action: query.action,
+        transactionId: query.transactionId,
+        nonce,
+        expiresAt: new Date(NOW.getTime() + 86_400_000).toISOString(),
+      },
+      envelope: policyV2.sourceAnswer.signSourceAnswer(
+        {
+          version: 2,
+          source: query.source,
+          nonce,
+          signalKey: query.signalKey,
+          claim: query.claim,
+          subject: query.subject,
+          status: "observed",
+          value: true,
+          observedAt: new Date(NOW.getTime() - 1_000).toISOString(),
+        },
+        sourcePair.privateKey,
+        SOURCE_KEY,
+      ),
     };
-    return policyV2.sourceAnswer.signAnswer(payload, sourcePair.privateKey);
   };
 }
 
 /** An approval, signed by the approver, for the exact amount shown on the target. */
-export function signedApproval(amount: number, nonce: string): unknown {
+export async function signedApproval(
+  amount: number,
+  nonce: string,
+): Promise<unknown> {
   const view = {
     capability: CAPABILITY,
     target: APPROVED_TARGET,
