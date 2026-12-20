@@ -2479,7 +2479,9 @@ paths:
         status walks
 
         `RECEIVED` → `POLICY_EVALUATED` → `APPROVED` (or `REJECTED`) →
-        `EXECUTING` → `EXECUTED` → `VERIFIED`.
+        `EXECUTING` → `EXECUTED` → `VERIFIED`. A declaration not released within
+        24 hours becomes `EXPIRED`, which is terminal, and can no longer be
+        released.
 
         A transaction that is not `RECEIVED` is never released again by this
         call. One that is `EXECUTING`
@@ -2741,9 +2743,12 @@ paths:
                   value:
                     error: Policy 'does-not-exist' version '9.9.9' was not found.
         "409":
-          description: The status does not allow execution (for example VERIFIED), or the
-            outcome is pending (EXECUTING, `outcome pending`). Nothing ran
-            again.
+          description: Nothing ran again. Either the status does not allow execution (for
+            example VERIFIED), or the outcome is pending (EXECUTING, `outcome
+            pending`), or the declaration is too old to release
+            (`DECLARATION_EXPIRED`). A declared transaction may be released only
+            within 24 hours of its RECEIVED event. After that, declare it again
+            under a new businessTransactionId.
           content:
             application/json:
               schema:
@@ -2755,10 +2760,23 @@ paths:
                     type: string
                   code:
                     type: string
-              example:
-                error: "Business Transaction '11111111-1111-4111-8111-111111111111': status is
-                  EXECUTING: outcome pending"
-                code: INVALID_STATUS_TRANSITION
+                  businessTransactionId:
+                    type: string
+                    format: uuid
+                    description: Present with DECLARATION_EXPIRED.
+              examples:
+                invalidStatusTransition:
+                  summary: The status does not allow execution, or the outcome is pending
+                  value:
+                    error: "Business Transaction '11111111-1111-4111-8111-111111111111': status is
+                      EXECUTING: outcome pending"
+                    code: INVALID_STATUS_TRANSITION
+                declarationExpired:
+                  summary: The declaration is older than 24 hours
+                  value:
+                    businessTransactionId: 11111111-1111-4111-8111-111111111111
+                    error: This declared transaction is too old to release. Declare it again.
+                    code: DECLARATION_EXPIRED
         "502":
           description: "`EXECUTION_OUTCOME_UNKNOWN`: released, then the connector call
             failed. Do not resend under a new id; check the target system, then
@@ -15058,6 +15076,7 @@ components:
             - EXECUTED
             - FAILED
             - VERIFIED
+            - EXPIRED
         createdAt:
           type: string
           format: date-time

@@ -53,7 +53,8 @@
         "EXECUTING",
         "EXECUTED",
         "FAILED",
-        "VERIFIED"
+        "VERIFIED",
+        "EXPIRED"
       ]
     },
     "createdAt": {
