@@ -53,11 +53,18 @@ Option 2, with the payload version bumped. It reuses the mechanism D24, D28 and 
 
 ## Owner decision
 
-_Pending. To be recorded in the owner's words once decided._
-
 _Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to where version 2 verifiers get the public key for each `keyId`. Read as: keys are resolved from the D30 signed trust file (`key-validity.json`), which records each key's algorithm and validity window. Not a separate authorization key registry._
 
 _Recorded later, 10 December 2026. Owner's words: "Best long term permanent fix", given in answer to whether approvals, step-up authorizations and source answers move to the version-2 envelope with authorizations. Read as: yes. Approvals and step-up records move to a version-3 approval envelope with a `signatures` array (the approval payload is already at version 2, so "2" is not reused), and source answers move with them. Approver and source keys are no longer restricted to Ed25519: each signature entry names its algorithm and key, verified through the D30 key validity file, exactly as for authorizations. The Ed25519-only rule in `APPROVAL_ARTIFACT_CRYPTO_PROVIDER` and `ED25519_ONLY_CRYPTO_PROVIDER` is removed when the version-3 envelope ships. Not yet implemented._
+
+_Recorded 10 December 2026. Owner's words: "Parmana is not live", then "yes, proceed" to this plan:_
+
+1. **Option 2 adopted,** with a payload version bump (decision 1).
+2. **Version 1 is not created from the release.** All signers write version 2 from the release. Version 1 envelopes are still accepted for verification, indefinitely, so existing or archived records keep verifying without re-signing (D32 rule 5). No refusal date is set, since there are no live users to transition.
+3. **Authorizations, approvals and source answers move together** in one change (decision 3).
+4. **`parmana-connectors` ships in the same release** (decision 4). The owner accepted this on the basis that no live users depend on it.
+
+This supersedes the partial record of 10 December above it.
 
 ## Implementation status (11 December 2026)
 
