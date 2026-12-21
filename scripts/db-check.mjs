@@ -44,6 +44,34 @@ function compose(args) {
   execFileSync("docker", ["compose", ...args], { cwd: root, stdio: "inherit" });
 }
 
+function composeUp() {
+  try {
+    compose(["up", "-d", "postgres"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Docker-free path: scripts/local-postgres.sh provisions the same database on
+// this host and applies the migrations. Returns false when it is not
+// available or fails. It is idempotent, so calling it after a Compose step
+// that partly worked is safe.
+function runNative(port) {
+  const script = join(root, "scripts", "local-postgres.sh");
+  if (!existsSync(script)) return false;
+  try {
+    execFileSync("bash", [script], {
+      cwd: root,
+      stdio: "inherit",
+      env: { ...process.env, PARMANA_NATIVE_PORT: String(port) },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function isListening(host, port) {
   return new Promise((resolve) => {
     const socket = createConnection({ host, port });
@@ -138,12 +166,12 @@ async function main() {
       ]);
     }
     console.log("db-check: starting the local database...");
-    try {
-      compose(["up", "-d", "postgres"]);
-    } catch {
+    const started = composeUp() || runNative(port);
+    if (!started) {
       fail([
         "could not start the local database. Is Docker Desktop running?",
         `Then run: ${START}`,
+        "Without Docker: bash scripts/local-postgres.sh",
       ]);
     }
     if (!(await waitForPort(host, port, 60))) {
@@ -187,10 +215,13 @@ async function main() {
     try {
       compose(["run", "--rm", "migrate"]);
     } catch {
-      fail([
-        "the migrate step failed (see the output above).",
-        `Fix the cause, then run: ${START}`,
-      ]);
+      if (!runNative(port)) {
+        fail([
+          "the migrate step failed (see the output above).",
+          `Fix the cause, then run: ${START}`,
+          "Without Docker: bash scripts/local-postgres.sh",
+        ]);
+      }
     }
     status = await missingMigrations(url, expected);
   }
