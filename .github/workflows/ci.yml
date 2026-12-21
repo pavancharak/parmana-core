@@ -298,3 +298,31 @@ jobs:
             git status --porcelain -- docs/site
             exit 1
           fi
+
+  verifier-core-output:
+    # Fails when parmana-verifier no longer accepts the records this repository signs. Core's
+    # output is generated fresh in every run, and the verifier is read from its public repository.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pavancharak/parmana-verifier
+          path: verifier
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build:packages
+      - name: Verifier accepts core output in every mode
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/core-output"
+          for mode in hybrid single approval; do
+            dir="$out/$mode"
+            mkdir -p "$dir"
+            npx tsx scripts/generate-verifier-vectors.ts "$mode" "$dir"
+            node scripts/check-verifier-core-output.mjs "$GITHUB_WORKSPACE/verifier" "$dir"
+          done
