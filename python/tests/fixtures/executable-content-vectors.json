@@ -1,0 +1,56 @@
+{
+  "hash": "sha256",
+  "vectors": [
+    {
+      "name": "ticket-route-nested-unicode",
+      "content": {
+        "businessTransactionId": "bt-1001",
+        "action": "ticket.route",
+        "target": "queue:billing",
+        "parameters": {
+          "priority": "high",
+          "tags": ["billing", "refund"],
+          "customer": {
+            "id": "c-42",
+            "name": "Zoë Åkesson"
+          },
+          "confidence": 0.93
+        }
+      },
+      "sha256": "ea00aa8f472a3e2ad76218c19ad1add42522df8713109d0327f4d2f3f8eafe6f"
+    },
+    {
+      "name": "refund-with-null-and-boolean",
+      "content": {
+        "businessTransactionId": "bt-2002",
+        "action": "refund.issue",
+        "target": "payments",
+        "parameters": {
+          "amount": 25000,
+          "currency": "INR",
+          "reference": "ord-7",
+          "note": null,
+          "approved": true
+        }
+      },
+      "sha256": "bf15e84fe425bf7d831e8a2644bdd9138f27abe10c6cbb8ba3b4364ee1a980f1"
+    },
+    {
+      "name": "keys-out-of-order-and-empty-containers",
+      "content": {
+        "businessTransactionId": "bt-3003",
+        "action": "vendor.pay",
+        "target": "ledger",
+        "parameters": {
+          "zeta": [],
+          "alpha": {},
+          "mid": {
+            "b": 2,
+            "a": 1
+          }
+        }
+      },
+      "sha256": "e2d1aace72a635a478b5e7f5b6a1d1c8dc53e041ab6641c5dd1104c628f81c20"
+    }
+  ]
+}
