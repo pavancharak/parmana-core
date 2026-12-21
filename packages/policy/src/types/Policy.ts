@@ -315,6 +315,22 @@ export interface Policy {
   approvalSignals?: Record<string, ApprovalSignalDeclaration>;
 
   /**
+   * Opt-in automatic tier. A policy without this field cannot approve
+   * without a signed human approval (see PolicyValidator). A policy that
+   * declares it may approve automatically when `fact` (a bound signal, such
+   * as the transaction amount) is lte `maxValue`. The declaration is reviewed
+   * with the policy and is the only place a threshold may come from.
+   *
+   * Example:
+   *
+   * "automaticApproval": { "fact": "amount", "maxValue": 5000 }
+   */
+  automaticApproval?: {
+    fact: string;
+    maxValue: number;
+  };
+
+  /**
    * Signals whose value comes from a business system, never from the
    * caller (RFC-0023). For each key, Parmana asks the named source for
    * `claim` about the business object at `subject` in the Intent, and

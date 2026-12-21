@@ -286,6 +286,7 @@ export class PolicyValidator {
       );
     }
 
+    this.validateAutomaticApproval(policy);
     this.validateEveryApprovalNeedsSignedApproval(policy);
 
     //
@@ -760,6 +761,50 @@ export class PolicyValidator {
    * simple enough to trust. A policy with an approve rule of any other
    * shape fails to load, so every request under it is refused.
    */
+  /**
+   * The automaticApproval declaration is the only way a policy may approve
+   * without a signed approval. It must name a bound fact and a finite positive
+   * maxValue, so the threshold is checked against the Intent, not the caller.
+   */
+  private validateAutomaticApproval(policy: Policy): void {
+    const automatic = policy.automaticApproval;
+    if (automatic === undefined) {
+      return;
+    }
+
+    if (
+      typeof automatic !== "object" ||
+      automatic === null ||
+      !isNonBlankString(automatic.fact)
+    ) {
+      throw new PolicyValidationError(
+        "Policy automaticApproval must name a fact.",
+      );
+    }
+
+    if (
+      typeof automatic.maxValue !== "number" ||
+      !Number.isFinite(automatic.maxValue) ||
+      automatic.maxValue <= 0
+    ) {
+      throw new PolicyValidationError(
+        "Policy automaticApproval maxValue must be a finite positive number.",
+      );
+    }
+
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        policy.boundSignals ?? {},
+        automatic.fact,
+      )
+    ) {
+      throw new PolicyValidationError(
+        `Policy automaticApproval fact '${automatic.fact}' must be a bound signal ` +
+          "(boundSignals), so the threshold is checked against the Intent.",
+      );
+    }
+  }
+
   private validateEveryApprovalNeedsSignedApproval(policy: Policy): void {
     const approvalFacts = new Set(Object.keys(policy.approvalSignals ?? {}));
 
@@ -767,6 +812,22 @@ export class PolicyValidator {
       "fact" in condition &&
       condition.operator === "is_true" &&
       approvalFacts.has(condition.fact);
+
+    // Automatic tier: "lte" a finite positive number on a bound fact, such
+    // as the transaction amount. The bound value comes from the Intent, which
+    // is hash-checked at release, so the agent cannot raise it.
+    // Only the policy's declared automaticApproval may gate an automatic
+    // approve, and only at or below its declared maxValue. A policy that
+    // declares nothing has no automatic tier, so it stays refused as before.
+    const automatic = policy.automaticApproval;
+    const isThresholdLeaf = (condition: PolicyCondition): boolean =>
+      automatic !== undefined &&
+      "fact" in condition &&
+      condition.fact === automatic.fact &&
+      condition.operator === "lte" &&
+      typeof condition.value === "number" &&
+      condition.value > 0 &&
+      condition.value <= automatic.maxValue;
 
     for (const rule of policy.rules) {
       if (rule.outcome.action !== "approve") {
@@ -777,14 +838,17 @@ export class PolicyValidator {
 
       const gated =
         isApprovalLeaf(condition) ||
-        ("all" in condition && condition.all.some(isApprovalLeaf));
+        isThresholdLeaf(condition) ||
+        ("all" in condition &&
+          condition.all.some((c) => isApprovalLeaf(c) || isThresholdLeaf(c)));
 
       if (!gated) {
         throw new PolicyValidationError(
-          `Policy rule '${rule.id}' approves without a signed human approval. ` +
-            "Every approve rule must require an approvalSignals fact with " +
-            "is_true, as its whole condition or directly inside its top " +
-            "level 'all'.",
+          `Policy rule '${rule.id}' approves without a signed human approval ` +
+            "or an automatic threshold. Every approve rule must require an " +
+            "approvalSignals fact with is_true, or the automaticApproval fact " +
+            "with lte at or below its maxValue, as its whole condition or " +
+            "directly inside its top level 'all'.",
         );
       }
     }

@@ -509,7 +509,7 @@ describe("PolicyValidator approvalSignals and approve rules, exactly", () => {
       ),
     );
     const message =
-      "Policy rule 'approve' approves without a signed human approval. Every approve rule must require an approvalSignals fact with is_true, as its whole condition or directly inside its top level 'all'.";
+      "Policy rule 'approve' approves without a signed human approval or an automatic threshold. Every approve rule must require an approvalSignals fact with is_true, or the automaticApproval fact with lte at or below its maxValue, as its whole condition or directly inside its top level 'all'.";
     refuses(
       approving(
         declared,
