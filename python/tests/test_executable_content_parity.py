@@ -2,8 +2,9 @@
 
 The gateway hashes the canonical JSON of a proposal's executable content (sorted keys,
 compact separators, UTF-8) and checks it against the hash signed into the authorization.
-The expected values come from the TypeScript ExecutableContentHasher, recorded in
-fixtures/executable-content-vectors.json by scripts/generate-executable-content-vectors.ts.
+The expected values come from the TypeScript ExecutableContentHasher. They are recorded
+in fixtures/executable-content-vectors.json by
+scripts/generate-executable-content-vectors.ts.
 
 This test reproduces each hash in Python. If it passes, a Python client that sends the
 same proposal produces the same bytes, so the gateway's hash check accepts it.
