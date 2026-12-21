@@ -419,6 +419,41 @@ class PlatformOptionalTests(RepoFixture):
         self.assertEqual(self.run_check().status, eg.FAIL)
 
 
+class TestDatabaseVariableTests(unittest.TestCase):
+    def test_unset_test_database_fails_before_running_the_command(self):
+        check = {"id": "G2.x", "argv": ["npm", "test"], "needs_test_database": True}
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(eg.subprocess, "run") as run:
+            result = eg.run_command(check, Path("."))
+        self.assertEqual(result.status, eg.FAIL)
+        self.assertIn("TEST_DATABASE_URL is not set", result.detail)
+        run.assert_not_called()
+
+    def test_command_gets_the_one_url_under_both_names(self):
+        check = {"id": "G2.x", "argv": ["npm", "run", "db:migrate", "--", "status"], "needs_test_database": True}
+        url = "postgresql://u:p@127.0.0.1:54329/parmana"
+        done = mock.Mock(returncode=0, stdout="ok", stderr="")
+        with mock.patch.dict(os.environ, {"TEST_DATABASE_URL": url}, clear=True), \
+                mock.patch.object(eg.subprocess, "run", return_value=done) as run:
+            result = eg.run_command(check, Path("."))
+        self.assertEqual(result.status, eg.PASS)
+        env = run.call_args.kwargs["env"]
+        self.assertEqual(env["DATABASE_URL"], url)
+        self.assertEqual(env["TEST_DATABASE_URL"], url)
+
+    def test_checks_without_the_flag_get_no_database_variable(self):
+        check = {"id": "G1.lint", "argv": ["npm", "run", "lint"]}
+        done = mock.Mock(returncode=0, stdout="", stderr="")
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(eg.subprocess, "run", return_value=done) as run:
+            eg.run_command(check, Path("."))
+        self.assertNotIn("DATABASE_URL", run.call_args.kwargs["env"])
+
+    def test_policy_marks_both_database_checks(self):
+        policy = json.loads((Path(__file__).resolve().parents[1] / "policies" / "readiness-policy.json").read_text())
+        g2 = next(g for g in policy["gates"] if g["id"] == "G2")
+        flagged = {c["id"] for c in g2["checks"] if c.get("needs_test_database")}
+        self.assertEqual(flagged, {"G2.unit-and-integration", "G2.migrations-applied"})
+
+
 class RepositoryHygieneTests(RepoFixture):
     def test_tracked_real_env_file_fails(self):
         with mock.patch.object(eg.subprocess, "run") as run:

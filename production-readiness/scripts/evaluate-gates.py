@@ -69,12 +69,32 @@ def _today() -> dt.date:
     return dt.date.today()
 
 
+TEST_DATABASE_VAR = "TEST_DATABASE_URL"
+
+
+def database_env_for_check(check: dict[str, Any]) -> tuple[dict[str, str] | None, str]:
+    """The one variable the database checks read: TEST_DATABASE_URL (see
+    docs/internal/designs/TEST-DATABASE-CONFIG.md, decision D1). Tools that still read
+    DATABASE_URL (such as db:migrate) get the same value for this run only, so the
+    gate never has two database settings that can disagree. Returns (env, error)."""
+    if not check.get("needs_test_database"):
+        return {}, ""
+    url = os.environ.get(TEST_DATABASE_VAR, "").strip()
+    if not url:
+        return None, f"{TEST_DATABASE_VAR} is not set: the database checks need one test database target"
+    return {"DATABASE_URL": url, TEST_DATABASE_VAR: url}, ""
+
+
 def run_command(check: dict[str, Any], root: Path) -> CheckResult:
     argv = check["argv"]
     timeout = int(check.get("timeout_s", 900))
     started = time.monotonic()
+    extra_env, error = database_env_for_check(check)
+    if extra_env is None:
+        return CheckResult(check, FAIL, error, {"argv": argv})
+    env = {**os.environ, **extra_env}
     try:
-        proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=timeout, shell=False)
+        proc = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=timeout, shell=False, env=env)
     except subprocess.TimeoutExpired:
         return CheckResult(check, FAIL, f"timed out after {timeout}s", {"argv": argv})
     except FileNotFoundError:
