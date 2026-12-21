@@ -5,6 +5,7 @@ import {
 } from "node:crypto";
 
 import {
+  canonicalPolicyChangeApprovalRecord,
   CanonicalSerializer,
   commitmentMessage,
   requiresCommitment,
@@ -51,6 +52,8 @@ export interface LoggedApprovalRecord {
   readonly contentHashBefore?: string;
   readonly contentHashAfter: string;
   readonly previousRecordHash?: string;
+  /** D40. Present on approvals made with a step-up authorization. */
+  readonly stepUpAuthorization?: unknown;
   readonly signature: LoggedSignature;
 }
 
@@ -120,6 +123,9 @@ export function recordFromRow(
     ...(row.previous_record_hash != null
       ? { previousRecordHash: String(row.previous_record_hash) }
       : {}),
+    ...(row.step_up_authorization_json != null
+      ? { stepUpAuthorization: row.step_up_authorization_json }
+      : {}),
     signature: {
       algorithm: signature.algorithm,
       keyId: signature.keyId,
@@ -132,28 +138,12 @@ export function recordFromRow(
 }
 
 /**
- * The fields the server signs (PolicyChangeCrypto.canonicalRecord).
- * Must match it exactly, or no genuine record verifies.
+ * The fields the server signs. Delegates to the shared definition in
+ * @parmana/crypto, the same one the server signs with, so the verifier
+ * cannot fall behind the signer.
  */
 export function signedView(record: LoggedApprovalRecord) {
-  return {
-    policyChangeApprovalRecordId: record.policyChangeApprovalRecordId,
-    pendingPolicyChangeId: record.pendingPolicyChangeId,
-    policyName: record.policyName,
-    policyVersion: record.policyVersion,
-    proposedBy: record.proposedBy,
-    approvedBy: record.approvedBy,
-    // The server signs approverKeyId (PolicyChangeCrypto, since 9d0fda7). It is
-    // signed only when present, so the entries logged before it keep their bytes.
-    ...(record.approverKeyId !== undefined
-      ? { approverKeyId: record.approverKeyId }
-      : {}),
-    proposedAt: record.proposedAt,
-    approvedAt: record.approvedAt,
-    contentHashBefore: record.contentHashBefore,
-    contentHashAfter: record.contentHashAfter,
-    previousRecordHash: record.previousRecordHash,
-  };
+  return canonicalPolicyChangeApprovalRecord(record);
 }
 
 export function verifyRecordSignature(
