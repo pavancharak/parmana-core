@@ -81,6 +81,10 @@
           {
             "context": "Analyze (python)",
             "integration_id": 15368
+          },
+          {
+            "context": "verifier-core-output",
+            "integration_id": 15368
           }
         ],
         "strict_required_status_checks_policy": false
