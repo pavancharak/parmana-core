@@ -365,6 +365,60 @@ class LicenceTests(RepoFixture):
         self.assertEqual(result.evidence["declared_but_not_installed"], 1)
 
 
+class PlatformOptionalTests(RepoFixture):
+    LINUX_X64 = {"os": "linux", "cpu": "x64", "libc": "glibc"}
+
+    def write_installed(self, packages):
+        (self.root / "node_modules").mkdir(exist_ok=True)
+        (self.root / "node_modules" / ".package-lock.json").write_text(json.dumps({"packages": packages}))
+
+    def install(self, path, licence):
+        pkg = self.root / path
+        pkg.mkdir(parents=True, exist_ok=True)
+        (pkg / "package.json").write_text(json.dumps({"name": path, "license": licence}))
+
+    def run_check(self, here=None):
+        ctx = self.ctx()
+        ctx["platform"] = here or self.LINUX_X64
+        return eg.check_licence_policy({"id": "l", "type": "licence_policy"}, ctx)
+
+    def test_optional_build_for_another_os_is_not_in_scope(self):
+        self.write_installed({
+            "node_modules/a": {},
+            "node_modules/@esbuild/win32-x64": {"optional": True, "os": ["win32"], "cpu": ["x64"]},
+        })
+        self.install("node_modules/a", "MIT")
+        result = self.run_check()
+        self.assertEqual(result.status, eg.PASS)
+        self.assertEqual(result.evidence["platform_optional_skipped"], 1)
+
+    def test_optional_build_for_this_platform_is_still_checked(self):
+        self.write_installed({"node_modules/@esbuild/linux-x64": {"optional": True, "os": ["linux"], "cpu": ["x64"]}})
+        self.assertEqual(self.run_check().status, eg.FAIL)  # matching optional package with no package.json
+
+    def test_required_package_for_another_os_is_still_checked(self):
+        self.write_installed({"node_modules/needed": {"os": ["win32"]}})
+        self.assertEqual(self.run_check().status, eg.FAIL)
+
+    def test_musl_only_build_is_skipped_on_glibc(self):
+        self.write_installed({"node_modules/lightningcss-linux-x64-musl": {
+            "optional": True, "os": ["linux"], "cpu": ["x64"], "libc": ["musl"]}})
+        self.assertEqual(self.run_check().status, eg.PASS)
+
+    def test_negated_os_list_excludes_the_current_os(self):
+        self.write_installed({"node_modules/not-linux": {"optional": True, "os": ["!linux"]}})
+        self.assertEqual(self.run_check().evidence["platform_optional_skipped"], 1)
+
+    def test_unknown_platform_never_excludes(self):
+        self.write_installed({"node_modules/x": {"optional": True, "os": ["win32"]}})
+        self.assertEqual(self.run_check({"os": None, "cpu": None, "libc": None}).status, eg.FAIL)
+
+    def test_denied_licence_is_still_caught_on_this_platform(self):
+        self.write_installed({"node_modules/bad": {"optional": True, "os": ["linux"]}})
+        self.install("node_modules/bad", "AGPL-3.0")
+        self.assertEqual(self.run_check().status, eg.FAIL)
+
+
 class RepositoryHygieneTests(RepoFixture):
     def test_tracked_real_env_file_fails(self):
         with mock.patch.object(eg.subprocess, "run") as run:
