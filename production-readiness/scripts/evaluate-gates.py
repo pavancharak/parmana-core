@@ -37,6 +37,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -284,6 +285,51 @@ def check_env_keys_documented(check: dict[str, Any], ctx: dict[str, Any]) -> Che
     return CheckResult(check, PASS, "all required keys documented", {"required": ctx["policy"]["required_env_keys"]})
 
 
+_NODE_OS = {"linux": "linux", "darwin": "darwin", "win32": "win32", "freebsd": "freebsd",
+            "openbsd": "openbsd", "sunos": "sunos", "aix": "aix", "android": "android"}
+_NODE_CPU = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64",
+             "armv7l": "arm", "i386": "ia32", "i686": "ia32", "ppc64le": "ppc64",
+             "s390x": "s390x", "riscv64": "riscv64", "loongarch64": "loong64"}
+
+
+def current_platform() -> dict[str, str | None]:
+    """The platform in npm's terms (os, cpu, libc), used to decide which optional
+    packages npm installs here. Returns None for a value it cannot map, and a
+    None value never excludes a package."""
+    system = _NODE_OS.get(sys.platform)
+    cpu = _NODE_CPU.get(platform.machine().lower())
+    libc = None
+    if system == "linux":
+        try:
+            libc = "glibc" if os.confstr("CS_GNU_LIBC_VERSION") else "musl"
+        except (ValueError, OSError):
+            libc = None
+    return {"os": system, "cpu": cpu, "libc": libc}
+
+
+def _npm_list_matches(allowed: list[str] | None, current: str | None) -> bool:
+    """npm's os/cpu/libc lists: plain names allow, '!name' excludes. Unknown current
+    values never exclude (fail closed: the package stays in scope)."""
+    if not allowed or current is None:
+        return True
+    negated = [v[1:] for v in allowed if v.startswith("!")]
+    positive = [v for v in allowed if not v.startswith("!")]
+    if current in negated:
+        return False
+    return not positive or current in positive
+
+
+def installed_for_platform(meta: dict[str, Any], here: dict[str, str | None]) -> bool:
+    """False only for an optional package npm skipped because it targets another
+    platform (for example esbuild's Windows build on Linux). Required packages are
+    always in scope."""
+    if not meta.get("optional"):
+        return True
+    return (_npm_list_matches(meta.get("os"), here.get("os"))
+            and _npm_list_matches(meta.get("cpu"), here.get("cpu"))
+            and _npm_list_matches(meta.get("libc"), here.get("libc")))
+
+
 def check_licence_policy(check: dict[str, Any], ctx: dict[str, Any]) -> CheckResult:
     """Check the licence of every production package npm actually installed.
 
@@ -300,10 +346,14 @@ def check_licence_policy(check: dict[str, Any], ctx: dict[str, Any]) -> CheckRes
     except (OSError, KeyError, json.JSONDecodeError) as exc:
         return CheckResult(check, FAIL, f"cannot read the installed tree (run npm ci first): {exc}", {})
     denied = set(ctx["policy"]["licence_deny"])
-    problems, checked = [], 0
+    here = ctx.get("platform") or current_platform()
+    problems, checked, platform_skipped = [], 0, []
     for key, meta in packages.items():
         if not key or meta.get("dev"):
             continue  # the root project and dev-only packages are out of scope
+        if not installed_for_platform(meta, here):
+            platform_skipped.append(key)  # optional build for another platform: npm did not install it here
+            continue
         pkg_json = root / key / "package.json"
         if not pkg_json.exists():
             problems.append(f"{key}: installed, but its package.json is missing")
@@ -318,7 +368,8 @@ def check_licence_policy(check: dict[str, Any], ctx: dict[str, Any]) -> CheckRes
             problems.append(f"{key}: {licence}")
     declared = json.loads((root / "package-lock.json").read_text(encoding="utf-8"))["packages"] if (root / "package-lock.json").exists() else {}
     not_installed = sum(1 for k, m in declared.items() if k and not m.get("dev") and k not in packages)
-    evidence = {"production_packages_checked": checked, "declared_but_not_installed": not_installed}
+    evidence = {"production_packages_checked": checked, "declared_but_not_installed": not_installed,
+                "platform_optional_skipped": len(platform_skipped), "platform": here}
     if problems:
         evidence["problems"] = problems[:50]
         return CheckResult(check, FAIL, f"{len(problems)} package(s) with denied or unverifiable licence", evidence)
