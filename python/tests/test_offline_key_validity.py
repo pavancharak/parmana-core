@@ -15,7 +15,10 @@ from pathlib import Path
 import pytest
 from test_offline_verifier import _npx_available, _run_fixture_generator  # type: ignore[import-not-found]
 
-from parmana.crypto import verify_execution_trust_record_offline
+from parmana.crypto import (
+    verify_execution_trust_record_offline,
+    verify_trust_record_with_verdict,
+)
 
 KEY = "cross-language-fixture"
 
@@ -127,3 +130,42 @@ def test_tampered_record_still_fails_with_windows(signed: tuple) -> None:
         bad, {KEY: pem}, key_validity={KEY: _window(alg)}
     )
     assert result.valid is False
+
+
+# ── P4: the verdict layer (parmana.crypto.offline_verdict) ──────────────────────
+
+
+def test_verdict_partial_when_key_validity_not_checked(signed: tuple) -> None:
+    record, pem, _ = signed
+    result = verify_trust_record_with_verdict(record, {KEY: pem})
+    assert result.valid is True
+    assert result.verdict == "VALID_PARTIAL"
+    assert any(p.startswith("KEY_VALIDITY_NOT_CHECKED") for p in result.partial)
+
+
+def test_verdict_valid_when_key_validity_checked(signed: tuple) -> None:
+    record, pem, alg = signed
+    result = verify_trust_record_with_verdict(
+        record, {KEY: pem}, key_validity={KEY: _window(alg)}
+    )
+    assert result.verdict == "VALID"
+    assert result.partial == []
+
+
+def test_verdict_invalid_for_tampered_record(signed: tuple) -> None:
+    record, pem, alg = signed
+    bad = deepcopy(record)
+    bad["businessTransactionId"] = "tampered"
+    result = verify_trust_record_with_verdict(
+        bad, {KEY: pem}, key_validity={KEY: _window(alg)}
+    )
+    assert result.verdict == "INVALID"
+    assert result.partial == []
+
+
+def test_verdict_keeps_valid_flag_of_the_plain_verifier(signed: tuple) -> None:
+    record, pem, _ = signed
+    plain = verify_execution_trust_record_offline(record, {KEY: pem})
+    verdict = verify_trust_record_with_verdict(record, {KEY: pem})
+    assert verdict.valid == plain.valid
+    assert verdict.errors == plain.errors

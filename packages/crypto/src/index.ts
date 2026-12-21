@@ -46,6 +46,7 @@ export * from "./ReceiptCrypto.js";
 export * from "./VerificationCrypto.js";
 export * from "./ExecutionTrustRecordCanonicalView.js";
 export * from "./OfflineVerifier.js";
+export * from "./OfflineVerdict.js";
 export * from "./ExecutionCorrespondenceOffline.js";
 export * from "./ExecutionIntentCanonicalView.js";
 export * from "./ExecutionIntentCrypto.js";
