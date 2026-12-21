@@ -32,7 +32,7 @@ Only the status code and response body change. The authorization logic and the u
 - `typescript/src/transport/mapHttpErrorResponse.ts` and `typescript/test/Errors.test.ts`, `HttpTransport.test.ts` (the TypeScript SDK maps `POLICY_DENIED` to `ExecutionRejectedError`, ahead of the generic 403 mapping)
 - `examples/tutorials/102-distinguishable-http-status/run.ts` (all three failure shapes side by side)
 
-Dated updates, including the removal of the connector tests that once also covered this path, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, including the removal of the connector tests that once also covered this path, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

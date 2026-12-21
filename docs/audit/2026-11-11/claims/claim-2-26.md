@@ -37,7 +37,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 933-967.
 - `scripts/sign-policy-change-step-up.ts`
 - `packages/governance-ui/tests/integration/app.integration.test.ts`
 
-Dated updates for this claim, including the change from a background check to a startup check, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim, including the change from a background check to a startup check, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

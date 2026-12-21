@@ -37,7 +37,7 @@ Both are optional, so authorizations issued before they existed still verify unc
 - `packages/execution-control/tests/unit/connector-policy-granted-capability.test.ts` (allowed when the action matches or the field is absent, rejected on a mismatch)
 - `packages/api/tests/integration/caller-auth.integration.test.ts` (`POST /transactions` and `POST /execute` produce the same signed `grantedCapability` for the same caller)
 
-Dated updates, including the parity fix for `POST /transactions` and the audit constraint fix found in a real deployment, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, including the parity fix for `POST /transactions` and the audit constraint fix found in a real deployment, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

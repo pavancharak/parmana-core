@@ -27,7 +27,7 @@ Evidence
 - `packages/runtime/tests/unit/tenant-key-resolver.test.ts`
 - `packages/crypto/src/providers/signer/KmsSigner.ts` (`resolveKmsKeyId`)
 
-Dated updates for this claim are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

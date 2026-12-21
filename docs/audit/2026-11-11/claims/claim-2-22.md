@@ -23,7 +23,7 @@ Evidence
 - `packages/runtime/src/RuntimeEngine.ts` (the binder check runs before signal binding and policy evaluation)
 - `packages/capability-registry/tests/unit/` (the binder's tests)
 
-Dated updates for this claim are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

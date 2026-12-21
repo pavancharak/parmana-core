@@ -30,7 +30,7 @@ Three checks make gaps visible that were previously silent: a rule fact that is 
 - `packages/runtime/src/RuntimeEngine.ts` (`runtime_engine_constructed`)
 - `packages/runtime/tests/unit/optional-protections-logging.test.ts` (the logged flags for each protection on its own and when none is supplied)
 
-Dated updates, including the policy changes that closed the gaps and the 2026 coverage and conflict findings, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, including the policy changes that closed the gaps and the 2026 coverage and conflict findings, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 
