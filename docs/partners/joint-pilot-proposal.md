@@ -130,15 +130,11 @@ Parmana evaluates the structured request against the applicable versioned policy
 
 The authorization process does not rely on Laya's confidence as evidence of permission.
 
-**Step 5: Authorization outcome**
+**Step 5: Policy outcome and signed authorization**
 
-Parmana returns one of the defined outcomes:
+Parmana's deterministic policy evaluation returns `APPROVE` or `REJECT`. A policy outcome does not by itself permit execution. Execution proceeds only when Parmana issues a signed authorization for the exact action and parameters.
 
-- Authorized
-- Rejected
-- Requires human approval
-
-Low-confidence proposals may also be routed for human review according to the agreed workflow.
+Where policy requires human sign-off, an `APPROVE` result is routed to Parmana's review queue, and no authorization is issued until a reviewer decides. Low-confidence proposals may also be routed for human review according to the agreed workflow.
 
 **Step 6: Controlled execution and parameter binding**
 
@@ -148,9 +144,11 @@ Before execution, the execution gateway recomputes a canonical hash over the bus
 
 This means a parameter changed after authorization, such as a modified refund amount, cannot be executed under the original approval. The binding covers those four fields; internal trust-chain fields are not part of the executed content.
 
+If Parmana cannot be reached, or any check cannot be completed, the gateway fails closed: the action does not execute.
+
 **Step 7: Evidence generation**
 
-Parmana generates a signed evidence record containing the relevant request, proposal, model version, policy version, authorization outcome and execution result.
+Parmana generates a signed evidence record containing the request, the policy version, the authorization outcome and the execution result. Recording the Laya proposal and its model identifier and version is a field to add during integration: Parmana does not record Laya's model metadata today.
 
 **Step 8: Feedback**
 
@@ -205,6 +203,8 @@ The integration should preserve the following invariants:
 4. Authorization must be bound to the exact action, target and parameters, checked by hash before execution, and any mismatch must be rejected.
 5. Evidence must be independently verifiable.
 6. Policy and model versions must be identifiable for each decision.
+
+**Current status of the Parmana side.** At the tree this draft was written against (`258793d`), Parmana's unit tests pass (132 files, 1,521 tests), and its integration tests pass against a local database (93 files, 507 tests, one expected fail). The tests that cover the integration points described here are the parameter-binding and authorization tests, which are part of the same unit and integration runs. The Laya side has not been tested.
 
 ## 7. Success Criteria
 
@@ -278,7 +278,7 @@ Exact schemas and transport mechanisms will be agreed during technical discovery
 - Provide the authorization and evidence integration.
 - Define the proposed policy enforcement interface.
 - Implement the independent authorization checks, including the pre-execution parameter hash check.
-- Support signed evidence generation and offline verification.
+- Support signed evidence generation and offline signature verification. Offline verification proves that Parmana signed a decision. It does not re-run the policy, so it does not show that the decision was correct.
 - Develop integration tests and adversarial test scenarios.
 
 **Joint Responsibilities**
