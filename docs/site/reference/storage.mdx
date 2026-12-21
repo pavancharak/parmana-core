@@ -6,9 +6,10 @@ description: "Package reference for @parmana/storage. For the conceptual overvie
 <Info>
   **[AVAILABLE]** for `memory` and `postgres`. `supabase` is accepted as an
   alias for `postgres`. The PostgreSQL provider needs only a Postgres connection
-  string in `DATABASE_URL`. **Declared but unimplemented, throws at startup**
-  for `sqlite`. See [Storage](/storage/overview) for providers, configuration,
-  and what's actually stored.
+  string in `DATABASE_URL`. **Not accepted: configuring `sqlite` fails before
+  startup**, because this build has no SQLite provider. See
+  [Storage](/storage/overview) for providers, configuration, and what's actually
+  stored.
 </Info>
 
 ## Install
