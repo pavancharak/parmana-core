@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import pytest
 
@@ -59,13 +59,13 @@ class FakeTransport:
                 authority_id="authority-001",
                 authority_type="SERVICE",
                 principal_id="pytest",
-                issued_at=datetime.now(UTC),
+                issued_at=datetime.now(timezone.utc),
             ),
             authorization=Authorization(
                 authorization_id="authz-001",
                 authority_id="authority-001",
                 purpose="Unit Test",
-                issued_at=datetime.now(UTC),
+                issued_at=datetime.now(timezone.utc),
             ),
             intent=Intent(
                 intent_id="intent-001",
@@ -73,7 +73,7 @@ class FakeTransport:
                 action="VendorPayment",
                 target="vendor/1",
                 parameters={},
-                created_at=datetime.now(UTC),
+                created_at=datetime.now(timezone.utc),
             ),
             policy=PolicyReference(
                 name="payment-limit",
@@ -82,7 +82,7 @@ class FakeTransport:
             ),
             signals={},
             status="RECEIVED",
-            created_at=datetime.now(UTC),
+            created_at=datetime.now(timezone.utc),
         )
 
         if response_model == list[BusinessTransaction]:
@@ -101,17 +101,17 @@ class FakeTransport:
                     algorithm=SignatureAlgorithm.ED25519,
                     key_id="key-001",
                     value="c2lnbmF0dXJl",
-                    signed_at=datetime.now(UTC),
+                    signed_at=datetime.now(timezone.utc),
                 ),
-                created_at=datetime.now(UTC),
-                updated_at=datetime.now(UTC),
+                created_at=datetime.now(timezone.utc),
+                updated_at=datetime.now(timezone.utc),
             )
 
         return transaction
 
 
 def _sample_transaction() -> BusinessTransaction:
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     transaction = BusinessTransaction(
         business_transaction_id="tx-001",
         metadata=BusinessTransactionMetadata(business_transaction_id="tx-001"),

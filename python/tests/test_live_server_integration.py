@@ -31,7 +31,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -202,7 +202,7 @@ def _transaction(
     # Only RISKY_TARGET is assessed above the threshold.
     if target is None:
         target = RISKY_TARGET if risk_score != DEFAULT_RISK_SCORE else APPROVED_TARGET
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     btx_id = business_transaction_id or str(uuid.uuid4())
     authority_id = str(uuid.uuid4())
     authorization_id = str(uuid.uuid4())
@@ -462,7 +462,7 @@ class TestRefusalAndAuditVerifyRouteCoverage:
 
         event = {
             "type": "caller.authenticated",
-            "occurredAt": datetime.now(UTC).isoformat(),
+            "occurredAt": datetime.now(timezone.utc).isoformat(),
             "route": "/execute",
             "callerId": CALLER_ID,
         }
@@ -471,7 +471,7 @@ class TestRefusalAndAuditVerifyRouteCoverage:
             algorithm=SignatureAlgorithm.ED25519,
             key_id="default",
             value="not-a-real-signature",
-            signed_at=datetime.now(UTC),
+            signed_at=datetime.now(timezone.utc),
         )
 
         assert client.verify_audit_event(event, signature) is False
