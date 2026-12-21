@@ -156,6 +156,15 @@ Where applicable, human corrections and labelled outcomes may be used to improve
 
 This feedback process remains completely separate from Parmana's policy authority.
 
+**Fallback when Laya cannot propose**
+
+The pilot must not depend on Laya being available. The following rules apply:
+
+- If Laya times out, errors, returns an unparseable proposal, or returns a proposal missing a required field, the request is **not** executed. It is routed to a human review queue with the original request attached.
+- A proposal below the agreed confidence threshold is routed to human review, as in Step 5.
+- If Parmana cannot complete a check, the request does not execute (fail closed, as in Step 6).
+- Laya's output can never substitute for a missing Parmana authorization. Doing nothing, or asking a human, is the default.
+
 ## 5. Proposed Pilot Scope
 
 We recommend beginning with one bounded, low-risk workflow.
@@ -291,15 +300,15 @@ Exact schemas and transport mechanisms will be agreed during technical discovery
 
 ## 10. Proposed Execution Plan
 
-| Phase | Activity            | Deliverable                                           |
-| ----- | ------------------- | ----------------------------------------------------- |
-| 1     | Technical discovery | Agreed architecture and interfaces                    |
-| 2     | Workflow selection  | Bounded pilot specification                           |
-| 3     | Integration         | Working Laya–Parmana test integration                 |
-| 4     | Evaluation          | Functional, security and performance results          |
-| 5     | Review              | Joint technical findings and next-step recommendation |
+| Phase | Activity            | Owner (proposed)                                                         | Target date (proposed) | Deliverable                                           |
+| ----- | ------------------- | ------------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------- |
+| 1     | Technical discovery | Parmana (Pavan Charak); Laya tech lead, to confirm                       | 2027-01-31             | Agreed architecture and interfaces                    |
+| 2     | Workflow selection  | Joint; Parmana drafts, Laya confirms                                     | 2027-02-14             | Bounded pilot specification                           |
+| 3     | Integration         | Parmana (authorization and evidence); Laya (proposal interface)          | 2027-03-31             | Working Laya–Parmana test integration                 |
+| 4     | Evaluation          | Parmana (security and integrity tests); Laya (accuracy on labelled data) | 2027-04-30             | Functional, security and performance results          |
+| 5     | Review              | Joint                                                                    | 2027-05-15             | Joint technical findings and next-step recommendation |
 
-The timeline will be mutually agreed after technical discovery and confirmation of Laya's available interfaces.
+Owners and dates are proposals for discussion, not commitments. Each owner is a named person on the relevant team, confirmed during technical discovery (Phase 1). If discovery shows that Laya's interfaces need a change, the dates for Phases 2 to 5 move by the same amount, and the teams agree the new dates in writing.
 
 ## 11. Out of Scope
 
