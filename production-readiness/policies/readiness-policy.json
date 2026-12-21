@@ -55,6 +55,7 @@
         {
           "id": "G2.unit-and-integration",
           "title": "Full test suite (requires PostgreSQL and migrations)",
+          "needs_test_database": true,
           "type": "command",
           "argv": ["npm", "test"],
           "timeout_s": 3600
@@ -62,6 +63,7 @@
         {
           "id": "G2.migrations-applied",
           "title": "All migrations applied to the test database",
+          "needs_test_database": true,
           "type": "command",
           "argv": ["npm", "run", "db:migrate", "--", "status"],
           "timeout_s": 300
