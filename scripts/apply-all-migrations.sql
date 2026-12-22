@@ -3900,3 +3900,14 @@ ADD COLUMN IF NOT EXISTS approvals_json JSONB;
 
 ALTER TABLE policy_change_approval_records
 ADD COLUMN IF NOT EXISTS step_up_authorization_json JSONB;
+
+
+-- =============================================================================
+-- Source: supabase/migrations/20261222120000_add_parameter_schema_to_external_connectors.sql
+-- ACC-D2 / ACC-D3: an external connector may declare a parameter schema, proposed and approved in
+-- the same change as its endpoint. Nullable: a registration with no schema is not checked, as today.
+ALTER TABLE external_connector_changes
+  ADD COLUMN IF NOT EXISTS parameter_schema JSONB;
+
+ALTER TABLE external_connectors
+  ADD COLUMN IF NOT EXISTS parameter_schema JSONB;

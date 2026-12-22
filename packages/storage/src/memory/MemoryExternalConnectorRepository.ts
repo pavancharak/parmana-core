@@ -88,6 +88,9 @@ export class MemoryExternalConnectorRepository implements ExternalConnectorRepos
         endpointUrl: change.endpointUrl ?? "",
         policy: change.policy ?? "",
         allowedParameters: change.allowedParameters ?? [],
+        ...(change.parameterSchema !== undefined
+          ? { parameterSchema: change.parameterSchema }
+          : {}),
         timeoutMs: change.timeoutMs ?? 0,
         status: "active",
         registeredAt: at,

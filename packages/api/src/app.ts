@@ -28,7 +28,7 @@ import { createExternalPolicyBindingSource } from "./bootstrap/createExternalPol
 import type { ExecutionTrustApplication } from "@parmana/runtime";
 
 import { createExecuteRouter } from "./routes/execute.js";
-import type { ParameterSchemaRegistry } from "./routes/execute.js";
+import type { ParameterSchemaLookup } from "./routes/execute.js";
 import { createInboundCheckRouter } from "./routes/inbound-checks.js";
 import { createKillSwitchRouter } from "./routes/kill-switch.js";
 import { killSwitchGuard } from "./killSwitch/killSwitchGuard.js";
@@ -170,8 +170,8 @@ const DEFAULT_AUTH_FAILURE_PER_MINUTE = 30;
 
 export interface CreateAppOptions {
   readonly callerAuth: CallerAuthOption;
-  /** Parameter schemas by capability (decision ACC-D2). Empty by default: opt-in rollout. */
-  readonly parameterSchemas?: ParameterSchemaRegistry;
+  /** Parameter schema lookup by capability (ACC-D2, ACC-D3). Absent by default: opt-in rollout. */
+  readonly parameterSchemaFor?: ParameterSchemaLookup;
   readonly rateLimit?: RateLimitOption;
 
   /**
@@ -530,7 +530,7 @@ export function createApp(
       options.callerAuth !== "disabled"
         ? options.callerAuth.auditSink
         : undefined,
-      options.parameterSchemas ?? {},
+      options.parameterSchemaFor,
     ),
   );
 

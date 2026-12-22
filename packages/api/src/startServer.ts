@@ -25,7 +25,11 @@ import { createCallerAuthenticator } from "./bootstrap/createCallerAuthenticator
 import { createPolicyChangeStepUpVerifier } from "./bootstrap/createPolicyChangeStepUpVerifier.js";
 import { createPolicyChangeApprovalService } from "./bootstrap/createPolicyChangeApprovalService.js";
 import { assertPolicyGovernanceIntegrityAtStartup } from "./governance/verifyPolicyGovernanceIntegrityAtStartup.js";
-import { policyChangeApprovalRecordRepository } from "./repositories.js";
+import {
+  externalConnectorRepository,
+  policyChangeApprovalRecordRepository,
+} from "./repositories.js";
+import { createParameterSchemaLookup } from "./bootstrap/createParameterSchemaLookup.js";
 import { schedulePolicyGovernanceIntegrityCheck } from "./bootstrap/schedulePolicyGovernanceIntegrityCheck.js";
 import { createRateLimitStore } from "./bootstrap/createRateLimitStore.js";
 import { createSandboxOptions } from "./bootstrap/createSandboxOptions.js";
@@ -202,6 +206,11 @@ export async function startServer(
           authenticator: callerAuth.authenticator,
           auditSink: callerAuth.auditSink,
         },
+    // Built-in schemas are passed in here by the connector package (ACC-D3). None are wired yet.
+    parameterSchemaFor: createParameterSchemaLookup(
+      {},
+      externalConnectorRepository,
+    ),
     rateLimit: {
       ...loadConfig().rateLimit,
       ...(executeRateLimitStore ? { executeStore: executeRateLimitStore } : {}),

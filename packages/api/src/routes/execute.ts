@@ -17,10 +17,13 @@ import {
 } from "@parmana/capability-registry";
 
 /**
- * Parameter schemas by capability (decision ACC-D2). A capability with no schema is not checked
- * here: rollout is opt-in.
+ * Parameter schemas by capability (decisions ACC-D2, ACC-D3). The lookup is called on each request,
+ * so a schema registered or revoked for an external connector applies without a deploy. A
+ * capability with no schema is not checked: rollout is opt-in.
  */
-export type ParameterSchemaRegistry = Readonly<Record<string, ParameterSchema>>;
+export type ParameterSchemaLookup = (
+  capability: string,
+) => Promise<ParameterSchema | undefined> | ParameterSchema | undefined;
 
 /**
  * Returns true when the value is a UUID.
@@ -40,7 +43,7 @@ function isValidBusinessTransactionId(value: unknown): value is string {
 export function createExecuteRouter(
   application: ExecutionTrustApplication,
   auditSink?: CallerAuditSink,
-  parameterSchemas: ParameterSchemaRegistry = {},
+  parameterSchemaFor: ParameterSchemaLookup = () => undefined,
 ): Router {
   const router = Router();
 
@@ -108,10 +111,7 @@ export function createExecuteRouter(
         //
         const action = transaction.intent?.action;
         const schema =
-          action !== undefined &&
-          Object.prototype.hasOwnProperty.call(parameterSchemas, action)
-            ? parameterSchemas[action]
-            : undefined;
+          action !== undefined ? await parameterSchemaFor(action) : undefined;
 
         if (action !== undefined && schema !== undefined) {
           const parameters = transaction.intent?.parameters ?? {};

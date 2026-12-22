@@ -4,7 +4,15 @@
 - **Source:** ACC-D2 (per-capability parameter schemas, owner approved the design); AC-05 in `docs/ACCEPTANCE_CRITERIA.md`; ADR-0013 (generic external connectors); `packages/shared/src/domain/external-connector.ts`
 - **Date recorded:** 2026-12-22
 - **Owner:** Pavan Charak
-- **Status:** Proposed. Pending owner decision.
+- **Status:** Accepted by the owner, 2026-12-22. Implemented in part: see the implementation record below.
+
+## Implementation record
+
+- External registrations: `parameterSchema` on the registration and the change (`packages/shared/src/domain/external-connector.ts`). Proposed with the endpoint, and checked by `parseParameterSchema` in `packages/api/src/routes/external-connectors.ts`. If `allowedParameters` is omitted it is derived from the schema's fields; if both are given they must match exactly. A revoke may not carry a schema.
+- Storage: migration `20261222120000_add_parameter_schema_to_external_connectors.sql` adds a nullable JSONB column to `external_connector_changes` and `external_connectors`. The in-memory and Postgres repositories store and return it. Tests: `postgres-external-connector-repository.integration.test.ts` (live, passed) and `external-connectors-governance.integration.test.ts` (in memory, passed).
+- Lookup: `createParameterSchemaLookup` (`packages/api/src/bootstrap/createParameterSchemaLookup.ts`). A built-in capability takes its schema from the map passed in at bootstrap; any other takes the active registration's schema. `POST /execute` calls it per request, so a schema applies without a deploy. Tests: `createParameterSchemaLookup.test.ts` (5 passed).
+- Not yet done: `startServer` passes an empty built-in map, so the Razorpay schema from `parmana-connectors` is not applied. No end-to-end test sends a request through an approved external registration that declares a schema.
+- Bundled migration script `scripts/apply-all-migrations.sql` regenerated; `migration-bundle-up-to-date` passes.
 
 ## Question
 
@@ -42,11 +50,11 @@ Migration:
 
 ## Owner decision
 
-Pending. The owner is asked to decide:
+Accepted. The owner approved all three recommendations:
 
-1. Whether a schema change on an external connector needs the same two-person approval as the endpoint. Recommended: yes.
-2. Whether built-in connector schemas are passed in at bootstrap from the connector package. Recommended: yes. That makes `parmana-core` depend on the connector package for the schema only, not the connector code.
-3. Whether `allowedParameters` must match the schema's fields when both are present. Recommended: yes.
+1. A schema change on an external connector needs the same two-person approval as its endpoint.
+2. Built-in connector schemas are passed in at bootstrap from the connector package. `parmana-core` imports the schema only, not the connector code.
+3. When both are present, `allowedParameters` must match the schema's field names.
 
 ## Effect on the documents
 

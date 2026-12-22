@@ -56,7 +56,12 @@ async function buildApp(withSchemas: boolean) {
   const auditSink = new InMemoryCallerAuditSink();
   const app = createApp(application, {
     callerAuth: { authenticator, auditSink },
-    ...(withSchemas ? { parameterSchemas: schemas } : {}),
+    ...(withSchemas
+      ? {
+          parameterSchemaFor: (capability: string) =>
+            schemas[capability as keyof typeof schemas],
+        }
+      : {}),
   });
   return { app, auditSink };
 }
