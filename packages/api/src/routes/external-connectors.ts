@@ -15,6 +15,7 @@ import {
   systemEndpointAddressLookup,
   type EndpointAddressLookup,
   type ExternalConnectorChange,
+  type ExternalParameterSchema,
   type ExternalConnectorRepository,
 } from "@parmana/shared";
 import { CANONICAL_CAPABILITY_POLICY_BINDINGS } from "@parmana/policy";
@@ -121,6 +122,102 @@ function parseAllowedParameters(value: unknown): readonly string[] {
   }
 
   return value;
+}
+
+const PARAMETER_TYPES = new Set(["integer", "number", "string", "boolean"]);
+const SPEC_KEYS = new Set([
+  "type",
+  "required",
+  "min",
+  "max",
+  "minLength",
+  "maxLength",
+]);
+
+/**
+ * The optional parameter schema of a registration (ACC-D2, ACC-D3). Absent means no schema. Each
+ * field and each spec is checked here, so the platform never stores a schema it cannot apply.
+ */
+function parseParameterSchema(
+  value: unknown,
+): ExternalParameterSchema | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const refuse = (detail: string): never => {
+    throw new InvalidRegistrationError(`parameterSchema ${detail}.`);
+  };
+
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    refuse("must be an object of field names to specs");
+  }
+
+  const fields = Object.keys(value as object);
+
+  if (fields.length > MAX_ALLOWED_PARAMETERS) {
+    refuse(`may declare at most ${MAX_ALLOWED_PARAMETERS} fields`);
+  }
+
+  for (const field of fields) {
+    if (!PARAMETER_NAME.test(field)) {
+      refuse(`has a field name that does not match ${PARAMETER_NAME.source}`);
+    }
+
+    const spec = (value as Record<string, unknown>)[field];
+
+    if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
+      refuse(`field '${field}' must be an object`);
+    }
+
+    const declared = spec as Record<string, unknown>;
+
+    for (const key of Object.keys(declared)) {
+      if (!SPEC_KEYS.has(key)) {
+        refuse(`field '${field}' has an unknown key '${key}'`);
+      }
+    }
+
+    if (
+      typeof declared.type !== "string" ||
+      !PARAMETER_TYPES.has(declared.type)
+    ) {
+      refuse(
+        `field '${field}' needs a type of integer, number, string or boolean`,
+      );
+    }
+
+    if (
+      declared.required !== undefined &&
+      typeof declared.required !== "boolean"
+    ) {
+      refuse(`field '${field}' has a non-boolean required`);
+    }
+
+    for (const key of ["min", "max"] as const) {
+      const bound = declared[key];
+      if (
+        bound !== undefined &&
+        (typeof bound !== "number" || !Number.isFinite(bound))
+      ) {
+        refuse(`field '${field}' has a non-finite ${key}`);
+      }
+    }
+
+    for (const key of ["minLength", "maxLength"] as const) {
+      const length = declared[key];
+      if (
+        length !== undefined &&
+        (!Number.isInteger(length) || (length as number) < 0)
+      ) {
+        refuse(
+          `field '${field}' has a ${key} that is not a whole number of zero or more`,
+        );
+      }
+    }
+  }
+
+  return value as ExternalParameterSchema;
 }
 
 function parseTimeoutMs(value: unknown): number {
@@ -242,6 +339,7 @@ export function createExternalConnectorsRouter(
           endpointUrl,
           policy,
           allowedParameters,
+          parameterSchema,
           timeoutMs,
           reason,
         } = req.body ?? {};
@@ -283,7 +381,11 @@ export function createExternalConnectorsRouter(
         const active = await repository.findActive(capability);
         let registration: Pick<
           ExternalConnectorChange,
-          "endpointUrl" | "policy" | "allowedParameters" | "timeoutMs"
+          | "endpointUrl"
+          | "policy"
+          | "allowedParameters"
+          | "parameterSchema"
+          | "timeoutMs"
         > = {};
 
         if (action === "register") {
@@ -293,7 +395,24 @@ export function createExternalConnectorsRouter(
             );
           }
 
-          const parameters = parseAllowedParameters(allowedParameters);
+          const schema = parseParameterSchema(parameterSchema);
+          // With a schema and no allowedParameters, the forwarded names are the schema's fields.
+          // With both, they must be the same set (ACC-D3, decision 3).
+          const parameters =
+            schema !== undefined && allowedParameters === undefined
+              ? Object.keys(schema)
+              : parseAllowedParameters(allowedParameters);
+          if (schema !== undefined) {
+            const declared = new Set(Object.keys(schema));
+            const same =
+              declared.size === parameters.length &&
+              parameters.every((name) => declared.has(name));
+            if (!same) {
+              throw new InvalidRegistrationError(
+                "allowedParameters must list exactly the fields of parameterSchema.",
+              );
+            }
+          }
           const timeout = parseTimeoutMs(timeoutMs);
 
           if (active !== null) {
@@ -306,6 +425,7 @@ export function createExternalConnectorsRouter(
             endpointUrl: await checkEndpoint(endpointUrl),
             policy,
             allowedParameters: parameters,
+            ...(schema !== undefined ? { parameterSchema: schema } : {}),
             timeoutMs: timeout,
           };
         } else {
@@ -313,6 +433,7 @@ export function createExternalConnectorsRouter(
             endpointUrl !== undefined ||
             policy !== undefined ||
             allowedParameters !== undefined ||
+            parameterSchema !== undefined ||
             timeoutMs !== undefined
           ) {
             throw new InvalidRegistrationError(

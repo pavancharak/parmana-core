@@ -544,4 +544,105 @@ describe("External connector changes (HTTP boundary)", () => {
       );
     });
   });
+  describe("parameter schema on a registration (ACC-D3)", () => {
+    const schema = {
+      amount: { type: "integer", required: true, min: 1, max: 100000 },
+      currency: { type: "string", required: true, minLength: 3, maxLength: 3 },
+    };
+
+    it("stores the schema with the change, and derives allowedParameters from its fields", async () => {
+      const app = await governanceApp();
+      const capability = uniqueCapability();
+      const { allowedParameters: _omit, ...withoutList } =
+        registration(capability);
+
+      const proposed = await propose(app, {
+        ...withoutList,
+        parameterSchema: schema,
+      });
+
+      expect(proposed.status).toBe(201);
+      expect(proposed.body.parameterSchema).toEqual(schema);
+      expect(proposed.body.allowedParameters).toEqual(["amount", "currency"]);
+    });
+
+    it("refuses a schema whose fields are not exactly allowedParameters", async () => {
+      const app = await governanceApp();
+      const response = await propose(app, {
+        ...registration(uniqueCapability()),
+        parameterSchema: { amount: { type: "integer" } },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(
+        /exactly the fields of parameterSchema/,
+      );
+    });
+
+    it.each([
+      ["an unknown type", { amount: { type: "float" } }, /needs a type/],
+      [
+        "an unknown spec key",
+        { amount: { type: "integer", pattern: "x" } },
+        /unknown key/,
+      ],
+      [
+        "a non-finite bound",
+        { amount: { type: "integer", min: "1" } },
+        /non-finite min/,
+      ],
+      [
+        "a negative length",
+        { amount: { type: "string", maxLength: -1 } },
+        /maxLength/,
+      ],
+      [
+        "a field name that does not match",
+        { "bad-name": { type: "integer" } },
+        /does not match/,
+      ],
+    ])("refuses a schema with %s", async (_label, declared, message) => {
+      const app = await governanceApp();
+      const capability = uniqueCapability();
+      const response = await propose(app, {
+        action: "register",
+        capability,
+        endpointUrl: "https://erp.example.com/parmana/release",
+        policy: "erp-invoice",
+        parameterSchema: declared,
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(message);
+    });
+
+    it("keeps the approved schema on the stored registration, read back from storage", async () => {
+      const app = await governanceApp();
+      const capability = uniqueCapability();
+      const proposed = await propose(app, {
+        ...registration(capability),
+        parameterSchema: schema,
+      });
+      expect(proposed.status).toBe(201);
+
+      const approved = await approve(app, proposed.body.changeId);
+      expect(approved.status).toBe(200);
+
+      const stored = (await connectors(app)).find(
+        (r) => r.capability === capability && r.status === "active",
+      );
+      expect(stored?.parameterSchema).toEqual(schema);
+    });
+
+    it("refuses a schema on a revoke", async () => {
+      const app = await governanceApp();
+      const response = await propose(app, {
+        action: "revoke",
+        capability: uniqueCapability(),
+        parameterSchema: schema,
+      });
+
+      expect(response.status).toBe(400);
+    });
+  });
 });

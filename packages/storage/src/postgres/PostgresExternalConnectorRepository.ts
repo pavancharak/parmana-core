@@ -6,6 +6,7 @@ import {
   type ExternalConnectorChange,
   type ExternalConnectorChangeAction,
   type ExternalConnectorRegistration,
+  type ExternalParameterSchema,
   type ExternalConnectorRepository,
 } from "@parmana/shared";
 
@@ -63,6 +64,9 @@ export class PostgresExternalConnectorRepository implements ExternalConnectorRep
         change.proposedBy,
         change.proposedAt.toISOString(),
         change.status,
+        change.parameterSchema === undefined
+          ? null
+          : JSON.stringify(change.parameterSchema),
       ]);
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -110,6 +114,9 @@ export class PostgresExternalConnectorRepository implements ExternalConnectorRep
             change.allowedParameters,
             change.timeoutMs,
             at.toISOString(),
+            change.parameterSchema === undefined
+              ? null
+              : JSON.stringify(change.parameterSchema),
           ]);
         } catch (error) {
           if (isUniqueViolation(error)) {
@@ -223,9 +230,9 @@ const SELECT_REGISTRATIONS_SQL = `
 const INSERT_REGISTRATION_SQL = `
   INSERT INTO external_connectors
     (registration_id, capability, endpoint_url, policy_name,
-     allowed_parameters, timeout_ms, status, registered_at)
+     allowed_parameters, timeout_ms, status, registered_at, parameter_schema)
   VALUES
-    ($1, $2, $3, $4, $5, $6, 'active', $7)
+    ($1, $2, $3, $4, $5, $6, 'active', $7, $8)
 `;
 
 const REVOKE_REGISTRATION_SQL = `
@@ -237,9 +244,9 @@ const REVOKE_REGISTRATION_SQL = `
 const INSERT_CHANGE_SQL = `
   INSERT INTO external_connector_changes
     (change_id, action, capability, endpoint_url, policy_name,
-     allowed_parameters, timeout_ms, reason, proposed_by, proposed_at, status)
+     allowed_parameters, timeout_ms, reason, proposed_by, proposed_at, status, parameter_schema)
   VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 `;
 
 const SELECT_CHANGE_SQL = `
@@ -271,6 +278,7 @@ interface RegistrationRow {
   readonly policy_name: string;
   readonly allowed_parameters: string[];
   readonly timeout_ms: number;
+  readonly parameter_schema: ExternalParameterSchema | null;
   readonly status: "active" | "revoked";
   readonly registered_at: string | Date;
   readonly revoked_by_change_id: string | null;
@@ -285,6 +293,7 @@ interface ChangeRow {
   readonly policy_name: string | null;
   readonly allowed_parameters: string[] | null;
   readonly timeout_ms: number | null;
+  readonly parameter_schema: ExternalParameterSchema | null;
   readonly reason: string;
   readonly proposed_by: string;
   readonly proposed_at: string | Date;
@@ -301,6 +310,9 @@ function toRegistration(row: RegistrationRow): ExternalConnectorRegistration {
     endpointUrl: row.endpoint_url,
     policy: row.policy_name,
     allowedParameters: row.allowed_parameters,
+    ...(row.parameter_schema !== null
+      ? { parameterSchema: row.parameter_schema }
+      : {}),
     timeoutMs: row.timeout_ms,
     status: row.status,
     registeredAt: new Date(row.registered_at),
@@ -320,6 +332,9 @@ function toChange(row: ChangeRow): ExternalConnectorChange {
     ...(row.policy_name !== null ? { policy: row.policy_name } : {}),
     ...(row.allowed_parameters !== null
       ? { allowedParameters: row.allowed_parameters }
+      : {}),
+    ...(row.parameter_schema !== null
+      ? { parameterSchema: row.parameter_schema }
       : {}),
     ...(row.timeout_ms !== null ? { timeoutMs: row.timeout_ms } : {}),
     reason: row.reason,

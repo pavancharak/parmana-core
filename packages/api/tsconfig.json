@@ -24,6 +24,7 @@
   ],
 
   "references": [
+    { "path": "../../typescript" },
     { "path": "../shared" },
     { "path": "../crypto" },
     { "path": "../storage" },

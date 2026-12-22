@@ -16,8 +16,10 @@
     "rootDir": "src",
     "outDir": "dist",
 
+    "composite": true,
     "declaration": true,
     "declarationMap": true,
+    "tsBuildInfoFile": "dist/.tsbuildinfo",
     "sourceMap": true,
 
     /* Type Checking */

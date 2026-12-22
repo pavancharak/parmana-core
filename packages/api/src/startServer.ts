@@ -25,7 +25,15 @@ import { createCallerAuthenticator } from "./bootstrap/createCallerAuthenticator
 import { createPolicyChangeStepUpVerifier } from "./bootstrap/createPolicyChangeStepUpVerifier.js";
 import { createPolicyChangeApprovalService } from "./bootstrap/createPolicyChangeApprovalService.js";
 import { assertPolicyGovernanceIntegrityAtStartup } from "./governance/verifyPolicyGovernanceIntegrityAtStartup.js";
-import { policyChangeApprovalRecordRepository } from "./repositories.js";
+import {
+  externalConnectorRepository,
+  policyChangeApprovalRecordRepository,
+} from "./repositories.js";
+import { createParameterSchemaLookup } from "./bootstrap/createParameterSchemaLookup.js";
+import {
+  PAYMENTS_REFUND_CAPABILITY,
+  PAYMENTS_REFUND_PARAMETER_SCHEMA,
+} from "@parmana/sdk";
 import { schedulePolicyGovernanceIntegrityCheck } from "./bootstrap/schedulePolicyGovernanceIntegrityCheck.js";
 import { createRateLimitStore } from "./bootstrap/createRateLimitStore.js";
 import { createSandboxOptions } from "./bootstrap/createSandboxOptions.js";
@@ -202,6 +210,14 @@ export async function startServer(
           authenticator: callerAuth.authenticator,
           auditSink: callerAuth.auditSink,
         },
+    // Built-in connector schemas, from the shared SDK (ACC-D3). Each capability's refund amount is
+    // checked before policy evaluation.
+    parameterSchemaFor: createParameterSchemaLookup(
+      {
+        [PAYMENTS_REFUND_CAPABILITY]: PAYMENTS_REFUND_PARAMETER_SCHEMA,
+      },
+      externalConnectorRepository,
+    ),
     rateLimit: {
       ...loadConfig().rateLimit,
       ...(executeRateLimitStore ? { executeStore: executeRateLimitStore } : {}),
