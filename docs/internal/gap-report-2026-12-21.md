@@ -543,8 +543,8 @@
 ### #991 funding.json is published with TODO placeholders
 - Labels: documentation, medium
 - Level: medium
-- Proposed acceptance criterion (pending review): No TODO: remains in funding.json, and the entity details are correct.
-- Current Done when: no `TODO:` remains in `funding.json`, and the entity details are correct.
+- Proposed acceptance criterion (pending review): No TODO: remains in funding.json, and the entity details are correct. (#991)
+- Current Done when: no `TODO:` remains in `funding.json`, and the entity details are correct. (#991)
 
 ### #992 Broken internal links in docs (19)
 - Labels: documentation, good first issue, medium

@@ -336,7 +336,7 @@
 
 ## #991 funding.json is published with TODO placeholders
 
-- **Proposed criterion:** No TODO: remains in funding.json, and the entity details are correct.
+- **Proposed criterion:** No TODO: remains in funding.json, and the entity details are correct. (#991)
 
 ## #992 Broken internal links in docs (19)
 
