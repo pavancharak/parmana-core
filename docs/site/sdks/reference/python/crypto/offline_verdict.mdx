@@ -1,0 +1,23 @@
+---
+sidebar_label: offline_verdict
+title: parmana.crypto.offline_verdict
+description: "Python SDK reference: What an offline verification established: VALID, VALID_PARTIAL or INVALID, with the checks that could not run."
+---
+
+What an offline verification established (gap P4).
+
+- VALID: every check the caller asked for passed.
+- VALID_PARTIAL: the checks passed, but a check that could have run did not
+  (listed in `partial`).
+- INVALID: a check failed.
+
+This is a reporting layer over offline_verifier.py. It does not change what is
+verified, and the TypeScript twin is packages/crypto/src/OfflineVerdict.ts.
+
+#### verdict_of
+
+```python
+def verdict_of(valid: bool, partial: list[str]) -> tuple[str, list[str]]
+```
+
+VALID only if nothing was skipped; otherwise a valid result is VALID_PARTIAL.

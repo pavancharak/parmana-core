@@ -21,6 +21,7 @@
   "config/transport": "Python SDK reference: Base transport abstraction.",
   "crypto/approval": "Python SDK reference: Signs an Approval Artifact on the approver's own machine: one approver approving one action on one resource, optionally up to an amount, for a limited time, once.",
   "crypto/canonical": "Python SDK reference: Canonical Serializer (Python reimplementation).",
+  "crypto/offline_verdict": "Python SDK reference: What an offline verification established: VALID, VALID_PARTIAL or INVALID, with the checks that could not run.",
   "crypto/offline_verifier": "Python SDK reference: Standalone, offline verification of an Execution Trust Record.",
   "crypto/release": "Python SDK reference: Verifies a signed release from Parmana at an external connector endpoint.",
   "crypto/step_up": "Python SDK reference: Signs a policy governance step up authorization on the approver's own machine.",
