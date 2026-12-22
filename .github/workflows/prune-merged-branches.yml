@@ -1,0 +1,99 @@
+name: Prune merged branches
+
+# Deletes remote branches whose pull request has merged, so branches stop
+# piling up. Runs weekly as a dry run that only lists candidates. Deletion
+# happens only when someone runs this workflow by hand with apply=true.
+#
+# A branch is deleted only when all of these hold:
+#   - a pull request from it has merged,
+#   - no pull request from it is open,
+#   - its current head is the commit that was merged (so later pushes are kept),
+#   - it is not main, gh-pages, or a ccr-* session branch.
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Delete the candidate branches (false = dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: prune-merged-branches
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || 'false' }}
+    steps:
+      - name: List candidates
+        id: candidates
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPO}/pulls?state=all&per_page=100" \
+            --jq '.[] | {ref: .head.ref, sha: .head.sha, state: .state, merged: (.merged_at != null)}' \
+            > pulls.jsonl
+
+          python3 - <<'PY' > candidates.txt
+          import json, os, subprocess
+          rows = [json.loads(line) for line in open("pulls.jsonl") if line.strip()]
+          protected = lambda name: name in ("main", "gh-pages") or name.startswith("ccr-")
+          by_ref = {}
+          for row in rows:
+              by_ref.setdefault(row["ref"], []).append(row)
+          branches = subprocess.run(
+              ["gh", "api", "--paginate", f"repos/{os.environ['REPO']}/branches?per_page=100", "--jq", ".[].name"],
+              capture_output=True, text=True, check=True,
+          ).stdout.split()
+          for name in branches:
+              if protected(name):
+                  continue
+              prs = by_ref.get(name, [])
+              if any(p["state"] == "open" for p in prs):
+                  continue
+              merged = [p for p in prs if p["merged"]]
+              if not merged:
+                  continue
+              head = subprocess.run(
+                  ["gh", "api", f"repos/{os.environ['REPO']}/git/ref/heads/{name}", "--jq", ".object.sha"],
+                  capture_output=True, text=True, check=True,
+              ).stdout.strip()
+              if any(p["sha"] == head for p in merged):
+                  print(name)
+          PY
+
+          echo "Candidates:"
+          cat candidates.txt || true
+          echo "count=$(wc -l < candidates.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: Delete candidates (apply only)
+        if: env.APPLY == 'true'
+        run: |
+          set -uo pipefail
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            if gh api -X DELETE "repos/${REPO}/git/refs/heads/${name}" >/dev/null; then
+              echo "deleted ${name}"
+            else
+              echo "::warning::could not delete ${name}"
+            fi
+          done < candidates.txt
+
+      - name: Summary
+        run: |
+          {
+            echo "### Prune merged branches"
+            echo "Mode: $([ "$APPLY" = "true" ] && echo apply || echo dry run)"
+            echo "Candidates: ${{ steps.candidates.outputs.count }}"
+          } >> "$GITHUB_STEP_SUMMARY"
