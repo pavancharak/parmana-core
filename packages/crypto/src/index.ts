@@ -36,6 +36,7 @@ export * from "./providers/signature/Ed25519SignatureProvider.js";
 export * from "./providers/signature/Dilithium3SignatureProvider.js";
 export * from "./providers/signature/SignatureAlgorithmRule.js";
 export * from "./PolicyChangeStepUpAuthorizationCrypto.js";
+export * from "./PolicyChangeCanonicalRecord.js";
 export * from "./ApprovalArtifactCrypto.js";
 
 // -----------------------------------------------------------------------------

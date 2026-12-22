@@ -6,6 +6,7 @@ import { ArtifactSigner } from "./ArtifactSigner.js";
 import { SignatureVerifier } from "./SignatureVerifier.js";
 import { SignerBootstrap } from "./SignerBootstrap.js";
 import { currentSigningKeyId } from "./KeyProvider.js";
+import { canonicalPolicyChangeApprovalRecord } from "./PolicyChangeCanonicalRecord.js";
 
 /**
  * Policy Change cryptographic operations (Policy Governance,
@@ -35,33 +36,8 @@ export class PolicyChangeCrypto {
    * itself.
    */
   private canonicalRecord(record: PolicyChangeApprovalRecord) {
-    return {
-      policyChangeApprovalRecordId: record.policyChangeApprovalRecordId,
-
-      pendingPolicyChangeId: record.pendingPolicyChangeId,
-
-      policyName: record.policyName,
-
-      policyVersion: record.policyVersion,
-
-      proposedBy: record.proposedBy,
-
-      approvedBy: record.approvedBy,
-
-      approverKeyId: record.approverKeyId,
-
-      proposedAt: record.proposedAt,
-
-      approvedAt: record.approvedAt,
-
-      contentHashBefore: record.contentHashBefore,
-
-      contentHashAfter: record.contentHashAfter,
-
-      previousRecordHash: record.previousRecordHash,
-      // D40. Undefined, and so left out of the canonical bytes, on records without it.
-      stepUpAuthorization: record.stepUpAuthorization,
-    };
+    // Shared with the public governance log verifier so the two cannot drift.
+    return canonicalPolicyChangeApprovalRecord(record);
   }
 
   /**

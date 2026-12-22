@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
-const LIVE = new Set(["release-with-approval"]);
+const LIVE = new Set(["release-with-approval", "refund-authorization"]);
 
 const RETIRED = [
   "access-control",
