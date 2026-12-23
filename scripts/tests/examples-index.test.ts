@@ -42,6 +42,25 @@ function tableNumbers(): string[] {
 
 const numberOf = (folder: string): string => folder.split("-")[0];
 
+function gapNumbersNamedInReadme(): number[] {
+  const readme = readFileSync(join(repoRoot, "examples", "README.md"), "utf8");
+  const match = readme.match(
+    /no tutorial folder in this repository: ([^.]+)\./,
+  );
+  if (match === null) return [];
+  const numbers: number[] = [];
+  for (const part of match[1].split(/,\s*| and /)) {
+    const range = part.trim().match(/^(\d+)–(\d+)$/);
+    if (range !== null) {
+      for (let n = Number(range[1]); n <= Number(range[2]); n++)
+        numbers.push(n);
+    } else if (/^\d+$/.test(part.trim())) {
+      numbers.push(Number(part.trim()));
+    }
+  }
+  return numbers;
+}
+
 describe("tutorial index: folders, runner and examples table agree", () => {
   const folders = tutorialFolders();
   const listed = runnerList();
@@ -71,6 +90,14 @@ describe("tutorial index: folders, runner and examples table agree", () => {
   it("lists every tutorial folder in the examples table", () => {
     const missing = folders.filter((f) => !rows.includes(numberOf(f)));
     expect(missing).toEqual([]);
+  });
+
+  it("names in the examples README every number with no tutorial folder", () => {
+    const present = new Set(folders.map(numberOf).map(Number));
+    const highest = Math.max(...present);
+    const missing: number[] = [];
+    for (let n = 1; n <= highest; n++) if (!present.has(n)) missing.push(n);
+    expect(gapNumbersNamedInReadme().sort((a, b) => a - b)).toEqual(missing);
   });
 
   it("lists only tutorial numbers that have a folder in the examples table", () => {

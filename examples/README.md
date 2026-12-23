@@ -28,9 +28,11 @@ examples/
 
 ## Tutorials
 
-Tutorials introduce Parmana one concept at a time, in `examples/tutorials/`. Numbering has a
-few intentional gaps (61, 63–68, 85) from tutorials that were removed or never built. The sequence below is the
-authoritative, current list (also the exact list `npm run examples` executes, in
+Tutorials introduce Parmana one concept at a time, in `examples/tutorials/`. Numbering has gaps.
+These numbers have no tutorial folder in this repository: 61, 63–72, 82, 83, 85, 96, 111, 118, 121 and 122.
+They are from tutorials that were removed or never built here; the reason for each is not recorded. The
+test `scripts/tests/examples-index.test.ts` checks this list against the folders, so it cannot go stale. The
+sequence below is the authoritative, current list (also the exact list `npm run examples` executes, in
 `scripts/run-examples.ts`).
 
 Tutorial coverage is not exhaustive: not every `docs/internal/CLAIMS.md`-documented capability has a
