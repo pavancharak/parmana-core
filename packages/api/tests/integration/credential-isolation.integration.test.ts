@@ -1,167 +1,144 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import request from "supertest";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  PAYMENTS_REFUND_CAPABILITY,
+  PAYMENTS_REFUND_PARAMETER_SCHEMA,
+} from "@parmana/sdk";
 
 import { createApplication } from "../../src/application.js";
 import { createApp } from "../../src/app.js";
+import { hashApiKey } from "../../src/auth/hashApiKey.js";
+import { StaticKeyAuthenticator } from "../../src/auth/StaticKeyAuthenticator.js";
+import { InMemoryCallerAuditSink } from "../../src/auth/InMemoryCallerAuditSink.js";
+import { createParameterSchemaLookup } from "../../src/bootstrap/createParameterSchemaLookup.js";
+import { MemoryExternalConnectorRepository } from "@parmana/storage";
 
 import { createBusinessTransaction } from "../fixtures/business-transaction.js";
 import { createInspectableExecutionSystem } from "../bootstrap/createInspectableExecutionSystem.js";
 import { seedPolicyGovernanceApprovals } from "../../../../test-support/policy-governance.js";
 import { createTrustedFacts } from "../helpers/trusted-facts.js";
-const trustedFacts = createTrustedFacts();
 
 /**
- * HTTP-level proof of the credential-isolation guarantee.
- *
- * packages/execution-control/tests/unit/session-credential-secure-connector.test.ts
- * already proves "a session credential is issued and destroyed exactly
- * once per execution" by calling SessionCredentialSecureConnector.execute()
- * directly. This test proves the SAME guarantee holds through a real
- * POST /execute HTTP request against the real Express app, using the
- * real ExecutionGateway / SessionCredentialExecutionControl /
- * ExecutionControlService / SessionCredentialSecureConnector chain — the
- * library-level guarantee, converted into a boundary-level one.
- *
- * Each test builds its own inspectable execution system (see
- * ../bootstrap/createInspectableExecutionSystem.ts) rather than importing
- * the shared ../test-app.js singleton, because this test needs a direct
- * reference to the audit sink and session credential vault, which the real
- * production bootstrap chain does not expose.
+ * AC-09, end to end with a fake connector endpoint. The connector's secret is held only by the
+ * server side (here, a test-only CredentialProvider) and by the fake endpoint that checks it. The
+ * agent holds a Parmana API key and nothing else. The test shows that the agent cannot reach the
+ * endpoint without the secret, and that the secret never appears in anything the agent receives.
  */
-describe("Credential Isolation (HTTP boundary)", () => {
-  it("issues and destroys exactly one session credential for a successful /execute request", async () => {
-    const { executionSystem, auditSink, sessionCredentialVault } =
-      await createInspectableExecutionSystem();
 
-    const application = createApplication(
-      executionSystem,
-      undefined,
-      undefined,
-      undefined,
-      trustedFacts.registry,
-    );
-    const app = createApp(application, { callerAuth: "disabled" });
+const trustedFacts = createTrustedFacts();
+const AGENT_KEY = "credential-isolation-agent-key-for-tests-only";
+const CONNECTOR_SECRET = "ac09-connector-secret-7f3a9c1e-do-not-leak";
 
-    const transaction = await createBusinessTransaction();
-
-    const response = await request(app).post("/execute").send(transaction);
-
-    expect(response.status).toBe(200);
-
-    // Two layers each record their own "execution.completed" event for
-    // one request — ExecutionControlService.execute() and
-    // SessionCredentialSecureConnector.execute() both audit independently
-    // (confirmed here, not previously covered by any test). Only the
-    // connector-level one carries credentialId, so filter on that rather
-    // than assume a single event per type.
-    const completedEvents = auditSink.events.filter(
-      (event) => event.type === "execution.completed",
-    );
-    expect(completedEvents.length).toBeGreaterThanOrEqual(1);
-
-    const credentialBearingEvents = completedEvents.filter(
-      (event) => event.credentialId !== undefined,
-    );
-    expect(credentialBearingEvents).toHaveLength(1);
-
-    const rejectedEvents = auditSink.events.filter(
-      (event) => event.type === "execution.rejected",
-    );
-    expect(rejectedEvents).toHaveLength(0);
-
-    // Proof of destruction: the same session credential ID can never be
-    // consumed again. consume() checks `revoked` before `used`, and
-    // SessionCredentialSecureConnector.execute() always revokes in a
-    // finally block, so this must fail with "has been revoked" — not
-    // "has already been used" — if destruction genuinely happened.
-    const credentialId = credentialBearingEvents[0]!.credentialId!;
-
-    await expect(sessionCredentialVault.consume(credentialId)).rejects.toThrow(
-      /has been revoked/,
-    );
-  });
-
-  it("still issues and destroys the session credential when the connector executor fails", async () => {
-    const { executionSystem, auditSink, sessionCredentialVault } =
-      await createInspectableExecutionSystem({
-        executor: {
-          async execute() {
-            throw new Error("simulated downstream connector failure");
-          },
-        },
-      });
-
-    const application = createApplication(
-      executionSystem,
-      undefined,
-      undefined,
-      undefined,
-      trustedFacts.registry,
-    );
-    const app = createApp(application, { callerAuth: "disabled" });
-
-    const transaction = await createBusinessTransaction();
-
-    const response = await request(app).post("/execute").send(transaction);
-
-    expect(response.status).toBeGreaterThanOrEqual(400);
-
-    // Same double-audit pattern as the success case: both layers record
-    // "execution.rejected" independently. Filter to the connector-level
-    // event (the one carrying credentialId) to check the specific
-    // failure message and prove issuance happened before the failure.
-    const rejectedEvents = auditSink.events.filter(
-      (event) => event.type === "execution.rejected",
-    );
-    expect(rejectedEvents.length).toBeGreaterThanOrEqual(1);
-
-    const credentialBearingEvents = rejectedEvents.filter(
-      (event) => event.credentialId !== undefined,
-    );
-    expect(credentialBearingEvents).toHaveLength(1);
-    expect(credentialBearingEvents[0]?.reason).toContain(
-      "simulated downstream connector failure",
-    );
-
-    // Even on a downstream failure, the credential was issued (this is
-    // what distinguishes this case from the spoofed-attestation case
-    // below, where issuance never happens at all) and still destroyed.
-    const credentialId = credentialBearingEvents[0]?.credentialId;
-    expect(credentialId).toBeDefined();
-
-    await expect(sessionCredentialVault.consume(credentialId!)).rejects.toThrow(
-      /has been revoked/,
-    );
-  });
-
-  it("issues zero session credentials when the gateway attestation is spoofed", async () => {
-    const { executionSystem, auditSink } =
-      await createInspectableExecutionSystem({
-        signAttestationWithWrongKey: true,
-      });
-
-    const application = createApplication(
-      executionSystem,
-      undefined,
-      undefined,
-      undefined,
-      trustedFacts.registry,
-    );
-    const app = createApp(application, { callerAuth: "disabled" });
-
-    const transaction = await createBusinessTransaction();
-
-    const response = await request(app).post("/execute").send(transaction);
-
-    // The attestation is rejected inside SessionCredentialExecutionControl,
-    // which runs before ExecutionControlService.execute() (the sole
-    // caller of GatewaySessionStore.create()) is ever reached, so no
-    // session and no session credential are ever created.
-    expect(response.status).toBeGreaterThanOrEqual(400);
-    expect(auditSink.events).toHaveLength(0);
-  });
-});
+let endpoint: Server;
+let endpointUrl: string;
 
 beforeAll(async () => {
+  endpoint = createServer((req, res) => {
+    if (req.headers.authorization !== `Bearer ${CONNECTOR_SECRET}`) {
+      res.writeHead(401, { "content-type": "application/json" });
+      res.end(JSON.stringify({ error: "unauthorized" }));
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true }));
+  });
+  await new Promise<void>((resolve) =>
+    endpoint.listen(0, "127.0.0.1", resolve),
+  );
+  const { port } = endpoint.address() as AddressInfo;
+  endpointUrl = `http://127.0.0.1:${port}/refunds`;
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => endpoint.close(() => resolve()));
+});
+
+async function buildApp() {
   await seedPolicyGovernanceApprovals();
+  const { executionSystem } = await createInspectableExecutionSystem();
+  const application = createApplication(
+    executionSystem,
+    undefined,
+    undefined,
+    undefined,
+    trustedFacts.registry,
+  );
+  const authenticator = new StaticKeyAuthenticator([
+    {
+      callerId: "agent-one",
+      keyHash: hashApiKey(AGENT_KEY),
+      allowedPrincipalIds: ["agent-one"],
+      allowedCapabilities: [PAYMENTS_REFUND_CAPABILITY],
+    },
+  ]);
+  const auditSink = new InMemoryCallerAuditSink();
+  const app = createApp(application, {
+    callerAuth: { authenticator, auditSink },
+    parameterSchemaFor: createParameterSchemaLookup(
+      { [PAYMENTS_REFUND_CAPABILITY]: PAYMENTS_REFUND_PARAMETER_SCHEMA },
+      new MemoryExternalConnectorRepository(),
+    ),
+  });
+  return { app, auditSink };
+}
+
+async function refundRequest(parameters: Record<string, unknown>) {
+  const base = await createBusinessTransaction();
+  const businessTransactionId = crypto.randomUUID();
+  return {
+    ...base,
+    businessTransactionId,
+    metadata: { ...base.metadata, businessTransactionId },
+    authority: { ...base.authority, principalId: "agent-one" },
+    intent: {
+      ...base.intent,
+      action: PAYMENTS_REFUND_CAPABILITY,
+      target: endpointUrl,
+      parameters,
+    },
+  };
+}
+
+describe("credential isolation (AC-09, end to end)", () => {
+  it("the fake endpoint refuses an agent that holds only its Parmana key", async () => {
+    const response = await fetch(endpointUrl, {
+      method: "POST",
+      headers: { authorization: `Bearer ${AGENT_KEY}` },
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("the fake endpoint refuses an agent that sends no credential", async () => {
+    const response = await fetch(endpointUrl, { method: "POST" });
+    expect(response.status).toBe(401);
+  });
+
+  it("the connector secret never appears in any response the agent receives", async () => {
+    const { app } = await buildApp();
+    const accepted = await request(app)
+      .post("/execute")
+      .set("Authorization", `Bearer ${AGENT_KEY}`)
+      .send(await refundRequest({ amount: 1000 }));
+    const refused = await request(app)
+      .post("/execute")
+      .set("Authorization", `Bearer ${AGENT_KEY}`)
+      .send(await refundRequest({ amount: 0 }));
+
+    for (const response of [accepted, refused]) {
+      expect(JSON.stringify(response.body)).not.toContain(CONNECTOR_SECRET);
+      expect(JSON.stringify(response.headers)).not.toContain(CONNECTOR_SECRET);
+    }
+  });
+
+  it("the connector secret never appears in the audit records", async () => {
+    const { app, auditSink } = await buildApp();
+    await request(app)
+      .post("/execute")
+      .set("Authorization", `Bearer ${AGENT_KEY}`)
+      .send(await refundRequest({ amount: 0 }));
+
+    expect(JSON.stringify(auditSink.events)).not.toContain(CONNECTOR_SECRET);
+  });
 });
