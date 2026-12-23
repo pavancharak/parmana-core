@@ -486,3 +486,9 @@ After:
 _Originally at line 545 of `CLAIMS.md`._
 
 **Update (2026-11-30):** the approval record for a policy change now stores `approverKeyId`, the SHA-256 of the checker's registered step-up public key, derived by the server (claim 2.60). It identifies the key that approved, not the person. The key-to-person mapping is open (G-167), so the distinct-credentials limit above still holds.
+
+## Update 2026-12-23: tutorial 112 for the policy-freshness check (2.27)
+
+Tutorial 112 (`examples/tutorials/112-policy-freshness-at-execution`) now demonstrates claim 2.27. It is a demonstration, not new evidence for the claim: the tests named in 2.27 remain the evidence. The tutorial shows one signed authorization checked by three receiving systems. The first, holding the policy as signed, executes. The second, holding a policy edited in place after signing, and the third, holding a policy that no longer exists, are both refused before the connector runs, while the signature still verifies.
+
+Evidence added to 2.27: the tutorial's `run.ts`. Related documentation updated: `examples/README.md`, `docs/site/handbook/10-execution-gateway.mdx`, and `docs/site/concepts/content-binding-toctou.mdx`.

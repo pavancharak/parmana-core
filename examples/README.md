@@ -34,8 +34,8 @@ authoritative, current list (also the exact list `npm run examples` executes, in
 `scripts/run-examples.ts`).
 
 Tutorial coverage is not exhaustive: not every `docs/internal/CLAIMS.md`-documented capability has a
-dedicated tutorial (for example, §2.27's `policyStillCurrent` policy-freshness check has none as
-of this writing). New tutorials get added when a capability's own narrative — "here's the
+dedicated tutorial (for example, §2.27's `policyStillCurrent` policy-freshness check is covered by
+Tutorial 112, and the capabilities that still have none are not listed here). New tutorials get added when a capability's own narrative — "here's the
 exact before/after that makes this concrete" — earns the cost of a new numbered entry, not
 automatically alongside every change.
 

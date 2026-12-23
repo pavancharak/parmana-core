@@ -984,6 +984,7 @@ Evidence
 - `packages/execution-gateway/src/GatewayVerificationResult.ts` (`policyStillCurrent`, `policyContentMismatch` fields)
 
 - `packages/execution-gateway/tests/unit/policy-freshness.test.ts` (7 cases: unchanged-policy pass, changed-content-since-signing failure with named mismatch, `execute()` throwing with the mismatch named, policy no longer existing at that name/version, check skipped — not failed — when no `policyRepository` is wired, check skipped — not failed — when the authorization carries no `policyContentHash`, a nonce-replay-only failure still correctly classified when the policy check was skipped)
+- `examples/tutorials/112-policy-freshness-at-execution/run.ts` (receiving-side demonstration: the policy unchanged, edited in place, and removed; the last two refused before the connector runs)
 
 ---
 
