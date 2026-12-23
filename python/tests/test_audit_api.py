@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.audit_api import AuditApi
 from parmana.models.signature import Signature, SignatureAlgorithm
@@ -37,7 +37,7 @@ def _make_signature() -> Signature:
         algorithm=SignatureAlgorithm.ED25519,
         key_id="default",
         value="c2ln",
-        signed_at=datetime.now(UTC),
+        signed_at=datetime.now(timezone.utc),
     )
 
 

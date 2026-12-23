@@ -41,7 +41,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 1418-1456.
 - `packages/crypto/tests/unit/approval-artifact-signer.test.ts`
 - `packages/approval/tests/unit/ApprovalVerifier.test.ts`
 
-Dated updates for this claim are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

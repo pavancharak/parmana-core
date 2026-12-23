@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -54,7 +54,7 @@ def _build_transaction(
     amount: int,
     action: str,
 ) -> BusinessTransaction:
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     return BusinessTransaction(
         business_transaction_id=transaction_id,

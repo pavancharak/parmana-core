@@ -56,9 +56,6 @@ export class StorageFactory {
         }
 
         return new PostgresStorageProvider();
-
-      case "sqlite":
-        throw new Error("SQLite storage provider not implemented.");
     }
   }
 

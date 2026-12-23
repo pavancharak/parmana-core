@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana import (
     Authority,
@@ -15,7 +15,7 @@ from parmana.serialization import encode
 
 def test_encode_business_transaction():
 
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     transaction = BusinessTransaction(
         business_transaction_id="tx-001",

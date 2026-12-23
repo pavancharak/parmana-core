@@ -26,7 +26,7 @@ Evidence
 - `packages/crypto/examples/crypto-agility-proof.ts`
 - `packages/crypto/src/OfflineVerifier.ts`
 
-Dated updates for this claim are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

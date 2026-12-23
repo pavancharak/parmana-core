@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.trust_record_api import TrustRecordApi
 from parmana.models.signature import SignatureAlgorithm, SignatureEntry
@@ -44,8 +44,8 @@ class FakeTransport:
                     signature="c2ln",
                 ),
             ],
-            created_at=datetime.now(UTC),
-            updated_at=datetime.now(UTC),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
         )
 
 

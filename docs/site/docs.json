@@ -388,6 +388,7 @@
               "sdks/reference/python/config/transport",
               "sdks/reference/python/crypto/approval",
               "sdks/reference/python/crypto/canonical",
+              "sdks/reference/python/crypto/offline_verdict",
               "sdks/reference/python/crypto/offline_verifier",
               "sdks/reference/python/crypto/release",
               "sdks/reference/python/crypto/step_up",

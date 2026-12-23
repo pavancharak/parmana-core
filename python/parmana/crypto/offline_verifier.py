@@ -161,6 +161,7 @@ def verify_execution_trust_record_offline(
     public_keys: dict[str, str],
     *,
     hybrid_required_from: str | None = None,
+    key_validity: dict[str, dict[str, Any]] | None = None,
 ) -> OfflineVerificationResult:
     """
     `trust_record` is a plain dict, exactly as `json.load()` would
@@ -228,6 +229,14 @@ def verify_execution_trust_record_offline(
             )
             hybrid_valid = False
 
+    # Decision D30, as in OfflineVerifier.ts: with key windows supplied, each entry
+    # must name a valid, non-compromised key, and every key valid at createdAt must
+    # have signed (downgrade guard).
+    if key_validity is not None and hybrid_valid and isinstance(entries, list):
+        hybrid_valid = _check_key_validity(
+            entries, trust_record.get("createdAt"), key_validity, errors
+        )
+
     return OfflineVerificationResult(
         valid=hash_valid and hybrid_valid,
         hash_valid=hash_valid,
@@ -235,6 +244,84 @@ def verify_execution_trust_record_offline(
         errors=errors,
         hybrid_signatures_valid=hybrid_valid,
     )
+
+
+def _parse_instant(value: Any) -> float | None:
+    """Milliseconds since the epoch for an ISO 8601 string, or None (Date.parse)."""
+    from datetime import datetime, timezone
+
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.timestamp() * 1000.0
+
+
+def _in_key_window(window: dict[str, Any], created_ms: float) -> bool:
+    """validFrom inclusive, validUntil exclusive; a null validUntil is open-ended."""
+    valid_from = _parse_instant(window.get("validFrom"))
+    if valid_from is None or created_ms < valid_from:
+        return False
+    if window.get("validUntil") is None:
+        return True
+    valid_until = _parse_instant(window.get("validUntil"))
+    return valid_until is not None and created_ms < valid_until
+
+
+def _check_key_validity(
+    entries: list[Any],
+    created_at: Any,
+    windows: dict[str, dict[str, Any]],
+    errors: list[str],
+) -> bool:
+    created_ms = _parse_instant(created_at)
+    if created_ms is None:
+        errors.append(
+            "createdAt does not parse; key validity cannot be checked (decision D30)."
+        )
+        return False
+
+    all_valid = True
+    signed_by: set[str] = set()
+    for entry in entries:
+        key_id = entry.get("keyId")
+        window = windows.get(key_id) if isinstance(key_id, str) else None
+        if window is None:
+            errors.append(f'keyId "{key_id}" has no key validity window.')
+            all_valid = False
+        elif window.get("compromised") is True:
+            errors.append(f'keyId "{key_id}" is marked compromised.')
+            all_valid = False
+        elif window.get("algorithm") != entry.get("algorithm"):
+            errors.append(
+                f'keyId "{key_id}" is windowed for {window.get("algorithm")}, '
+                f'not {entry.get("algorithm")}.'
+            )
+            all_valid = False
+        elif not _in_key_window(window, created_ms):
+            errors.append(
+                f'keyId "{key_id}" was not valid when the record was created.'
+            )
+            all_valid = False
+        else:
+            signed_by.add(key_id)
+
+    for key_id, window in windows.items():
+        if (
+            window.get("compromised") is not True
+            and _in_key_window(window, created_ms)
+            and key_id not in signed_by
+        ):
+            errors.append(
+                f'keyId "{key_id}" was valid when the record was created '
+                "but did not sign it."
+            )
+            all_valid = False
+    return all_valid
 
 
 def _is_at_or_after_cutover(created_at: Any, cutover: str) -> bool:

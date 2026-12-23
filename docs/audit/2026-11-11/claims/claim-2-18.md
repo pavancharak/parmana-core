@@ -39,7 +39,7 @@ Two behaviours protect the key layer. First, a key identifier cannot be used to 
 - `packages/crypto/tests/unit/kms-signer.test.ts` (key ID mapping cases, signing, public key, metadata, caching)
 - `packages/shared/src/config/KeyProviders.ts` (the accepted values)
 
-Dated updates, including the 2026 fix that made `KmsSigner` map key IDs to aliases and the live check against a real AWS KMS key, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, including the 2026 fix that made `KmsSigner` map key IDs to aliases and the live check against a real AWS KMS key, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

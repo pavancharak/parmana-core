@@ -40,7 +40,7 @@ The demo approver signs only for `sandbox:receipt`, and only the documentation s
 - `packages/api/tests/unit/createSandboxOptions.test.ts` (the sandbox-mode checks)
 - `packages/api/tests/integration/sandbox.integration.test.ts` (the approval route behind the key; the CORS behaviour; the route does not exist outside sandbox mode; the approval is accepted once and only for its resource)
 
-Dated operational records for the sandbox are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated operational records for the sandbox are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

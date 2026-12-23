@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.execution_api import ExecutionApi
 from parmana.models.authority import Authority
@@ -55,8 +55,8 @@ class FakeTransport:
                     signature="c2lnbmF0dXJl",
                 ),
             ],
-            created_at=datetime.now(UTC),
-            updated_at=datetime.now(UTC),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
         )
         if non_throwing_statuses:
             # The API decodes the wire payload: round-trip the record.
@@ -66,7 +66,7 @@ class FakeTransport:
 
 def test_execute():
 
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     transaction = BusinessTransaction(
         business_transaction_id="tx-001",

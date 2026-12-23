@@ -40,7 +40,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 585-622.
 - `docs/site/concepts/human-approval.mdx`
 - `docs/internal/VERIFICATION-GAPS.md`, G-80
 
-Dated updates, the production history of these policies, and the approver records are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, the production history of these policies, and the approver records are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.verification_api import VerificationApi
 from parmana.models.verification import Verification
@@ -33,7 +33,7 @@ class FakeTransport:
             business_transaction_id="tx-001",
             status="VERIFIED",
             message="Execution Trust Record verified successfully.",
-            verified_at=datetime.now(UTC),
+            verified_at=datetime.now(timezone.utc),
             trust_record_hash="hash",
         )
 
