@@ -111,7 +111,6 @@ automatically alongside every change.
 | 79  | Storage Backend Selection                                |
 | 80  | Fail-Closed Config Validation                            |
 | 81  | Connector Execution Gateway                              |
-| 82  | Composite Signal-State Verification                      |
 | 84  | Caller Authentication                                    |
 | 86  | Gateway Attestation                                      |
 | 87  | Key Provider Path Traversal                              |
@@ -123,7 +122,6 @@ automatically alongside every change.
 | 93  | Trust Record Ordering                                    |
 | 94  | SDK HTTP Transport                                       |
 | 95  | Generic Approval Verifier                                |
-| 96  | GitHub PR Merge Connector                                |
 | 97  | Execution Chain Integrity                                |
 | 98  | Signal-Freshness Enforcement (G-31)                      |
 | 99  | Key/Algorithm Binding Guard                              |
@@ -138,7 +136,6 @@ automatically alongside every change.
 | 108 | Public-Key Discovery                                     |
 | 109 | Durable-Evidence Key Rotation                            |
 | 110 | Hybrid-Signature Downgrade Protection                    |
-| 111 | Connect an Agent to Parmana                              |
 | 112 | Policy Freshness at Execution                            |
 | 113 | KMS Key ID Resolution                                    |
 | 114 | Signing and Verification Key Agreement                   |
