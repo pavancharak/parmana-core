@@ -18,14 +18,10 @@ const repoRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const tutorialsDir = join(repoRoot, "examples", "tutorials");
 
 const KNOWN_STALE: Record<string, string> = {
-  "docs/internal/CLAIMS.md:121":
-    "claim 2.47 cites tutorial 121, which is not in this repository (docs/audit/2026-11-11/STALE-DOCUMENTS.md)",
   "docs/internal/VERIFICATION-GAPS.md:96":
     "points to tutorial 96; index.mdx says it exists in CI, this repository does not have it",
   "docs/internal/VERIFICATION-GAPS.md:111":
     "points to tutorial 111; G-75 says it moved to 1.2.0",
-  "docs/internal/VERIFICATION-GAPS.md:118":
-    "points to tutorial 118, marked MISSING in docs/audit/2026-11-11/gaps/G-72.md",
   "docs/internal/connectors/CONNECTING_AN_AGENT.md:111":
     "points to tutorial 111; G-75 says it moved to 1.2.0",
   "docs/site/handbook/05-signal-binding-and-state-verification.mdx:82":

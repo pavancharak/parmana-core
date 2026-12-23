@@ -492,3 +492,7 @@ _Originally at line 545 of `CLAIMS.md`._
 Tutorial 112 (`examples/tutorials/112-policy-freshness-at-execution`) now demonstrates claim 2.27. It is a demonstration, not new evidence for the claim: the tests named in 2.27 remain the evidence. The tutorial shows one signed authorization checked by three receiving systems. The first, holding the policy as signed, executes. The second, holding a policy edited in place after signing, and the third, holding a policy that no longer exists, are both refused before the connector runs, while the signature still verifies.
 
 Evidence added to 2.27: the tutorial's `run.ts`. Related documentation updated: `examples/README.md`, `docs/site/handbook/10-execution-gateway.mdx`, and `docs/site/concepts/content-binding-toctou.mdx`.
+
+## Update 2026-12-23: two evidence pointers to tutorials not in this repository
+
+Claim 2.47 cited a planned `approval-for-a-read` tutorial as evidence, and gap G-72 cited a planned `hubspot-verifier-signer` tutorial for the refusal and the fix. Neither tutorial is in this repository (docs/audit/2026-11-11/STALE-DOCUMENTS.md and the G-72 audit record say so). Both pointers are corrected to say the tutorial is not present and is not cited. No claim status changes: the tests cited for each claim remain the evidence.

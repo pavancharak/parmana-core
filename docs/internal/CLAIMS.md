@@ -616,7 +616,7 @@ Dated updates are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
 - `packages/runtime/tests/unit/runtime.test.ts` (a runtime with no approval verifier refuses an approval)
 - `packages/api/tests/integration/pending-policy-changes-governance.integration.test.ts` (a policy that approves without a person cannot be proposed)
 - `test-support/approvals.ts` (the hermetic test approver used by the test suite)
-- `examples/tutorials/120-no-action-without-approval` and `examples/tutorials/121-approval-for-a-read`
+- `examples/tutorials/120-no-action-without-approval`. The second tutorial planned for this claim, `approval-for-a-read`, is not in this repository, so it is not cited as evidence.
 - `docs/site/concepts/human-approval.mdx`
 - `docs/internal/VERIFICATION-GAPS.md`, G-80
 

@@ -1089,8 +1089,8 @@ checking the connector guide against the code (docs cleanup pass 4).
   a Signer signed fetch accepted by a gateway stub that checks the signature, a fetch signed with a
   different key refused, an unresolvable Signer fails closed, construction with neither or both options
   refused), `packages/api/tests/unit/bootstrap/create-hubspot-signal-state-verifier.test.ts` (2 new: the
-  Signer is resolved once, on first use; a failure is retried). Tutorial 118
-  (`examples/tutorials/118-hubspot-verifier-signer`) shows the refusal and the fix.
+  Signer is resolved once, on first use; a failure is retried). A tutorial for the
+  refusal and the fix was planned as `hubspot-verifier-signer`; it is not in this repository, so it is not cited as evidence.
 - **Not checked:** a live `hubspot:deal-update` under KMS.
 
 ---
