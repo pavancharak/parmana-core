@@ -139,6 +139,7 @@ automatically alongside every change.
 | 109 | Durable-Evidence Key Rotation                            |
 | 110 | Hybrid-Signature Downgrade Protection                    |
 | 111 | Connect an Agent to Parmana                              |
+| 112 | Policy Freshness at Execution                            |
 
 ---
 

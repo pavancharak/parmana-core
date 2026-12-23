@@ -1,0 +1,26 @@
+{
+  "businessTransactionId": "22222222-2222-4222-8222-222222222222",
+  "policy": {
+    "name": "payment-limit",
+    "version": "1.0.0"
+  },
+  "intent": {
+    "action": "release-payment",
+    "target": "vendor",
+    "parameters": {
+      "vendorId": "VENDOR-1001",
+      "invoiceId": "INV-2026-098",
+      "currency": "USD",
+      "amount": 25000
+    }
+  },
+  "signals": {
+    "vendorVerified": true,
+    "invoiceVerified": true,
+    "approved": true,
+    "sufficientFunds": true,
+    "amount": 25000,
+    "riskScore": 12,
+    "vendorId": "vendor"
+  }
+}
