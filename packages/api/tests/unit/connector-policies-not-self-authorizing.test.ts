@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -38,7 +38,7 @@ const READ_CAPABILITIES = new Set(["github:pr-fetch"]);
  * every approve rule of its policy needs a fact the caller cannot fake
  * (checked below, for every bound capability, read or write).
  */
-const WRITE_CAPABILITIES = new Set(["billing:adjust"]);
+const WRITE_CAPABILITIES = new Set(["billing:adjust", "payments:refund"]);
 
 /**
  * Facts a server side verifier checks itself, per write capability.
@@ -46,18 +46,28 @@ const WRITE_CAPABILITIES = new Set(["billing:adjust"]);
 const SERVER_VERIFIED_FACTS: Readonly<Record<string, readonly string[]>> = {};
 
 function loadPolicy(name: string, version: string): Policy {
-  return JSON.parse(
-    readFileSync(
-      path.resolve(
-        import.meta.dirname,
-        "../../../../fixtures/policies",
-        name,
-        version,
-        "policy.json",
-      ),
-      "utf8",
+  // Test policies live under fixtures/policies; shipped policies under policies/.
+  const candidates = [
+    path.resolve(
+      import.meta.dirname,
+      "../../../../fixtures/policies",
+      name,
+      version,
+      "policy.json",
     ),
-  ) as Policy;
+    path.resolve(
+      import.meta.dirname,
+      "../../../../policies",
+      name,
+      version,
+      "policy.json",
+    ),
+  ];
+  const file = candidates.find((candidate) => existsSync(candidate));
+  if (file === undefined) {
+    throw new Error(`No policy.json for ${name}@${version}`);
+  }
+  return JSON.parse(readFileSync(file, "utf8")) as Policy;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -153,18 +153,34 @@ export function signTestApproval(options: {
   );
 }
 
+/**
+ * Test policies live under fixtures/policies. A shipped policy (for example refund-authorization,
+ * which payments:refund is bound to) lives under policies/. Look in fixtures first, then the
+ * shipped directory.
+ */
+const shippedPoliciesDirectory = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "policies",
+);
+
 function loadPolicyFile(transaction: BusinessTransaction): Policy {
-  return JSON.parse(
-    readFileSync(
+  const file = [policiesDirectory, shippedPoliciesDirectory]
+    .map((root) =>
       join(
-        policiesDirectory,
+        root,
         transaction.policy.name,
         transaction.policy.version,
         "policy.json",
       ),
-      "utf8",
-    ),
-  ) as Policy;
+    )
+    .find((candidate) => existsSync(candidate));
+  if (file === undefined) {
+    throw new Error(
+      `No policy.json for ${transaction.policy.name}@${transaction.policy.version}`,
+    );
+  }
+  return JSON.parse(readFileSync(file, "utf8")) as Policy;
 }
 
 function resolvePath(transaction: BusinessTransaction, path: string): unknown {
