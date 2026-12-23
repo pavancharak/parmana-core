@@ -140,6 +140,22 @@ automatically alongside every change.
 | 110 | Hybrid-Signature Downgrade Protection                    |
 | 111 | Connect an Agent to Parmana                              |
 | 112 | Policy Freshness at Execution                            |
+| 113 | KMS Key ID Resolution                                    |
+| 114 | Signing and Verification Key Agreement                   |
+| 115 | Per-Limiter Rate Limit Stores                            |
+| 116 | PostgresPolicyRepository                                 |
+| 117 | Maker-Checker One-Shot Scripts                           |
+| 119 | Human Approval for One Action                            |
+| 120 | No Action Without Approval                               |
+| 123 | External Connector                                       |
+| 124 | Kill Switch: Trip and Refuse                             |
+| 125 | Kill Switch: Two-Person Reset                            |
+| 126 | Kill Switch: External Probe                              |
+| 127 | Checker Scope                                            |
+| 128 | NBFC Loan Disbursement                                   |
+| 129 | Refund with a Payment Source and Manager Approval        |
+| 130 | Rate Limiting                                            |
+| 131 | Configuration and Bootstrapping                          |
 
 ---
 
