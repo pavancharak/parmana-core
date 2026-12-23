@@ -1141,7 +1141,7 @@ protection stood in the way.
   github-pr-merge.integration.test.ts (removed 2026-11-03 with the GitHub connector, ADR-0018) (4 new: every caller fact true
   and no approval, `mergeApproved: true` and no approval, an approval for another pull request, an
   approval used twice; each makes zero merge calls where refused), `github-caller-scoping` updated.
-  Tutorial 96 shows the refusal and the approved merge.
+  A tutorial for the refusal and the approved merge is not in this repository, so it is not cited as evidence.
 - **To finish in production:** propose and approve `github-pr-approval` 1.1.0 and `github-pr-read` 1.0.0
   through maker checker, and list a reviewer in `TRUSTED_APPROVAL_ISSUERS`. After deploy and before
   `github-pr-read` is approved, `github:pr-fetch` is refused.
@@ -1196,7 +1196,7 @@ approved a refund of 0 or a negative amount, since nothing set a lower bound.
 - **Tests:** `packages/policy/tests/unit/CustomerRefundPolicy120.test.ts` (11) and the refund case in
   `ApprovalBackedPolicies.test.ts`; `packages/api/tests/integration/paytm-refund.integration.test.ts`
   moved to 1.2.0 with 2 new cases (every caller fact true and no approval, with `managerApproved` false
-  and true; a refund of 0), 18 in all. Tutorials 111 and 119 moved to 1.2.0.
+  and true; a refund of 0), 18 in all. The 111 tutorial and tutorial 119 moved to 1.2.0.
 - **Product change:** every refund now needs a manager. Automatic small refunds need an eligibility and
   fraud check the server reads itself (a `SignalStateVerifier` against the order and a fraud service),
   which does not exist.

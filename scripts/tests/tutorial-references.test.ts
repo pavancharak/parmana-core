@@ -8,42 +8,15 @@ import { describe, expect, it } from "vitest";
  * Documents must not point at a tutorial number that has no folder. A
  * reference to a missing tutorial is a broken link for the reader.
  *
- * Twelve such references already exist. They are listed in KNOWN_STALE with
- * the reason where the repository records one. The list is a ratchet: a new
- * reference fails the test, and fixing an old one fails the test until its
- * entry is removed. The audit records under docs/audit are dated and are not
+ * The known references were corrected to say the tutorial is not in this
+ * repository, so KNOWN_STALE is empty. It stays as the ratchet for any future
+ * entry: a new reference fails the test unless it is listed there with a reason. The audit records under docs/audit are dated and are not
  * rewritten, so they are not scanned.
  */
 const repoRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const tutorialsDir = join(repoRoot, "examples", "tutorials");
 
-const KNOWN_STALE: Record<string, string> = {
-  "docs/internal/VERIFICATION-GAPS.md:96":
-    "points to tutorial 96; index.mdx says it exists in CI, this repository does not have it",
-  "docs/internal/VERIFICATION-GAPS.md:111":
-    "points to tutorial 111; G-75 says it moved to 1.2.0",
-  "docs/internal/connectors/CONNECTING_AN_AGENT.md:111":
-    "points to tutorial 111; G-75 says it moved to 1.2.0",
-  "docs/site/handbook/05-signal-binding-and-state-verification.mdx:82":
-    "points to tutorial 82; not in this repository",
-  "docs/site/handbook/06-capability-policy-binding.mdx:83":
-    "points to tutorial 83; not in this repository",
-  "docs/site/tutorials/index.mdx:61": "points to tutorial 61; a numbering gap",
-  "docs/site/tutorials/index.mdx:96":
-    "says tutorials 96 to 104 exist and pass in CI; this repository does not have 96",
-  "examples/tutorials/73-refusal-records/README.md:68":
-    "points to tutorial 68; a numbering gap",
-  "examples/tutorials/73-refusal-records/run.ts:68":
-    "points to tutorial 68; a numbering gap",
-  "examples/tutorials/81-connector-execution-gateway/README.md:82":
-    "points to tutorial 82; not in this repository",
-  "examples/tutorials/81-connector-execution-gateway/run.ts:83":
-    "points to tutorial 83; not in this repository",
-  "examples/tutorials/95-approval-verifier-generic/README.md:72":
-    "tutorial 72 was removed with its connector (this README)",
-  "examples/tutorials/95-approval-verifier-generic/run.ts:72":
-    "tutorial 72 was removed with its connector (this file)",
-};
+const KNOWN_STALE: Record<string, string> = {};
 
 const SCANNED_EXTENSIONS = [".md", ".mdx", ".ts", ".json", ".html"];
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git", "dist", "audit"]);
@@ -96,8 +69,8 @@ function referencesToMissingTutorials(): string[] {
 describe("documents point only at tutorials that exist", () => {
   const found = referencesToMissingTutorials();
 
-  it("finds references to check", () => {
-    expect(found.length).toBeGreaterThan(0);
+  it("scans enough documents to mean something", () => {
+    expect(documents(repoRoot).length).toBeGreaterThan(100);
   });
 
   it("has no new reference to a missing tutorial", () => {

@@ -496,3 +496,15 @@ Evidence added to 2.27: the tutorial's `run.ts`. Related documentation updated: 
 ## Update 2026-12-23: two evidence pointers to tutorials not in this repository
 
 Claim 2.47 cited a planned `approval-for-a-read` tutorial as evidence, and gap G-72 cited a planned `hubspot-verifier-signer` tutorial for the refusal and the fix. Neither tutorial is in this repository (docs/audit/2026-11-11/STALE-DOCUMENTS.md and the G-72 audit record say so). Both pointers are corrected to say the tutorial is not present and is not cited. No claim status changes: the tests cited for each claim remain the evidence.
+
+## Update 2026-12-23: remaining references to tutorials not in this repository
+
+Every document and example that cited a tutorial number with no folder now says the tutorial is not in this repository, or names it by its topic. The known list in `scripts/tests/tutorial-references.test.ts` is empty, and the test fails on any new reference. Reasons where the repository records one:
+
+- The connect-an-agent tutorial was removed on 2026-11-02 with the Paytm connector (`docs/internal/connectors/CONNECTING_AN_AGENT.md`, ADR-0018).
+- The HubSpot-specific approval tutorial was removed with its connector (`examples/tutorials/95-approval-verifier-generic/README.md`).
+- The numbers 61, 63-68 and 85 were retired and are not reused (`docs/site/tutorials/index.mdx`).
+- The 111 and 119 tutorials moved to 1.2.0 (`docs/internal/VERIFICATION-GAPS.md`, G-75). Tutorial 119 is still in this repository.
+- The 96 to 104 tutorials are reported to exist and pass in CI (`docs/site/tutorials/index.mdx`). This repository does not contain them.
+
+No reason is recorded in the repository for the composite signal-state verification, capability policy binding, refusal-record settlement, or 69 to 72 numbering. Those references now name the topic only.

@@ -91,4 +91,4 @@ if (allPassed) {
 
 console.log();
 console.log("Tutorial Complete");
-console.log("Next: Tutorial 83 - Capability Policy Binding");
+console.log("Next: Capability Policy Binding (see handbook chapter 06)");
