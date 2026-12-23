@@ -55,6 +55,9 @@ export interface InspectableExecutionSystemOptions {
   /** Override the connector executor, e.g. to force a downstream failure. */
   readonly executor?: ConnectorExecutor;
 
+  /** The token the connector's credential vault holds. Defaults to a test token. */
+  readonly connectorToken?: string;
+
   /**
    * Sign both the registration-time and per-request gateway attestations
    * with a throwaway keypair instead of the real gateway key on disk,
@@ -102,7 +105,9 @@ export async function createInspectableExecutionSystem(
 
   const rawCredentials = new InMemoryCredentialVault();
   rawCredentials.setCredential("test-fixture", {
-    value: Object.freeze({ token: "test-inspectable-token" }),
+    value: Object.freeze({
+      token: options.connectorToken ?? "test-inspectable-token",
+    }),
   });
 
   const sessionCredentialVault = new InMemorySessionCredentialVault({

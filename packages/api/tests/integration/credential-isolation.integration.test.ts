@@ -2,18 +2,13 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  PAYMENTS_REFUND_CAPABILITY,
-  PAYMENTS_REFUND_PARAMETER_SCHEMA,
-} from "@parmana/sdk";
+import type { ConnectorExecutor } from "@parmana/execution-control";
 
 import { createApplication } from "../../src/application.js";
 import { createApp } from "../../src/app.js";
 import { hashApiKey } from "../../src/auth/hashApiKey.js";
 import { StaticKeyAuthenticator } from "../../src/auth/StaticKeyAuthenticator.js";
 import { InMemoryCallerAuditSink } from "../../src/auth/InMemoryCallerAuditSink.js";
-import { createParameterSchemaLookup } from "../../src/bootstrap/createParameterSchemaLookup.js";
-import { MemoryExternalConnectorRepository } from "@parmana/storage";
 
 import { createBusinessTransaction } from "../fixtures/business-transaction.js";
 import { createInspectableExecutionSystem } from "../bootstrap/createInspectableExecutionSystem.js";
@@ -28,11 +23,17 @@ import { createTrustedFacts } from "../helpers/trusted-facts.js";
  */
 
 const trustedFacts = createTrustedFacts();
+/**
+ * The harness's own capability. The payments:refund policy needs a real signed human approval that
+ * the shared fixture does not supply, so the accepted path uses this capability instead.
+ */
+const CAPABILITY = "test:fixture-execute";
 const AGENT_KEY = "credential-isolation-agent-key-for-tests-only";
 const CONNECTOR_SECRET = "ac09-connector-secret-7f3a9c1e-do-not-leak";
 
 let endpoint: Server;
 let endpointUrl: string;
+let authorizedCalls = 0;
 
 beforeAll(async () => {
   endpoint = createServer((req, res) => {
@@ -41,6 +42,7 @@ beforeAll(async () => {
       res.end(JSON.stringify({ error: "unauthorized" }));
       return;
     }
+    authorizedCalls += 1;
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true }));
   });
@@ -55,9 +57,32 @@ afterAll(async () => {
   await new Promise<void>((resolve) => endpoint.close(() => resolve()));
 });
 
+/**
+ * The connector, as a real one would: it takes the credential the gateway resolved and calls the
+ * endpoint with it. The server holds CONNECTOR_SECRET in its vault; the agent never does.
+ */
+const connectorExecutor: ConnectorExecutor = {
+  async execute(content, credential) {
+    const token = (credential.value as { token: string }).token;
+    const response = await fetch(endpointUrl, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    return {
+      ...content,
+      success: response.status === 200,
+      executedAt: new Date(),
+      metadata: { connectorStatus: response.status },
+    } as Awaited<ReturnType<ConnectorExecutor["execute"]>>;
+  },
+};
+
 async function buildApp() {
   await seedPolicyGovernanceApprovals();
-  const { executionSystem } = await createInspectableExecutionSystem();
+  const { executionSystem } = await createInspectableExecutionSystem({
+    connectorToken: CONNECTOR_SECRET,
+    executor: connectorExecutor,
+  });
   const application = createApplication(
     executionSystem,
     undefined,
@@ -67,19 +92,15 @@ async function buildApp() {
   );
   const authenticator = new StaticKeyAuthenticator([
     {
-      callerId: "agent-one",
+      callerId: "schema-caller",
       keyHash: hashApiKey(AGENT_KEY),
-      allowedPrincipalIds: ["agent-one"],
-      allowedCapabilities: [PAYMENTS_REFUND_CAPABILITY],
+      allowedPrincipalIds: ["schema-caller"],
+      allowedCapabilities: [CAPABILITY],
     },
   ]);
   const auditSink = new InMemoryCallerAuditSink();
   const app = createApp(application, {
     callerAuth: { authenticator, auditSink },
-    parameterSchemaFor: createParameterSchemaLookup(
-      { [PAYMENTS_REFUND_CAPABILITY]: PAYMENTS_REFUND_PARAMETER_SCHEMA },
-      new MemoryExternalConnectorRepository(),
-    ),
   });
   return { app, auditSink };
 }
@@ -91,11 +112,10 @@ async function refundRequest(parameters: Record<string, unknown>) {
     ...base,
     businessTransactionId,
     metadata: { ...base.metadata, businessTransactionId },
-    authority: { ...base.authority, principalId: "agent-one" },
+    authority: { ...base.authority, principalId: "schema-caller" },
     intent: {
       ...base.intent,
-      action: PAYMENTS_REFUND_CAPABILITY,
-      target: endpointUrl,
+      action: CAPABILITY,
       parameters,
     },
   };
@@ -115,16 +135,28 @@ describe("credential isolation (AC-09, end to end)", () => {
     expect(response.status).toBe(401);
   });
 
+  it("the server's vault secret reaches the connector and the endpoint accepts it", async () => {
+    const { app } = await buildApp();
+    const before = authorizedCalls;
+    const r = await request(app)
+      .post("/execute")
+      .set("Authorization", `Bearer ${AGENT_KEY}`)
+      .send(await refundRequest({ subjectId: "payment-001", amount: 1000 }));
+    expect(r.status).toBe(200);
+
+    expect(authorizedCalls).toBeGreaterThan(before);
+  });
+
   it("the connector secret never appears in any response the agent receives", async () => {
     const { app } = await buildApp();
     const accepted = await request(app)
       .post("/execute")
       .set("Authorization", `Bearer ${AGENT_KEY}`)
-      .send(await refundRequest({ amount: 1000 }));
+      .send(await refundRequest({ subjectId: "payment-001", amount: 1000 }));
     const refused = await request(app)
       .post("/execute")
       .set("Authorization", `Bearer ${AGENT_KEY}`)
-      .send(await refundRequest({ amount: 0 }));
+      .send(await refundRequest({ subjectId: "payment-001", amount: 0 }));
 
     for (const response of [accepted, refused]) {
       expect(JSON.stringify(response.body)).not.toContain(CONNECTOR_SECRET);
@@ -137,7 +169,7 @@ describe("credential isolation (AC-09, end to end)", () => {
     await request(app)
       .post("/execute")
       .set("Authorization", `Bearer ${AGENT_KEY}`)
-      .send(await refundRequest({ amount: 0 }));
+      .send(await refundRequest({ subjectId: "payment-001", amount: 0 }));
 
     expect(JSON.stringify(auditSink.events)).not.toContain(CONNECTOR_SECRET);
   });
