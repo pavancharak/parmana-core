@@ -28,7 +28,7 @@ Source: `docs/ACCEPTANCE_CRITERIA.md` in `pavancharak/parmana-core`, on `main` a
 | AC-11 | Evidence generation                      | Met                    | Needs live Postgres for the integration test.                                                                                                            |
 | AC-12 | Independent verification                 | Partial                | Proves signing, not that the decision was correct.                                                                                                       |
 | AC-13 | Reference refund policy                  | Met for TC-01 to TC-05 | TC-06 to TC-08 rely on approval and hash tests.                                                                                                          |
-| AC-14 | Outcome vocabulary                       | Not met                | Owner decision needed: adopt `AMBIGUOUS`, or keep `unresolved`.                                                                                          |
+| AC-14 | Outcome vocabulary                       | Met                    | Owner decided `unresolved` only (2026-12-24, ACC-D4).                                                                                                    |
 | AC-15 | Live demonstration linked                | Not verified           |                                                                                                                                                          |
 | AC-16 | Approval tier for every protected action | Partial                | Phase 1 merged. Phase 2 (enforcement) waits for the owner to confirm the bindings.                                                                       |
 | AC-17 | Owner-signed release evidence            | Not met                |                                                                                                                                                          |
@@ -43,7 +43,7 @@ Source: `docs/ACCEPTANCE_CRITERIA.md` in `pavancharak/parmana-core`, on `main` a
 
 ## Decisions needed from the owner
 
-1. AC-14: adopt `AMBIGUOUS`, or keep `unresolved`.
+1. AC-14: decided, `unresolved` only.
 2. AC-16: confirm the bindings, starting with `payments:refund`.
 3. The refund pilot limits in section 5 of the doc.
 4. The owner for G-5 and the reviewer for evidence sign-off.
