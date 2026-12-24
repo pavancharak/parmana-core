@@ -31,9 +31,9 @@ import {
 } from "./repositories.js";
 import { createParameterSchemaLookup } from "./bootstrap/createParameterSchemaLookup.js";
 import {
-  PAYMENTS_REFUND_CAPABILITY,
-  PAYMENTS_REFUND_PARAMETER_SCHEMA,
-} from "@parmana/sdk";
+  assertBuiltInCapabilitiesBound,
+  BUILT_IN_PARAMETER_SCHEMAS,
+} from "./bootstrap/builtInCapabilities.js";
 import { schedulePolicyGovernanceIntegrityCheck } from "./bootstrap/schedulePolicyGovernanceIntegrityCheck.js";
 import { createRateLimitStore } from "./bootstrap/createRateLimitStore.js";
 import { createSandboxOptions } from "./bootstrap/createSandboxOptions.js";
@@ -65,6 +65,10 @@ export interface StartServerOptions {
 export async function startServer(
   options: StartServerOptions = {},
 ): Promise<void> {
+  // AC-16: every built-in capability with a parameter schema must have a policy binding (or a
+  // reviewed allowlist entry) before the server serves anything. Fails closed at startup.
+  assertBuiltInCapabilitiesBound(Object.keys(BUILT_IN_PARAMETER_SCHEMAS));
+
   /**
    * Fail-closed startup validation, before any other bootstrap runs and
    * before the port is ever bound. Everything else this module calls
@@ -213,9 +217,7 @@ export async function startServer(
     // Built-in connector schemas, from the shared SDK (ACC-D3). Each capability's refund amount is
     // checked before policy evaluation.
     parameterSchemaFor: createParameterSchemaLookup(
-      {
-        [PAYMENTS_REFUND_CAPABILITY]: PAYMENTS_REFUND_PARAMETER_SCHEMA,
-      },
+      BUILT_IN_PARAMETER_SCHEMAS,
       externalConnectorRepository,
     ),
     rateLimit: {

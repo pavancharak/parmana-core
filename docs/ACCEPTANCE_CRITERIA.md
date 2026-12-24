@@ -241,5 +241,10 @@ These are proposals only. They do not change the score policy, phase exit criter
 > > > > > > > origin/main
 
 - AC-01 authority declaration, owner decision, 2026-12-24: option 1 (ACC-D5). The owner chose the API-defined JSON policies with maker and checker approval as meeting AC-01. AC-01 is Met on that basis. B-1 (a no-code authoring flow) is not verified and stays open as a product item. No code changes.
+  <<<<<<< HEAD
 - AC-16 phase 2, decision record, 2026-12-24. `docs/internal/decisions/DECISION-AUTHORITATIVE-CAPABILITY-LIST.md` (ACC-D6) sets out two options: keep the report-only phase 1, or build one authoritative list and refuse unbound capabilities at execution. It recommends the second, because the phase 1 report cannot see capabilities outside its two sources. The owner decision is blank, so AC-16 stays Partial.
 - AC-16 phase 2, owner decision, 2026-12-24: option 2 (ACC-D6). One authoritative list covers the canonical bindings, the built-in schemas and external registrations. Execution will refuse a capability on that list with no policy binding. AC-16 stays Partial until that enforcement and its tests exist. No code changes yet.
+  \=======
+- AC-16 phase 2, implementation, 2026-12-24 (ACC-D6). The built-in capabilities now come from one module, `packages/api/src/bootstrap/builtInCapabilities.ts`, which startServer and the unbound report both read. startServer refuses to start if a built-in capability has a parameter schema and no canonical binding, unless it is on the intentionally-unbound allowlist. Four unit tests pass (`built-in-capabilities.test.ts`). Correction: the connector startup assertion covers only registered connectors, and in production that is the test fixture alone. The refund capability is not a connector, so before this change nothing checked the built-in schemas at startup. External registrations are bound by construction, because a registration must name a policy. Status stays Partial: the approval tier is tested for refunds only, not for every protected action.
+
+> > > > > > > origin/main
