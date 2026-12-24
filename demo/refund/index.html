@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parmana inbound refund demo</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 52rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1a1a1a;
+      }
+      button {
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 1rem;
+        overflow-x: auto;
+        font-size: 0.85rem;
+      }
+      .note {
+        color: #555;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Inbound refund, end to end</h1>
+    <p class="note">
+      A partner asks Parmana for a refund decision, checks the signed decision,
+      makes a simulated refund, and reports the outcome. No money moves. Each
+      run starts a fresh in-memory Parmana server.
+    </p>
+    <button id="run">Run the refund flow</button>
+    <pre id="out">Press the button to run the flow.</pre>
+    <script>
+      document.getElementById("run").addEventListener("click", async () => {
+        const out = document.getElementById("out");
+        out.textContent = "Running...";
+        const res = await fetch("/api/run", { method: "POST" });
+        out.textContent = await res.text();
+      });
+    </script>
+  </body>
+</html>
