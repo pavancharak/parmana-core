@@ -20,13 +20,15 @@ Option 2. The phase 1 report cannot show that every protected action is bound, b
 
 ## Owner decision
 
-_Pending. The owner records the choice here, in their own words where possible._
+**Option 2: one authoritative list, enforced at execution.** The owner's words: "yes, confirm option 2" (2026-12-24).
+
+The list covers the canonical bindings, the built-in schemas and every external registration in the database. Execution refuses a capability on that list that has no policy binding. The report reads the same list. AC-16 stays Partial until the enforcement and its tests exist.
 
 ## Effect on the documents
 
-| Document                      | Change                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `docs/ACCEPTANCE_CRITERIA.md` | AC-16: stays Partial under option 1. Under option 2, Met once enforcement and tests exist. |
+| Document                      | Change                                                      |
+| ----------------------------- | ----------------------------------------------------------- |
+| `docs/ACCEPTANCE_CRITERIA.md` | AC-16: stays Partial until enforcement and its tests exist. |
 
 ## Not changed by this decision
 
