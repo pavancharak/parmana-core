@@ -1,21 +1,20 @@
 /**
- * Phase 1 of the capability binding fix (AC-16). Prints each capability the server knows about
- * and whether it has a policy binding. Reporting only: it exits 0 whatever it finds.
+ * AC-16. Prints each built-in capability the server knows about and whether it has a policy
+ * binding. Reporting only: it exits 0 whatever it finds.
  *
- * Capabilities come from the built-in parameter schemas that startServer supplies and from the
- * canonical binding table. External connector registrations are read from the database and are
- * not included here; they are covered once enforcement is decided.
+ * The list comes from the same module startServer uses (BUILT_IN_PARAMETER_SCHEMAS and the
+ * canonical binding table), so the report cannot disagree with the startup check. External
+ * connector registrations are read from the database and are not included here; they are bound
+ * by construction, because a registration must name a policy.
  */
-import { PAYMENTS_REFUND_CAPABILITY } from "@parmana/sdk";
 import {
   CANONICAL_CAPABILITY_POLICY_BINDINGS,
   findUnboundCapabilities,
 } from "@parmana/capability-registry";
 
-const known = [
-  PAYMENTS_REFUND_CAPABILITY,
-  ...CANONICAL_CAPABILITY_POLICY_BINDINGS.keys(),
-];
+import { knownBuiltInCapabilities } from "../packages/api/src/bootstrap/builtInCapabilities.js";
+
+const known = knownBuiltInCapabilities();
 
 const unbound = await findUnboundCapabilities(
   known,
@@ -23,8 +22,8 @@ const unbound = await findUnboundCapabilities(
   async () => undefined,
 );
 
-console.log(`Known capabilities: ${[...new Set(known)].length}`);
-for (const capability of [...new Set(known)].sort()) {
+console.log(`Known built-in capabilities: ${known.length}`);
+for (const capability of known) {
   const status = unbound.includes(capability)
     ? "UNBOUND (no approval-gated policy)"
     : "bound";
