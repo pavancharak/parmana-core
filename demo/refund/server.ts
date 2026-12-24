@@ -146,7 +146,10 @@ export function createDemoServer() {
       if (req.method === "GET" && req.url === "/healthz") {
         return send(res, 200, "application/json", JSON.stringify({ ok: true }));
       }
-      if (req.method === "POST" && req.url === "/run") {
+      if (
+        req.method === "POST" &&
+        (req.url === "/run" || req.url === "/api/run")
+      ) {
         const result = await runRefundFlow();
         return send(
           res,
