@@ -241,3 +241,4 @@ These are proposals only. They do not change the score policy, phase exit criter
 > > > > > > > origin/main
 
 - AC-01 authority declaration, owner decision, 2026-12-24: option 1 (ACC-D5). The owner chose the API-defined JSON policies with maker and checker approval as meeting AC-01. AC-01 is Met on that basis. B-1 (a no-code authoring flow) is not verified and stays open as a product item. No code changes.
+- AC-16 phase 2, decision record, 2026-12-24. `docs/internal/decisions/DECISION-AUTHORITATIVE-CAPABILITY-LIST.md` (ACC-D6) sets out two options: keep the report-only phase 1, or build one authoritative list and refuse unbound capabilities at execution. It recommends the second, because the phase 1 report cannot see capabilities outside its two sources. The owner decision is blank, so AC-16 stays Partial.
