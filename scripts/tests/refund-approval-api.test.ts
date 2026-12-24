@@ -4,14 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-
-// The refund policy is a retired fixture under fixtures/policies/, read here
-// because the refund tests use it. The server reads PARMANA_POLICY_DIR when its config loads, which
-// happens after this hoisted block and before the imports below take effect.
-vi.hoisted(() => {
-  process.env.PARMANA_POLICY_DIR = "./fixtures/policies";
-});
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   ApprovalVerifier,
@@ -41,15 +34,16 @@ import { signApproval } from "../sign-approval.js";
  * C5: a refund request carrying a command-signed approval, through the HTTP
  * boundary. The approval is produced by scripts/approve-refund.ts exactly as a
  * manager would run it. The server verifies it with the approver's public key
- * (not a test signer) and the real payment-refund/1.0.0 policy decides.
+ * (not a test signer) and the shipped refund-authorization/2.0.0 policy decides.
  */
 
 const APPROVER = { approverId: "manager-priya", keyId: "manager-priya-key-1" };
 const PAYMENT = "pay_1042";
-const AMOUNT = 75_000;
+// Within the 2.0.0 maximum of 50,000 (refuse-above-maximum).
+const AMOUNT = 40_000;
 const REFUND_POLICY_REFERENCE = {
-  name: "payment-refund",
-  version: "1.0.0",
+  name: "refund-authorization",
+  version: "2.0.0",
   schemaVersion: "1.0.0",
 };
 
@@ -139,18 +133,24 @@ function serverApprovalVerifier(key: ApproverKey): ApprovalVerifier {
   });
 }
 
-/** The refund source the policy names: "razorpay" answers paymentRefundable. */
-function razorpaySource(refundable: boolean): BusinessSignalSource {
+/**
+ * The eligibility source the 2.0.0 policy names: it answers the claim subject.eligible for the
+ * payment (the target), and the answer is what the policy's `eligible` signal becomes.
+ */
+function eligibilitySource(refundable: boolean): BusinessSignalSource {
   return {
-    name: "razorpay",
+    name: "eligibility-source",
     async resolve(query) {
-      if (query.signalKey !== "paymentRefundable") {
+      if (
+        query.signalKey !== "eligible" ||
+        query.claim !== "subject.eligible"
+      ) {
         return { kind: "not_found", reason: `no fact ${query.signalKey}` };
       }
       return {
         kind: "observed",
         value: refundable,
-        sourceIdentity: "razorpay",
+        sourceIdentity: "eligibility-source",
         observedAt: new Date(),
         validUntil: new Date(Date.now() + 60_000),
       };
@@ -188,7 +188,7 @@ async function buildApp(key: ApproverKey, refundable = true): Promise<Run> {
     serverApprovalVerifier(key),
     undefined,
     undefined,
-    new StaticBusinessSignalSourceRegistry([razorpaySource(refundable)]),
+    new StaticBusinessSignalSourceRegistry([eligibilitySource(refundable)]),
   );
   return {
     app: createApp(application, { callerAuth: "disabled" }),
@@ -198,8 +198,8 @@ async function buildApp(key: ApproverKey, refundable = true): Promise<Run> {
 }
 
 /**
- * The transaction an agent sends. The policy binds refundAmount to
- * intent.parameters.amount, so the caller declares it and it must match.
+ * The transaction an agent sends. The policy binds amount to intent.parameters.amount, so the
+ * caller's declared amount must match the intent.
  */
 function refundTransaction(
   approval: unknown,
@@ -242,9 +242,12 @@ function refundTransaction(
       createdAt: new Date(),
     },
     policy: REFUND_POLICY_REFERENCE,
+    // The caller declares only the amount the policy binds. Eligibility and the signed
+    // approval are established by the server, never declared here.
+    // signedApproval is declared, and the approval artifact is what verifies it.
     signals: {
-      refundAmount: amount,
-      managerApproved: true,
+      amount,
+      signedApproval: true,
       approvalArtifact: approval,
     },
     decision: { outcome: "APPROVED" },

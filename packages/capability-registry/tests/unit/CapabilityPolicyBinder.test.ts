@@ -140,8 +140,10 @@ describe("CapabilityPolicyBinder", () => {
     expect(CANONICAL_CAPABILITY_POLICY_BINDINGS.size).toBe(seenActions.size);
   });
 
-  it("binds no capability in this version, because every built in connector has moved out of core", () => {
-    expect(CANONICAL_CAPABILITY_POLICY_BINDINGS.size).toBe(0);
+  it("binds only payments:refund in the canonical table (AC-09, AC-16)", () => {
+    expect([...CANONICAL_CAPABILITY_POLICY_BINDINGS.keys()]).toEqual([
+      "payments:refund",
+    ]);
   });
 
   describe("with the version taken from policy governance (G-66)", () => {
