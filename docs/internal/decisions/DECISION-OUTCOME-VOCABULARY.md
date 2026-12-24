@@ -20,7 +20,9 @@ Option 2. The code, the outcome reconciler, the API contract and the tests alrea
 
 ## Owner decision
 
-_Pending. The owner records the choice here, in their own words where possible._
+**Option 2: keep `unresolved` only.** The owner's words: "unresolved only" (2026-12-24).
+
+The spec is amended to say `unresolved`. `AMBIGUOUS` is not adopted.
 
 ## Effect on the documents
 
