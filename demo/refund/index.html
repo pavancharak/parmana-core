@@ -11,21 +11,50 @@
         margin: 2rem auto;
         padding: 0 1rem;
         color: #1a1a1a;
+        line-height: 1.5;
       }
       button {
         font-size: 1rem;
         padding: 0.5rem 1rem;
         cursor: pointer;
       }
-      pre {
-        background: #f4f4f4;
-        padding: 1rem;
-        overflow-x: auto;
-        font-size: 0.85rem;
+      ol.story {
+        padding-left: 1.25rem;
+      }
+      ol.story li {
+        margin: 0.6rem 0;
+      }
+      .checks {
+        margin: 0.3rem 0 0 1rem;
+        padding: 0;
+        list-style: none;
+      }
+      .result {
+        margin-top: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      .ok {
+        background: #e8f5e9;
+        color: #1b5e20;
+      }
+      .bad {
+        background: #fdecea;
+        color: #8a1c12;
       }
       .note {
         color: #555;
         font-size: 0.9rem;
+      }
+      details {
+        margin-top: 1rem;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 1rem;
+        overflow-x: auto;
+        font-size: 0.8rem;
       }
     </style>
   </head>
@@ -37,13 +66,142 @@
       run starts a fresh in-memory Parmana server.
     </p>
     <button id="run">Run the refund flow</button>
-    <pre id="out">Press the button to run the flow.</pre>
+    <p id="status" class="note"></p>
+    <ol class="story" id="story"></ol>
+    <div id="result"></div>
+    <details>
+      <summary>Technical details (raw JSON)</summary>
+      <pre id="raw"></pre>
+    </details>
     <script>
+      const CHECK_TEXT = {
+        decisionApproved: "The decision is approved",
+        signatureValid: "The signature is valid",
+        audienceMatches: "The decision is meant for this partner's refunds",
+        notExpired: "The decision has not expired",
+        withinLimit: "The refund is within the approved limit",
+        paymentMatches: "The decision is for the same payment",
+      };
+
+      function findStep(steps, prefix) {
+        return steps.find((s) => s.step.startsWith(prefix));
+      }
+
+      function li(text, checks) {
+        const item = document.createElement("li");
+        item.textContent = text;
+        if (checks) {
+          const ul = document.createElement("ul");
+          ul.className = "checks";
+          for (const [key, passed] of Object.entries(checks)) {
+            const row = document.createElement("li");
+            row.textContent = (passed ? "✓ " : "✗ ") + (CHECK_TEXT[key] || key);
+            ul.appendChild(row);
+          }
+          item.appendChild(ul);
+        }
+        return item;
+      }
+
+      function render(data) {
+        const story = document.getElementById("story");
+        const result = document.getElementById("result");
+        story.replaceChildren();
+        result.replaceChildren();
+        const steps = data.steps;
+
+        const asked = findStep(steps, "1.");
+        const checks = findStep(steps, "2-3.");
+        const refund = findStep(steps, "4.");
+        const reported = findStep(steps, "5. ");
+        const repeated = findStep(steps, "5 again");
+
+        if (asked) {
+          const d = asked.detail.decision;
+          const amount = d ? d.limitInr : undefined;
+          if (asked.detail.http === 201 && d && d.outcome === "approved") {
+            story.appendChild(
+              li(
+                `The partner asked Parmana to approve a refund on payment ${d.subjectId}. Parmana approved it, with a limit of INR ${d.limitInr}.`,
+              ),
+            );
+          } else {
+            story.appendChild(
+              li(
+                `The partner asked Parmana for a refund decision. Parmana did not approve it (HTTP ${asked.detail.http}).`,
+              ),
+            );
+          }
+        }
+
+        if (checks) {
+          story.appendChild(
+            li(
+              "The partner checked the decision before refunding:",
+              checks.detail,
+            ),
+          );
+        }
+
+        if (refund) {
+          const made =
+            typeof refund.detail === "object" && refund.detail.completionId;
+          story.appendChild(
+            li(
+              made
+                ? `The partner made the refund (simulated, no money moved). Reference: ${refund.detail.completionId}.`
+                : "No refund was made, because a check failed.",
+            ),
+          );
+        }
+
+        if (reported) {
+          story.appendChild(
+            li(
+              reported.detail.http === 201
+                ? "The partner reported the refund to Parmana, and Parmana recorded it."
+                : `The partner reported the refund, but Parmana did not record it (HTTP ${reported.detail.http}).`,
+            ),
+          );
+        }
+
+        if (repeated) {
+          story.appendChild(
+            li(
+              repeated.detail.http === 409
+                ? "The partner reported the same refund again. Parmana refused it, because it was already recorded."
+                : `The partner reported the same refund again, and Parmana responded with HTTP ${repeated.detail.http}.`,
+            ),
+          );
+        }
+
+        const box = document.createElement("div");
+        box.className = "result " + (data.passed ? "ok" : "bad");
+        box.textContent = data.passed
+          ? "Result: every step worked as expected."
+          : "Result: a step did not match what was expected. See the technical details.";
+        result.appendChild(box);
+      }
+
       document.getElementById("run").addEventListener("click", async () => {
-        const out = document.getElementById("out");
-        out.textContent = "Running...";
-        const res = await fetch("/api/run", { method: "POST" });
-        out.textContent = await res.text();
+        const status = document.getElementById("status");
+        const raw = document.getElementById("raw");
+        status.textContent = "Running...";
+        document.getElementById("story").replaceChildren();
+        document.getElementById("result").replaceChildren();
+        try {
+          const res = await fetch("/api/run", { method: "POST" });
+          const data = await res.json();
+          raw.textContent = JSON.stringify(data, null, 2);
+          if (!res.ok || !data.steps) {
+            status.textContent = "The run failed. See the technical details.";
+            return;
+          }
+          status.textContent = "";
+          render(data);
+        } catch (error) {
+          status.textContent = "The run could not be reached.";
+        }
       });
     </script>
   </body>
