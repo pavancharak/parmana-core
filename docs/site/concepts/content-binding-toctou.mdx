@@ -140,7 +140,8 @@ Two receiving systems can hold the exact same authorization, the exact same decl
 signals, and the exact same `signalsHash`, and still disagree, because what differs is what
 each one's own live check finds _right then_. That is the entire point: this is a freshness
 check, not a tamper check. See `examples/tutorials/98-signal-freshness-enforcement` for both
-outcomes run side by side.
+outcomes run side by side. The same applies to the policy: `examples/tutorials/112-policy-freshness-at-execution`
+shows an authorization refused, before the connector runs, when its policy was edited in place or removed after signing.
 
 The default server always wires one: a `CompositeSignalStateVerifier`
 (`packages/api/src/application.ts`) with three parts, run before the authorization is signed and

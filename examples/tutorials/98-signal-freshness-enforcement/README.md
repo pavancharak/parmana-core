@@ -7,7 +7,7 @@ Show that a signed Execution Authorization only proves conditions were true _whe
 ## What You'll Learn
 
 - `RuntimeEngine.execute()` now signs a `signalsHash` into every `ExecutionAuthorizationPayload` — a canonical hash of the runtime signals (`PolicySignals`) the decision was evaluated against, the direct sibling of the existing `policyContentHash` (Tutorial 34's `ExecutionGateway`, `docs/internal/CLAIMS.md` §2.27)
-- `ExecutionGateway` optionally accepts a `SignalStateVerifier` (the same port `@parmana/policy` already defines for pre-authorization checks — see Tutorial 71/82) and independently re-verifies the authorization's declared signals against real-world state _at the execution boundary_, before the connector is ever invoked
+- `ExecutionGateway` optionally accepts a `SignalStateVerifier` (the same port `@parmana/policy` already defines for pre-authorization checks — see `docs/site/handbook/05-signal-binding-and-state-verification.mdx`) and independently re-verifies the authorization's declared signals against real-world state _at the execution boundary_, before the connector is ever invoked
 - Two receiving systems can hold the exact same authorization, the exact same declared signals, and the exact same `signalsHash` — and still reach different outcomes, because what differs is what each one's own live check finds
 - A rejection here (`signalsStillCurrent: false`, `signalDivergence`) is a distinct failure mode from tampering (Tutorial 29) or expiry (Tutorial 27): nothing about the request was forged or altered, the facts it was authorized under simply changed
 

@@ -26,4 +26,4 @@ A single misconfigured connector must never be able to take an entire process do
 
 ## Next Tutorial
 
-Continue with **Tutorial 82 – Composite Signal-State Verification**.
+Continue with the handbook chapter on signal binding and state verification: `docs/site/handbook/05-signal-binding-and-state-verification.mdx`.
