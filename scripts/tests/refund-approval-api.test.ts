@@ -165,7 +165,11 @@ interface Run {
   readonly connectorCalls: { count: number };
 }
 
-async function buildApp(key: ApproverKey, refundable = true): Promise<Run> {
+async function buildApp(
+  key: ApproverKey,
+  refundable = true,
+  providerTimeout = false,
+): Promise<Run> {
   const connectorCalls = { count: 0 };
   const { executionSystem, auditSink } = await createInspectableExecutionSystem(
     {
@@ -173,6 +177,9 @@ async function buildApp(key: ApproverKey, refundable = true): Promise<Run> {
       executor: {
         async execute(executableContent) {
           connectorCalls.count += 1;
+          if (providerTimeout) {
+            throw new Error("provider timeout");
+          }
           return {
             ...executableContent,
             success: true,
@@ -328,6 +335,26 @@ describe("refund approval signed by the command, through the API", () => {
 
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(run.connectorCalls.count).toBe(0);
+    expect(completed(run)).toBe(0);
+  });
+
+  it("reports a provider timeout as unknown, not as a completed refund, and does not allow a retry", async () => {
+    const key = makeApproverKey();
+    const run = await buildApp(key, true, true);
+    const approval = await managerSignsRefund(key, {
+      target: PAYMENT,
+      amount: AMOUNT,
+    });
+
+    const response = await request(run.app)
+      .post("/execute")
+      .send(refundTransaction(approval));
+
+    expect(response.status).toBe(502);
+    expect(response.body.code).toBe("EXECUTION_OUTCOME_UNKNOWN");
+    expect(response.body.executionStatus).toBe("EXECUTION_UNKNOWN");
+    expect(response.body.error).toMatch(/whether it was performed is unknown/);
+    expect(run.connectorCalls.count).toBe(1);
     expect(completed(run)).toBe(0);
   });
 
