@@ -20,13 +20,13 @@ Option 1 for the acceptance status, with B-1 kept open as a separate product ite
 
 ## Owner decision
 
-_Pending. The owner records the choice here, in their own words where possible._
+**Option 1: accept the API-defined JSON policies as meeting AC-01.** The owner's words: "best long term permanent fix" (2026-12-24), accepting the recommendation. B-1 (no-code authoring) stays open as a separate product item.
 
 ## Effect on the documents
 
-| Document                      | Change                                                                             |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| `docs/ACCEPTANCE_CRITERIA.md` | AC-01: Met under option 1, or stays Partial under option 2. B-1 unchanged in both. |
+| Document                      | Change                                    |
+| ----------------------------- | ----------------------------------------- |
+| `docs/ACCEPTANCE_CRITERIA.md` | AC-01 set to Met. B-1 stays Not verified. |
 
 ## Not changed by this decision
 
