@@ -10,7 +10,10 @@ import {
   ApprovalVerifier,
   StaticApprovalIssuerRegistry,
 } from "@parmana/approval";
-import { APPROVAL_ARTIFACT_CRYPTO_PROVIDER } from "@parmana/crypto";
+import {
+  APPROVAL_ARTIFACT_CRYPTO_PROVIDER,
+  verifyExecutionTrustRecordOffline,
+} from "@parmana/crypto";
 import {
   StaticBusinessSignalSourceRegistry,
   type BusinessSignalSource,
@@ -356,6 +359,36 @@ describe("refund approval signed by the command, through the API", () => {
     expect(response.body.error).toMatch(/whether it was performed is unknown/);
     expect(run.connectorCalls.count).toBe(1);
     expect(completed(run)).toBe(0);
+  });
+
+  it("a refund's trust record verifies offline with the published public key alone, and a changed copy fails", async () => {
+    const key = makeApproverKey();
+    const run = await buildApp(key);
+    const approval = await managerSignsRefund(key, {
+      target: PAYMENT,
+      amount: AMOUNT,
+    });
+
+    const executed = await request(run.app)
+      .post("/execute")
+      .send(refundTransaction(approval));
+    expect(executed.status).toBe(200);
+
+    const published = await request(run.app).get("/keys/default");
+    expect(published.status).toBe(200);
+    const publicKeys = { default: published.body.pem as string };
+
+    const record = executed.body;
+    const genuine = await verifyExecutionTrustRecordOffline(record, publicKeys);
+    expect(genuine.valid).toBe(true);
+
+    const changed = JSON.parse(JSON.stringify(record));
+    changed.transaction.intent.parameters.amount = AMOUNT + 1;
+    const tampered = await verifyExecutionTrustRecordOffline(
+      changed,
+      publicKeys,
+    );
+    expect(tampered.valid).toBe(false);
   });
 
   it("is refused a second time: the approval is single use", async () => {
