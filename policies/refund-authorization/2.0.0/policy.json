@@ -1,0 +1,68 @@
+{
+  "policyId": "refund-authorization",
+  "policyVersion": "2.0.0",
+  "schemaVersion": "1.0.0",
+  "description": "Authorizes a customer refund. Tiers, in order: refuse when the payment source says the refund is not eligible; refuse any refund above the maximum; approve only with a signed human approval that covers the exact amount; reject otherwise. There is no automatic approval tier: every approval is a signed human approval, because the amount is a bound fact and cannot by itself authorize a refund (G-77). The caller cannot declare any fact.",
+  "signalsSchema": {
+    "eligible": "boolean",
+    "signedApproval": "boolean",
+    "amount": "number"
+  },
+  "boundSignals": {
+    "amount": "parameters.amount"
+  },
+  "signalSources": {
+    "eligible": {
+      "source": "eligibility-source",
+      "claim": "subject.eligible",
+      "subject": "target",
+      "maxAgeSeconds": 60,
+      "parameters": ["amount"]
+    }
+  },
+  "approvalSignals": {
+    "signedApproval": {
+      "resourceId": "target",
+      "value": "parameters.amount"
+    }
+  },
+  "rules": [
+    {
+      "id": "refuse-not-eligible",
+      "condition": { "fact": "eligible", "operator": "is_false" },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund refused. The payment source does not confirm the payment is refundable."
+      }
+    },
+    {
+      "id": "refuse-above-maximum",
+      "condition": { "fact": "amount", "operator": "gt", "value": 50000 },
+      "outcome": {
+        "action": "reject",
+        "reason": "Refund refused. The amount is above the maximum refund of 50000."
+      }
+    },
+    {
+      "id": "tier-2-with-exact-approval",
+      "condition": {
+        "all": [
+          { "fact": "eligible", "operator": "is_true" },
+          { "fact": "signedApproval", "operator": "is_true" }
+        ]
+      },
+      "outcome": {
+        "action": "approve",
+        "reason": "Tier 2: the payment source confirms the refund is eligible, and a signed approval covers this exact amount."
+      }
+    },
+    {
+      "id": "approval-required",
+      "condition": { "always": true },
+      "outcome": {
+        "action": "reject",
+        "reason": "Approval required. No signed approval covers this refund."
+      }
+    }
+  ]
+}
