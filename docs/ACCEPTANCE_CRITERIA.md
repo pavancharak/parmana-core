@@ -141,6 +141,20 @@ _v1.0 wording, kept for the record:_ "Met for the policy and its tests, held as 
 
 The production readiness gate (`production-readiness/`, run record `production-readiness/evidence/runs/2026-12-21-main-88497cc.md`) is a different set of gates. It is not the five acceptance gates above.
 
+### Owner sign-off record (AC-17)
+
+The owner signs each gate below. The agent prepared the evidence column and does not sign for the owner. A gate is signed only when the owner fills in the signer, the date and the decision.
+
+| Gate                      | Current evidence (2026-12-24)                                                                                | Owner decision            | Signer | Date |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------- | ------ | ---- |
+| G-1 Authority correctness | Unit coverage; no complete condition matrix.                                                                 | [ ] Signed [ ] Not signed |        |      |
+| G-2 Execution enforcement | Bypass-probe and boundary tests; no live bypass test. Capability list and approval-tier guard added (AC-16). | [ ] Signed [ ] Not signed |        |      |
+| G-3 Transaction integrity | Hash binding; reuse across transactions covered by unit tests only.                                          | [ ] Signed [ ] Not signed |        |      |
+| G-4 Evidence integrity    | Chain and envelope tests; unsuccessful and unresolved outcomes recorded as `unresolved` (ACC-D4).            | [ ] Signed [ ] Not signed |        |      |
+| G-5 Real-world validation | No real business workflow and no independent review. Cannot be signed yet.                                   | [ ] Signed [ ] Not signed |        |      |
+
+Until every gate is signed, AC-17 stays Not met.
+
 ## 7. Release metrics
 
 | Metric                                          | Target | Current evidence                                                                                             | Status       |
@@ -241,3 +255,4 @@ These are proposals only. They do not change the score policy, phase exit criter
 - AC-16 phase 2, owner decision, 2026-12-24: option 2 (ACC-D6). One authoritative list covers the canonical bindings, the built-in schemas and external registrations. Execution will refuse a capability on that list with no policy binding. AC-16 stays Partial until that enforcement and its tests exist. No code changes yet.
 - AC-16 phase 2, implementation, 2026-12-24 (ACC-D6). The built-in capabilities now come from one module, `packages/api/src/bootstrap/builtInCapabilities.ts`, which startServer and the unbound report both read. startServer refuses to start if a built-in capability has a parameter schema and no canonical binding, unless it is on the intentionally-unbound allowlist. Four unit tests pass (`built-in-capabilities.test.ts`). Correction: the connector startup assertion covers only registered connectors, and in production that is the test fixture alone. The refund capability is not a connector, so before this change nothing checked the built-in schemas at startup. External registrations are bound by construction, because a registration must name a policy. Status stays Partial: the approval tier is tested for refunds only, not for every protected action.
 - AC-16 approval tier, item check, 2026-12-24. New `packages/api/tests/unit/bootstrap/approval-tier-guard.test.ts` (3 tests, passed). For every capability in the canonical bindings, the policy must have an approve rule that needs a signed approval, an amount threshold, and a final always-reject rule. The exemption list is empty. The refund policy 2.0.0 passes, and a policy without these fails. A new binding without them fails the test, so the check is permanent. Status is Met for the authoritative list. This is a repository-level reading, and the owner can reverse it. A built-in capability with a schema and no binding is still refused at startup, by the earlier change.
+- AC-17 release-gate sign-off record, 2026-12-24. Added an owner sign-off table under section 6 with each gate's current evidence. The signature fields are blank: the agent did not sign any gate. AC-17 stays Not met until the owner signs all five gates. G-5 cannot be signed until a real workflow and an independent reviewer exist.
