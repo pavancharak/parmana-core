@@ -297,7 +297,7 @@ describe("refund approval signed by the command, through the API", () => {
     expect(completed(run)).toBe(0);
   });
 
-  it("is refused for a different payment than the one approved", async () => {
+  it("refuses a beneficiary change: a refund to a different payment than the one approved", async () => {
     const key = makeApproverKey();
     const run = await buildApp(key);
     const approval = await managerSignsRefund(key, {
