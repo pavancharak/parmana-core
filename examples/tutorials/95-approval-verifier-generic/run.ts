@@ -13,7 +13,7 @@ import type { ApprovalPayload, SignedApproval } from "@parmana/shared";
 import { MemoryApprovalNonceLedger } from "@parmana/storage";
 
 //
-// Tutorial 72 exercises ApprovalVerifier wired through the
+// The removed HubSpot tutorial exercised ApprovalVerifier wired through the
 // record-specific pipeline. This
 // tutorial exercises ApprovalVerifier itself, generically, connector-
 // agnostic -- the deterministic verification algorithm frozen in
@@ -21,7 +21,7 @@ import { MemoryApprovalNonceLedger } from "@parmana/storage";
 // its full per-check breakdown (`result.checks`), independent
 // verifier instances, and durable cross-process replay protection. A
 // regression that breaks the shared component for a non-record shape
-// could pass Tutorial 72 while failing here.
+// could pass the removed HubSpot tutorial while failing here.
 //
 const crypto = CryptoBootstrap.create();
 

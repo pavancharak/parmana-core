@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import pg from "pg";
 
+import { findRenameDrift } from "./migrations/renameDrift.js";
 import {
   applyPendingMigrations,
   baselineMigrations,
@@ -81,10 +82,26 @@ try {
     for (const name of status.unknown) {
       console.log(`unknown  ${name} (recorded, but no such file)`);
     }
+    // A migration can be recorded as applied while the schema it changes is
+    // not in place (a change made by hand). Name those, and fail.
+    const sqlByName = new Map(
+      status.applied.map((name) => [
+        name,
+        readFileSync(join(migrationsDir, name), "utf8"),
+      ]),
+    );
+    const drift = await findRenameDrift(client, status.applied, sqlByName);
+    for (const d of drift) {
+      console.log(
+        `drift    ${d.migration}: ${d.rename.table}.${d.rename.from} -> ${d.rename.to} is ${d.problem}`,
+      );
+    }
     console.log(
       `\n${status.applied.length} applied, ${status.pending.length} pending` +
-        (status.unknown.length ? `, ${status.unknown.length} unknown` : ""),
+        (status.unknown.length ? `, ${status.unknown.length} unknown` : "") +
+        (drift.length ? `, ${drift.length} drift` : ""),
     );
+    if (drift.length > 0) process.exitCode = 1;
   } else if (command === "apply") {
     const dryRun = args.includes("--dry-run");
     const { applied } = await applyPendingMigrations(client, migrationsDir, {

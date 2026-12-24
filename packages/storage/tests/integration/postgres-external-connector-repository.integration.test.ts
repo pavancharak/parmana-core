@@ -74,6 +74,44 @@ describe.skipIf(!databaseConfigured)(
       };
     }
 
+    it("stores a parameter schema with the change and the registration, and reads it back (ACC-D3)", async () => {
+      const schema = {
+        amount: {
+          type: "integer" as const,
+          required: true,
+          min: 1,
+          max: 100000,
+        },
+        currency: {
+          type: "string" as const,
+          required: true,
+          minLength: 3,
+          maxLength: 3,
+        },
+      };
+      const change = await repository.createChange(
+        register({ parameterSchema: schema }),
+      );
+
+      expect(await repository.findChange(change.changeId)).toMatchObject({
+        parameterSchema: schema,
+      });
+
+      await repository.approveChange(change.changeId, "checker", new Date());
+
+      expect(await repository.findActive(change.capability)).toMatchObject({
+        parameterSchema: schema,
+      });
+    });
+
+    it("stores no schema as no schema, not as an empty object", async () => {
+      const change = await repository.createChange(register());
+      await repository.approveChange(change.changeId, "checker", new Date());
+
+      const active = await repository.findActive(change.capability);
+      expect(active).not.toHaveProperty("parameterSchema");
+    });
+
     it("registers on approval, then revokes, keeping the row", async () => {
       const change = await repository.createChange(register());
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.refusal_api import RefusalApi
 from parmana.models.execution import Decision, DecisionOutcome
@@ -48,7 +48,7 @@ def _make_record() -> RefusalRecord:
             signals={"riskScore": 999},
             outcome=DecisionOutcome.REJECTED,
             reason="Risk exceeds maximum permitted threshold.",
-            evaluated_at=datetime.now(UTC),
+            evaluated_at=datetime.now(timezone.utc),
         ),
         evaluated_intent=RefusalIntentSnapshot(
             target="vendor/V-1",
@@ -59,9 +59,9 @@ def _make_record() -> RefusalRecord:
             algorithm=SignatureAlgorithm.ED25519,
             key_id="default",
             value="c2ln",
-            signed_at=datetime.now(UTC),
+            signed_at=datetime.now(timezone.utc),
         ),
-        created_at=datetime.now(UTC),
+        created_at=datetime.now(timezone.utc),
     )
 
 

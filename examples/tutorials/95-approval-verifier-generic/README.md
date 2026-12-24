@@ -2,7 +2,7 @@
 
 ## Objective
 
-Exercise `ApprovalVerifier` itself, generically and connector-agnostic — the deterministic verification algorithm Tutorial 72 only exercises wired through the HubSpot-specific pipeline — with its full per-check breakdown and durable, cross-process replay protection.
+Exercise `ApprovalVerifier` itself, generically and connector-agnostic — the deterministic verification algorithm the removed HubSpot tutorial only exercises wired through the HubSpot-specific pipeline — with its full per-check breakdown and durable, cross-process replay protection.
 
 ## What You'll Learn
 
@@ -20,7 +20,7 @@ npx tsx examples/tutorials/95-approval-verifier-generic/run.ts
 
 ## Why This Matters
 
-Tutorial 72 (removed with its connector) proved the Approval Artifact mechanism works for one record update. This tutorial proves the underlying, connector-agnostic component itself holds every one of its documented guarantees — a regression that broke `ApprovalVerifier` for a non-record shape (a different capability, a different scope field) could pass Tutorial 72 while failing here.
+The removed HubSpot tutorial (removed with its connector) proved the Approval Artifact mechanism works for one record update. This tutorial proves the underlying, connector-agnostic component itself holds every one of its documented guarantees — a regression that broke `ApprovalVerifier` for a non-record shape (a different capability, a different scope field) could pass the removed HubSpot tutorial while failing here.
 
 ## Final Tutorial
 

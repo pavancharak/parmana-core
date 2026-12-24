@@ -28,14 +28,16 @@ examples/
 
 ## Tutorials
 
-Tutorials introduce Parmana one concept at a time, in `examples/tutorials/`. Numbering has a
-few intentional gaps (61, 63–68, 85) from tutorials that were removed or never built. The sequence below is the
-authoritative, current list (also the exact list `npm run examples` executes, in
+Tutorials introduce Parmana one concept at a time, in `examples/tutorials/`. Numbering has gaps.
+These numbers have no tutorial folder in this repository: 61, 63–72, 82, 83, 85, 96, 111, 118, 121 and 122.
+They are from tutorials that were removed or never built here; the reason for each is not recorded. The
+test `scripts/tests/examples-index.test.ts` checks this list against the folders, so it cannot go stale. The
+sequence below is the authoritative, current list (also the exact list `npm run examples` executes, in
 `scripts/run-examples.ts`).
 
 Tutorial coverage is not exhaustive: not every `docs/internal/CLAIMS.md`-documented capability has a
-dedicated tutorial (for example, §2.27's `policyStillCurrent` policy-freshness check has none as
-of this writing). New tutorials get added when a capability's own narrative — "here's the
+dedicated tutorial (for example, §2.27's `policyStillCurrent` policy-freshness check is covered by
+Tutorial 112, and the capabilities that still have none are not listed here). New tutorials get added when a capability's own narrative — "here's the
 exact before/after that makes this concrete" — earns the cost of a new numbered entry, not
 automatically alongside every change.
 
@@ -111,7 +113,6 @@ automatically alongside every change.
 | 79  | Storage Backend Selection                                |
 | 80  | Fail-Closed Config Validation                            |
 | 81  | Connector Execution Gateway                              |
-| 82  | Composite Signal-State Verification                      |
 | 84  | Caller Authentication                                    |
 | 86  | Gateway Attestation                                      |
 | 87  | Key Provider Path Traversal                              |
@@ -123,7 +124,6 @@ automatically alongside every change.
 | 93  | Trust Record Ordering                                    |
 | 94  | SDK HTTP Transport                                       |
 | 95  | Generic Approval Verifier                                |
-| 96  | GitHub PR Merge Connector                                |
 | 97  | Execution Chain Integrity                                |
 | 98  | Signal-Freshness Enforcement (G-31)                      |
 | 99  | Key/Algorithm Binding Guard                              |
@@ -138,7 +138,23 @@ automatically alongside every change.
 | 108 | Public-Key Discovery                                     |
 | 109 | Durable-Evidence Key Rotation                            |
 | 110 | Hybrid-Signature Downgrade Protection                    |
-| 111 | Connect an Agent to Parmana                              |
+| 112 | Policy Freshness at Execution                            |
+| 113 | KMS Key ID Resolution                                    |
+| 114 | Signing and Verification Key Agreement                   |
+| 115 | Per-Limiter Rate Limit Stores                            |
+| 116 | PostgresPolicyRepository                                 |
+| 117 | Maker-Checker One-Shot Scripts                           |
+| 119 | Human Approval for One Action                            |
+| 120 | No Action Without Approval                               |
+| 123 | External Connector                                       |
+| 124 | Kill Switch: Trip and Refuse                             |
+| 125 | Kill Switch: Two-Person Reset                            |
+| 126 | Kill Switch: External Probe                              |
+| 127 | Checker Scope                                            |
+| 128 | NBFC Loan Disbursement                                   |
+| 129 | Refund with a Payment Source and Manager Approval        |
+| 130 | Rate Limiting                                            |
+| 131 | Configuration and Bootstrapping                          |
 
 ---
 

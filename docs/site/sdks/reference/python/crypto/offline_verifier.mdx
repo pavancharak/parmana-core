@@ -32,10 +32,12 @@ record fails under it.
 
 ```python
 def verify_execution_trust_record_offline(
-        trust_record: Any,
-        public_keys: dict[str, str],
-        *,
-        hybrid_required_from: str | None = None) -> OfflineVerificationResult
+    trust_record: Any,
+    public_keys: dict[str, str],
+    *,
+    hybrid_required_from: str | None = None,
+    key_validity: dict[str, dict[str, Any]] | None = None
+) -> OfflineVerificationResult
 ```
 
 `trust_record` is a plain dict, exactly as `json.load()` would

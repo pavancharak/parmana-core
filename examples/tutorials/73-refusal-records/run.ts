@@ -12,7 +12,7 @@ import { demoTrustedSources } from "../../shared/helpers/demo-trusted-sources.js
 // Record -- not just an HTTP 403 that vanishes once the response is
 // sent. It's independently verifiable with nothing but the artifact
 // and Parmana's public key, exactly like a Receipt (Tutorial 55) or a
-// Settlement Confirmation (Tutorial 68).
+// Settlement Confirmation (a tutorial not in this repository).
 //
 process.env.NODE_ENV = "test";
 

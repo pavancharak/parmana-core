@@ -37,7 +37,7 @@ Every approve rule in these policies requires an approval-backed fact to be true
 - `packages/api/tests/unit/connector-policies-not-self-authorizing.test.ts`
 - `examples/tutorials/119-human-approval-for-one-action`
 
-Dated updates and the production approval history for these policies are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md). The text this section had before this rewrite is in the git history of `main`.
+Dated updates and the production approval history for these policies are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md). The text this section had before this rewrite is in the git history of `main`.
 
 ## Cited evidence paths
 

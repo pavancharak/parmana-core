@@ -7,6 +7,21 @@ import type { PendingPolicyChangeStatus } from "./pending-policy-change.js";
  * a deploy. When a request for the capability is approved, Parmana
  * releases it to the endpoint as a signed release.
  */
+/** One declared parameter. The same shape as ParameterSpec in @parmana/capability-registry. */
+export interface ExternalParameterSpec {
+  readonly type: "integer" | "number" | "string" | "boolean";
+  readonly required?: boolean;
+  readonly min?: number;
+  readonly max?: number;
+  readonly minLength?: number;
+  readonly maxLength?: number;
+}
+
+/** Field name to spec. The same shape as ParameterSchema in @parmana/capability-registry. */
+export type ExternalParameterSchema = Readonly<
+  Record<string, ExternalParameterSpec>
+>;
+
 export interface ExternalConnectorRegistration {
   /**
    * The changeId of the approved register change that created it. Its
@@ -35,6 +50,12 @@ export interface ExternalConnectorRegistration {
    * parameter is refused before release.
    */
   readonly allowedParameters: readonly string[];
+
+  /**
+   * The parameter schema the platform checks before the request is released (ACC-D2, ACC-D3).
+   * Absent when the registration declares none; a capability with no schema is not checked.
+   */
+  readonly parameterSchema?: ExternalParameterSchema;
 
   readonly timeoutMs: number;
 
@@ -67,6 +88,7 @@ export interface ExternalConnectorChange {
   readonly endpointUrl?: string;
   readonly policy?: string;
   readonly allowedParameters?: readonly string[];
+  readonly parameterSchema?: ExternalParameterSchema;
   readonly timeoutMs?: number;
 
   readonly reason: string;

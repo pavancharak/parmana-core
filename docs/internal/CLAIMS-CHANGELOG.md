@@ -486,3 +486,25 @@ After:
 _Originally at line 545 of `CLAIMS.md`._
 
 **Update (2026-11-30):** the approval record for a policy change now stores `approverKeyId`, the SHA-256 of the checker's registered step-up public key, derived by the server (claim 2.60). It identifies the key that approved, not the person. The key-to-person mapping is open (G-167), so the distinct-credentials limit above still holds.
+
+## Update 2026-12-23: tutorial 112 for the policy-freshness check (2.27)
+
+Tutorial 112 (`examples/tutorials/112-policy-freshness-at-execution`) now demonstrates claim 2.27. It is a demonstration, not new evidence for the claim: the tests named in 2.27 remain the evidence. The tutorial shows one signed authorization checked by three receiving systems. The first, holding the policy as signed, executes. The second, holding a policy edited in place after signing, and the third, holding a policy that no longer exists, are both refused before the connector runs, while the signature still verifies.
+
+Evidence added to 2.27: the tutorial's `run.ts`. Related documentation updated: `examples/README.md`, `docs/site/handbook/10-execution-gateway.mdx`, and `docs/site/concepts/content-binding-toctou.mdx`.
+
+## Update 2026-12-23: two evidence pointers to tutorials not in this repository
+
+Claim 2.47 cited a planned `approval-for-a-read` tutorial as evidence, and gap G-72 cited a planned `hubspot-verifier-signer` tutorial for the refusal and the fix. Neither tutorial is in this repository (docs/audit/2026-11-11/STALE-DOCUMENTS.md and the G-72 audit record say so). Both pointers are corrected to say the tutorial is not present and is not cited. No claim status changes: the tests cited for each claim remain the evidence.
+
+## Update 2026-12-23: remaining references to tutorials not in this repository
+
+Every document and example that cited a tutorial number with no folder now says the tutorial is not in this repository, or names it by its topic. The known list in `scripts/tests/tutorial-references.test.ts` is empty, and the test fails on any new reference. Reasons where the repository records one:
+
+- The connect-an-agent tutorial was removed on 2026-11-02 with the Paytm connector (`docs/internal/connectors/CONNECTING_AN_AGENT.md`, ADR-0018).
+- The HubSpot-specific approval tutorial was removed with its connector (`examples/tutorials/95-approval-verifier-generic/README.md`).
+- The numbers 61, 63-68 and 85 were retired and are not reused (`docs/site/tutorials/index.mdx`).
+- The 111 and 119 tutorials moved to 1.2.0 (`docs/internal/VERIFICATION-GAPS.md`, G-75). Tutorial 119 is still in this repository.
+- The 96 to 104 tutorials are reported to exist and pass in CI (`docs/site/tutorials/index.mdx`). This repository does not contain them.
+
+No reason is recorded in the repository for the composite signal-state verification, capability policy binding, refusal-record settlement, or 69 to 72 numbering. Those references now name the topic only.

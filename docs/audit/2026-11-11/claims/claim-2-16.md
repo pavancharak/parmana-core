@@ -50,7 +50,7 @@ Every other route, including `/` and `/version`, sits behind caller authenticati
 - `packages/api/tests/unit/bootstrap/create-caller-authenticator.test.ts`
 - `packages/api/tests/unit/routes/ready.test.ts` (`authDisabled` true with a warning, and false without one)
 
-Dated updates, including the change to the example configuration and the earlier revocation gap, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates, including the change to the example configuration and the earlier revocation gap, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

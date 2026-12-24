@@ -18,7 +18,7 @@ Evidence
 - No current test asserts that `payments:execute` has no connector. The earlier test that did was removed with the connector migration, so this point rests on the removal recorded in G-27.
 - `docs/internal/VERIFICATION-GAPS.md`, G-27
 
-Dated updates for this claim, and the detail of each review pass, are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates for this claim, and the detail of each review pass, are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

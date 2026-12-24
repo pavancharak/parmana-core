@@ -13,7 +13,7 @@
 3. Every read is recorded in the evidence log.
 4. A read outside these rules is refused, and the refusal names the rule.
 
-## How the rules map to the policy (to be written)
+## How the rules map to the policy
 
 - Rule 1 is a check of the requester against the account's owner, from the request's `signals` (caller values). It is a request-level check, not a sourced value.
 - Rule 2 is a field restriction on the answer, enforced by the caller's integration. The decision records the outcome; the field list is part of the policy text.

@@ -14,3 +14,14 @@ export type {
   ExternalPolicyBindingSource,
   PolicyInEffect,
 } from "./CapabilityPolicyBinding.js";
+
+export { findUnboundCapabilities } from "./UnboundCapabilities.js";
+
+export { validateParameters } from "./ParameterSchema.js";
+export type {
+  ParameterSchema,
+  ParameterSpec,
+  ParameterType,
+  ParameterValidation,
+  ParameterViolation,
+} from "./ParameterSchema.js";

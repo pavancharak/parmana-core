@@ -34,7 +34,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 553-584.
 - `packages/api/src/bootstrap/createEmailApprovalNeededNotifier.ts` (Resend delivery and the idempotency key)
 - `packages/api/tests/unit/bootstrap/create-email-approval-needed-notifier.test.ts`
 
-Dated updates are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

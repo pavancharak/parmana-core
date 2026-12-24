@@ -63,18 +63,16 @@ The Compose file's header explains each startup step. Use `PARMANA_PORT` to chan
 
 ## Integration test database without Docker
 
-The integration tests (`npm test`) read `.env.test`, which points at a Postgres database on `127.0.0.1:54329`. With Docker Compose, that database is created for you. Without Docker, you must create it yourself, and the app role must be a **superuser**.
-
-Compose creates the app role as a superuser (`POSTGRES_USER: parmana` in `docker-compose.yml`). The tests depend on that: the migrations create roles, and some tests switch to the `anon` and `parmana_policy_reader` roles. A plain role lacks the rights for both, and the tests fail with `permission denied to create role` or `permission denied to set role`.
+The integration tests (`npm test`) read `.env.test`, which points at a Postgres database on `127.0.0.1:55432`, the port in `.env.test.example` and `docker-compose.yml`. With Docker Compose, that database is created for you. Without Docker, run the script below. It creates the same database on this machine, with the superuser role the tests need, and applies the migrations. It is idempotent, so running it again is safe.
 
 ```bash
-sudo -u postgres psql -c "CREATE ROLE parmana LOGIN SUPERUSER PASSWORD 'parmana-local';"
-sudo -u postgres psql -c "CREATE DATABASE parmana OWNER parmana;"
-PGHOST=127.0.0.1 PGPORT=54329 PGUSER=parmana PGPASSWORD=parmana-local PGDATABASE=parmana \
-  MIGRATIONS_DIR="$PWD/supabase/migrations" ROLES_FILE="$PWD/docker/local/postgres-roles.sql" \
-  bash docker/local/migrate.sh
+bash scripts/local-postgres.sh
 node scripts/db-check.mjs
 ```
+
+`scripts/db-check.mjs` runs the script on its own when Docker is missing, so the pre-push check works without a manual step once PostgreSQL 16 server tools are installed. Override the defaults with `PARMANA_NATIVE_PORT`, `PARMANA_PG_DATA` and `PARMANA_NATIVE_PASSWORD`, and keep `.env.test` in step with them.
+
+The app role must be a **superuser**. Compose creates it that way (`POSTGRES_USER: parmana` in `docker-compose.yml`), and the script does the same. The tests depend on it: the migrations create roles, and some tests switch to the `anon` and `parmana_policy_reader` roles. A plain role lacks the rights for both, and the tests fail with `permission denied to create role` or `permission denied to set role`.
 
 Use a password other than `parmana-local` anywhere except a throwaway test machine. `scripts/db-check.mjs` confirms that every migration is applied before the tests run.
 

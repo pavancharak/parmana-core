@@ -11,6 +11,19 @@ import {
   ExecutionStatusPendingError,
 } from "@parmana/runtime";
 import type { ExecutionTrustApplication } from "@parmana/runtime";
+import {
+  validateParameters,
+  type ParameterSchema,
+} from "@parmana/capability-registry";
+
+/**
+ * Parameter schemas by capability (decisions ACC-D2, ACC-D3). The lookup is called on each request,
+ * so a schema registered or revoked for an external connector applies without a deploy. A
+ * capability with no schema is not checked: rollout is opt-in.
+ */
+export type ParameterSchemaLookup = (
+  capability: string,
+) => Promise<ParameterSchema | undefined> | ParameterSchema | undefined;
 
 /**
  * Returns true when the value is a UUID.
@@ -30,6 +43,7 @@ function isValidBusinessTransactionId(value: unknown): value is string {
 export function createExecuteRouter(
   application: ExecutionTrustApplication,
   auditSink?: CallerAuditSink,
+  parameterSchemaFor: ParameterSchemaLookup = () => undefined,
 ): Router {
   const router = Router();
 
@@ -88,6 +102,53 @@ export function createExecuteRouter(
           ))
         ) {
           return;
+        }
+
+        //
+        // Parameter values against the capability's declared schema (ACC-D2). Runs before
+        // policy evaluation, so a malformed value is refused as invalid, with the fields named,
+        // not as a mismatch between signals. A capability with no schema is not checked.
+        //
+        const action = transaction.intent?.action;
+        const schema =
+          action !== undefined ? await parameterSchemaFor(action) : undefined;
+
+        if (action !== undefined && schema !== undefined) {
+          const parameters = transaction.intent?.parameters ?? {};
+          const validation = validateParameters(schema, parameters);
+
+          if (!validation.ok) {
+            const reason = `Parameters do not match the declared schema for ${action}.`;
+
+            if (auditSink) {
+              const recorded = await recordCallerAuditEvent(
+                auditSink,
+                {
+                  type: "caller.structural_rejected",
+                  occurredAt: new Date().toISOString(),
+                  route: req.originalUrl,
+                  ...(req.callerId !== undefined
+                    ? { callerId: req.callerId }
+                    : {}),
+                  ...(businessTransactionId !== undefined
+                    ? { businessTransactionId }
+                    : {}),
+                  reason,
+                },
+                req,
+                next,
+              );
+
+              if (!recorded) return;
+            }
+
+            res.status(400).json({
+              error: reason,
+              code: "PARAMETER_INVALID",
+              violations: validation.violations,
+            });
+            return;
+          }
         }
 
         //

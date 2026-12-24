@@ -112,6 +112,8 @@ ENV PARMANA_KEY_DIR=./keys
 
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/packages ./packages
+# @parmana/sdk is a workspace symlink (node_modules/@parmana/sdk -> ../../typescript), so its built folder must be here too.
+COPY --from=build /app/typescript ./typescript
 COPY package.json package-lock.json ./
 COPY openapi ./openapi
 COPY docs/site/parmana-handbook.pdf ./docs/site/parmana-handbook.pdf

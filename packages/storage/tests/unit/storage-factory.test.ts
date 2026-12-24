@@ -105,3 +105,19 @@ describe("StorageFactory.createFromEnvironment", () => {
     );
   });
 });
+
+/**
+ * #989: a provider that cannot be built must not type-check. Naming "sqlite"
+ * is a compile-time error, so a configuration that names it never reaches
+ * startup.
+ */
+describe("StorageProviderType (#989)", () => {
+  it("does not accept sqlite, which the factory cannot build", () => {
+    const unbuildable = () =>
+      StorageFactory.create({
+        // @ts-expect-error sqlite is not a storage provider in this build
+        provider: "sqlite",
+      });
+    expect(unbuildable).toBeTypeOf("function");
+  });
+});

@@ -48,7 +48,7 @@ the configured provider:
 | `"memory"`     | `MemoryStorageProvider`                                                         | Five in-memory repository classes, nothing external touched.                                                                                       |
 | `"supabase"`   | `PostgresStorageProvider`                                                       | Alias for `"postgres"`. Requires `DATABASE_URL`; throws immediately if missing, rather than constructing a pool that would only fail on first use. |
 | `"postgres"`   | returns `PostgresStorageProvider` and requires `DATABASE_URL`. The name to use. | Works.                                                                                                                                             |
-| `"sqlite"`     | throws `"SQLite storage provider not implemented."`                             | Reserved name, not built.                                                                                                                          |
+| `"sqlite"`     | Refused at configuration time: `Invalid PARMANA_STORAGE: sqlite`.               | Not accepted in this build. Setting it fails before the server starts (#989).                                                                      |
 
 `StorageFactory.createFromEnvironment()` is the real entry point every caller actually uses.
 It has one hardcoded override: under `NODE_ENV=test`, it always returns

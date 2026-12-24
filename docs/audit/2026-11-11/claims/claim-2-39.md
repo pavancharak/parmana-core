@@ -28,7 +28,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 1312-1351.
 - **Earlier transactions.** Transactions created before this change have no intent, and their behaviour is unchanged.
 - **Migration first.** Deploying this version without the migration `supabase/migrations/20260921120000_add_execution_intents.sql` makes every execution fail closed with `503 EXECUTION_INTENT_UNAVAILABLE`. That is by design, and `GET /ready` reports it first.
 
-**Live check.** On 2026-09-21, against a production build, a real PostgreSQL, a real KMS signing key and a real agent, with a staging payment connector using fake credentials, the check ran four scenarios: a normal request, a released action whose record could not be stored and was then rebuilt by finalize, an intent that could not be stored (refused without calling the connector), and a connector failure that was closed by hand. The run passed, 37 of 37 checks. Its details are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md). Not verified: signing from a Vercel deployment, latency from Vercel, and a real payment.
+**Live check.** On 2026-09-21, against a production build, a real PostgreSQL, a real KMS signing key and a real agent, with a staging payment connector using fake credentials, the check ran four scenarios: a normal request, a released action whose record could not be stored and was then rebuilt by finalize, an intent that could not be stored (refused without calling the connector), and a connector failure that was closed by hand. The run passed, 37 of 37 checks. Its details are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md). Not verified: signing from a Vercel deployment, latency from Vercel, and a real payment.
 
 **Evidence.**
 
@@ -42,7 +42,7 @@ Source: CLAIMS.md (commit d1d63c6), lines 1312-1351.
 - `packages/api/tests/integration/execution-intents.integration.test.ts` (the routes, the authorization rules, and the repair over HTTP)
 - `docs/site/concepts/execution-intents.mdx` (the operator procedure)
 
-Dated updates and the live-check detail are in [CLAIMS-CHANGELOG.md](CLAIMS-CHANGELOG.md).
+Dated updates and the live-check detail are in [CLAIMS-CHANGELOG.md](../../../internal/CLAIMS-CHANGELOG.md).
 
 ## Cited evidence paths
 

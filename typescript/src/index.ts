@@ -136,3 +136,10 @@ export {
   type ParmanaReleaseVerification,
   type VerifyParmanaReleaseOptions,
 } from "./crypto/release.js";
+
+export {
+  PAYMENTS_REFUND_CAPABILITY,
+  PAYMENTS_REFUND_PARAMETER_SCHEMA,
+  type ParameterSchema,
+  type ParameterSpec,
+} from "./models/parameter-schema.js";

@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import asdict
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -84,7 +84,7 @@ def main() -> None:
     print_step("2. Execute Business Transaction")
 
     transaction_id = str(uuid4())
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
 
     transaction = BusinessTransaction(
         business_transaction_id=transaction_id,

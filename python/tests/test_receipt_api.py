@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from parmana.api.receipt_api import ReceiptApi
 from parmana.models.receipt import Receipt
@@ -35,7 +35,7 @@ class FakeTransport:
             receipt_hash="receipt-hash",
             signature="c2ln",
             algorithm="ed25519",
-            issued_at=datetime.now(UTC),
+            issued_at=datetime.now(timezone.utc),
         )
 
 
