@@ -4,8 +4,8 @@ AC-15 asks for a published live integration demo that is linked from this reposi
 
 ## Status
 
-- **Published live:** https://parmana-refund-demo.vercel.app (deployed 2026-12-25 to a Vercel project separate from the API).
-- **Checked:** the owner deploy completed. The URL was not reachable from the build sandbox, so the live page and endpoint still need a browser check.
+- **Published live:** https://parmana-refund-demo.onrender.com (Render web service, Singapore region, deployed 2026-12-25).
+- **Checked:** the owner ran the live page in a browser on 2026-12-25 and the INR 800 run completed with all checks passing.
 - **Reproducible locally:** yes. See the steps below.
 
 ## Reproduce from a clean checkout
@@ -30,7 +30,7 @@ npx tsx demo/refund/dev-server.ts
 
 Open `http://localhost:3000`, press **Run the refund flow**. `POST /api/run` on Vercel and `POST /api/run` locally runs the same flow (`demo/refund/dev-server.ts`, `demo/refund/api/run.ts`).
 
-## Deploy to Vercel (owner runs these)
+## Deploy to Vercel (abandoned, kept for reference)
 
 The demo lives in `demo/refund/` with its own `vercel.json`. Do not deploy from the repository root: the root `vercel.json` deploys the Parmana API.
 
@@ -47,7 +47,7 @@ vercel deploy --prod
 
 ## Using the live demo
 
-Open https://parmana-refund-demo.vercel.app.
+Open https://parmana-refund-demo.onrender.com.
 
 1. Payment ID: the payment to refund, for example `pay_7001`. Letters, digits, `_` and `-` are allowed, up to 41 characters.
 2. Refund amount: a whole number of rupees from 1 to 100000.
@@ -83,7 +83,7 @@ The partner's approved limit is INR 1000. Amounts above it are refused by design
 Example:
 
 ```bash
-curl -X POST https://parmana-refund-demo.vercel.app/api/run \
+curl -X POST https://parmana-refund-demo.onrender.com/api/run \
   -H "content-type: application/json" \
   -d '{"amountInr":800,"paymentId":"pay_7001"}'
 ```
@@ -97,14 +97,11 @@ curl -X POST https://parmana-refund-demo.vercel.app/api/run \
 
 ## Deploy notes
 
-- Vercel project: `parmana-refund-demo`, under the `pavan-dev-singh-charaks-projects` team.
-- Root folder: `demo/refund`. The API's root `vercel.json` is separate.
-- Git is connected to `pavancharak/parmana-core`, so every push rebuilds this project. To stop that, turn off the Git connection in the Vercel project settings.
-- Redeploy: run `vercel deploy --prod` from `demo\refund`.
-
-## Publishing history (completed)
-
-1. Choose a hosting target. This is an owner decision.
-2. Publish the refund example behind a public URL.
-3. Add the URL to this file and to the AC-15 row in `docs/ACCEPTANCE_CRITERIA.md`.
-4. Confirm the published demo matches the local example by calling `POST /api/run` and checking `passed: true`.
+- Host: Render, Web Service, Node, region Singapore, free plan.
+- Repository `pavancharak/parmana-core`, branch `claude/ac15-refund-demo`. Root Directory empty.
+- Build command: `npm ci && npm run build:packages`
+- Start command: `npx tsx demo/refund/dev-server.ts`
+- Health check path: `/healthz`
+- The free plan sleeps when idle. The first visit after a quiet period can be slow.
+- Once the PR is merged, the service can be pointed at `main`.
+- Vercel was tried and abandoned: its CLI built the repo root instead of `demo/refund`, so `/api/run` never deployed.
