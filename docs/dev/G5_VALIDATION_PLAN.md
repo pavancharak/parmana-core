@@ -4,12 +4,12 @@ Gate G-5 needs a real business workflow that completes through Parmana, with evi
 
 ## Owner decisions needed
 
-| Field                  | Value                                                           | Status    |
-| ---------------------- | --------------------------------------------------------------- | --------- |
-| Business workflow      | _to be named by the owner_                                      | Not named |
-| Independent reviewer   | _to be named by the owner; must not be the author of this plan_ | Not named |
-| Plan date              | _YYYY-MM-DD_                                                    | Not set   |
-| Target completion date | _YYYY-MM-DD_                                                    | Not set   |
+| Field                  | Value                                                                                                | Status                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Business workflow      | Live Razorpay refund, processed through Parmana (live mode, real money)                              | Named by the owner, 2026-12-25 |
+| Reviewer               | Pavan Charak, owner. **Not independent:** recorded as an owner decision (2026-12-25) for this pilot. | Owner decision, 2026-12-25     |
+| Plan date              | _YYYY-MM-DD_                                                                                         | Not set                        |
+| Target completion date | _YYYY-MM-DD_                                                                                         | Not set                        |
 
 ## What the run must show
 
@@ -32,3 +32,7 @@ G-5 passes when the owner has named the workflow and reviewer, the run has compl
 ## Not in scope
 
 - The simulated refund in the public demo (`docs/dev/LIVE_DEMO.md`) does not count as G-5 evidence. It moves no money and has no real partner.
+
+## Owner decision, 2026-12-25
+
+The owner, Pavan Charak, decided that he will review the evidence for this pilot. The review is not an independent review under the acceptance criteria, and this plan does not treat it as one. G-5 can be marked Met only with this decision on record and with the evidence listed above (decision ID, outcome ID, Razorpay refund ID, offline verification result) filled in. Until then, G-5 stays Not met.
