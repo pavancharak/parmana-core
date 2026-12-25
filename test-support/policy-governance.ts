@@ -147,9 +147,9 @@ function policyDirectory(): string {
 export async function approvePolicyVersion(
   name: string,
   version: string,
+  root: string = policyDirectory(),
 ): Promise<void> {
-  const dir = policyDirectory();
-  const { base, service } = policyService(dir);
+  const { base, service } = policyService(root);
   const policy: Policy = await base.load(name, version);
 
   approvalCounter += 1;
@@ -198,26 +198,53 @@ export async function approvePolicyVersion(
  * older version in effect calls approvePolicyVersion for it afterwards.
  */
 export async function seedPolicyGovernanceApprovals(): Promise<void> {
-  const dir = policyDirectory();
+  const shippedRoot = policyDirectory();
+  const shipped = listPolicyVersions(shippedRoot);
 
-  if (!existsSync(dir)) {
-    return;
+  for (const [name, versions] of shipped) {
+    for (const version of versions) {
+      await approvePolicyVersion(name, version, shippedRoot);
+    }
   }
 
-  for (const name of readdirSync(dir, { withFileTypes: true })) {
+  // Test-only policies under fixtures/policies are approved too, so a test
+  // that runs one of them (for example payment-limit 1.0.0) finds it in effect
+  // on a fresh database. A name the shipped directory holds keeps its shipped
+  // versions: a fixture copy of it is skipped, so it never supersedes them.
+  for (const [name, versions] of listPolicyVersions(fixturePolicyRoot)) {
+    if (shipped.has(name)) {
+      continue;
+    }
+    for (const version of versions) {
+      await approvePolicyVersion(name, version, fixturePolicyRoot);
+    }
+  }
+}
+
+const fixturePolicyRoot = path.resolve(process.cwd(), "fixtures", "policies");
+
+/** Policy name -> its version directories, in ascending version order. */
+function listPolicyVersions(root: string): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+
+  if (!existsSync(root)) {
+    return found;
+  }
+
+  for (const name of readdirSync(root, { withFileTypes: true })) {
     if (!name.isDirectory()) {
       continue;
     }
 
-    const versions = readdirSync(path.join(dir, name.name), {
+    const versions = readdirSync(path.join(root, name.name), {
       withFileTypes: true,
     })
       .filter((v) => v.isDirectory())
       .map((v) => v.name)
       .sort(compareVersions);
 
-    for (const version of versions) {
-      await approvePolicyVersion(name.name, version);
-    }
+    found.set(name.name, versions);
   }
+
+  return found;
 }
