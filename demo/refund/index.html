@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parmana inbound refund demo</title>
+    <style>
+      :root {
+        --ok: #1b7f3b;
+        --ok-bg: #e8f6ec;
+        --bad: #b3261e;
+        --bad-bg: #fdecea;
+        --mute: #5f6368;
+        --line: #dadce0;
+        --accent: #1a56db;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 60rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #202124;
+        line-height: 1.45;
+      }
+      h1 {
+        margin-bottom: 0.25rem;
+      }
+      .lede {
+        color: var(--mute);
+        margin-top: 0;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: end;
+        background: #f8f9fa;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 1rem;
+      }
+      .controls label {
+        display: flex;
+        flex-direction: column;
+        font-size: 0.85rem;
+        color: var(--mute);
+        gap: 0.25rem;
+      }
+      .controls input {
+        font-size: 1rem;
+        padding: 0.45rem 0.6rem;
+        border: 1px solid #bdc1c6;
+        border-radius: 6px;
+        width: 10rem;
+      }
+      button {
+        font-size: 1rem;
+        padding: 0.5rem 0.9rem;
+        border-radius: 6px;
+        border: 1px solid #bdc1c6;
+        background: #fff;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .presets {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin: 0.75rem 0 0;
+      }
+      .limit {
+        color: var(--mute);
+        font-size: 0.9rem;
+        margin: 0.75rem 0 0;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 0.9rem;
+        margin-top: 1.25rem;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        background: #fff;
+        opacity: 0;
+        transform: translateY(6px);
+        animation: in 0.35s forwards;
+      }
+      @keyframes in {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .card.ok {
+        border-left: 5px solid var(--ok);
+      }
+      .card.bad {
+        border-left: 5px solid var(--bad);
+      }
+      .card.info {
+        border-left: 5px solid var(--accent);
+      }
+      .card h3 {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.15rem 0.75rem;
+        font-size: 0.9rem;
+      }
+      .kv dt {
+        color: var(--mute);
+        cursor: help;
+        border-bottom: 1px dotted #9aa0a6;
+      }
+      .kv dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+        word-break: break-all;
+      }
+      .chips {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+      }
+      .chip {
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+      }
+      .chip.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .chip.bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .arrow {
+        display: none;
+      }
+      .result {
+        margin-top: 1.25rem;
+        padding: 0.9rem 1.1rem;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      .result.ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .result.warn {
+        background: #fef7e0;
+        color: #7a5b00;
+      }
+      .result.bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .status {
+        color: var(--mute);
+        min-height: 1.2rem;
+      }
+      details {
+        margin-top: 1.25rem;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 1rem;
+        overflow-x: auto;
+        font-size: 0.8rem;
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Inbound refund, end to end</h1>
+    <p class="lede">
+      A partner asks Parmana whether it may refund a payment. Parmana decides.
+      The partner checks the signed decision, makes a simulated refund, and
+      reports it. No money moves.
+    </p>
+
+    <div class="controls">
+      <label
+        >Payment ID
+        <input id="payment" value="pay_7001" maxlength="41" />
+      </label>
+      <label
+        >Refund amount (INR)
+        <input id="amount" type="number" min="1" max="100000" value="800" />
+      </label>
+      <button class="primary" id="run">Run the refund</button>
+    </div>
+    <div class="presets">
+      <button data-amount="800">Try INR 800 (within limit)</button>
+      <button data-amount="1500">Try INR 1500 (above limit)</button>
+    </div>
+    <p class="limit">
+      The partner's approved limit is INR 1000. Parmana approves refunds up to
+      that limit and refuses anything above it.
+    </p>
+    <p class="status" id="status"></p>
+
+    <div class="flow" id="flow"></div>
+    <div id="result"></div>
+
+    <details>
+      <summary>Technical details (raw JSON)</summary>
+      <pre id="raw"></pre>
+    </details>
+
+    <script>
+      const LABELS = {
+        decisionId: "Decision ID",
+        outcome: "Decision",
+        limitInr: "Approved limit (INR)",
+        partnerId: "Partner",
+        subjectId: "Payment",
+        status: "Result",
+        expiresAt: "Expires at",
+        audience: "Audience",
+        reason: "Reason",
+        amountInr: "Refund amount (INR)",
+      };
+      const HELP = {
+        decisionId: "Parmana's unique reference for this decision.",
+        outcome:
+          "approved means Parmana allows the refund. rejected means it does not.",
+        limitInr: "The most the partner may refund without a new approval.",
+        partnerId: "The partner asking for the refund.",
+        subjectId: "The payment being refunded.",
+        expiresAt: "The decision stops being valid after this time.",
+        audience: "The system this decision is meant for.",
+        reason: "Why Parmana did not approve the refund.",
+        amountInr: "The amount the partner wants to refund.",
+      };
+      const REASON_TEXT = {
+        approval_required: "Amount is above the approved limit",
+      };
+      const CHECKS = {
+        decisionApproved: "Decision is approved",
+        signatureValid: "Signature is valid (Parmana issued it, unchanged)",
+        audienceMatches: "Decision is for this partner's refunds",
+        notExpired: "Decision has not expired",
+        withinLimit: "Refund is within the approved limit",
+        paymentMatches: "Decision is for the same payment",
+      };
+
+      function el(tag, props = {}, children = []) {
+        const node = document.createElement(tag);
+        Object.assign(node, props);
+        for (const child of children) node.appendChild(child);
+        return node;
+      }
+
+      function kv(pairs) {
+        const dl = el("dl", { className: "kv" });
+        for (const [key, value] of pairs) {
+          const dt = el("dt", { textContent: LABELS[key] || key });
+          if (HELP[key]) dt.title = HELP[key];
+          dl.appendChild(dt);
+          dl.appendChild(el("dd", { textContent: String(value) }));
+        }
+        return dl;
+      }
+
+      function card(title, kind, delayMs, body) {
+        const node = el("div", { className: "card " + kind }, [
+          el("h3", { textContent: title }),
+          body,
+        ]);
+        node.style.animationDelay = delayMs + "ms";
+        return node;
+      }
+
+      function render(data) {
+        const flow = document.getElementById("flow");
+        const result = document.getElementById("result");
+        flow.replaceChildren();
+        result.replaceChildren();
+        const byPrefix = (p) => data.steps.find((s) => s.step.startsWith(p));
+        let delay = 0;
+        const next = () => (delay += 180);
+
+        const asked = byPrefix("1.");
+        const askedDetail = asked.detail;
+        const d = askedDetail.decision;
+        const approved = askedDetail.http === 201 && d.outcome === "approved";
+        flow.appendChild(
+          card(
+            "1. Partner asks Parmana",
+            approved ? "ok" : "bad",
+            next(),
+            kv([
+              ["subjectId", d.subjectId],
+              ["partnerId", d.partnerId],
+              ["limitInr", askedDetail.limitInr],
+              ["outcome", d.outcome],
+              ...(d.reason
+                ? [["reason", REASON_TEXT[d.reason] || d.reason]]
+                : []),
+              ["decisionId", d.decisionId],
+              ["expiresAt", d.expiresAt],
+              ["audience", d.audience],
+            ]),
+          ),
+        );
+
+        const refusedStep = byPrefix("2. Parmana does not");
+        if (refusedStep) {
+          flow.appendChild(el("div", { className: "arrow", textContent: "→" }));
+          flow.appendChild(
+            card(
+              "2. Parmana refuses",
+              "bad",
+              next(),
+              kv([
+                [
+                  "reason",
+                  REASON_TEXT[refusedStep.detail.reason] ||
+                    refusedStep.detail.reason,
+                ],
+                ["amountInr", refusedStep.detail.amountInr],
+                ["limitInr", refusedStep.detail.limitInr],
+              ]),
+            ),
+          );
+        }
+
+        const checks = byPrefix("2. The partner checks");
+        if (checks) {
+          const passedAll = Object.values(checks.detail).every(
+            (v) => v === true,
+          );
+          const chips = el(
+            "div",
+            { className: "chips" },
+            Object.entries(checks.detail).map(([key, ok]) =>
+              el("span", {
+                className: "chip " + (ok ? "ok" : "bad"),
+                textContent: (ok ? "✓ " : "✗ ") + CHECKS[key],
+              }),
+            ),
+          );
+          flow.appendChild(el("div", { className: "arrow", textContent: "→" }));
+          flow.appendChild(
+            card(
+              "2. Partner checks the decision",
+              passedAll ? "ok" : "bad",
+              next(),
+              chips,
+            ),
+          );
+        }
+
+        const refund = byPrefix("3. The partner makes");
+        if (refund) {
+          const made = typeof refund.detail === "object";
+          flow.appendChild(el("div", { className: "arrow", textContent: "→" }));
+          flow.appendChild(
+            card(
+              "3. Partner refunds (simulated)",
+              made ? "info" : "bad",
+              next(),
+              made
+                ? kv([
+                    ["completionId", refund.detail.completionId],
+                    ["amountInr", document.getElementById("amount").value],
+                  ])
+                : el("p", {
+                    textContent: "No refund was made, because a check failed.",
+                  }),
+            ),
+          );
+        }
+
+        const reported = byPrefix("4. The partner reports");
+        if (reported) {
+          flow.appendChild(el("div", { className: "arrow", textContent: "→" }));
+          flow.appendChild(
+            card(
+              "4. Partner reports to Parmana",
+              reported.detail.recorded ? "ok" : "bad",
+              next(),
+              kv([
+                [
+                  "status",
+                  reported.detail.recorded
+                    ? "recorded (HTTP " + reported.detail.http + ")"
+                    : "not recorded (HTTP " + reported.detail.http + ")",
+                ],
+              ]),
+            ),
+          );
+        }
+
+        const repeated = byPrefix("5. The partner reports the same");
+        if (repeated) {
+          flow.appendChild(el("div", { className: "arrow", textContent: "→" }));
+          flow.appendChild(
+            card(
+              "5. Same report sent again",
+              repeated.detail.refused ? "ok" : "bad",
+              next(),
+              kv([
+                [
+                  "status",
+                  repeated.detail.refused
+                    ? "refused (HTTP " + repeated.detail.http + ")"
+                    : "accepted (HTTP " + repeated.detail.http + ")",
+                ],
+                ["reason", repeated.detail.error || ""],
+              ]),
+            ),
+          );
+        }
+
+        let kind, text;
+        if (data.outcome === "completed" && data.passed) {
+          kind = "ok";
+          text =
+            "Completed: Parmana approved, the partner refunded, and the outcome was recorded once. The repeat was refused.";
+        } else if (data.outcome === "refused_by_parmana" && data.passed) {
+          kind = "warn";
+          text =
+            "Parmana refused this refund, as designed. Nothing was refunded. The limit is INR " +
+            PARTNER_LIMIT +
+            ".";
+        } else {
+          kind = "bad";
+          text =
+            "A step did not match what was expected. See the technical details.";
+        }
+        result.appendChild(
+          el("div", { className: "result " + kind, textContent: text }),
+        );
+      }
+
+      const PARTNER_LIMIT = 1000;
+      const status = document.getElementById("status");
+      const runBtn = document.getElementById("run");
+
+      async function run() {
+        const payment = document.getElementById("payment").value.trim();
+        const amount = Number(document.getElementById("amount").value);
+        status.textContent = "Running...";
+        runBtn.disabled = true;
+        document.getElementById("flow").replaceChildren();
+        document.getElementById("result").replaceChildren();
+        try {
+          const res = await fetch("/api/run", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ amountInr: amount, paymentId: payment }),
+          });
+          const data = await res.json();
+          document.getElementById("raw").textContent = JSON.stringify(
+            data,
+            null,
+            2,
+          );
+          if (!res.ok) {
+            status.textContent = "Not run: " + data.error;
+            return;
+          }
+          status.textContent = "";
+          render(data);
+        } catch (error) {
+          status.textContent = "The demo could not be reached.";
+        } finally {
+          runBtn.disabled = false;
+        }
+      }
+
+      runBtn.addEventListener("click", run);
+      for (const btn of document.querySelectorAll("button[data-amount]")) {
+        btn.addEventListener("click", () => {
+          document.getElementById("amount").value = btn.dataset.amount;
+          run();
+        });
+      }
+    </script>
+  </body>
+</html>
