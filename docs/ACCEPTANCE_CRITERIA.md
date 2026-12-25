@@ -279,3 +279,11 @@ These are proposals only. They do not change the score policy, phase exit criter
 What would change these: a live Razorpay refund on a real captured payment, run through Parmana in live mode, with the decision ID, outcome ID, Razorpay refund ID and offline verification result recorded (closes G-5, AC-20 and AC-17 together). B-3 and B-5 need a real business operation connected and run, which is separate work.
 
 - AC-19 check, 2026-12-25, at main commit d661e74. The four runbooks cited in the row are present: `docs/internal/runbooks/KEY-ROTATION.md` (197 lines, sections 1 to 8), `KEY-DELIVERY.md` (77 lines), `SECRETS-MANAGER-KEYS.md` (106 lines), and `docs/dev/runbooks/per-environment-signing-key.md` (276 lines). Status stays Partial. The review is not done: no named reviewer has signed it off, and CR-05 (private keys never exposed to agents) is not verified.
+
+## B-items check (2026-12-25, at main commit 1549c16)
+
+- **B-4 (transaction limits and approval requirements):** the row's reason, "no shipped refund policy (AC-13)", is out of date. `policies/refund-authorization/2.0.0/policy.json` ships the limit (an amount above 50000 is refused) and a signed-approval tier for amounts within limit. The row still says Partial and is not changed here. Proposed for the owner to decide: Met, on this evidence.
+- **B-7 (retrieve evidence of decisions and executions):** `packages/api/tests/integration/trust-record-get.integration.test.ts` passed 2 of 2, exit 0. Retrieval through the developer portal is not verified, so B-7 stays Partial.
+- **B-2 (connect an existing AI agent):** stays Partial. It needs a real agent connected, which is not in this repository.
+- **B-6 (demonstrate a blocked unauthorized transaction in business use):** stays Partial. Unit tests exist, but a business demonstration does not.
+- **B-8 (independent reviewer verifies evidence):** stays Partial. See AC-12.
