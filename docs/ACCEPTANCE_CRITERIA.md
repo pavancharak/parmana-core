@@ -86,16 +86,16 @@ The spec also says these outcomes are shown in Parmana's published live integrat
 
 A business customer must be able to:
 
-| #   | Capability                                                | Status       | Notes                                                                   |
-| --- | --------------------------------------------------------- | ------------ | ----------------------------------------------------------------------- |
-| B-1 | Define an authority boundary without writing code.        | Not verified | Governance UI exists; no-code flow not verified.                        |
-| B-2 | Connect an existing AI agent.                             | Partial      | SDKs and examples exist (`docs/developer-portal`).                      |
-| B-3 | Connect a real business operation.                        | Not met      | Only in-process payment source and examples exist.                      |
-| B-4 | Define transaction limits and approval requirements.      | Partial      | Policy engine supports it; no shipped refund policy (AC-13).            |
-| B-5 | Execute an authorized real-world transaction.             | Not met      | No real-world run recorded.                                             |
-| B-6 | Demonstrate that an unauthorized transaction was blocked. | Partial      | Covered by unit tests, not by a business demonstration.                 |
-| B-7 | Retrieve evidence of both decisions and executions.       | Partial      | Audit sinks exist; retrieval through the developer portal not verified. |
-| B-8 | Allow an independent reviewer to verify that evidence.    | Partial      | See AC-12.                                                              |
+| #   | Capability                                                | Status       | Notes                                                                                                                             |
+| --- | --------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| B-1 | Define an authority boundary without writing code.        | Not verified | Parked 2026-12-25 as a product item, not a release requirement (owner decision). Governance UI exists; no-code flow not verified. |
+| B-2 | Connect an existing AI agent.                             | Partial      | SDKs and examples exist (`docs/developer-portal`).                                                                                |
+| B-3 | Connect a real business operation.                        | Not met      | Only in-process payment source and examples exist.                                                                                |
+| B-4 | Define transaction limits and approval requirements.      | Partial      | Policy engine supports it; no shipped refund policy (AC-13).                                                                      |
+| B-5 | Execute an authorized real-world transaction.             | Not met      | No real-world run recorded.                                                                                                       |
+| B-6 | Demonstrate that an unauthorized transaction was blocked. | Partial      | Covered by unit tests, not by a business demonstration.                                                                           |
+| B-7 | Retrieve evidence of both decisions and executions.       | Partial      | Audit sinks exist; retrieval through the developer portal not verified.                                                           |
+| B-8 | Allow an independent reviewer to verify that evidence.    | Partial      | See AC-12.                                                                                                                        |
 
 ## 5. First pilot: refund authorization
 
@@ -261,3 +261,4 @@ These are proposals only. They do not change the score policy, phase exit criter
 - AC-15 live demo published, 2026-12-25. The refund demo is at https://parmana-refund-demo.onrender.com and documented in `docs/dev/LIVE_DEMO.md`. Status is Partial: the owner has not yet confirmed the live page, and the sandbox could not reach the URL.
 - AC-15 live demo on Render, 2026-12-25. The refund demo runs at https://parmana-refund-demo.onrender.com and is documented in `docs/dev/LIVE_DEMO.md`. The owner ran it in a browser and the INR 800 run completed with all checks passing. Status stays Partial until a fresh clone of the branch is run end to end.
 - AC-15 clean-clone check, 2026-12-25. A fresh clone of `main` (commit 745e446) ran `npm ci` and `npm run build:packages` with exit 0. `demo/refund/dev-server.ts` served the page (HTTP 200). INR 800 returned outcome `completed`, passed true, 5 steps. INR 1500 returned `refused_by_parmana`, passed true, 2 steps. An amount of -1 returned HTTP 400. The live demo is at https://parmana-refund-demo.onrender.com. AC-15 is Met.
+- B-1 parked, 2026-12-25. Recorded as a product item and not a release requirement, on the owner's acceptance of the recommendation. Status stays Not verified. The no-code authoring flow is not part of this release's acceptance.
