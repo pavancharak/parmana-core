@@ -86,16 +86,16 @@ The spec also says these outcomes are shown in Parmana's published live integrat
 
 A business customer must be able to:
 
-| #   | Capability                                                | Status       | Notes                                                                                                                             |
-| --- | --------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| B-1 | Define an authority boundary without writing code.        | Not verified | Parked 2026-12-25 as a product item, not a release requirement (owner decision). Governance UI exists; no-code flow not verified. |
-| B-2 | Connect an existing AI agent.                             | Partial      | SDKs and examples exist (`docs/developer-portal`).                                                                                |
-| B-3 | Connect a real business operation.                        | Not met      | Only in-process payment source and examples exist.                                                                                |
-| B-4 | Define transaction limits and approval requirements.      | Partial      | Policy engine supports it; no shipped refund policy (AC-13).                                                                      |
-| B-5 | Execute an authorized real-world transaction.             | Not met      | No real-world run recorded.                                                                                                       |
-| B-6 | Demonstrate that an unauthorized transaction was blocked. | Partial      | Covered by unit tests, not by a business demonstration.                                                                           |
-| B-7 | Retrieve evidence of both decisions and executions.       | Partial      | Audit sinks exist; retrieval through the developer portal not verified.                                                           |
-| B-8 | Allow an independent reviewer to verify that evidence.    | Partial      | See AC-12.                                                                                                                        |
+| #   | Capability                                                | Status       | Notes                                                                                                                                                                                    |
+| --- | --------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-1 | Define an authority boundary without writing code.        | Not verified | Parked 2026-12-25 as a product item, not a release requirement (owner decision). Governance UI exists; no-code flow not verified.                                                        |
+| B-2 | Connect an existing AI agent.                             | Partial      | SDKs and examples exist (`docs/developer-portal`).                                                                                                                                       |
+| B-3 | Connect a real business operation.                        | Not met      | Only in-process payment source and examples exist.                                                                                                                                       |
+| B-4 | Define transaction limits and approval requirements.      | Met          | Policy `policies/refund-authorization/2.0.0` ships the limit (an amount above 50000 is refused) and a signed-approval tier, and tests cover them (2026-12-25, owner decision). See AC-13 |
+| B-5 | Execute an authorized real-world transaction.             | Not met      | No real-world run recorded.                                                                                                                                                              |
+| B-6 | Demonstrate that an unauthorized transaction was blocked. | Partial      | Covered by unit tests, not by a business demonstration.                                                                                                                                  |
+| B-7 | Retrieve evidence of both decisions and executions.       | Partial      | Audit sinks exist; retrieval through the developer portal not verified.                                                                                                                  |
+| B-8 | Allow an independent reviewer to verify that evidence.    | Partial      | See AC-12.                                                                                                                                                                               |
 
 ## 5. First pilot: refund authorization
 
@@ -287,3 +287,4 @@ What would change these: a live Razorpay refund on a real captured payment, run 
 - **B-2 (connect an existing AI agent):** stays Partial. It needs a real agent connected, which is not in this repository.
 - **B-6 (demonstrate a blocked unauthorized transaction in business use):** stays Partial. Unit tests exist, but a business demonstration does not.
 - **B-8 (independent reviewer verifies evidence):** stays Partial. See AC-12.
+- B-4 set to Met, 2026-12-25, on the owner's decision. Evidence: policy 2.0.0 ships the transaction limit and the approval requirement (`policies/refund-authorization/2.0.0/policy.json`). The earlier reason, "no shipped refund policy", is withdrawn.
