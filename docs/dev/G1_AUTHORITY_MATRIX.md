@@ -1,0 +1,50 @@
+# G-1 authority matrix: refund policy 2.0.0
+
+G-1 asks that all valid and invalid authority conditions give an expected, deterministic decision. This matrix covers the refund policy `policies/refund-authorization/2.0.0/policy.json`. The rules are checked in order, and the first match decides.
+
+## Rules, in order
+
+| #   | Rule id                      | Condition                                       | Decision                                 |
+| --- | ---------------------------- | ----------------------------------------------- | ---------------------------------------- |
+| 1   | `refuse-not-eligible`        | payment `eligible` is false                     | REJECT: payment not confirmed refundable |
+| 2   | `refuse-above-maximum`       | `amount` > 50000                                | REJECT: above the maximum refund         |
+| 3   | `tier-2-with-exact-approval` | `eligible` is true and `signedApproval` is true | APPROVE                                  |
+| 4   | `approval-required`          | anything else                                   | REJECT: approval required                |
+
+## Matrix (16 cases)
+
+Each case is asserted in `packages/policy/tests/unit/refund-policy-2-0-0-authority-matrix.test.ts`, which runs the real `PolicyEngine`. The test passes 16 of 16.
+
+| amount | eligible | signedApproval | Decision | Rule |
+| ------ | -------- | -------------- | -------- | ---- |
+| 100    | true     | false          | REJECT   | 4    |
+| 100    | true     | true           | APPROVE  | 3    |
+| 100    | false    | false          | REJECT   | 1    |
+| 100    | false    | true           | REJECT   | 1    |
+| 5000   | true     | false          | REJECT   | 4    |
+| 5000   | true     | true           | APPROVE  | 3    |
+| 5000   | false    | false          | REJECT   | 1    |
+| 5000   | false    | true           | REJECT   | 1    |
+| 50000  | true     | false          | REJECT   | 4    |
+| 50000  | true     | true           | APPROVE  | 3    |
+| 50000  | false    | false          | REJECT   | 1    |
+| 50000  | false    | true           | REJECT   | 1    |
+| 50001  | true     | false          | REJECT   | 2    |
+| 50001  | true     | true           | REJECT   | 2    |
+| 50001  | false    | false          | REJECT   | 1    |
+| 50001  | false    | true           | REJECT   | 1    |
+
+Rule 2 is above rule 3, so an amount above 50000 is refused even with a signed approval. Rule 1 is above rule 2, so an ineligible payment is refused whatever the amount.
+
+## Not covered by this matrix
+
+These conditions are not decided by the policy alone, so they are not in the matrix. Each is covered elsewhere or is still open.
+
+- **Signed approval covers this exact amount.** The policy receives `signedApproval` as a verified boolean. The amount binding is checked by the approval verifier (AC-06, `packages/approval`), not by the policy rule.
+- **Missing or non-boolean facts** (for example, no `eligible` field, or an amount that is not a number). Not tested in this matrix. Open.
+- **Amount of zero or below, or a non-integer amount.** Not tested in this matrix. Open.
+- **Policy versions 1.0.0 and 1.1.0.** Not in this matrix. The earlier version tests are listed under AC-13.
+
+## Status
+
+G-1 stays Partial. This matrix closes the "no complete condition matrix" gap for the 2.0.0 refund policy only. Open items are the missing-fact and amount-edge cases above, and whether the matrix extends to other policies that are in use.
