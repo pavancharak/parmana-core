@@ -4,8 +4,9 @@ AC-15 asks for a published live integration demo that is linked from this reposi
 
 ## Status
 
-- **Reproducible locally: yes.** The inbound refund flow runs from this repository.
-- **Published live: no.** No public instance exists yet, and no hosting target has been chosen. AC-15 stays Not verified until one is published and its URL is linked here.
+- **Published live:** https://parmana-refund-demo.vercel.app (deployed 2026-12-25 to a Vercel project separate from the API).
+- **Checked:** the owner deploy completed. The URL was not reachable from the build sandbox, so the live page and endpoint still need a browser check.
+- **Reproducible locally:** yes. See the steps below.
 
 ## Reproduce from a clean checkout
 
@@ -44,7 +45,64 @@ vercel deploy --prod
 
 `vercel link` asks for a new project name. Use a name that is not the API's project. Then send the production URL, and it will be linked here. Note: the Vercel deploy has not been run from this sandbox, so the first deploy may need a config adjustment.
 
-## Publishing a live demo (open items)
+## Using the live demo
+
+Open https://parmana-refund-demo.vercel.app.
+
+1. Payment ID: the payment to refund, for example `pay_7001`. Letters, digits, `_` and `-` are allowed, up to 41 characters.
+2. Refund amount: a whole number of rupees from 1 to 100000.
+3. Press **Run the refund**, or use a preset: INR 800 (within the limit), or INR 1500 (above it).
+
+Each run shows:
+
+- **Partner asks Parmana:** Parmana's decision, its approved limit and its signature reference.
+- **Partner checks the decision:** six checks, each green or red: approved, signature valid, audience, not expired, within limit, same payment.
+- **Partner refunds (simulated):** a reference only. No money moves.
+- **Partner reports to Parmana:** whether Parmana recorded the outcome.
+- **Same report again:** Parmana refuses the duplicate.
+
+The result line says either "Completed" (approved and recorded, duplicate refused), or "Parmana refused this refund, as designed" for an amount above the limit. "Technical details" shows the raw JSON.
+
+The partner's approved limit is INR 1000. Amounts above it are refused by design.
+
+## API
+
+`POST /api/run` runs one flow. Send JSON:
+
+```json
+{ "amountInr": 800, "paymentId": "pay_7001" }
+```
+
+| Status | Meaning                                                                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200    | Run finished. Body: `outcome` (`completed` or `refused_by_parmana`), `passed` (true when Parmana behaved as designed), `steps` (each step with its detail). |
+| 400    | Input invalid. Body: `error` naming the problem.                                                                                                            |
+| 405    | Not a POST.                                                                                                                                                 |
+| 500    | The run failed on the server.                                                                                                                               |
+
+Example:
+
+```bash
+curl -X POST https://parmana-refund-demo.vercel.app/api/run \
+  -H "content-type: application/json" \
+  -d '{"amountInr":800,"paymentId":"pay_7001"}'
+```
+
+## What the demo does not do
+
+- No money moves. The refund step is simulated.
+- Each run starts a fresh in-memory Parmana server and closes it afterwards. Nothing is stored between runs.
+- The partner's limit is fixed at INR 1000.
+- It is a demonstration of the flow, not a production partner integration.
+
+## Deploy notes
+
+- Vercel project: `parmana-refund-demo`, under the `pavan-dev-singh-charaks-projects` team.
+- Root folder: `demo/refund`. The API's root `vercel.json` is separate.
+- Git is connected to `pavancharak/parmana-core`, so every push rebuilds this project. To stop that, turn off the Git connection in the Vercel project settings.
+- Redeploy: run `vercel deploy --prod` from `demo\refund`.
+
+## Publishing history (completed)
 
 1. Choose a hosting target. This is an owner decision.
 2. Publish the refund example behind a public URL.
