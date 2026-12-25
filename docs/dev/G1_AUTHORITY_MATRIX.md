@@ -48,3 +48,20 @@ These conditions are not decided by the policy alone, so they are not in the mat
 ## Status
 
 G-1 stays Partial. This matrix closes the "no complete condition matrix" gap for the 2.0.0 refund policy only. Open items are the missing-fact and amount-edge cases above, and whether the matrix extends to other policies that are in use.
+
+## Missing and wrong-type facts (tested)
+
+`packages/policy/tests/unit/refund-policy-2-0-0-missing-facts.test.ts` checks these. All 9 pass.
+
+- **Missing:** `eligible`, `signedApproval`, `amount`, or all of them. Each is refused with "signal(s) the decision depends on were not sent".
+- **Wrong type:** `eligible` is null or a string, `signedApproval` is a string, `amount` is a string or NaN. Each is refused with "do not have the type the policy declares".
+
+## Amount edge cases (open, found by probing)
+
+The policy has no lower bound on `amount`, and nothing before it sets one. With a valid signed approval:
+
+- an amount of **0** is APPROVED
+- a **negative** amount (for example -5) is APPROVED
+- a **fractional** amount (for example 1.5) is APPROVED
+
+These are recorded as pending todos in the test file. They are not locked in as correct. Closing them needs an owner decision: a lower bound, and whether amounts must be whole units. That is a change to the policy's rules, so it goes in a new policy version, not a patch to 2.0.0.
