@@ -1,3 +1,5 @@
+// Loads the Express Request augmentation (req.callerId) used by the inbound routes.
+import "../../packages/api/src/middleware/caller-auth.js";
 import {
   AUDIENCE,
   postJson,

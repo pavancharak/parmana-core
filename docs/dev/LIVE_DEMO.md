@@ -25,10 +25,10 @@ Expected end of output: `Outcome: HTTP 201, recorded`, then `Repeat: HTTP 409, o
 ```bash
 npm ci
 npm run build:packages
-npx tsx demo/refund/server.ts
+npx tsx demo/refund/dev-server.ts
 ```
 
-Open `http://localhost:3000`, press **Run the refund flow**. `POST /api/run` on Vercel and `POST /run` locally run the same flow (`demo/refund/server.ts`, `demo/refund/api/run.ts`).
+Open `http://localhost:3000`, press **Run the refund flow**. `POST /api/run` on Vercel and `POST /api/run` locally runs the same flow (`demo/refund/dev-server.ts`, `demo/refund/api/run.ts`).
 
 ## Deploy to Vercel (owner runs these)
 

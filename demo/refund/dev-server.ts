@@ -1,5 +1,5 @@
 /**
- * Local server for the AC-15 refund demo.
+ * Local development server for the AC-15 refund demo. Not deployed: Vercel uses api/run.ts.
  *
  *   GET  /          the page
  *   POST /api/run   runs the flow for { amountInr, paymentId }
@@ -9,7 +9,6 @@
  */
 import {
   createServer,
-  type IncomingMessage,
   type ServerResponse,
 } from "node:http";
 import { readFileSync } from "node:fs";
@@ -17,37 +16,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runRefundFlow, validateInput } from "./flow.js";
+import { readJsonBody } from "./body.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-/** Reads a JSON body of at most 1 KB. Returns undefined when the body is not valid JSON. */
-export function readJsonBody(req: IncomingMessage): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    let size = 0;
-    const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > 1024) {
-        reject(new Error("body_too_large"));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      try {
-        resolve(
-          chunks.length === 0
-            ? {}
-            : JSON.parse(Buffer.concat(chunks).toString("utf8")),
-        );
-      } catch {
-        resolve(undefined);
-      }
-    });
-    req.on("error", reject);
-  });
-}
 
 function send(
   res: ServerResponse,
