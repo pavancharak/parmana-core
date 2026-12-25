@@ -266,3 +266,13 @@ These are proposals only. They do not change the score policy, phase exit criter
 - AC-09 re-run, 2026-12-25, at main commit bd0afaf. `credential-isolation.integration.test.ts` and `credential-non-exposure.integration.test.ts`: 2 files, 7 tests passed, exit 0. Status stays Partial. The tests use a fake endpoint, and deployment must enforce the gateway path (`ENFORCING_THE_GATEWAY_PATH.md`).
 - AC-11 re-run, 2026-12-25, at main commit e1fce0e. `postgres-execution-audit-sink.integration.test.ts` and `execution-chain-crypto.test.ts`: 2 files, 11 tests passed, exit 0, with the test database on 127.0.0.1:54329. An earlier run in the same session failed 4 tests with ECONNREFUSED because the database was stopped; it was restarted and the run above is the result. Status stays Met.
 - AC-12 re-run, 2026-12-25, at main commit 38bf6d8. `packages/envelope-verifier/tests/unit/envelope-verifier.test.ts`: 22 tests passed, exit 0. `python/tests/test_executable_content_parity.py`: 6 tests passed, exit 0. Status stays Partial. Offline verification proves Parmana signed a record. It does not re-run the policy, so it does not show that the decision was correct (`docs/partners/joint-pilot-proposal.md`, section 9).
+
+## Why each Not met item is Not met (2026-12-25)
+
+- **B-3 (connect a real business operation):** only the in-process payment source and examples exist. No real business system is connected.
+- **B-5 (execute an authorized real-world transaction):** no real-world run is recorded.
+- **G-5 (real-world validation):** no real business workflow has completed, and no independent reviewer has verified its evidence. The owner has decided to review the pilot's evidence himself, which is recorded as not independent, so it does not meet G-5 on its own.
+- **AC-20 (dated G-5 plan):** the plan exists in `docs/dev/G5_VALIDATION_PLAN.md`, with the workflow and owner decision recorded. The row stays Not met until G-5 has a completed run and its evidence is recorded.
+- **AC-17 (owner-signed release gates):** the production readiness run record is not a release verdict. G-5 is unsigned, so AC-17 cannot be signed.
+
+What would change these: a live Razorpay refund on a real captured payment, run through Parmana in live mode, with the decision ID, outcome ID, Razorpay refund ID and offline verification result recorded (closes G-5, AC-20 and AC-17 together). B-3 and B-5 need a real business operation connected and run, which is separate work.
