@@ -86,6 +86,12 @@ const repoRoot = dirname(fileURLToPath(import.meta.url));
 // (docs/internal/designs/TEST-DATABASE-CONFIG.md, decision D2).
 loadTestEnvironment(repoRoot);
 
+// Every test run reads policies from fixtures/policies, as CI does (ci.yml sets
+// PARMANA_POLICY_DIR to ./fixtures/policies for the test job). A local value of
+// ./policies would hide fixture-only policies such as payment-limit 1.0.0 and
+// fail /execute with 404 PolicyNotFound, so it is pinned here, not inherited.
+process.env.PARMANA_POLICY_DIR = join(repoRoot, "fixtures", "policies");
+
 // Refuse the run before any suite starts if a database variable names a target
 // the rules do not allow (decisions D3 and D4). Every variable is checked, not only
 // the one a run uses. Logs the target without its connection string.
