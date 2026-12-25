@@ -65,3 +65,11 @@ The policy has no lower bound on `amount`, and nothing before it sets one. With 
 - a **fractional** amount (for example 1.5) is APPROVED
 
 These are recorded as pending todos in the test file. They are not locked in as correct. Closing them needs an owner decision: a lower bound, and whether amounts must be whole units. That is a change to the policy's rules, so it goes in a new policy version, not a patch to 2.0.0.
+
+## Version 2.1.0: minimum amount (draft, not bound)
+
+`fixtures/proposed/refund-authorization/2.1.0/policy.json` is 2.0.0 with one rule added first: an amount below 1 is refused. `packages/policy/tests/unit/refund-policy-2-1-0-minimum.test.ts` checks it: 8 tests pass, and the policy validates.
+
+- Amounts 0, -5 and 0.5 are refused. 1, 100 and 50000 are approved with a signed approval. 50001 is still refused.
+- **Not rebound.** The live capability still uses 2.0.0. Rebinding changes what the live system approves, so it needs the owner's decision.
+- **Whole-unit check not included.** The engine has no whole-number operator. A fractional amount such as 1.5 still approves in 2.1.0. Closing that needs an engine or schema change.
