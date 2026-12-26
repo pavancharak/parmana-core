@@ -2958,11 +2958,11 @@
                 {
                   "key": "keyId",
                   "value": "",
-                  "description": "The `keyId` named in the signature you want to verify, for example `default`."
+                  "description": "The `keyId` named in the signature you want to verify, for example `default`. For a KMS-backed key, the alias form `alias%2F<name>`, for example `alias%2Fparmana-prod`."
                 }
               ]
             },
-            "description": "operationId: getKey\n\nReturns the public half of a signing key, so anyone can verify a Parmana signature without a Parmana\naccount: \"an auditor, a regulator, or an endpoint receiving a release. Every signed artifact names its\"\n`keyId`; pass it here. Keys that were rotated out stay available as long as the server keeps them, so\nold records remain verifiable. Use the `pem` field with the SDK verifiers (`verifyParmanaRelease`,\n`verify_parmana_release`) or the offline verifier. Needs no key."
+            "description": "operationId: getKey\n\nReturns the public half of a signing key, so anyone can verify a Parmana signature without a Parmana\naccount: \"an auditor, a regulator, or an endpoint receiving a release. Every signed artifact names its\"\n`keyId`; pass it here. Keys that were rotated out stay available as long as the server keeps them, so\nold records remain verifiable. Use the `pem` field with the SDK verifiers (`verifyParmanaRelease`,\n`verify_parmana_release`) or the offline verifier. Needs no key.\n\n**Alias names.** A key held in a KMS is listed by `GET /.well-known/jwks.json` under an alias name, for\nexample `alias/parmana-prod`. Pass that name percent-encoded, as `alias%2Fparmana-prod`. The plain name\n(`parmana-prod`) returns the same public key. A name that is not a key on this deployment returns `404`;\na name in a reserved AWS namespace, or one that is not a valid key name, returns `400`."
           }
         },
         {

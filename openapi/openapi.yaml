@@ -352,15 +352,30 @@ paths:
         `keyId`; pass it here. Keys that were rotated out stay available as long as the server keeps them, so
         old records remain verifiable. Use the `pem` field with the SDK verifiers (`verifyParmanaRelease`,
         `verify_parmana_release`) or the offline verifier. Needs no key.
+
+        **Alias names.** A key held in a KMS is listed by `GET /.well-known/jwks.json` under an alias name, for
+        example `alias/parmana-prod`. Pass that name percent-encoded, as `alias%2Fparmana-prod`. The plain name
+        (`parmana-prod`) returns the same public key. A name that is not a key on this deployment returns `404`;
+        a name in a reserved AWS namespace, or one that is not a valid key name, returns `400`.
       parameters:
         - name: keyId
-          description: "The `keyId` named in the signature you want to verify, for example `default`."
+          description: "The `keyId` named in the signature you want to verify, for example `default`. For a KMS-backed key, the alias form `alias%2F<name>`, for example `alias%2Fparmana-prod`."
           in: path
           required: true
           schema:
             type: string
             x-default: default
       responses:
+        "400":
+          description: "The `keyId` is not a valid key name. A slash is accepted only directly after `alias`, as in `alias%2Fparmana-prod`."
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/common/error.schema.json"
+              examples:
+                invalidFormat:
+                  summary: "Real captured response"
+                  value: { "error": "keyId has an invalid format." }
         "404":
           description: "This deployment has no key with this id. Check the `keyId` in the signature, then try `GET /.well-known/jwks.json` to see every key."
           content:
