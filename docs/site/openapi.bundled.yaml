@@ -139,6 +139,8 @@ tags:
       third-party-verifiable
   - name: System
     description: Operational endpoints
+  - name: Inbound Refunds
+    description: Partner refund decisions, checks, redemption and outcomes (RFC-0025).
 paths:
   /:
     get:
@@ -14086,6 +14088,751 @@ paths:
 
             if __name__ == "__main__":
                 main()
+  /v1/inbound/decisions:
+    post:
+      tags:
+        - Inbound Refunds
+      summary: Request a decision for an inbound refund
+      operationId: createInboundDecision
+      description: >
+        A partner asks Parmana whether it may refund an amount to a subject. The
+        partner is the caller of the
+
+        key used (one key per partner, RFC-0025). The decision is approved when
+        `amountInr` is within the
+
+        partner's refund limit on its active authority grant. Above the limit it
+        is rejected with
+
+        `reason: approval_required`. Every decision is signed with Parmana's key
+        and stored, approved or rejected.
+
+        The signature covers every field except `signature`, and can be verified
+        offline with the key in
+
+        `GET /.well-known/jwks.json`. A decision expires 10 minutes after it is
+        issued.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - subjectId
+                - amountInr
+                - audience
+              properties:
+                subjectId:
+                  type: string
+                  minLength: 1
+                  description: The customer or account the refund is for.
+                amountInr:
+                  type: integer
+                  minimum: 1
+                  description: Amount in whole rupees.
+                audience:
+                  type: string
+                  description: Must equal the audience Parmana is configured with.
+      responses:
+        "201":
+          description: The decision, signed. Approved or rejected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - decisionId
+                  - outcome
+                  - partnerId
+                  - subjectId
+                  - limitInr
+                  - expiresAt
+                  - audience
+                  - signature
+                properties:
+                  decisionId:
+                    type: string
+                  outcome:
+                    type: string
+                    enum:
+                      - approved
+                      - rejected
+                  reason:
+                    type: string
+                    description: Present when rejected. Currently `approval_required`.
+                  partnerId:
+                    type: string
+                  subjectId:
+                    type: string
+                  limitInr:
+                    type: integer
+                    description: The partner's refund limit at the time of the decision.
+                  expiresAt:
+                    type: string
+                    format: date-time
+                  audience:
+                    type: string
+                  signature:
+                    type: string
+                    description: Base64 Ed25519 signature over the canonical JSON of every other
+                      field.
+              example:
+                decisionId: dec-3f2c9a1e-7b4d-4e8a-9c21-5d6e7f8a9b0c
+                outcome: approved
+                partnerId: partner_acme
+                subjectId: cust_123
+                limitInr: 1000
+                expiresAt: 2026-12-26T10:10:00.000Z
+                audience: refunds.example
+                signature: MEUCIQDexampleSignatureBase64ForDocumentationOnly==
+        "400":
+          description: A field is missing or invalid, or the audience does not match.
+            Nothing is stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: subjectId is required
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The partner has no active inbound refund grant (`no_active_grant`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: no_active_grant
+      security:
+        - bearerAuth: []
+      x-codeSamples:
+        - lang: bash
+          label: cURL
+          source: >-
+            # PARMANA_PARTNER_KEY is the partner's own key. audience must match
+            the server's configured audience.
+
+            curl -X POST
+            https://parmana-api-real.vercel.app/v1/inbound/decisions \
+              -H "Authorization: Bearer $PARMANA_PARTNER_KEY" \
+              -H "Content-Type: application/json" \
+              --data '{"subjectId":"cust_123","amountInr":500,"audience":"refunds.example"}'
+        - lang: typescript
+          label: TypeScript
+          source: >-
+            // Asks Parmana for a decision on a refund. Run with
+            PARMANA_PARTNER_KEY set to the partner's key.
+
+            const response = await fetch(
+              "https://parmana-api-real.vercel.app/v1/inbound/decisions",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${process.env.PARMANA_PARTNER_KEY ?? ""}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  subjectId: "cust_123",
+                  amountInr: 500,
+                  audience: "refunds.example",
+                }),
+              },
+            );
+
+            console.log(response.status, await response.json());
+        - lang: python
+          label: Python
+          source: >-
+            # Asks Parmana for a decision on a refund. Set PARMANA_PARTNER_KEY
+            to the partner's key.
+
+            import json
+
+            import os
+
+            import urllib.request
+
+
+            body = json.dumps({"subjectId": "cust_123", "amountInr": 500,
+            "audience": "refunds.example"}).encode()
+
+            request = urllib.request.Request(
+                "https://parmana-api-real.vercel.app/v1/inbound/decisions",
+                data=body,
+                method="POST",
+                headers={"Authorization": f"Bearer {os.environ['PARMANA_PARTNER_KEY']}", "Content-Type": "application/json"},
+            )
+
+            with urllib.request.urlopen(request) as response:
+                print(response.status, json.load(response))
+  /v1/inbound/checks:
+    post:
+      tags:
+        - Inbound Refunds
+      summary: Check a capability before the partner acts
+      operationId: checkInbound
+      description: >
+        Asks Parmana to decide a capability request for the calling partner,
+        using the policy bound to the
+
+        capability and any verified human approval the policy requires. Like
+        decisions, the result is signed
+
+        and stored. An approved check can be redeemed once with `POST
+        /v1/inbound/checks/{decisionId}/redeem`.
+
+        A capability with no bound policy is refused, so nothing is approved on
+        grant limits alone.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - capability
+                - audience
+              properties:
+                capability:
+                  type: string
+                  pattern: ^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$
+                  description: Lower case `namespace:verb`, for example `payments:refund`.
+                target:
+                  type: string
+                parameters:
+                  type: object
+                  additionalProperties: true
+                signals:
+                  type: object
+                  additionalProperties: true
+                audience:
+                  type: string
+      responses:
+        "201":
+          description: The signed check record. Approved or rejected.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - decisionId
+                  - outcome
+                  - partnerId
+                  - capability
+                  - expiresAt
+                  - audience
+                  - signature
+                properties:
+                  decisionId:
+                    type: string
+                  outcome:
+                    type: string
+                    enum:
+                      - approved
+                      - rejected
+                  reason:
+                    type: string
+                  partnerId:
+                    type: string
+                  capability:
+                    type: string
+                  target:
+                    type: string
+                  amount:
+                    type: number
+                  policyName:
+                    type: string
+                  policyVersion:
+                    type: string
+                  expiresAt:
+                    type: string
+                    format: date-time
+                  audience:
+                    type: string
+                  approvedBy:
+                    type: string
+                    description: Present only when a verified human approval decided the request.
+                  approvedKeyId:
+                    type: string
+                  approvalId:
+                    type: string
+                  approvedAt:
+                    type: string
+                    format: date-time
+                  signature:
+                    type: string
+              example:
+                decisionId: chk-3f2c9a1e-7b4d-4e8a-9c21-5d6e7f8a9b0c
+                outcome: approved
+                partnerId: partner_acme
+                capability: payments:refund
+                target: pay_123
+                amount: 500
+                policyName: payment-limit
+                policyVersion: 1.0.0
+                expiresAt: 2026-12-26T10:10:00.000Z
+                audience: refunds.example
+                signature: MEUCIQDexampleSignatureBase64ForDocumentationOnly==
+        "400":
+          description: A field is missing or invalid (for example, a capability that is
+            not `namespace:verb`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: capability must be namespace:verb, lower case
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The check was refused before it ran. See the `error` field, such as
+            `no_active_grant`, `no_policy_bound`, `policy_unavailable`,
+            `grant_limit_unsupported` or `grant_limit_incomplete`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: no_active_grant
+      security:
+        - bearerAuth: []
+      x-codeSamples:
+        - lang: bash
+          label: cURL
+          source: >-
+            # Asks Parmana to decide a capability for this partner. Approved
+            checks can be redeemed once.
+
+            curl -X POST https://parmana-api-real.vercel.app/v1/inbound/checks \
+              -H "Authorization: Bearer $PARMANA_PARTNER_KEY" \
+              -H "Content-Type: application/json" \
+              --data '{"capability":"payments:refund","target":"pay_123","parameters":{"amountInr":500},"audience":"refunds.example"}'
+        - lang: typescript
+          label: TypeScript
+          source: >-
+            // Asks Parmana to decide a capability for this partner. Approved
+            checks can be redeemed once.
+
+            const response = await fetch(
+              "https://parmana-api-real.vercel.app/v1/inbound/checks",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${process.env.PARMANA_PARTNER_KEY ?? ""}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  capability: "payments:refund",
+                  target: "pay_123",
+                  parameters: { amountInr: 500 },
+                  audience: "refunds.example",
+                }),
+              },
+            );
+
+            console.log(response.status, await response.json());
+        - lang: python
+          label: Python
+          source: >-
+            # Asks Parmana to decide a capability for this partner. Approved
+            checks can be redeemed once.
+
+            import json
+
+            import os
+
+            import urllib.request
+
+
+            body = json.dumps({
+                "capability": "payments:refund",
+                "target": "pay_123",
+                "parameters": {"amountInr": 500},
+                "audience": "refunds.example",
+            }).encode()
+
+            request = urllib.request.Request(
+                "https://parmana-api-real.vercel.app/v1/inbound/checks",
+                data=body,
+                method="POST",
+                headers={"Authorization": f"Bearer {os.environ['PARMANA_PARTNER_KEY']}", "Content-Type": "application/json"},
+            )
+
+            with urllib.request.urlopen(request) as response:
+                print(response.status, json.load(response))
+  /v1/inbound/checks/{decisionId}/redeem:
+    post:
+      tags:
+        - Inbound Refunds
+      summary: Redeem an approved check once
+      operationId: redeemInboundCheck
+      description: >
+        The business system calls this before it acts on an approved check. A
+        check is redeemed once, so one
+
+        approval cannot cover two actions. Only the partner the check was issued
+        to may redeem it, and only
+
+        before it expires.
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Redeemed.
+          content:
+            application/json:
+              example:
+                decisionId: chk-3f2c9a1e-7b4d-4e8a-9c21-5d6e7f8a9b0c
+                redeemedAt: 2026-12-26T10:05:00.000Z
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The key is not the partner the check was issued to
+            (`not_the_partner_for_this_decision`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: not_the_partner_for_this_decision
+        "404":
+          description: No check with this ID (`decision_not_found`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: decision_not_found
+        "409":
+          description: Not redeemable. `decision_not_approved`, `decision_expired`, or
+            `already_redeemed`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: already_redeemed
+        "503":
+          description: Redemption is not configured on this deployment
+            (`redemption_not_configured`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: redemption_not_configured
+      security:
+        - bearerAuth: []
+      x-codeSamples:
+        - lang: bash
+          label: cURL
+          source: |-
+            # Call once, before acting on an approved check. A second call returns 409 already_redeemed.
+            curl -X POST https://parmana-api-real.vercel.app/v1/inbound/checks/$DECISION_ID/redeem \
+              -H "Authorization: Bearer $PARMANA_PARTNER_KEY"
+        - lang: typescript
+          label: TypeScript
+          source: >-
+            // Redeem an approved check once, before acting on it. DECISION_ID
+            is the decisionId from the check.
+
+            const decisionId = process.env.DECISION_ID ?? "";
+
+            const response = await fetch(
+              `https://parmana-api-real.vercel.app/v1/inbound/checks/${encodeURIComponent(decisionId)}/redeem`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${process.env.PARMANA_PARTNER_KEY ?? ""}`,
+                },
+              },
+            );
+
+            console.log(response.status, await response.json());
+        - lang: python
+          label: Python
+          source: >-
+            # Redeem an approved check once, before acting on it. DECISION_ID is
+            the decisionId from the check.
+
+            import json
+
+            import os
+
+            import urllib.parse
+
+            import urllib.request
+
+
+            decision_id = urllib.parse.quote(os.environ["DECISION_ID"], safe="")
+
+            request = urllib.request.Request(
+                f"https://parmana-api-real.vercel.app/v1/inbound/checks/{decision_id}/redeem",
+                method="POST",
+                headers={"Authorization": f"Bearer {os.environ['PARMANA_PARTNER_KEY']}"},
+            )
+
+            with urllib.request.urlopen(request) as response:
+                print(response.status, json.load(response))
+  /v1/inbound/outcomes:
+    post:
+      tags:
+        - Inbound Refunds
+      summary: Record what happened to an inbound refund
+      operationId: recordInboundOutcome
+      description: >
+        Records the result of a refund after Parmana issued its decision. One
+        outcome is recorded per decision.
+
+        A `completed` outcome must include the `completionId` from the payment
+        provider. The amount and subject
+
+        must agree with the decision, and the amount cannot exceed the
+        decision's limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - decisionId
+                - orderId
+                - subjectId
+                - amountInr
+                - status
+              properties:
+                decisionId:
+                  type: string
+                orderId:
+                  type: string
+                subjectId:
+                  type: string
+                amountInr:
+                  type: integer
+                  minimum: 1
+                status:
+                  type: string
+                  enum:
+                    - completed
+                    - refused
+                    - error
+                completionId:
+                  type: string
+                  description: Required when `status` is `completed`. The provider's refund ID.
+                reason:
+                  type: string
+      responses:
+        "201":
+          description: The outcome, recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  decisionId:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                      - completed
+                      - refused
+                      - error
+                  recordedAt:
+                    type: string
+                    format: date-time
+              example:
+                decisionId: dec-3f2c9a1e-7b4d-4e8a-9c21-5d6e7f8a9b0c
+                orderId: ord_123
+                status: completed
+                completionId: rfnd_123
+                recordedAt: 2026-12-26T10:06:00.000Z
+        "400":
+          description: A field is missing or invalid, or `completed` has no `completionId`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: decisionId, orderId, subjectId and a status are required
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The decision was issued to a different partner (`not_your_decision`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: not_your_decision
+        "404":
+          description: No decision with this ID (`decision_not_found`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: decision_not_found
+        "409":
+          description: An outcome for this decision is already recorded
+            (`outcome_already_recorded`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: outcome_already_recorded
+        "422":
+          description: The subject does not match the decision (`payment_mismatch`), or
+            the amount is above its limit (`amount_exceeds_limit`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                properties:
+                  error:
+                    type: string
+              example:
+                error: amount_exceeds_limit
+      security:
+        - bearerAuth: []
+      x-codeSamples:
+        - lang: bash
+          label: cURL
+          source: >-
+            # Record once per decision. A completed outcome needs the provider's
+            refund ID as completionId.
+
+            curl -X POST https://parmana-api-real.vercel.app/v1/inbound/outcomes
+            \
+              -H "Authorization: Bearer $PARMANA_PARTNER_KEY" \
+              -H "Content-Type: application/json" \
+              --data '{"decisionId":"'"$DECISION_ID"'","orderId":"ord_123","subjectId":"cust_123","amountInr":500,"status":"completed","completionId":"rfnd_123"}'
+        - lang: typescript
+          label: TypeScript
+          source: >-
+            // Record what happened to the refund. completionId is the payment
+            provider's refund ID.
+
+            const response = await fetch(
+              "https://parmana-api-real.vercel.app/v1/inbound/outcomes",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${process.env.PARMANA_PARTNER_KEY ?? ""}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  decisionId: process.env.DECISION_ID ?? "",
+                  orderId: "ord_123",
+                  subjectId: "cust_123",
+                  amountInr: 500,
+                  status: "completed",
+                  completionId: "rfnd_123",
+                }),
+              },
+            );
+
+            console.log(response.status, await response.json());
+        - lang: python
+          label: Python
+          source: >-
+            # Record what happened to the refund. completionId is the payment
+            provider's refund ID.
+
+            import json
+
+            import os
+
+            import urllib.request
+
+
+            body = json.dumps({
+                "decisionId": os.environ["DECISION_ID"],
+                "orderId": "ord_123",
+                "subjectId": "cust_123",
+                "amountInr": 500,
+                "status": "completed",
+                "completionId": "rfnd_123",
+            }).encode()
+
+            request = urllib.request.Request(
+                "https://parmana-api-real.vercel.app/v1/inbound/outcomes",
+                data=body,
+                method="POST",
+                headers={"Authorization": f"Bearer {os.environ['PARMANA_PARTNER_KEY']}", "Content-Type": "application/json"},
+            )
+
+            with urllib.request.urlopen(request) as response:
+                print(response.status, json.load(response))
 components:
   schemas:
     PolicyV2DecisionRequest:
