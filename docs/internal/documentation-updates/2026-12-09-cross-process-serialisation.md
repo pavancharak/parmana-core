@@ -13,7 +13,7 @@
 | `docs/assurance/OPEN_ITEMS.md`                                                                                                                           | yes     | V2-2 row now names the test that proves cross-process serialisation.                                       |
 | `docs/internal/documentation-updates/2026-12-09-cross-process-serialisation.md`                                                                          | yes     | This record.                                                                                               |
 | `docs/internal/documentation-updates/2026-12-09-postgres-serialisation-proof.md`                                                                         | no      | Earlier record kept as written. Its "not run" line about cross-process tests is superseded by this record. |
-| `docs/internal/runbooks/POLICY-V2-ENABLEMENT.md`, `docs/developer-portal/CHANGELOG.md`                                                                   | no      | Neither describes the tests, and their statements remain true.                                             |
+| operator runbook POLICY-V2-ENABLEMENT (private repository), `docs/developer-portal/CHANGELOG.md`                                                         | no      | Neither describes the tests, and their statements remain true.                                             |
 | `docs/ASSURANCE_TESTING_PLAN.md`, `docs/ASSURANCE_TESTING_STANDARD.md`, `docs/ASSURANCE_DECISIONS.md`, `docs/ASSURANCE_TESTING_OVERVIEW.md`, `CLAUDE.md` | no      | No plan, phase, exit criterion, decision or repository instruction changed.                                |
 
 ## Checks

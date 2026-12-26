@@ -13,9 +13,9 @@
 ## Update 2026-11-07 (end of day)
 
 - **Merged today:** the schema v3 SDK verification and rollout runbook (#491), the key-delivery design (#492), and option A plus the removal of Fly (#493, awaiting merge in this list's record).
-- **Key material:** option A loads signing keys from one Secrets Manager secret. Operator steps are in `runbooks/SECRETS-MANAGER-KEYS.md`. Production moves by **10 November 2026** (`runbooks/KEY-DELIVERY.md`). The Vercel identity that reads the secret is not yet verified.
+- **Key material:** option A loads signing keys from one Secrets Manager secret. Operator steps are in operator runbook SECRETS-MANAGER-KEYS (private repository). Production moves by **10 November 2026** (operator runbook KEY-DELIVERY (private repository)). The Vercel identity that reads the secret is not yet verified.
 - **Node:** CI and `engines` are on 24.x. The Vercel project still shows 26.x through an override and must be set to 24.x.
-- **Schema v3:** the SDKs verify it (G-162). The server still issues v2. Turning v3 on is a separate step, starting with Preview (`runbooks/SCHEMA-V3-ROLLOUT.md`).
+- **Schema v3:** the SDKs verify it (G-162). The server still issues v2. Turning v3 on is a separate step, starting with Preview (operator runbook SCHEMA-V3-ROLLOUT (private repository)).
 - **Gaps:** G-161 (keys in environment variables) is partly closed; G-162 (SDK verification of v3) is closed on `main`.
 - **Next steps, in order:** see `STATUS.md`, section 3.
 
@@ -27,7 +27,7 @@
   - Replay: a decision recorded under version `"1"` for a request that omitted a fact can replay to a different verdict. Verifiers should read the recorded `evaluationMethod.version`.
 - **Distrust list verified.** The four fingerprints in `DISTRUSTED_ROOT_FINGERPRINTS` (`packages/api/src/bootstrap/distrustCompromisedRoots.ts`) match eMudhra's published root files for emSign Root CA - G1 and C1 and emSign ECC Root CA - G3 and C3. No change is needed to the list. `packages/api/tests/unit/distrustCompromisedRoots.test.ts` passes on the official Node 24.22.1 release.
 - **Commit 66c1e50 bypassed the preflight.** It was committed with `--no-verify` on the owner's approval. The only failing preflight tests were the three `distrustCompromisedRoots` tests above, which pass on the official Node 24.22.1 release. Run the full suite on that release to confirm.
-- **Node version pinned (PR #485).** CI pins Node `24.22.2`. The Docker production images, `node:24` for the build stage and `node:24-slim` for the runtime stage (both pinned by digest in the Dockerfile), run the official Node `24.22.2` binary, byte-identical to nodejs.org's release. The Vercel production deployment runs Node 26.x through a dashboard override; that is an open item, see `runbooks/NODE-VERSION.md`. The distrusted-root list matches what those images bundle.
+- **Node version pinned (PR #485).** CI pins Node `24.22.2`. The Docker production images, `node:24` for the build stage and `node:24-slim` for the runtime stage (both pinned by digest in the Dockerfile), run the official Node `24.22.2` binary, byte-identical to nodejs.org's release. The Vercel production deployment runs Node 26.x through a dashboard override; that is an open item, see operator runbook NODE-VERSION (private repository). The distrusted-root list matches what those images bundle.
 - **Node version.** The project requires Node 24 or later. Use an official Node 24 release for the test run, since the distrust tests depend on the certificate store that build ships. A native module (`re2`) built under another Node version needs `npm rebuild re2` after switching.
 - **Security items.** Security-related follow-up is tracked privately and is not described in this repository.
 - **Still open, by decision:**
@@ -125,7 +125,7 @@ Closed on 2026-09-21 and removed from this table: `PARMANA_KEY_MATERIAL_JSON_B64
 
 ## A2. Kill switch: open items (added 2026-10-20)
 
-The kill switch is live in production with the switch not tripped. Runbook: `docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md`. Claim: CLAIMS 2.58. Gap: G-122 in `docs/internal/VERIFICATION-GAPS.md`.
+The kill switch is live in production with the switch not tripped. Runbook: operator runbook KILL-SWITCH-OPERATIONS (private repository). Claim: CLAIMS 2.58. Gap: G-122 in `docs/internal/VERIFICATION-GAPS.md`.
 
 | Item                                                                                               | Owner                         | Blocked by                                     | Done when                                                          |
 | -------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
@@ -498,7 +498,7 @@ Operator follow up for Part 1: apply `supabase/migrations/20261027120000_add_exe
 What is still open after the connector URL, kill switch and documentation work merged in PRs #169 to #172. Each item names who can close it and where the result is recorded.
 
 1. **G-126 deployment check.** Confirm that `HUBSPOT_BASE_URL`, `GITHUB_BASE_URL` and `SLACK_BASE_URL` are unset or use `https://` in the hosted (Vercel) and self-hosted environments. Needs someone with access to those environments. Record the result in the G-126 entry in `docs/internal/VERIFICATION-GAPS.md`. Until it is recorded, G-126 stays open.
-2. **Kill switch two-person reset with two real operators.** The reset has only been tested with two keys held by one person. Run the test in `docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md` with two named operators, each with their own key. Needs two people. Record the result in G-122.
+2. **Kill switch two-person reset with two real operators.** The reset has only been tested with two keys held by one person. Run the test in operator runbook KILL-SWITCH-OPERATIONS (private repository) with two named operators, each with their own key. Needs two people. Record the result in G-122.
 3. **Kill switch third-party check.** Not built. The runbook describes the steps and the non-production deployment it needs. Needs an outside party. Record the result in G-122.
 4. **Signed kill switch status (G-118).** Status responses are not signed. Needs a build-bound signing key. Record the result in G-118.
 5. **Gap between the kill switch release check and the connector call (G-122).** Narrowed, not closed. A trip between the two steps can still release one action. Needs a code change, which is not yet designed.

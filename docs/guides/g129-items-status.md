@@ -74,7 +74,7 @@ Optional variables: `BYPASS_PROBE_TARGET_NAME` and `BYPASS_PROBE_METHOD` (GET or
 **What the probe proves, and what it does not.** A `refused` result shows that one route refused one request with no
 approval. It does not show that every path to the system is closed. A business system needs its own check.
 
-Runbook: `docs/internal/runbooks/BYPASS-PROBE.md`.
+Runbook: operator runbook BYPASS-PROBE (private repository).
 
 ## How to run the probe by hand
 

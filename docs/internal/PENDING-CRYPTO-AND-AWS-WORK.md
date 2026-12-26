@@ -8,15 +8,15 @@
 
 ## 0. Where things stand
 
-| Item                                               | State                                                                 | Reference                                                    |
-| -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Phase 4, migration tests                           | Closed by owner decision D38                                          | `docs/ASSURANCE_DECISIONS.md`, `docs/CRYPTO_AGILITY_PLAN.md` |
-| Phase 6, CA-rotation runbook                       | Draft merged                                                          | PR #1000, `docs/internal/runbooks/DATABASE-CA-ROTATION.md`   |
-| Key-provider switch in `main.tf`                   | Draft merged, defaults to `local`, not applied                        | PR #1001, `infra/parmana-prod-api/main.tf`                   |
-| Stage 1 organization trail                         | Merged to `main` as a draft, not applied                              | PR #1002, `infra/parmana-org-trail/`                         |
-| AWS SSO runbook                                    | Committed on `claude/kms-only-production-signing` (`80a27843`), no PR | `docs/internal/runbooks/AWS-SSO-ACCESS.md`                   |
-| Boot guard in code (`PARMANA_REQUIRE_KMS_SIGNING`) | Not started                                                           | Section 6                                                    |
-| Production key provider                            | Confirmed by CloudTrail: production signs through KMS                 | Section 2                                                    |
+| Item                                               | State                                                                 | Reference                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Phase 4, migration tests                           | Closed by owner decision D38                                          | `docs/ASSURANCE_DECISIONS.md`, `docs/CRYPTO_AGILITY_PLAN.md`         |
+| Phase 6, CA-rotation runbook                       | Draft merged                                                          | PR #1000, operator runbook DATABASE-CA-ROTATION (private repository) |
+| Key-provider switch in `main.tf`                   | Draft merged, defaults to `local`, not applied                        | PR #1001, `infra/parmana-prod-api/main.tf`                           |
+| Stage 1 organization trail                         | Merged to `main` as a draft, not applied                              | PR #1002, `infra/parmana-org-trail/`                                 |
+| AWS SSO runbook                                    | Committed on `claude/kms-only-production-signing` (`80a27843`), no PR | operator runbook AWS-SSO-ACCESS (private repository)                 |
+| Boot guard in code (`PARMANA_REQUIRE_KMS_SIGNING`) | Not started                                                           | Section 6                                                            |
+| Production key provider                            | Confirmed by CloudTrail: production signs through KMS                 | Section 2                                                            |
 
 PR #1002 is on `main` at `9c8cd5e1`. Confirm in GitHub that it was merged by the owner, since this document was written from the branch history only.
 
@@ -185,7 +185,7 @@ PR #1002 is on `main` at `9c8cd5e1`. Confirm in GitHub that it was merged by the
 - `packages/api/src/startServer.ts`: call it before `assertSigningKeyMaterialConfigured()` (around line 88).
 - `packages/shared/src/config/Doctor.ts`: add a `checkKmsOnlySigning` check with the same rules, and warn in production when the flag is unset. Add `PARMANA_REQUIRE_KMS_SIGNING` to `KNOWN_PARMANA_SETTINGS`, or the Doctor reports it as a typo.
 - Tests: `packages/shared/tests/unit/kms-only-signing.test.ts`, covering each rule, the flag off, and a valid production configuration.
-- Documentation: add the variable to `docs/internal/runbooks/ENV-VARIABLE-REFERENCE.md`.
+- Documentation: add the variable to operator runbook ENV-VARIABLE-REFERENCE (private repository).
 
 **Verification**
 
@@ -236,7 +236,7 @@ PR #1002 is on `main` at `9c8cd5e1`. Confirm in GitHub that it was merged by the
    git grep -n "parmana-prod-api" -- docs infra scripts
    ```
 
-2. Update the references, notably `docs/internal/runbooks/DATABASE-CA-ROTATION.md` and `docs/internal/crypto/CRYPTO-INVENTORY.md` section 8.9.
+2. Update the references, notably operator runbook DATABASE-CA-ROTATION (private repository) and `docs/internal/crypto/CRYPTO-INVENTORY.md` section 8.9.
 3. Move the stack to `infra/archive/parmana-prod-api-apprunner/` with `git mv`, and add a README stating that it was never deployed in this account, why it was archived, and the date.
 4. Confirm the Dockerfile and `docker/rds/` are still used by Vercel or a local build. Keep them if they are.
 

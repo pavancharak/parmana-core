@@ -672,7 +672,7 @@ function checkKmsOnlySigning(
         name,
         level: "warn",
         message: `${name} is not set, so production may sign with local key files`,
-        fix: `Set ${name}=true once the production key provider is aws-kms. See docs/internal/runbooks/ENV-VARIABLE-REFERENCE.md`,
+        fix: `Set ${name}=true once the production key provider is aws-kms. See operator runbook ENV-VARIABLE-REFERENCE (private repository)`,
       });
     }
     return;
@@ -696,7 +696,7 @@ function checkKmsOnlySigning(
       name,
       level: "fail",
       message: violation,
-      fix: `Fix the configuration above, or unset ${name}. See docs/internal/runbooks/ENV-VARIABLE-REFERENCE.md`,
+      fix: `Fix the configuration above, or unset ${name}. See operator runbook ENV-VARIABLE-REFERENCE (private repository)`,
     });
   }
 }

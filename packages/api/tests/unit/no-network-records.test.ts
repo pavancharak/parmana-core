@@ -8,7 +8,7 @@ import { withTestApproval } from "../../../../test-support/approvals.js";
 
 /**
  * The server writes a signed record with no outbound network. Run inside a network namespace
- * with no outbound route (docs/internal/runbooks/NO-NETWORK-TEST.md). Executing a transaction
+ * with no outbound route (operator runbook NO-NETWORK-TEST (private repository)). Executing a transaction
  * must store its Execution Trust Record in this process, with a SHA-256 hash, and the record
  * must be readable back from this server.
  */

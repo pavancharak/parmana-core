@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The Node major version is set in four places: package.json `engines`, the
  * CI workflows, the Dockerfile base images, and the Vercel project setting
- * (which the repository cannot read; see docs/internal/runbooks/NODE-VERSION.md).
+ * (which the repository cannot read; see operator runbook NODE-VERSION (private repository)).
  * This suite fails when the repository's three places disagree, so a change
  * to one cannot land without the others. Moving to a new major version is a
  * deliberate change to all of them, with a test run on that version first.

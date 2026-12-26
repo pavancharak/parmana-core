@@ -2,7 +2,7 @@
 
 **Status:** Draft for maintainer review. Not approved. No code has been written.
 **Owner:** Pavan Charak (decision). Implementation: maintainers.
-**Related:** ADR-0017 decision 3 (kill switch probe), `docs/internal/runbooks/KEY-ROTATION.md` section 6, `docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md`.
+**Related:** ADR-0017 decision 3 (kill switch probe), operator runbook KEY-ROTATION (private repository) section 6, operator runbook KILL-SWITCH-OPERATIONS (private repository).
 
 ---
 

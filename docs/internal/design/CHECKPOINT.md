@@ -18,7 +18,7 @@ Last updated: 2026-11-17. Read this first when resuming.
   - `docs/internal/design/`: six documents (consolidated design and decisions, plan, policy v2 spec, governance console design, owner help guide, requirements-based design).
   - `packages/runtime/tests/unit/refund-amount-scenarios.test.ts`: scenario tests for a consistent but wrong amount. Two assert the current gap, two are todo.
   - `scripts/list-approval-refusals.mjs` and `tests/scripts/list-approval-refusals.test.ts`: a read-only lister for refusals that need a human approval. Tests pass against an in-process server only.
-  - `docs/internal/runbooks/APPROVAL-REFUSAL-LISTER.md`, with an index entry.
+  - operator runbook APPROVAL-REFUSAL-LISTER (private repository), with an index entry.
   - A formatting commit, after CI flagged Prettier issues on ten files.
 - The branch `claude/new-session-pox9jt` still exists and matches the merged work. Start new work from the latest `main`.
 
@@ -104,7 +104,7 @@ Scratchpad copies (sandbox only, may be cleared):
 Repository:
 
 - Design set: `docs/internal/design/`.
-- Lister: `scripts/list-approval-refusals.mjs`, its test, and `docs/internal/runbooks/APPROVAL-REFUSAL-LISTER.md`.
+- Lister: `scripts/list-approval-refusals.mjs`, its test, and operator runbook APPROVAL-REFUSAL-LISTER (private repository).
 - Scenario tests: `packages/runtime/tests/unit/refund-amount-scenarios.test.ts`.
 
 ## 4. Resume checklist

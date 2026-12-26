@@ -127,17 +127,17 @@ Read: [generate-api-key.ts](https://github.com/pavancharak/parmana-core/blob/mai
 ## E. Safety controls
 
 **Kill switch.** An operator control that stops new requests. A trip refuses requests that arrive after it. It does not recall an action already past the guard.
-Read: [KillSwitchService.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/api/src/killSwitch/KillSwitchService.ts), [killSwitchReleaseHook.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/api/src/killSwitch/killSwitchReleaseHook.ts), and [KILL-SWITCH-OPERATIONS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md).
+Read: [KillSwitchService.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/api/src/killSwitch/KillSwitchService.ts), [killSwitchReleaseHook.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/api/src/killSwitch/killSwitchReleaseHook.ts), and KILL-SWITCH-OPERATIONS.md (operator runbook KILL-SWITCH-OPERATIONS, kept in the private repository).
 
 **Two-person reset.** A kill switch reset needs two different operators in production (`KILL_SWITCH_RESET_NEEDS_SECOND_OPERATOR=true`).
 
 **Probe.** A scheduled check that sends a request while the kill switch is in place and records what happened.
 
 **Alert.** A message sent for each decision and each kill switch trip, to the URL in `ALERT_WEBHOOK_URL`. Best effort, with no queue.
-Read: [AlertSink.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/runtime/src/alerts/AlertSink.ts) and [ALERTS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/ALERTS.md).
+Read: [AlertSink.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/runtime/src/alerts/AlertSink.ts) and ALERTS.md (operator runbook ALERTS, kept in the private repository).
 
 **Incident export.** A complete export of signed records for a time window, with offline verification steps.
-Read: [INCIDENT-EXPORT.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/INCIDENT-EXPORT.md) and [trust-record-window-export.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/runtime/src/services/trust-record-window-export.ts).
+Read: INCIDENT-EXPORT.md (operator runbook INCIDENT-EXPORT, kept in the private repository) and [trust-record-window-export.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/runtime/src/services/trust-record-window-export.ts).
 
 **Audit chain.** Each caller's audit rows linked by hashes, so an edit or deletion is detectable. Deleting the newest row needs an external anchor.
 Read: [CallerAuditChainVerifier.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/crypto/src/CallerAuditChainVerifier.ts).
@@ -203,10 +203,10 @@ Read: [scripts/git-hooks/pre-commit](https://github.com/pavancharak/parmana-core
 Read: [CONTRIBUTING.md, "Commit requirements"](https://github.com/pavancharak/parmana-core/blob/main/CONTRIBUTING.md).
 
 **Signed commits (GPG).** `main` accepts only commits signed with GPG.
-Read: [SIGNING-COMMITS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/SIGNING-COMMITS.md).
+Read: SIGNING-COMMITS.md (operator runbook SIGNING-COMMITS, kept in the private repository).
 
 **Node 24.** The Node version both repositories require.
-Read: [NODE-VERSION.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/NODE-VERSION.md).
+Read: NODE-VERSION.md (operator runbook NODE-VERSION, kept in the private repository).
 
 **`npm ci`.** Installs the exact versions in the lockfile, and runs the `prepare` script that sets up the git hooks.
 
@@ -219,7 +219,7 @@ Read: [scripts/doctor.ts](https://github.com/pavancharak/parmana-core/blob/main/
 Read: [openapi/openapi.yaml](https://github.com/pavancharak/parmana-core/blob/main/openapi/openapi.yaml).
 
 **Vercel.** The hosting platform for the production API and the connector service.
-Read: [PRODUCTION-DEPLOY-AND-ROLLBACK.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md).
+Read: PRODUCTION-DEPLOY-AND-ROLLBACK.md (operator runbook PRODUCTION-DEPLOY-AND-ROLLBACK, kept in the private repository).
 
 **Redeploy.** Applies new environment values to the current build. A fresh build does not apply them.
 
@@ -238,13 +238,13 @@ Read: [PRODUCTION-DEPLOY-AND-ROLLBACK.md](https://github.com/pavancharak/parmana
 | A command fails               | The developer guide sent earlier (its troubleshooting table, section 9). Also [CONTRIBUTING.md](https://github.com/pavancharak/parmana-core/blob/main/CONTRIBUTING.md)                                                                                                                      |
 | A change is refused           | [pending-policy-changes.ts](https://github.com/pavancharak/parmana-core/blob/main/packages/api/src/routes/pending-policy-changes.ts) for approval refusals, and [connectors README, "Errors"](https://github.com/pavancharak/parmana-connectors/blob/main/README.md) for connector refusals |
 | A connector failed            | [connectors RUNBOOK.md](https://github.com/pavancharak/parmana-connectors/blob/main/RUNBOOK.md), "Recovering a release that was recorded but not confirmed"                                                                                                                                 |
-| Production deploy             | [PRODUCTION-DEPLOY-AND-ROLLBACK.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md)                                                                                                                                         |
+| Production deploy             | PRODUCTION-DEPLOY-AND-ROLLBACK.md (operator runbook PRODUCTION-DEPLOY-AND-ROLLBACK, kept in the private repository)                                                                                                                                                                         |
 | Whether a feature is built    | [CURRENT-STATE.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/project/CURRENT-STATE.md)                                                                                                                                                                            |
 | Whether a claim is true       | [CLAIMS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/CLAIMS.md), then its evidence                                                                                                                                                                               |
 | What is still open            | [VERIFICATION-GAPS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/VERIFICATION-GAPS.md) and [OPEN-ITEMS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/OPEN-ITEMS.md)                                                                     |
 | Why a decision was made       | [DECISIONS.md](https://github.com/pavancharak/parmana-core/blob/main/DECISIONS.md) and [docs/internal/adr/](https://github.com/pavancharak/parmana-core/tree/main/docs/internal/adr)                                                                                                        |
 | A setting is missing or wrong | [environment-variables.mdx](https://github.com/pavancharak/parmana-core/blob/main/docs/site/deployment/environment-variables.mdx), or `npm run doctor`                                                                                                                                      |
-| An incident needs records     | [INCIDENT-EXPORT.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/INCIDENT-EXPORT.md)                                                                                                                                                                       |
+| An incident needs records     | INCIDENT-EXPORT.md (operator runbook INCIDENT-EXPORT, kept in the private repository)                                                                                                                                                                                                       |
 | Security concern              | [SECURITY.md](https://github.com/pavancharak/parmana-core/blob/main/SECURITY.md). Report privately, not as a public issue                                                                                                                                                                   |
 
 ## See also (parmana-guide)

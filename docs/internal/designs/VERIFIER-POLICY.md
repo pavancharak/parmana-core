@@ -2,7 +2,7 @@
 
 Status: **proposed.** No code is written. The owner decides the open questions in section 7 before implementation. **Decided 2026-12-11 (D41):** phase 1 is hybrid from the first record. Question 3 is closed.
 
-Related: `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` (CRYPTO-D1); `docs/internal/designs/POST-QUANTUM-MODE.md` (decision 1: ML-DSA-only signing is required); ADR-0016 (schema version 3); `docs/internal/runbooks/DOCTOR.md`.
+Related: `docs/internal/decisions/DECISION-CRYPTO-MODE-DEFAULT.md` (CRYPTO-D1); `docs/internal/designs/POST-QUANTUM-MODE.md` (decision 1: ML-DSA-only signing is required); ADR-0016 (schema version 3); operator runbook DOCTOR (private repository).
 
 ---
 

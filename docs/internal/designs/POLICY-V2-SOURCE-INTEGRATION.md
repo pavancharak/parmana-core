@@ -2,7 +2,7 @@
 
 Status: reference draft. Written from the code as it is on `main`, with assumptions marked **[ASSUMED]**. Each assumption must be confirmed or replaced by the owner before the design is built or any capability is enabled. Do not treat an assumption as a decision.
 
-Related: `docs/internal/runbooks/POLICY-V2-ENABLEMENT.md` (how a capability is enabled), and the policy version 2 guide on the docs site.
+Related: operator runbook POLICY-V2-ENABLEMENT (private repository) (how a capability is enabled), and the policy version 2 guide on the docs site.
 
 ## 1. Purpose
 

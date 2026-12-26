@@ -5,7 +5,7 @@ fix). Every test in section 5 is now automated or run, except test 13 with the r
 has not run. Two owner questions remain open (section 8). This document records the problem, the state before the change,
 the decisions and what was built, the tests and what they show, and what is still open.
 
-Related: `docs/internal/runbooks/INTEGRATION-TESTS.md`, sections 2 and 3a; `docs/internal/handovers/G-143-sandbox-2026-11.md`;
+Related: operator runbook INTEGRATION-TESTS (private repository), sections 2 and 3a; `docs/internal/handovers/G-143-sandbox-2026-11.md`;
 PR #526 (sandbox test setup), PR #531 (this design), PR #532, PR #533 and PR #535 (implementation), PR #534 (status).
 
 Project IDs are written as placeholders in this document: `<production project ID>` and `<sandbox project ID>`. The real

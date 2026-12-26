@@ -19,4 +19,4 @@ Store the secondary key with `scripts/store-secondary-key.mjs`. Don't store keys
 
 ## Record
 
-The run that created and checked this stack is in `docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md`. Keep this folder and `infra/parmana-prod-signing/main.tf` in step: when one changes, make the same change to the other.
+The run that created and checked this stack is in operator runbook TEST-ACCOUNT-SECRET-CHECK (private repository). Keep this folder and `infra/parmana-prod-signing/main.tf` in step: when one changes, make the same change to the other.

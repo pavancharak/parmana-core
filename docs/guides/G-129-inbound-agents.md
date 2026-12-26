@@ -91,7 +91,7 @@ Exit codes: `0` nothing configured, or the route refused the request; `1` a conf
 Secrets for the scheduled workflow: `BYPASS_PROBE_TARGET_URL` and `BYPASS_PROBE_SIGNING_KEY_PEM`. Optional variables:
 `BYPASS_PROBE_TARGET_NAME`, `BYPASS_PROBE_METHOD`.
 
-Full runbook: [BYPASS-PROBE.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/BYPASS-PROBE.md).
+Full runbook: BYPASS-PROBE.md (operator runbook BYPASS-PROBE, kept in the private repository).
 
 ## 6. Links
 
@@ -115,7 +115,7 @@ Full runbook: [BYPASS-PROBE.md](https://github.com/pavancharak/parmana-core/blob
 
 - [VERIFICATION-GAPS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/VERIFICATION-GAPS.md), G-129, G-142, G-143, G-144, G-146
 - [CLAIMS.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/CLAIMS.md), claims 3.30 to 3.32 (inbound check, records, decide step)
-- [BYPASS-PROBE.md](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/BYPASS-PROBE.md) (PR #519)
+- BYPASS-PROBE.md (operator runbook BYPASS-PROBE, kept in the private repository) (PR #519)
 - [Inbound checks, public page](https://github.com/pavancharak/parmana-core/blob/main/docs/site/security/inbound-checks.mdx)
 - [Inbound guide](https://github.com/pavancharak/parmana-core/blob/main/docs/guides/inbound-agent-checks.md)
 

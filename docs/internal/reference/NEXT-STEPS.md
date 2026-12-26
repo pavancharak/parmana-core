@@ -77,7 +77,7 @@ Work through the steps in order. Do not start a step until the one before it is 
 ## Where to find everything
 
 - `docs/internal/reference/README.md`: the index of the reference documents.
-- `docs/internal/runbooks/POLICY-V2-ENABLEMENT.md`: how a capability is enabled.
-- `docs/internal/runbooks/CRM-READ-ENABLEMENT.md`: enabling `crm:read`.
+- operator runbook POLICY-V2-ENABLEMENT (private repository): how a capability is enabled.
+- operator runbook CRM-READ-ENABLEMENT (private repository): enabling `crm:read`.
 - `docs/internal/designs/POLICY-V2-SOURCE-INTEGRATION.md`: the source design.
 - `docs/internal/designs/ERP-INVOICE-PAY-SOURCE-BUILD.md`: the source build guide.

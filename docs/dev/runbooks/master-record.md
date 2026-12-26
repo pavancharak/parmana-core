@@ -17,16 +17,16 @@ tokens are not recorded here and must never be added.
 
 ## 2. Documents in the repository
 
-| Path                                                      | Purpose                                                                                                                       |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `docs/dev/runbooks/per-environment-signing-key.md`        | Runbook: what was done and why, steps to repeat, checks, troubleshooting, open items, security notes, known issues, decisions |
-| `docs/dev/runbooks/commands-and-policies.md`              | Every command run in order, each policy's JSON, what the setup enables now and next                                           |
-| `docs/dev/runbooks/status-per-environment-signing-key.md` | Current state, verified and unverified items, open actions with owners                                                        |
-| `docs/site/deployment/environment-variables.mdx`          | Reference row for `PARMANA_SIGNING_KEY_ID`                                                                                    |
-| `docs/site/deployment/per-environment-signing-keys.mdx`   | Public page: what the setting enables and how to set it up                                                                    |
-| `.env.example`                                            | Commented `PARMANA_SIGNING_KEY_ID` entry                                                                                      |
-| `infra/parmana-prod-signing/`                             | Terraform (`main.tf`, `prod.tfvars`, `.terraform.lock.hcl`), `create-signing-key.ps1`, `README.md`, `.gitignore`              |
-| `.prettierignore`                                         | Excludes local Terraform providers and state from Prettier                                                                    |
+| Path                                                                               | Purpose                                                                                                                       |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `docs/dev/operator runbook per-environment-signing-key (private repository)        | Runbook: what was done and why, steps to repeat, checks, troubleshooting, open items, security notes, known issues, decisions |
+| `docs/dev/operator runbook commands-and-policies (private repository)              | Every command run in order, each policy's JSON, what the setup enables now and next                                           |
+| `docs/dev/operator runbook status-per-environment-signing-key (private repository) | Current state, verified and unverified items, open actions with owners                                                        |
+| `docs/site/deployment/environment-variables.mdx`                                   | Reference row for `PARMANA_SIGNING_KEY_ID`                                                                                    |
+| `docs/site/deployment/per-environment-signing-keys.mdx`                            | Public page: what the setting enables and how to set it up                                                                    |
+| `.env.example`                                                                     | Commented `PARMANA_SIGNING_KEY_ID` entry                                                                                      |
+| `infra/parmana-prod-signing/`                                                      | Terraform (`main.tf`, `prod.tfvars`, `.terraform.lock.hcl`), `create-signing-key.ps1`, `README.md`, `.gitignore`              |
+| `.prettierignore`                                                                  | Excludes local Terraform providers and state from Prettier                                                                    |
 
 Not in the repository, kept in the working sandbox only: testing report (published as an artifact, see section 6), claims check, and the build-order patch.
 
@@ -55,7 +55,7 @@ Local files written during testing (sandbox only, not committed): drill signing 
 | Test policy            | `parmana-prod-signing-test`                                    | Still exists; to be deleted                                                      | Test                            |
 | Other alias            | `alias/parmana-ed25519-signer`                                 | Not ours; left untouched                                                         | Pre-existing                    |
 
-Policy text for each is in `docs/dev/runbooks/commands-and-policies.md`.
+Policy text for each is in `docs/dev/operator runbook commands-and-policies (private repository).
 
 ## 5. Vercel and deployments
 

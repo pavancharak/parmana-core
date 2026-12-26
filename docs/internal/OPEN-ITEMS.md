@@ -26,14 +26,14 @@ The ceremony replaces the live `PARMANA_API_KEYS` list and removes two callers: 
 
 - [ ] Mamta generates a new step-up key on her own machine.
 - [ ] Decide how to handle the kill-switch drill (section 13.2), since its demo key is removed.
-- [ ] Run the steps in `docs/internal/runbooks/CEREMONY-FIVE-PEOPLE.md`, sections 5 to 11.
+- [ ] Run the steps in operator runbook CEREMONY-FIVE-PEOPLE (private repository), sections 5 to 11.
 - [ ] Record the removals and the drill decision in the ceremony log (section 15).
 
 ## Razorpay (superseded)
 
 The Razorpay connector was removed from this repository on 2026-08-12. The items below are kept as history. Any future registration of a Razorpay endpoint would go through the external connector path (ADR-0013), not through core.
 
-- [ ] **Confirm the registration mechanism with Mamta.** Ask whether a registration is the policy approval in `docs/internal/runbooks/POLICY-CHANGE-APPROVAL.md`, or a different process through `/external-connectors/changes`. Nothing else starts until she agrees.
+- [ ] **Confirm the registration mechanism with Mamta.** Ask whether a registration is the policy approval in operator runbook POLICY-CHANGE-APPROVAL (private repository), or a different process through `/external-connectors/changes`. Nothing else starts until she agrees.
 - [ ] **Decide who registers Razorpay.** The runbook lists this as open.
 - [ ] **Run the preview test:** redeploy the preview on Vercel, then follow the local core steps in the connectors `RESUME.md`. The Vercel daily limit may have reset since 30 October.
 - [ ] **Register Razorpay only,** after the mechanism is confirmed and the preview test passes. Mamta approves the registration.

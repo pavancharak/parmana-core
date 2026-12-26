@@ -18,7 +18,7 @@ export function assertProbeKeyEntry(entries: readonly ApiKeyEntry[]): void {
   if (probe === undefined) {
     throw new Error(
       `PARMANA_API_KEYS has no "${PROBE_CALLER_ID}" entry, so the kill switch probe cannot run. ` +
-        "Add the probe key as described in docs/internal/runbooks/KEY-ROTATION.md, section 6.",
+        "Add the probe key as described in operator runbook KEY-ROTATION (private repository), section 6.",
     );
   }
   const capabilities = probe.allowedCapabilities ?? [];

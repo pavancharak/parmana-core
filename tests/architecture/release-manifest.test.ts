@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Every release publishes every package in .github/release/release-manifest.json,
  * at the manifest's version. This test fails when the manifest, the package
- * versions, the release workflow or the release runbook disagree, so a release
+ * versions or the release workflow disagree, so a release
  * cannot quietly leave an SDK out.
  */
 
@@ -38,10 +38,6 @@ const workflow = [
 ]
   .map((file) => readFileSync(file, "utf8"))
   .join("\n");
-const runbook = readFileSync(
-  join(repoRoot, "docs", "internal", "runbooks", "RELEASE-ALL-PACKAGES.md"),
-  "utf8",
-);
 
 /** npm package name -> the directory, relative to the repo root, holding its package.json. */
 function npmDirectories(): Map<string, string> {
@@ -92,13 +88,6 @@ describe("release manifest", () => {
     const dir = directories.get(name) as string;
     expect(workflow).toContain(`--workspace=${dir}`);
   });
-
-  it.each([...manifest.npm, ...manifest.pypi, ...manifest.verifier])(
-    "%s is named in the release runbook",
-    (name) => {
-      expect(runbook).toContain(`\`${name}\``);
-    },
-  );
 
   it.each(manifest.pypi)("%s (Python) is at the manifest version", (name) => {
     const dir = PYTHON_DIRECTORIES[name];

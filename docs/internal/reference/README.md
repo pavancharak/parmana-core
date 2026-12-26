@@ -20,4 +20,4 @@
 | 12  | `12-change-record-template.md`         | Recording each production change       | None                   |
 | 13  | `13-integrator-guide.md`               | Callers of the API                     | Capabilities enabled   |
 
-Related runbooks and designs are in `docs/internal/runbooks/` and `docs/internal/designs/`.
+Operator runbooks are in the private repository. Designs are in `docs/internal/designs/`.
