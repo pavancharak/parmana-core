@@ -101,3 +101,39 @@ Each criterion has an ID, a statement, how it is checked, and the evidence it pr
 1. Accept the layer order, or change it.
 2. Confirm which criteria are blocking for a first customer, and which can wait.
 3. Name the owner for each layer, so every criterion has someone who runs it.
+
+---
+
+## Connector gap check (2026-12-26)
+
+Checked against `pavancharak/parmana-connectors` at commit `842fa07` (main), cloned and tested in a sandbox. Nothing in the connectors repo was changed.
+
+### What was run
+
+- `npm ci` and `npm test` in the connectors repo: **27 test files passed, 3 skipped; 361 tests passed, 13 skipped.**
+- Skipped by design when no database URL is set: `tests/service/nonce-store.postgres.test.ts`, `tests/service/release-ledger.postgres.test.ts`.
+- Skipped unless live mode is on: `tests/connectors/github/github-live.test.ts`.
+
+### Results against the connector criteria
+
+| ID   | Result                                                                                                                  | Evidence                                            |
+| ---- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| N-01 | **Partly met.** The offline suite passes, but the two Postgres tests and the GitHub live test did not run here.         | Test output above.                                  |
+| N-02 | Not checked in this pass.                                                                                               | Needs a credential isolation test per connector.    |
+| N-03 | **Not met for two connectors.** Slack and GitHub can repeat an action if they are called twice.                         | README "Open items before any connector goes live". |
+| N-04 | **Not met.** No connector has run against a live business system. Razorpay passed in test mode only.                    | README "Where things stand".                        |
+| K-05 | **Not met.** The connectors pin `@parmana/sdk` and `@parmana/crypto` at **6.0.4**. Current core packages are **6.0.6**. | `package.json` in both repos.                       |
+
+### Other gaps
+
+- **Connector status by name** (README table): Razorpay is test mode only. Paytm is staging only. Slack and HubSpot have not run against a live system. GitHub's live tests passed on 2026-11-24 against a test repository, and its public endpoint serves merge only. Zerodha is paper only, with no live mode. Zoho Books has been built for the India data centre but not run against a live organization.
+- **Zoho Books:** it does not check the target of an invoice before creating it, and it has no duplicate check beyond the go-ahead record and the reference number. Core has no rule for it yet.
+- **Connector list mismatch:** the README's `PARMANA_CONNECTOR` line lists six names (github, hubspot, paytm, razorpay, slack, zoho), but the connectors table and `src/connectors` include Zerodha as well. Confirm whether Zerodha is in scope.
+- **Live money is off.** Live keys are refused unless `PARMANA_ALLOW_LIVE_KEYS=true` is set.
+- **Core has five connectors not yet moved out:** Razorpay, GitHub, HubSpot and Slack still need their setup in core.
+
+### What this changes in the draft
+
+- N-01 needs the Postgres and live tests run in CI or against a real database before it can be called met.
+- K-05 needs the pin moved to the current core, or a documented reason to stay on 6.0.4.
+- Razorpay (N-04) is the first live candidate, through the G-5 run.
