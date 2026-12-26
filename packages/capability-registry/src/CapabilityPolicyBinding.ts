@@ -87,12 +87,12 @@ export const CANONICAL_CAPABILITY_POLICY_BINDINGS: ReadonlyMap<
   // Every capability needs a signed human approval, reads included
   // (PolicyValidator.validateEveryApprovalNeedsSignedApproval). A read
   // keeps its own policy so its approval is scoped to what it reads.
-  // Refund: every approval is a signed human approval (refund-authorization 2.0.0 has no
+  // Refund: every approval is a signed human approval (refund-authorization 2.1.0 has no
   // automatic tier, so it passes G-77). Acceptance criteria AC-09 and AC-16.
   //
   [
     "payments:refund",
-    { name: "refund-authorization", version: "2.0.0", schemaVersion: "1.0.0" },
+    { name: "refund-authorization", version: "2.1.0", schemaVersion: "1.0.0" },
   ],
 ]);
 
