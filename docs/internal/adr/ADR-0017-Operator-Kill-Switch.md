@@ -1,5 +1,7 @@
 # ADR-0017: Operator kill switch with a fresh, repeatable shutdown check
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 **Status:** Decisions accepted on 2026-10-20. First slice built on branch `feat/kill-switch` (not merged): guard, trip, reset and status, with a durable Postgres store (step 1). Not signed, not deployed.
 
 **Relates to:** `docs/site/security/regulation-mapping.mdx` (row "Draft MRM guidance, kill switch"); `docs/internal/VERIFICATION-GAPS.md` G-122; `docs/internal/REMAINING-WORK.md` section B.

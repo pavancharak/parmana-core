@@ -1,5 +1,7 @@
 # 2.58 An Operator Can Stop All Execution, and the Stop Survives Restarts
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 Source: CLAIMS.md (commit d1d63c6), lines 839-872.
 
 ## Exact claim text

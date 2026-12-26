@@ -1,5 +1,7 @@
 # ADR-0016: Sign the whole Execution Trust Record under schema version 3
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 **Status:** Accepted on 2026-10-19 (design). Steps 1-3 implemented on `claude/parmana-repo-separation-svz6oz` (v3 behind `HYBRID_SCHEMA_VERSION`, default 2). v3 issuance gated, see "Issuance gate" below.
 
 **Date:** Proposed 2026-10-19.

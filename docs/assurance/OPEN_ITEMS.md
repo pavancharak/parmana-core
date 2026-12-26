@@ -1,5 +1,7 @@
 # Open items register
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 **Status:** Current as of 11 December 2026. D29 (signature envelope) is decided in part, and versions 2 and 3 of the authorization, approval, step-up and source envelopes are on `main` (steps 1 to 8); the rest is in `docs/assurance/D29-DRAFT.md`. D35 (determinism boundary) is decided; its implementation is open. Earlier: 6 December 2026. D33 (standing principles for execution integrity) is decided and implementation has started: item 4 is implemented on `claude/d33-implementation`, see the table in section 3 and `docs/assurance/D33-IMPLEMENTATION.md`. Earlier: 4 December 2026. Release rows added: the release workflow publishes npm, and PyPI is still manual (PR #888). Earlier: 3 December 2026 (D28 closed the D24 item; D29 and receipts schema opened). Earlier: test account run recorded 21 November; outcome-store and gateway wiring review 27 November, see ASSURANCE_RESULTS.md. Update it when an item closes or a new one is found.
 **Owner:** Pavan Charak, unless a row says otherwise.
 

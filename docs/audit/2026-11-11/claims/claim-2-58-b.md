@@ -1,5 +1,7 @@
 # 2.58 Signing Keys Are Loaded From a Secret Manager at Startup, Not From an Environment Variable (Scoped, 2026-11-07)
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 Source: CLAIMS.md (commit d1d63c6), lines 1522-1532.
 
 ## Exact claim text
