@@ -228,3 +228,13 @@ Dated note. The entries above are not rewritten.
   - `/openapi.yaml` contains the "Alias names" paragraph and the 400 "not a valid key name" response, with the `keyId has an invalid format` example.
   - `GET /keys/alias%2Fparmana-prod` still returns 200.
 - **Open item from the 2026-12-26 update:** resolved. The OpenAPI document now lists the alias form.
+
+## Update: Vercel claude/* glob check (2026-12-26)
+
+Dated note. The entries above are not rewritten.
+
+- **Setting:** `vercel.json` sets `"git": {"deploymentEnabled": {"claude/*": false}}` (PR #1096, merged as `8895e29`).
+- **Evidence:** commit `6ea55c4` on `claude/openapi-alias-form` changed `openapi/`, so the `ignoreCommand` would not skip it. It produced no Vercel deployment. Its only preview was a Mintlify preview on `staging - docs/site`, created by `mintlify[bot]`.
+- **Not used as evidence:** commit `b42cb44` on `claude/deploy-check-runbook` changed only a `.md` file, which the `ignoreCommand` skips. Its absence of a deployment does not test the glob.
+- **Not checked:** the Vercel dashboard. The Vercel host is blocked from this session, so the result rests on GitHub deployment records.
+- **Not changed:** Mintlify still creates previews for `claude/*` branches. That is a separate system and is not covered by `vercel.json`.
