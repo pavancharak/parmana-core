@@ -2,7 +2,17 @@
   "buildCommand": "npm run openapi && node node_modules/typescript7/bin/tsc -b",
   "installCommand": "npm install --include=dev",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs/internal' ':(exclude)*.md' && exit 0 || exit 1",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
   "functions": {
     "api/index.ts": {
       "includeFiles": "{openapi/**,policies/**,node_modules/swagger-ui-dist/**,typescript/package.json,python/pyproject.toml,packages/connector-sdk/package.json,python-connector-sdk/pyproject.toml,docs/site/parmana-handbook.pdf,docs/site/vendor/redoc/**}"
