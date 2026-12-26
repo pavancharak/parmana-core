@@ -1,0 +1,43 @@
+name: Portal is up to date
+
+# The developer portal in docs/portal/ is generated from docs/developer-portal/.
+# This fails when the committed portal differs from what the build produces, so a
+# source change cannot leave the published portal stale.
+
+on:
+  pull_request:
+    paths:
+      - "docs/developer-portal/**"
+      - "docs/portal/**"
+      - ".github/workflows/portal-up-to-date.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/developer-portal/**"
+      - "docs/portal/**"
+
+permissions:
+  contents: read
+
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build the portal
+        run: node docs/developer-portal/tools/build-portal.mjs
+
+      - name: Fail if the committed portal differs from the build
+        run: |
+          if ! git diff --exit-code -- docs/portal; then
+            echo "docs/portal is stale. Run: node docs/developer-portal/tools/build-portal.mjs, then commit the result."
+            exit 1
+          fi
+          echo "docs/portal matches the build."
