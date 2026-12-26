@@ -157,3 +157,13 @@ Checked against `parmana-core` at `6e694ab` (main) and `parmana-docs` at `22dd1c
 
 - O-03 needs the three inbound routes added to the OpenAPI document. This is a documentation change in the API contract, so it should go through a PR and be checked against the running routes, not edited by hand here.
 - O-02 needs a check of every documented command by running it. The `log verify` name must be confirmed before the docs are changed.
+
+---
+
+## Update: O-03 (2026-12-26)
+
+Dated note. The entry above is not rewritten.
+
+- **O-03 is now partly met.** PR #1095 (merged as `c59330b` on `main`) adds the three inbound refund routes, and the redeem route, to `openapi/openapi.yaml`. The inbound operations now have request fields, status codes, and response examples drawn from `packages/api/src/routes/inbound-*.ts`. The architecture tests and the route-parity test pass, and the preflight passed in full (610 files, 5,686 tests).
+- **Not yet met.** The criterion asks that the reference match the running API. The match checked here is between the spec and the code, not the live deployment. The live check needs a request to `parmana-api-real.vercel.app` with a partner key, which has not been run.
+- **Other OpenAPI gaps are not re-checked.** The earlier path comparison was noisy, so it does not settle whether any other route is missing from the spec.
