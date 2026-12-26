@@ -151,3 +151,39 @@ Do not include keys or secrets.
 | `No matching public key`            | Do not refund. Send the JWKS output to the owner.                                         |
 | Razorpay refund fails               | Parmana is not told. Check the dashboard before running again.                            |
 | Outcome report fails after a refund | Do not run again. Record the refund ID and the Parmana error, and send both to the owner. |
+
+---
+
+## Acceptance criteria
+
+Each criterion is checkable. A step is done only when every criterion for it is true and recorded.
+
+| Step | Criterion                                    | How to check                                                                                                                |
+| ---- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 0    | The code run is the merged code.             | Record the `main` commit SHA used. `git log -1 --format=%H origin/main` matches the SHA recorded.                           |
+| 1    | The live key is published.                   | JWKS returns a `keyId` of `alias/parmana-prod` with `algorithm` `ed25519`.                                                  |
+| 2    | The decision is approved and verifies.       | `HTTP 201`, `outcome: approved`, and all five checks `true`. Output ends with `Stopping before the refund`.                 |
+| 3    | One live refund exists and is reported once. | Razorpay returns a `rfnd_...` ID with a 2xx status. The outcome report returns `HTTP 201` and an outcome ID.                |
+| 4    | The refund is in the business system.        | The Razorpay live dashboard lists the refund with the same amount. The date of the check is recorded.                       |
+| 5    | The evidence record is complete.             | All six fields are filled in with real values, with no placeholders and no secrets. The offline result is `pass` or `fail`. |
+
+## Requirements check
+
+Checked against `docs/ACCEPTANCE_CRITERIA.md` on `main`: the G-5 row, AC-20, and the exit criteria in `G5_VALIDATION_PLAN.md`.
+
+| Requirement                                        | Met by this runbook?                                                                            | Status                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| G-5: a real business workflow completes            | Yes, once Steps 3 and 4 are done for real.                                                      | Not yet run.                                      |
+| G-5: an independent reviewer verifies the evidence | **No.** The reviewer is the owner, recorded as not independent. The runbook cannot change that. | Not met. Needs an owner decision on the reviewer. |
+| AC-20: a dated plan                                | **No.** The plan's date and target completion date are still placeholders.                      | Not met. Owner to set both dates.                 |
+| AC-20: a named workflow and reviewer               | Workflow: yes. Reviewer: no (see above).                                                        | Partly met.                                       |
+| Plan exit: run completed within the target date    | Cannot be checked while the target date is unset.                                               | Blocked on the owner's date.                      |
+| Plan exit: reviewer's signed evidence statement    | The evidence record has a "Verified by" line, but the owner is not independent.                 | Not met.                                          |
+| AC-17: owner signs G-5                             | Blocked until G-5 is met.                                                                       | Blocked.                                          |
+
+**Conclusion.** The runbook meets the requirements for producing evidence: it has a decision check, a refund, a recorded outcome, and an evidence record. It does not, by itself, meet G-5 or AC-20. Two things block it: an independent reviewer, which is an owner decision, and the plan's dates, which are unset.
+
+Owner decisions needed to close the gap:
+
+1. Name an independent reviewer for the evidence, or accept that G-5 stays Not met after the run.
+2. Set the plan date and target completion date in `G5_VALIDATION_PLAN.md`.
