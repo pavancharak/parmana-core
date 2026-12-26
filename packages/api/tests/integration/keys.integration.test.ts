@@ -76,6 +76,37 @@ describe("Public-key discovery (HTTP boundary)", () => {
     },
   );
 
+  it("GET /keys/alias%2F<name> accepts the alias form that the JWKS lists", async () => {
+    const app = await buildApp();
+
+    // The alias is valid, so the route looks it up. It is not configured in this test
+    // deployment, so the answer is 404 for the alias itself, not 400 for the format.
+    const response = await request(app).get("/keys/alias%2Fdoes-not-exist");
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe("Key not found: alias/does-not-exist");
+  });
+
+  it("GET /keys/alias%2Faws%2F... refuses a reserved AWS alias as a bad format, before the provider", async () => {
+    const app = await buildApp();
+
+    // The name has two slashes, so the format rule refuses it. It never reaches the provider.
+    const response = await request(app).get("/keys/alias%2Faws%2Fmanaged");
+
+    expect(response.status).toBe(400);
+  });
+
+  it.each(["alias%2F..%2F..%2Fetc", "alias%2F..%2Fx", "x%2Fy"])(
+    "GET /keys/:keyId still answers 400 for a path outside an alias (%s)",
+    async (keyId) => {
+      const app = await buildApp();
+
+      const response = await request(app).get(`/keys/${keyId}`);
+
+      expect(response.status).toBe(400);
+    },
+  );
+
   it("GET /.well-known/jwks.json lists every available key, including 'default'", async () => {
     const app = await buildApp();
 
