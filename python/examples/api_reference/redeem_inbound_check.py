@@ -1,4 +1,5 @@
-# Redeem an approved check once, before acting on it. DECISION_ID is the decisionId from the check.
+# Redeem an approved check once, before acting on it.
+# DECISION_ID is the decisionId from the check.
 import json
 import os
 import urllib.parse
