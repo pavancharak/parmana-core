@@ -94,7 +94,7 @@ Each criterion has an ID, a statement, how it is checked, and the evidence it pr
 - Layer 4 lists connectors generally. The concrete list of published connectors and their conformance tests has not been checked against `parmana-connectors`.
 - Layer 3 has not been checked against the published SDK and CLI packages in this draft. The criteria assume the names in `packages/connector-sdk` and `packages/cli`.
 - O-02 and O-03 need the `parmana-docs` and `openapi` contents checked before they can be run.
-- F-02 requires an empty-database run that is not yet in CI.
+- F-02: corrected 2026-12-26. CI already runs the suite on a fresh Postgres 16, applies all migrations, and sets `PARMANA_REQUIRE_DATABASE=1` (`ci.yml`, lines 25 to 177). This gap is closed.
 
 ## Decisions needed
 
@@ -137,3 +137,23 @@ Checked against `pavancharak/parmana-connectors` at commit `842fa07` (main), clo
 - N-01 needs the Postgres and live tests run in CI or against a real database before it can be called met.
 - K-05 needs the pin moved to the current core, or a documented reason to stay on 6.0.4.
 - Razorpay (N-04) is the first live candidate, through the G-5 run.
+
+---
+
+## Core and docs gap check (2026-12-26)
+
+Checked against `parmana-core` at `6e694ab` (main) and `parmana-docs` at `22dd1c0`. Nothing was changed in either repo.
+
+| ID                  | Result                                                                                                                                                                                                                               | Evidence                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| F-02                | **Met in CI.** Fresh Postgres 16, all migrations applied, `PARMANA_REQUIRE_DATABASE=1`.                                                                                                                                              | `.github/workflows/ci.yml` lines 25 to 177.                         |
+| K-01                | **Example exists.** `examples/07-inbound-refund-flow/run.ts`. Not run in this check.                                                                                                                                                 | File listing.                                                       |
+| SDK and CLI names   | **Confirmed.** `@parmana/connector-sdk` and `@parmana/cli` exist.                                                                                                                                                                    | `packages/connector-sdk/package.json`, `packages/cli/package.json`. |
+| O-03                | **Not met.** The inbound refund routes (`/v1/inbound/decisions`, `/v1/inbound/outcomes`, `/v1/inbound/checks`) are registered in `packages/api/src/app.ts` but are **absent from `openapi/openapi.yaml`** (0 mentions of "inbound"). | `grep -c inbound openapi/openapi.yaml` returns 0.                   |
+| O-02                | **Partly met.** Public inbound pages exist (`commands/api-inbound-decision-request.mdx`, `commands/api-inbound-outcome-report.mdx`). Only one `parmana-ops` command appears in the docs repo, and it is `parmana-ops log verify`.    | Grep of `parmana-docs`.                                             |
+| O-02 (command name) | **Mismatch to confirm.** The ADR (`ADR-0023`) names `parmana-ops log verify`. Core's script is `policy-log:verify`. A grep of `packages/cli/src` for a `log` command found none. Not yet confirmed by running the CLI.               | `package.json` line 60; `packages/cli/src`.                         |
+
+### What this changes
+
+- O-03 needs the three inbound routes added to the OpenAPI document. This is a documentation change in the API contract, so it should go through a PR and be checked against the running routes, not edited by hand here.
+- O-02 needs a check of every documented command by running it. The `log verify` name must be confirmed before the docs are changed.
