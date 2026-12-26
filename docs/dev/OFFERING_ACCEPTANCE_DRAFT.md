@@ -217,3 +217,14 @@ Dated note. The entries above are not rewritten.
 - **Open item:** the OpenAPI document does not yet list the alias form.
 
 The open finding about the key ID mismatch is resolved. Signed decisions still carry no key ID, so signature checks were never affected.
+
+## Update: alias form is in the live OpenAPI spec (2026-12-26)
+
+Dated note. The entries above are not rewritten.
+
+- **Change:** PR #1099 (merged as `34b5df8`) documents the alias form of `GET /keys/{keyId}` and the 400 response.
+- **Deploy:** the production deploy of `34b5df8` succeeded at 06:53:49 UTC.
+- **Checks against the live API:**
+  - `/openapi.yaml` contains the "Alias names" paragraph and the 400 "not a valid key name" response, with the `keyId has an invalid format` example.
+  - `GET /keys/alias%2Fparmana-prod` still returns 200.
+- **Open item from the 2026-12-26 update:** resolved. The OpenAPI document now lists the alias form.
