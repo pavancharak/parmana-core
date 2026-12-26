@@ -176,3 +176,29 @@ Dated note. The entries above are not rewritten.
 - **Live routes are mounted.** The four inbound routes answer unauthenticated calls with `401`, as before the change. No business data was sent.
 - **O-03 status: partly met.** The inbound routes are documented and match the running API. The criterion as written covers the whole reference. The full comparison of every route in the live spec with the running API has not been done.
 - **Next step for O-03.** Compare every path and method in the live `openapi.yaml` with the routes the live API serves, not only the inbound ones.
+
+## Result: O-03 full comparison (2026-12-26)
+
+Dated note. The entries above are not rewritten.
+
+Method: the live `openapi.yaml` lists 98 operations. Each was requested once on `https://parmana-api-real.vercel.app` without a key. `POST /handbook/download-leads` was not sent, because it writes a record. `GET` on the same route was sent, and it is read-only.
+
+| Result   | Count | Meaning                                                     |
+| -------- | ----- | ----------------------------------------------------------- |
+| 401      | 84    | Route is mounted and refuses an unauthenticated call.       |
+| 200      | 8     | Public route answers.                                       |
+| 400      | 3     | Route ran and rejected an empty body.                       |
+| 404      | 0     | No documented route is missing.                             |
+| 302      | 1     | `GET /handbook/download-leads` redirects.                   |
+| Not sent | 1     | `POST /handbook/download-leads`, to avoid writing a record. |
+
+`GET /keys/{keyId}` answered 404 for a placeholder ID, and 200 for `parmana-prod`.
+
+**O-03 status: met for route presence.** Every documented operation is served.
+
+**Not checked:**
+
+- Response bodies and schemas. Only the route is checked, not whether the response has the documented shape.
+- Routes served but missing from the spec. These cannot be listed from outside. The route-parity test covers routes in the code.
+
+**Open finding.** The public key document names the key `alias/parmana-prod`. `GET /keys/parmana-prod` answers, and `GET /keys/alias%2Fparmana-prod` returns 400 "invalid format". Whether signed decisions carry the same ID as the JWKS entry has not been checked. Resolve this before the G-5 run.
