@@ -266,6 +266,12 @@ This file is generated from the documentation navigation. Do not edit it by hand
 * [Fetch a public signing key for independent, offline verification](https://docs.parmanasystems.com/api-reference/endpoints/get-key): Returns the public half of a signing key, so anyone can verify a Parmana signature without a Parmana account: 'an auditor, a regulator, or an endpoint receiving a release.
 * [List every public signing key this deployment can currently produce](https://docs.parmanasystems.com/api-reference/endpoints/get-jwks): Lists every public signing key this deployment can serve, the enumeration form of `GET /keys/{keyId}`.
 * [Get the authenticated caller's identity and resolved scope](https://docs.parmanasystems.com/api-reference/endpoints/get-caller-me): Returns who your key is and exactly what it may do: the caller id, the principals it may act for, the capabilities it may invoke and whether that includes every capability (`*`), after defaults are applied.
+## REST API: Inbound Refunds
+
+* [Request a decision for an inbound refund](https://docs.parmanasystems.com/api-reference/endpoints/create-inbound-decision): A partner asks Parmana whether it may refund an amount to a subject.
+* [Check a capability before the partner acts](https://docs.parmanasystems.com/api-reference/endpoints/check-inbound): Asks Parmana to decide a capability request for the calling partner, using the policy bound to the capability and any verified human approval the policy requires.
+* [Redeem an approved check once](https://docs.parmanasystems.com/api-reference/endpoints/redeem-inbound-check): The business system calls this before it acts on an approved check.
+* [Record what happened to an inbound refund](https://docs.parmanasystems.com/api-reference/endpoints/record-inbound-outcome): Records the result of a refund after Parmana issued its decision.
 ## REST API: Handbook
 
 * [Download the Parmana Handbook (PDF)](https://docs.parmanasystems.com/api-reference/endpoints/get-handbook-pdf): Downloads the Parmana Handbook as a PDF.

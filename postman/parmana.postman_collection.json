@@ -3004,6 +3004,138 @@
       ]
     },
     {
+      "name": "Inbound Refunds",
+      "description": "Partner refund decisions, checks, redemption and outcomes (RFC-0025).",
+      "item": [
+        {
+          "name": "Request a decision for an inbound refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectId\": \"<string>\",\n  \"amountInr\": 0,\n  \"audience\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbound/decisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbound",
+                "decisions"
+              ]
+            },
+            "description": "operationId: createInboundDecision\n\nA partner asks Parmana whether it may refund an amount to a subject. The partner is the caller of the\nkey used (one key per partner, RFC-0025). The decision is approved when `amountInr` is within the\npartner's refund limit on its active authority grant. Above the limit it is rejected with\n`reason: approval_required`. Every decision is signed with Parmana's key and stored, approved or rejected.\nThe signature covers every field except `signature`, and can be verified offline with the key in\n`GET /.well-known/jwks.json`. A decision expires 10 minutes after it is issued."
+          }
+        },
+        {
+          "name": "Check a capability before the partner acts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capability\": \"<string>\",\n  \"audience\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbound/checks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbound",
+                "checks"
+              ]
+            },
+            "description": "operationId: checkInbound\n\nAsks Parmana to decide a capability request for the calling partner, using the policy bound to the\ncapability and any verified human approval the policy requires. Like decisions, the result is signed\nand stored. An approved check can be redeemed once with `POST /v1/inbound/checks/{decisionId}/redeem`.\nA capability with no bound policy is refused, so nothing is approved on grant limits alone."
+          }
+        },
+        {
+          "name": "Redeem an approved check once",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbound/checks/:decisionId/redeem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbound",
+                "checks",
+                ":decisionId",
+                "redeem"
+              ],
+              "variable": [
+                {
+                  "key": "decisionId",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "operationId: redeemInboundCheck\n\nThe business system calls this before it acts on an approved check. A check is redeemed once, so one\napproval cannot cover two actions. Only the partner the check was issued to may redeem it, and only\nbefore it expires."
+          }
+        },
+        {
+          "name": "Record what happened to an inbound refund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decisionId\": \"<string>\",\n  \"orderId\": \"<string>\",\n  \"subjectId\": \"<string>\",\n  \"amountInr\": 0,\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/inbound/outcomes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "inbound",
+                "outcomes"
+              ]
+            },
+            "description": "operationId: recordInboundOutcome\n\nRecords the result of a refund after Parmana issued its decision. One outcome is recorded per decision.\nA `completed` outcome must include the `completionId` from the payment provider. The amount and subject\nmust agree with the decision, and the amount cannot exceed the decision's limit."
+          }
+        }
+      ]
+    },
+    {
       "name": "Handbook",
       "item": [
         {

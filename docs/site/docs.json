@@ -633,6 +633,15 @@
             ]
           },
           {
+            "group": "Inbound Refunds",
+            "pages": [
+              "api-reference/endpoints/create-inbound-decision",
+              "api-reference/endpoints/check-inbound",
+              "api-reference/endpoints/redeem-inbound-check",
+              "api-reference/endpoints/record-inbound-outcome"
+            ]
+          },
+          {
             "group": "Handbook",
             "pages": [
               "api-reference/endpoints/get-handbook-pdf",

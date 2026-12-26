@@ -72,6 +72,9 @@ const app = createApp(
       keyId: "parity-sandbox-approver-key",
       privateKey: generateKeyPairSync("ed25519").privateKey,
     },
+    // The inbound refund routes (RFC-0025) are mounted only when inboundDecisions is supplied.
+    // Placeholders are enough: this check compares paths and methods and sends no request.
+    inboundDecisions: { audience: "parity", sign: async () => "" },
     // Policy version 2 (EXPERIMENTAL) routes are mounted only when a service is
     // supplied. The routers register their handlers at mount time and call the
     // service only when a request arrives, so inert placeholders are enough for
