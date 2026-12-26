@@ -1,0 +1,103 @@
+# Parmana offering: acceptance criteria (draft for owner review)
+
+- **Status:** proposed. Nothing here is accepted yet. Every criterion's status is `not checked`.
+- **Owner:** Pavan Charak. Acceptance principles change only by owner decision (see `docs/ACCEPTANCE_CRITERIA.md`, section 10).
+- **Relation to existing criteria:** `docs/ACCEPTANCE_CRITERIA.md` defines the product criteria (AC-01 to AC-20, B and G items). This draft is the layered view: what must be true, in order, for the whole offering to work, from the core to the developer-facing product. Where a criterion here is already an AC item, the AC ID is given.
+
+## How to read this
+
+Layers are ordered. A layer is checked only when every layer below it has passed. A failure in a lower layer makes the layers above it unverified, not failed.
+
+| Layer | Component  | Question it answers                                                 |
+| ----- | ---------- | ------------------------------------------------------------------- |
+| 0     | Foundation | Does the software build, deploy and run reproducibly?               |
+| 1     | Core       | Does Parmana decide, enforce and record correctly?                  |
+| 2     | Verifier   | Can a third party check the records without trusting Parmana?       |
+| 3     | Connect    | Can a partner or agent reach Parmana correctly and safely?          |
+| 4     | Connectors | Does a real business system work through Parmana?                   |
+| 5     | Offering   | Can a customer adopt, run and trust it from the published material? |
+
+Each criterion has an ID, a statement, how it is checked, and the evidence it produces.
+
+---
+
+## Layer 0: foundation
+
+| ID   | Criterion                                                                                                | How it is checked                                             | Evidence                                       |
+| ---- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| F-01 | A clean checkout of `main` installs and builds with no manual steps.                                     | `npm ci && npm run build:packages` on a fresh clone.          | Command output, commit SHA.                    |
+| F-02 | The full test suite passes against a fresh, empty database.                                              | Run `npm test` on an empty database.                          | Pass counts, database version.                 |
+| F-03 | The policy directory used by tests is the one CI uses.                                                   | The test setup pins `PARMANA_POLICY_DIR` (`vitest.setup.ts`). | Test run output.                               |
+| F-04 | Production configuration is refused when a required setting is missing.                                  | Start the API with a required variable unset.                 | Startup error, non-zero exit.                  |
+| F-05 | Migrations apply in order and the schema matches the code.                                               | Run migrations on an empty database, then the schema check.   | Migration log.                                 |
+| F-06 | Every release artifact is traceable to a commit and a signed approval where policy changes are involved. | Check the governance log and the release tag.                 | Log verification output (`policy-log:verify`). |
+
+## Layer 1: core
+
+| ID   | Criterion                                                                                                        | How it is checked                                                                     | Evidence                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| C-01 | A business request gets exactly one of three outcomes: executed, refused, or unresolved. Never silently dropped. | Integration tests for each outcome (AC-14, section 2 "Three execution outcomes").     | Test output, outcome records.                     |
+| C-02 | Authorization uses the policy version in effect, and the decision names that version.                            | Policy version binding tests (AC-07, AC-16).                                          | Decision record with version.                     |
+| C-03 | A policy change takes effect only after a signed, separate-person approval.                                      | Maker-checker tests, approval log coverage (AC-09, AC-16, section 6 gates).           | `policy-log:verify -- --require-coverage` passes. |
+| C-04 | A refusal is recorded with the reason and no action is taken.                                                    | Refusal record tests (RFC-0021, AC-19 family).                                        | Refusal record, verification result.              |
+| C-05 | A duplicate or replayed request does not execute twice.                                                          | Duplicate and concurrent-execute tests (AC-13, G-54 family).                          | Test output.                                      |
+| C-06 | A caller can only see and act on its own transactions.                                                           | Caller scoping tests (AC-18).                                                         | Test output.                                      |
+| C-07 | The kill switch stops execution, and the stop is audited.                                                        | Kill-switch tests.                                                                    | Test output, audit record.                        |
+| C-08 | Gateway enforcement cannot be bypassed on the deployed path.                                                     | Bypass test in `docs/internal/connectors/ENFORCING_THE_GATEWAY_PATH.md` (AC-08, G-2). | Bypass test result on the deployed system.        |
+| C-09 | Every execution record is complete or the failure is recorded.                                                   | Incomplete-record tests (AC-11).                                                      | Test output, failure record.                      |
+
+## Layer 2: verifier
+
+| ID   | Criterion                                                                        | How it is checked                                          | Evidence                     |
+| ---- | -------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------- |
+| V-01 | A signed decision or record verifies offline with only the published public key. | Offline verifier run with no network (AC-12).              | Verification output, key ID. |
+| V-02 | A tampered record fails verification, with the reason.                           | Tamper tests, one per signed field.                        | Failure output per tamper.   |
+| V-03 | The verifier and the published spec agree on the same test vectors.              | Cross-language parity tests (AC-12, Python parity).        | Parity output.               |
+| V-04 | The public key is published at a stable location with a stable key ID.           | `GET /.well-known/jwks.json` returns the key (live check). | JWKS output.                 |
+| V-05 | The audit trail is append-only and its chain verifies.                           | Caller audit chain verifier (AC-11).                       | Chain verification output.   |
+
+## Layer 3: connect
+
+| ID   | Criterion                                                                                  | How it is checked                                                      | Evidence        |
+| ---- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | --------------- |
+| K-01 | A partner can get a decision with one request, using its own key, and gets a clear answer. | Partner decision integration test (`examples/07-inbound-refund-flow`). | Example output. |
+| K-02 | A partner's key is scoped to that partner's grants and nothing more.                       | Caller scoping tests (AC-18, G-3).                                     | Test output.    |
+| K-03 | The SDK and CLI report errors with the code and the identifiers needed to reconcile.       | Error-path tests, EXECUTION_OUTCOME_UNKNOWN style (G-63 family).       | Test output.    |
+| K-04 | The SDK sends no credentials in responses or logs.                                         | Credential non-exposure test (AC-09).                                  | Test output.    |
+| K-05 | Connector SDK versions are compatible with the core's contract version.                    | Contract version check in `packages/connector-sdk`.                    | Check output.   |
+
+## Layer 4: connectors
+
+| ID   | Criterion                                                                           | How it is checked                                                               | Evidence                   |
+| ---- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------- |
+| N-01 | Each published connector passes its own conformance tests against the current core. | Run the connector's test suite against the current core (`parmana-connectors`). | Pass counts per connector. |
+| N-02 | A connector's credentials are held by Parmana, not the caller (AC-09).              | Credential isolation test.                                                      | Test output.               |
+| N-03 | A connector's failure is reported as unresolved or failed, never as success.        | Connector failure tests.                                                        | Test output.               |
+| N-04 | A connector runs against a real business system in at least one live workflow.      | The G-5 refund run is the first case.                                           | G-5 evidence record.       |
+
+## Layer 5: offering
+
+| ID   | Criterion                                                            | How it is checked                                                      | Evidence                                         |
+| ---- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| O-01 | The live demo runs from a clean checkout (AC-15).                    | Reproduce `docs/dev/LIVE_DEMO.md` steps.                               | Demo output.                                     |
+| O-02 | Every documented command in the public docs runs as written.         | Run the commands in `parmana-docs` against the current release.        | Run log.                                         |
+| O-03 | The public API reference matches the running API.                    | Compare `openapi` with the live routes.                                | Diff output.                                     |
+| O-04 | The product claims on the website match the criteria that pass.      | Review each claim on `parmana-site` against this document.             | Claim list with the criterion ID for each claim. |
+| O-05 | A customer can complete one end-to-end workflow from the docs alone. | A walkthrough by someone who did not build it.                         | Walkthrough record.                              |
+| O-06 | The security and threat material matches the implemented controls.   | Review `THREAT-MODEL.md` and `SECURITY.md` against the criteria above. | Review record.                                   |
+| O-07 | Release gates (AC-17) are signed by the owner, per gate.             | Owner sign-off record.                                                 | Signed record.                                   |
+
+---
+
+## Gaps in this draft
+
+- Layer 4 lists connectors generally. The concrete list of published connectors and their conformance tests has not been checked against `parmana-connectors`.
+- Layer 3 has not been checked against the published SDK and CLI packages in this draft. The criteria assume the names in `packages/connector-sdk` and `packages/cli`.
+- O-02 and O-03 need the `parmana-docs` and `openapi` contents checked before they can be run.
+- F-02 requires an empty-database run that is not yet in CI.
+
+## Decisions needed
+
+1. Accept the layer order, or change it.
+2. Confirm which criteria are blocking for a first customer, and which can wait.
+3. Name the owner for each layer, so every criterion has someone who runs it.
