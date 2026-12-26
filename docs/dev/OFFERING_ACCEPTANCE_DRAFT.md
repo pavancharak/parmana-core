@@ -202,3 +202,18 @@ Method: the live `openapi.yaml` lists 98 operations. Each was requested once on 
 - Routes served but missing from the spec. These cannot be listed from outside. The route-parity test covers routes in the code.
 
 **Open finding.** The public key document names the key `alias/parmana-prod`. `GET /keys/parmana-prod` answers, and `GET /keys/alias%2Fparmana-prod` returns 400 "invalid format". Whether signed decisions carry the same ID as the JWKS entry has not been checked. Resolve this before the G-5 run.
+
+## Update: key ID alias fix is live (2026-12-26)
+
+Dated note. The entries above are not rewritten.
+
+- **Fix:** PR #1097 (merged as `8143056`) lets `GET /keys/:keyId` accept the `alias/<name>` form that the JWKS lists.
+- **Deploy:** the production deploy of `e686372` finished successfully at 06:35:45 UTC. That commit is the runbook merge (PR #1098) on top of `8143056`, so it includes the fix. The deploy ran about 75 minutes after the fix merged. The earlier production deploy, `8895e29`, was at 05:19 UTC.
+- **Checks against the live API:**
+  - `GET /keys/alias%2Fparmana-prod` returns 200 with `keyId: alias/parmana-prod`.
+  - It returns the same public key as `GET /keys/parmana-prod`.
+  - `GET /keys/alias%2Fdoes-not-exist` returns 404.
+  - `GET /keys/alias%2Faws%2Fx` returns 400.
+- **Open item:** the OpenAPI document does not yet list the alias form.
+
+The open finding about the key ID mismatch is resolved. Signed decisions still carry no key ID, so signature checks were never affected.
