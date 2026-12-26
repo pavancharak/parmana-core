@@ -2,7 +2,7 @@
  * G-5 partner script (AC-20): one live Razorpay refund through Parmana, steps 1 to 4.
  *
  *   1. Ask Parmana for a decision on the refund (POST /v1/inbound/decisions).
- *   2. Check the decision offline with the published public key (GET /keys/default):
+ *   2. Check the decision offline with the published public key (/.well-known/jwks.json):
  *      signature, audience, expiry, limit. Stop if any check fails.
  *   3. Refund through Razorpay, live mode. Only with --refund.
  *   4. Report the outcome to Parmana (POST /v1/inbound/outcomes). Only with --refund.
@@ -132,19 +132,30 @@ async function main(): Promise<void> {
 
   // Step 2: check the decision offline with the published public key.
   console.log("\nStep 2: check the decision offline");
-  const keyResponse = await fetch(`${base}/keys/default`);
-  const keyBody = (await keyResponse.json()) as {
-    pem?: string;
-    algorithm?: string;
+  // The live API publishes its keys at /.well-known/jwks.json (the key id is
+  // alias/parmana-prod; there is no "default" key on the live deployment). Use the key
+  // named by the decision when it names one, otherwise the only published key.
+  const jwksResponse = await fetch(`${base}/.well-known/jwks.json`);
+  const jwks = (await jwksResponse.json()) as {
+    keys?: { keyId: string; algorithm: string; pem?: string }[];
   };
-  if (!keyBody.pem) {
-    throw new Error("GET /keys/default did not return a public key.");
-  }
-  if (String(keyBody.algorithm).toLowerCase() !== "ed25519") {
+  const decisionKeyId = (decision as { keyId?: string }).keyId;
+  const keyBody = decisionKeyId
+    ? jwks.keys?.find((key) => key.keyId === decisionKeyId)
+    : jwks.keys?.length === 1
+      ? jwks.keys[0]
+      : undefined;
+  if (!keyBody?.pem) {
     throw new Error(
-      `Unexpected key algorithm ${String(keyBody.algorithm)}; this check supports Ed25519 only.`,
+      "No matching public key in /.well-known/jwks.json. Do not refund. Send the JWKS output to the owner.",
     );
   }
+  if (keyBody.algorithm.toLowerCase() !== "ed25519") {
+    throw new Error(
+      `Unexpected key algorithm ${keyBody.algorithm}; this check supports Ed25519 only.`,
+    );
+  }
+  say("Key used", keyBody.keyId);
 
   const { signature, ...fields } = decision;
   const signatureValid = verify(

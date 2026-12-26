@@ -21,7 +21,7 @@ Gate G-5 needs a real business workflow that completes through Parmana, with evi
 ## Evidence to collect
 
 - The decision and outcome identifiers from Parmana.
-- The offline verification result, using the public key from `GET /keys/default`.
+- The offline verification result, using the public key from `/.well-known/jwks.json` (the live key is `alias/parmana-prod`).
 - The matching record in the partner's own system.
 - The reviewer's signed statement that the evidence was checked, with name and date.
 
@@ -53,7 +53,7 @@ Razorpay payment ID: <pay_...>
 Razorpay refund ID: <rfnd_...>
 Razorpay dashboard entry checked: <yes/no, date>
 
-Offline verification of the trust record (public key from GET /keys/default): <pass/fail>
+Offline verification of the trust record (public key from /.well-known/jwks.json): <pass/fail>
 Verified by: Pavan Charak (owner, not independent)
 Verification date: <YYYY-MM-DD>
 ```
