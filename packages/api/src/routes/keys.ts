@@ -1,13 +1,17 @@
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 
-import { SignerBootstrap } from "@parmana/crypto";
+import { CryptoError, SignerBootstrap } from "@parmana/crypto";
 
 /**
  * A key id is a file name in the key directory. Same set as
  * FileKeyProvider.VALID_KEY_ID in @parmana/crypto; keep them in step.
  */
-const SAFE_KEY_ID = /^[A-Za-z0-9._-]+$/;
+// A logical key ID, or a KMS alias name written as alias/<name>. The alias form is what
+// GET /.well-known/jwks.json lists for a KMS-backed key, so a client can fetch it by the
+// name the JWKS gives. A "/" is allowed only directly after "alias"; the key provider
+// still refuses reserved names such as alias/aws/..., so nothing outside an alias is reachable.
+const SAFE_KEY_ID = /^(alias\/)?[A-Za-z0-9._-]+$/;
 
 /**
  * Public-key discovery (PQC audit RED-2, docs/internal/VERIFICATION-GAPS.md).
@@ -40,7 +44,23 @@ export function createKeysRouter(): Router {
     try {
       const keys = await SignerBootstrap.create();
 
-      if (!(await keys.hasKey(keyId))) {
+      // A file-backed provider refuses a name that is not a file name, such as an alias, by
+      // throwing. That is "no such key", not a server fault, so it answers 404. Other errors
+      // still reach the error handler as 500.
+      let exists: boolean;
+      try {
+        exists = await keys.hasKey(keyId);
+      } catch (err) {
+        if (
+          err instanceof CryptoError &&
+          err.message.startsWith("Invalid keyId")
+        ) {
+          exists = false;
+        } else {
+          throw err;
+        }
+      }
+      if (!exists) {
         res.status(404).json({ error: `Key not found: ${keyId}` });
         return;
       }
