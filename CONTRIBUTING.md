@@ -33,7 +33,7 @@ New to the project? Pick an open issue labelled [good first issue](https://githu
    docker compose run --rm migrate
    ```
 
-   [docs/internal/runbooks/LOCAL-DEVELOPMENT.md](docs/internal/runbooks/LOCAL-DEVELOPMENT.md) describes the environment in full. The database-backed suites skip unless `TEST_DATABASE_URL` and `ALLOW_LIVE_SUPABASE=1` are set.
+   operator runbook LOCAL-DEVELOPMENT (private repository) (operator runbook LOCAL-DEVELOPMENT, kept in the private repository) describes the environment in full. The database-backed suites skip unless `TEST_DATABASE_URL` and `ALLOW_LIVE_SUPABASE=1` are set.
 
    **Without Docker.** Use a local PostgreSQL 16 server on port 55432, the port in `.env.test.example`:
 
@@ -87,7 +87,7 @@ New to the project? Pick an open issue labelled [good first issue](https://githu
 There are two separate requirements. Both are needed.
 
 - **Sign-off (DCO).** Every commit carries a `Signed-off-by` line, certifying the [Developer Certificate of Origin](https://developercertificate.org). Add it with `git commit -s`.
-- **GPG signature.** `main` accepts only signed commits. [docs/internal/runbooks/SIGNING-COMMITS.md](docs/internal/runbooks/SIGNING-COMMITS.md) explains how to set up a signing key.
+- **GPG signature.** `main` accepts only signed commits. operator runbook SIGNING-COMMITS (private repository) (operator runbook SIGNING-COMMITS, kept in the private repository) explains how to set up a signing key.
 
 A pull request whose commits lack either requirement is not merged until they are fixed.
 

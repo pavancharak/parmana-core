@@ -4,7 +4,7 @@ Status: **decided in part.** The owner has decided three points (section 7): ML-
 `pq` value is discarded, and KMS support was checked (section 5). No code is written. This document records the decisions,
 the state of the code, the evidence from a test run, and the work that remains.
 
-Related: `docs/internal/runbooks/VALIDATION-RECORD-2026-11.md`, section 7 (`pq` refused at startup); G-121 in
+Related: operator runbook VALIDATION-RECORD-2026-11 (private repository), section 7 (`pq` refused at startup); G-121 in
 `docs/internal/VERIFICATION-GAPS.md` (verifiers read only schema version 2); G-59 (KMS and the 4 KB message limit);
 `packages/shared/src/config/CryptoAlgorithms.ts`; `packages/crypto/src/providers/signer/KmsSigner.ts`.
 

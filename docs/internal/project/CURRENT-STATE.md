@@ -292,7 +292,7 @@ repository, `parmana-core`, which is Apache-2.0. Approved and reported merged on
 - **What it does.** A trip refuses new execution, transactions, policy-change approvals and sandbox approvals with `503 KILL_SWITCH_ACTIVE`. The state is stored in Postgres, so it survives restarts. Reset needs two different operators.
 - **Routes.** `POST /kill-switch/trip`, `POST /kill-switch/reset`, `GET /kill-switch/status`, `POST /kill-switch/probes`.
 - **Not yet.** The status and audit events are not signed (G-118). The probe runs every 15 minutes from GitHub Actions on `main`; its first manual run passed on 2026-10-20. Keys pasted into chat during setup were rotated on 2026-10-20: the replaced keys are refused, and unknown keys get `401`. The two-person reset has not been exercised with two real keys. A third-party check has not been done.
-- **Where to read more.** Claim 2.58 in `docs/internal/CLAIMS.md`, the runbook at `docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md`, and the open items in `docs/internal/REMAINING-WORK.md` section A2.
+- **Where to read more.** Claim 2.58 in `docs/internal/CLAIMS.md`, the runbook at operator runbook KILL-SWITCH-OPERATIONS (private repository), and the open items in `docs/internal/REMAINING-WORK.md` section A2.
 
 ## On disk, but not reachable
 

@@ -45,7 +45,7 @@ jobs:
             -H "Authorization: Bearer $PARMANA_PROBE_KEY" \
             "$PARMANA_ENDPOINT/kill-switch/status?nonce=probe-key-check")
           if [ "$code" = "401" ] || [ "$code" = "403" ]; then
-            echo "Parmana rejected the probe key (HTTP $code). The repository secret PARMANA_PROBE_KEY does not match the probe key in production. Rotate it: see docs/internal/runbooks/KEY-ROTATION.md, section 6." >&2
+            echo "Parmana rejected the probe key (HTTP $code). The repository secret PARMANA_PROBE_KEY does not match the probe key in production. Rotate it: see operator runbook KEY-ROTATION (private repository), section 6." >&2
             exit 1
           fi
           if [ "$code" != "200" ]; then
@@ -103,5 +103,5 @@ jobs:
             echo "An open issue already tracks this failure. Not opening another."
             exit 0
           fi
-          body="The scheduled kill switch probe failed, so the kill switch cannot be shown to be working. Run: $RUN_URL . The probe key is the most likely cause: see docs/internal/runbooks/KEY-ROTATION.md section 6 and docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md before rotating it. Close this issue only after a manual run of the probe passes."
+          body="The scheduled kill switch probe failed, so the kill switch cannot be shown to be working. Run: $RUN_URL . The probe key is the most likely cause: see operator runbook KEY-ROTATION (private repository) section 6 and operator runbook KILL-SWITCH-OPERATIONS (private repository) before rotating it. Close this issue only after a manual run of the probe passes."
           gh issue create --title "$title" --label P1 --body "$body"

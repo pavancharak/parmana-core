@@ -40,11 +40,11 @@ This page replaces the 2026-11-05 version. The gap table now lives in `VERIFICAT
 
 ## 2. Decisions
 
-- **Production moves its signing keys to option A on 10 November 2026.** Recorded in `runbooks/KEY-DELIVERY.md`.
+- **Production moves its signing keys to option A on 10 November 2026.** Recorded in operator runbook KEY-DELIVERY (private repository).
 - **Secret manager for option A: AWS Secrets Manager.**
 - **Production runs on Vercel.** Fly is removed.
 - **Node version: 24.x everywhere.** The Vercel project currently shows 26.x through a dashboard override, which must be changed.
-- **Schema v3 is turned on Preview first, production later, as separate decisions.** The gate is in `runbooks/SCHEMA-V3-ROLLOUT.md`.
+- **Schema v3 is turned on Preview first, production later, as separate decisions.** The gate is in operator runbook SCHEMA-V3-ROLLOUT (private repository).
 - **No ML-DSA-65 private key goes into an environment variable** for the schema v3 Preview test, unless the owner accepts that exposure in writing.
 
 ## 3. What remains, in order
@@ -76,11 +76,11 @@ Option A authenticates with the server's Vercel OIDC identity. This is not set u
 1. Preview: the steps in 3.3 step 4. Check that the server starts, writes the key files, and signs.
 2. Production, by 10 November 2026: set the same two variables on Production, redeploy `main`, and check `/health`.
 3. After the secret path has run cleanly on Production, remove `PARMANA_KEY_MATERIAL_JSON` from Production.
-4. Rotate the keys, since they have been in an environment variable. Follow the steps in `runbooks/KEY-DELIVERY.md`.
+4. Rotate the keys, since they have been in an environment variable. Follow the steps in operator runbook KEY-DELIVERY (private repository).
 
 ### 3.5 Schema v3 on Preview (owner sets the values, then verify records)
 
-This starts only after 3.3 and 3.4 have run on Preview, or once the owner has accepted the exposure in writing. See the gate in `runbooks/SCHEMA-V3-ROLLOUT.md`.
+This starts only after 3.3 and 3.4 have run on Preview, or once the owner has accepted the exposure in writing. See the gate in operator runbook SCHEMA-V3-ROLLOUT (private repository).
 
 1. Load the ML-DSA-65 key through option A, not an environment variable.
 2. On Preview only, set `CRYPTO_MODE=hybrid`, `PRIMARY_SIGNATURE_PROVIDER=ed25519`, `SECONDARY_SIGNATURE_PROVIDER=ml-dsa-65`, `PARMANA_VERIFICATION_SECONDARY_KEY_ID`, leave `HYBRID_SCHEMA_VERSION` unset (the default is 3).
@@ -90,7 +90,7 @@ This starts only after 3.3 and 3.4 have run on Preview, or once the owner has ac
 
 ### 3.6 Schema v3 on Production (separate decision, owner)
 
-Only after 3.5 has run cleanly. Follow the Production steps in `runbooks/SCHEMA-V3-ROLLOUT.md`.
+Only after 3.5 has run cleanly. Follow the Production steps in operator runbook SCHEMA-V3-ROLLOUT (private repository).
 
 Rollback: unset `HYBRID_SCHEMA_VERSION` and `CRYPTO_MODE`, then redeploy.
 
@@ -159,6 +159,6 @@ npx vitest run
 ## 10. Update 2026-11-21: test account run
 
 - The Terraform stack in `infra/parmana-test-signing` was applied in a separate test account. Production was not applied.
-- The server role read the test secret from EC2, and the stored key is ML-DSA-65. Full record: `runbooks/TEST-ACCOUNT-SECRET-CHECK.md`.
+- The server role read the test secret from EC2, and the stored key is ML-DSA-65. Full record: operator runbook TEST-ACCOUNT-SECRET-CHECK (private repository).
 - A key of unknown origin was stored in the test secret and then removed (F27). The store script now generates a fresh key every time.
 - Open: PROD-1 (production state and production key, owner), and CLEAN-1 (terminate the check instance, delete the runner's access key, and related cleanup).

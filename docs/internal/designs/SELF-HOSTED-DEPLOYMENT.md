@@ -48,7 +48,7 @@ Signed, append-only records conflict with a right to erasure. The design answer 
 
 ## 5. Tests required
 
-1. With no network access, the server starts, serves requests, and writes a signed record. **Done:** `packages/api/tests/unit/no-network-server.test.ts` (the health check, the API document, the reference page) and `packages/api/tests/unit/no-network-records.test.ts` (executing a transaction stores a signed record that reads back). Both run in a namespace with no outbound route, as described in `docs/internal/runbooks/NO-NETWORK-TEST.md`.
+1. With no network access, the server starts, serves requests, and writes a signed record. **Done:** `packages/api/tests/unit/no-network-server.test.ts` (the health check, the API document, the reference page) and `packages/api/tests/unit/no-network-records.test.ts` (executing a transaction stores a signed record that reads back). Both run in a namespace with no outbound route, as described in operator runbook NO-NETWORK-TEST (private repository).
 2. No default URL points at the vendor. **Partly done:** the CLI, the handbook routes and the reference page are covered. The OIDC probe defaults are removed.
 3. The API reference page loads with no external request. **Done:** `packages/api/tests/unit/reference-api.test.ts` checks for the CDN address and for the served bundle's hash.
 4. Doctor lists every configured outbound destination. **Done** for environment-set destinations, with tests in `packages/shared/tests/unit/doctor.test.ts`. Hard-coded hosts are not covered by this check.

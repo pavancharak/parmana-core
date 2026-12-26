@@ -64,11 +64,11 @@ These are not optional. The repository's OPEN-ITEMS document has a "Key-list cer
 npx vitest run tests/architecture/vercel-entry-policy-checkers.test.ts
 ```
 
-**Node version on Vercel.** The Vercel project setting can override `engines`. At the time of the Node version runbook, production ran on Node 26.x while the repository pins 24.x. Decide the version deliberately and record it. See [`docs/internal/runbooks/NODE-VERSION.md`](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/NODE-VERSION.md).
+**Node version on Vercel.** The Vercel project setting can override `engines`. At the time of the Node version runbook, production ran on Node 26.x while the repository pins 24.x. Decide the version deliberately and record it. See operator runbook NODE-VERSION (private repository) (operator runbook NODE-VERSION, kept in the private repository).
 
 ### B4. Deployment and rollback
 
-Follow [`docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md`](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md).
+Follow operator runbook PRODUCTION-DEPLOY-AND-ROLLBACK (private repository) (operator runbook PRODUCTION-DEPLOY-AND-ROLLBACK, kept in the private repository).
 
 - Production deploys from `main`. Do not deploy from a laptop.
 - To apply new environment values to the current build, use `vercel redeploy`, not a fresh build. Environment changes apply only to new deployments.
@@ -86,7 +86,7 @@ Follow [`docs/internal/runbooks/PRODUCTION-DEPLOY-AND-ROLLBACK.md`](https://gith
 
 - **Records.** Each change is a pull request that updates the claims, gaps and remaining-work documents (see [`CONTRIBUTING.md`](https://github.com/pavancharak/parmana-core/blob/main/CONTRIBUTING.md)).
 - **Monitoring.** Alerts (B3) cover decisions and kill switch trips. They are best effort with no queue, so monitor the receiver too.
-- **Incident response.** The incident export ([`docs/internal/runbooks/INCIDENT-EXPORT.md`](https://github.com/pavancharak/parmana-core/blob/main/docs/internal/runbooks/INCIDENT-EXPORT.md)) pulls signed records for a time window. Run its timed drill before you depend on it.
+- **Incident response.** The incident export (operator runbook INCIDENT-EXPORT (private repository) (operator runbook INCIDENT-EXPORT, kept in the private repository)) pulls signed records for a time window. Run its timed drill before you depend on it.
 - **Multi-tenant use.** Not supported. One deployment serves one organization.
 - **Load.** No load-test results exist. Run `npm run loadtest` against your own configuration, and record the numbers yourself before any capacity claim.
 - **Regulatory.** The repositories map against draft CERT-In AI security guidelines ([`docs/site/security/cert-in-mapping.mdx`](https://github.com/pavancharak/parmana-core/blob/main/docs/site/security/cert-in-mapping.mdx)). Those are drafts. Get your own legal and compliance review.

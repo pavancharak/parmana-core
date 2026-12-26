@@ -12,7 +12,7 @@
 | `docs/ASSURANCE_RESULTS.md`                                                                                                                              | yes     | New dated entry for the advisory-lock test and the mutation check. Earlier entries not changed.       |
 | `docs/internal/documentation-updates/2026-12-09-postgres-serialisation-proof.md`                                                                         | yes     | This record.                                                                                          |
 | `docs/assurance/OPEN_ITEMS.md`                                                                                                                           | no      | V2-1 still awaits the owner. The two-process test is a new limitation, recorded in the results entry. |
-| `docs/internal/runbooks/POLICY-V2-ENABLEMENT.md`                                                                                                         | no      | The runbook does not describe the test, and its statements remain true.                               |
+| operator runbook POLICY-V2-ENABLEMENT (private repository)                                                                                               | no      | The runbook does not describe the test, and its statements remain true.                               |
 | `docs/ASSURANCE_TESTING_PLAN.md`, `docs/ASSURANCE_TESTING_STANDARD.md`, `docs/ASSURANCE_DECISIONS.md`, `docs/ASSURANCE_TESTING_OVERVIEW.md`, `CLAUDE.md` | no      | No plan, phase, exit criterion, decision or repository instruction changed.                           |
 
 ## Checks

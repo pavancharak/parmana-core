@@ -3,7 +3,7 @@
 - **Reference:** PRG-D8
 - **Status:** Accepted by the owner, 2026-11-29. Applied, 2026-11-30 (UTC), by run `46287642810`, after the conditions below were met.
 - **Owner:** Pavan Charak
-- **Runbook:** [docs/internal/runbooks/PRODUCTION-MIGRATIONS.md](../../docs/internal/runbooks/PRODUCTION-MIGRATIONS.md), section 8
+- **Runbook:** operator runbook PRODUCTION-MIGRATIONS (private repository) (operator runbook PRODUCTION-MIGRATIONS, kept in the private repository), section 8
 
 ## Owner's approval
 

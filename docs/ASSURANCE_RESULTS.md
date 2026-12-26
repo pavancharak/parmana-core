@@ -1482,7 +1482,7 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 - Baseline `docs:samples` on the unchanged tree: not run. The failures listed are in `.mdx` files that this change does not touch.
 
 1. Confirm in CI that the four architecture tests pass on `main` without a stale `dist/`.
-2. Vercel Node.js version is still set outside `.nvmrc`. The owner sets it to `24.x` in the dashboard (`docs/internal/runbooks/NODE-VERSION.md`, section 3).
+2. Vercel Node.js version is still set outside `.nvmrc`. The owner sets it to `24.x` in the dashboard (operator runbook NODE-VERSION (private repository), section 3).
 
 **Phase status change:** none.
 

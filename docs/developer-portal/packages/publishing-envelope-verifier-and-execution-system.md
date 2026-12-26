@@ -17,17 +17,17 @@ The question is whether they should be published as public packages at all, and 
 
 These facts were checked on 2026-11-20 against the repository and the registry:
 
-| Fact                                                 | Result                                                                                                      |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Repository version                                   | 4.1.1 for both (`packages/envelope-verifier/package.json`, `packages/execution-system/package.json`)        |
-| Marked private                                       | No. Neither manifest sets `private`.                                                                        |
-| Registry versions                                    | `0.1.0` and `0.0.0-stage`, for both                                                                         |
-| Packs cleanly                                        | Yes. `npm pack --dry-run` lists only the built `dist` files (`index.js`, `index.d.ts` and maps).            |
-| Who depends on them                                  | Only the server packages: `api`, `runtime`, `storage`, `approval` and `execution-gateway`.                  |
-| Public SDKs, CLI or verifiers that depend on them    | None. `@parmana/sdk`, `@parmana/cli`, `@parmana/verifier` and `parmana-verifier` do not.                    |
-| In the release process                               | No. `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md` lists nine packages, and these two are not among them. |
-| Documented as an API in this portal                  | No. The portal lists both as "building blocks", not integration points ([SDK index](../sdk/README.md)).     |
-| npm access from the environment used to prepare this | None. `npm whoami` returns `ENEEDAUTH`. Publishing needs the owner's npm account.                           |
+| Fact                                                 | Result                                                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Repository version                                   | 4.1.1 for both (`packages/envelope-verifier/package.json`, `packages/execution-system/package.json`)                  |
+| Marked private                                       | No. Neither manifest sets `private`.                                                                                  |
+| Registry versions                                    | `0.1.0` and `0.0.0-stage`, for both                                                                                   |
+| Packs cleanly                                        | Yes. `npm pack --dry-run` lists only the built `dist` files (`index.js`, `index.d.ts` and maps).                      |
+| Who depends on them                                  | Only the server packages: `api`, `runtime`, `storage`, `approval` and `execution-gateway`.                            |
+| Public SDKs, CLI or verifiers that depend on them    | None. `@parmana/sdk`, `@parmana/cli`, `@parmana/verifier` and `parmana-verifier` do not.                              |
+| In the release process                               | No. operator runbook RELEASE-ALL-PACKAGES (private repository) lists nine packages, and these two are not among them. |
+| Documented as an API in this portal                  | No. The portal lists both as "building blocks", not integration points ([SDK index](../sdk/README.md)).               |
+| npm access from the environment used to prepare this | None. `npm whoami` returns `ENEEDAUTH`. Publishing needs the owner's npm account.                                     |
 
 ## Why publish
 
@@ -65,7 +65,7 @@ The owner decided both packages are public. The owner has agreed to publish in t
 
 - `.github/release/release-manifest.json`: `@parmana/envelope-verifier` added to the `npm` list.
 - `.github/workflows/release.yml`: both `npm pack` command lists include `--workspace=packages/envelope-verifier`.
-- `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md`: the package table names it, and the counts are ten files.
+- operator runbook RELEASE-ALL-PACKAGES (private repository): the package table names it, and the counts are ten files.
 - `tests/architecture/release-manifest.test.ts` passes (25 tests).
 
 ### API pages (written 2026-11-20)

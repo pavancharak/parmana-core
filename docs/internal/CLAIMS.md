@@ -868,7 +868,7 @@ These are listed as open in `docs/internal/REMAINING-WORK.md` section M.
 - `packages/api/tests/unit/KillSwitchService.test.ts`
 - `packages/api/tests/integration/postgres-kill-switch.integration.test.ts`
 - `packages/api/src/bootstrap/createKillSwitch.ts`
-- `docs/internal/runbooks/KILL-SWITCH-OPERATIONS.md` (operations)
+- operator runbook KILL-SWITCH-OPERATIONS (private repository) (operations)
 
 The gap record is G-122 in `docs/internal/VERIFICATION-GAPS.md`.
 
@@ -1526,7 +1526,7 @@ Dated updates and the production approval history for these policies are in [CLA
 
 **Claim.** When `PARMANA_KEY_MATERIAL_SECRET` is set, the server reads its signing keys at startup from one AWS Secrets Manager secret, using the platform's own identity. The environment holds a reference to the secret, not the key. The server writes any missing key file and never overwrites one that exists. It refuses to start the reference path unless `PARMANA_SECRETS_PROVIDER` is `aws-secrets-manager`.
 
-**Scope.** Tested with a fake secrets provider (`packages/api/tests/unit/bootstrap/load-key-material-secrets-manager.test.ts`). Not yet run against AWS Secrets Manager. Production still reads its keys from `PARMANA_KEY_MATERIAL_JSON` until the move on 10 November 2026, so this claim does not yet hold for production. The Vercel identity that reads the secret is not yet verified. See `docs/internal/runbooks/SECRETS-MANAGER-KEYS.md` and G-161.
+**Scope.** Tested with a fake secrets provider (`packages/api/tests/unit/bootstrap/load-key-material-secrets-manager.test.ts`). Not yet run against AWS Secrets Manager. Production still reads its keys from `PARMANA_KEY_MATERIAL_JSON` until the move on 10 November 2026, so this claim does not yet hold for production. The Vercel identity that reads the secret is not yet verified. See operator runbook SECRETS-MANAGER-KEYS (private repository) and G-161.
 
 **Evidence.**
 

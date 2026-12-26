@@ -6,17 +6,17 @@ Status date: 2026-11-19. Read this with `NEXT-STEPS.md`, which lists the steps i
 
 ## 1. Built and merged
 
-| Item                                                                                                    | Where                                             | PR               |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------- |
-| Policy version 2 server: decisions, reviews, register, validator, go-live gate, evidence, notifications | `packages/policy`, `packages/api`                 | earlier releases |
-| SDK methods for decisions and reviews (4.1.0)                                                           | TypeScript and Python clients                     | #721             |
-| Release process: timestamp from the version bump, reproducible builds, registry check                   | `.github/workflows`, `.github/release`            | #717, #724       |
-| Published releases: 4.1.1 on npm and PyPI; docs name 4.1.1                                              | npm, PyPI, `docs/site`                            | #725, #726       |
-| Enablement runbook, design, `crm:read` runbook and build guide                                          | `docs/internal/runbooks`, `docs/internal/designs` | #727, #728, #729 |
-| Reference documents (13), marked reference only                                                         | `docs/internal/reference`                         | #730             |
-| SDK replay of a recorded decision, read-only (TypeScript and Python)                                    | Both clients                                      | #732             |
-| Source client, source wiring, fixture adapter, and their tests                                          | `packages/api/src/policyV2`, `test-support`       | #733             |
-| Documentation brought up to date with the source client                                                 | `docs/site`, `docs/internal`                      | #734             |
+| Item                                                                                                    | Where                                           | PR               |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------- |
+| Policy version 2 server: decisions, reviews, register, validator, go-live gate, evidence, notifications | `packages/policy`, `packages/api`               | earlier releases |
+| SDK methods for decisions and reviews (4.1.0)                                                           | TypeScript and Python clients                   | #721             |
+| Release process: timestamp from the version bump, reproducible builds, registry check                   | `.github/workflows`, `.github/release`          | #717, #724       |
+| Published releases: 4.1.1 on npm and PyPI; docs name 4.1.1                                              | npm, PyPI, `docs/site`                          | #725, #726       |
+| Enablement runbook, design, `crm:read` runbook and build guide                                          | the private repository, `docs/internal/designs` | #727, #728, #729 |
+| Reference documents (13), marked reference only                                                         | `docs/internal/reference`                       | #730             |
+| SDK replay of a recorded decision, read-only (TypeScript and Python)                                    | Both clients                                    | #732             |
+| Source client, source wiring, fixture adapter, and their tests                                          | `packages/api/src/policyV2`, `test-support`     | #733             |
+| Documentation brought up to date with the source client                                                 | `docs/site`, `docs/internal`                    | #734             |
 
 PR #731 (next steps checklist) is open unless it has merged since this was written. Check its status before relying on it.
 

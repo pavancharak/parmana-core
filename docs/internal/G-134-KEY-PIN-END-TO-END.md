@@ -21,12 +21,12 @@ A release-only connector trusts whatever key `PARMANA_PUBLIC_KEY_FILE` holds. Th
 
 ## 3. Where each piece is
 
-| Repository      | Branch                           | Commits                                             | What it holds                                                                                                                                         |
-| --------------- | -------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| parmana-connect | `claude/g-134-pin-connector-key` | `13d17e5` (code), `ddf6626` (docs and runbook)      | The startup refusal, the doctor failure, tests, README, `docs/DOCTOR.md`, `docs/REMAINING-WORK.md`, `docs/runbooks/KEY-PIN-RUNBOOK.md`                |
-| parmana-connect | `claude/format-readme-doctor`    | `d7c48a2`                                           | Formatting only for `README.md` and `docs/DOCTOR.md`. Based on the commit before G-134, so it must be merged with the G-134 branch.                   |
-| parmana-core    | `claude/g-134-records`           | `8c750ab` (records), `e335cbe` (Node 24 correction) | Gap register, audit file, status, index, enforcement doc, fixtures doc, checklist in `docs/internal/documentation-updates/2026-11-25-g134-key-pin.md` |
-| parmana-docs    | `claude/g-134-records`           | `2245682`                                           | Enforcement doc and gap register copies                                                                                                               |
+| Repository      | Branch                           | Commits                                             | What it holds                                                                                                                                                   |
+| --------------- | -------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| parmana-connect | `claude/g-134-pin-connector-key` | `13d17e5` (code), `ddf6626` (docs and runbook)      | The startup refusal, the doctor failure, tests, README, `docs/DOCTOR.md`, `docs/REMAINING-WORK.md`, `docs/operator runbook KEY-PIN-RUNBOOK (private repository) |
+| parmana-connect | `claude/format-readme-doctor`    | `d7c48a2`                                           | Formatting only for `README.md` and `docs/DOCTOR.md`. Based on the commit before G-134, so it must be merged with the G-134 branch.                             |
+| parmana-core    | `claude/g-134-records`           | `8c750ab` (records), `e335cbe` (Node 24 correction) | Gap register, audit file, status, index, enforcement doc, fixtures doc, checklist in `docs/internal/documentation-updates/2026-11-25-g134-key-pin.md`           |
+| parmana-docs    | `claude/g-134-records`           | `2245682`                                           | Enforcement doc and gap register copies                                                                                                                         |
 
 No pull request is open on any of these branches.
 
@@ -48,7 +48,7 @@ No pull request is open on any of these branches.
 
 ## 6. Partner procedure
 
-Follow `docs/runbooks/KEY-PIN-RUNBOOK.md` in parmana-connect. In short:
+Follow `docs/operator runbook KEY-PIN-RUNBOOK (private repository) in parmana-connect. In short:
 
 1. `npm ci`, `npm run build`, `npm run doctor`. The key check fails and prints the `sha256:` fingerprint.
 2. Confirm the fingerprint with the Parmana operator through a second channel.

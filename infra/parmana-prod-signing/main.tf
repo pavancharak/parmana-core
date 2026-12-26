@@ -5,7 +5,7 @@
 # Terraform manages the alias and the server role's permissions for that key.
 # State evidence (2026-11-21): the alias and runtime policy below were applied to production from this
 # folder on 2026-11-13 (state serial 3). The secret stack further down has NOT been applied to production.
-# Owner check open: PROD-1 (docs/internal/runbooks/TEST-ACCOUNT-SECRET-CHECK.md).
+# Owner check open: PROD-1 (operator runbook TEST-ACCOUNT-SECRET-CHECK (private repository)).
 
 terraform {
   required_version = ">= 1.5"

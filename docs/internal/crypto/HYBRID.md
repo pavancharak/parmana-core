@@ -39,7 +39,7 @@ unless `allowLegacyV2` is set in the trust file.
 - Hybrid signing is implemented in the crypto package (`HybridSignatureProvider`) and the record path.
 - The full suite passes in hybrid mode, after the harness fixes in PR #541: 367 files passed, 24 skipped; 3682 tests passed,
   89 skipped (Node 24.22.1). Before those fixes it failed in 43 files.
-- The validation record (`docs/internal/runbooks/VALIDATION-RECORD-2026-11.md`, section 7) records this result.
+- The validation record (operator runbook VALIDATION-RECORD-2026-11 (private repository), section 7) records this result.
 - The verifier repository has tests for hybrid signatures, schema version 3 and the trust rules; they pass under Node 24
   (72 of 72).
 

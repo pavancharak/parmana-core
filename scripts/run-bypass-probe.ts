@@ -1,5 +1,5 @@
 /**
- * Runs the no-bypass probe once (RFC-0024 decision 6, gap G-146). See docs/internal/runbooks/BYPASS-PROBE.md.
+ * Runs the no-bypass probe once (RFC-0024 decision 6, gap G-146). See operator runbook BYPASS-PROBE (private repository).
  *
  *   BYPASS_PROBE_TARGET_URL=https://... BYPASS_PROBE_SIGNING_KEY_PEM="$(cat key.pem)" npx tsx scripts/run-bypass-probe.ts
  *

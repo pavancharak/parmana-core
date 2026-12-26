@@ -5,7 +5,7 @@ Run these from the repository root. The package version is `version` in `python/
 ## 1. Prepare
 
 1. Bump `version` in `python/pyproject.toml`, and the `SDK v...` line in `python/examples/quickstart/README.md`.
-2. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` (the SDK changelog) describing what changed. The order of the whole release is in `docs/internal/runbooks/RELEASE-ALL-PACKAGES.md`.
+2. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` (the SDK changelog) describing what changed. The order of the whole release is in operator runbook RELEASE-ALL-PACKAGES (private repository).
 3. Make sure CI is green on the `Python SDK` workflow (ruff, black, mypy, pytest on 3.11, 3.12 and 3.13).
 
 ## 2. Build and check
