@@ -1,5 +1,7 @@
 # Documentation update: release process, after release 6.0.4
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Date:** 2026-12-04
 - **Trigger:** "document completely release process so we never repeat this mistakes", after release sdk-v6.0.4
 - **Commit:** `1b9c5480` (the code state of `main` after PR #897, the 6.0.4 bump). This update is committed on top of it.

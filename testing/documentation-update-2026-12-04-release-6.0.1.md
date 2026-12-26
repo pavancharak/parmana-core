@@ -1,5 +1,7 @@
 # Documentation update: release workflow publishes npm, release 6.0.1
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Date:** 2026-12-04
 - **Trigger:** "document all", after PR #888 (release 6.0.1) was opened
 - **Commit:** `4b750c1c` is the tested code state (the squash of PR #888 on `main`). This checklist and the documentation edits are committed on top of it.

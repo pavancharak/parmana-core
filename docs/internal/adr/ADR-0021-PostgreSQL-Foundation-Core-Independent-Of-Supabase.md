@@ -1,5 +1,7 @@
 # ADR-0021: PostgreSQL as the Database Foundation; Core Independent of Supabase
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 **Status:** Proposed on 2026-11-09. Not yet accepted by the operator.
 
 **Date:** 2026-11-09

@@ -1,5 +1,7 @@
 # Documentation update: crypto agility open items, and the production key provider
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Date:** 2026-12-19
 - **Trigger:** Request to close the open crypto agility items. Closing them needs owner decisions or an AWS run, so this update records what is blocked and why, and drafts the work that does not need a decision.
 - **Branch:** `claude/vigilant-euler-x04vcb`

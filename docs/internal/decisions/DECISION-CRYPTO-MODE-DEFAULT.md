@@ -1,5 +1,7 @@
 # Decision: default signing mode (CRYPTO_MODE) and the classical-only exception
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Reference:** CRYPTO-D1
 - **Source:** ADR-0016 (whole-record signature, schema version 3); `docs/internal/runbooks/SCHEMA-V3-ROLLOUT.md`; `packages/shared/src/config/ConfigValidation.ts`; `packages/crypto/src/VerificationCrypto.ts`
 - **Date recorded:** 2026-12-01

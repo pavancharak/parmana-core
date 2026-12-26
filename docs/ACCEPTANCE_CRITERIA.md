@@ -1,5 +1,7 @@
 # Parmana Product Acceptance Criteria (v1.0 draft)
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 Status: draft for owner review (Pavan Charak). Not locked until the owner accepts it.
 
 ## Guarantee

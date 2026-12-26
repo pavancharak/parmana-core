@@ -1,5 +1,7 @@
 # Documentation update: changes from the 2026-12-17 session
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Date:** 2026-12-17
 - **Trigger:** "document all", covering the changes made in this session
 - **Commit:** code changes tested at `0450ba41` (kill switch closes reviews and their alerts). This documentation commit follows it.

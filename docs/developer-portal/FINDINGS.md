@@ -1,5 +1,7 @@
 # Findings: open items after the production-readiness pass
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 [Portal home](README.md) · [Coverage report](COVERAGE.md) · [Changelog](CHANGELOG.md)
 
 This file lists everything from the review that is **not fixed** in the change set, and why. Each item is either a decision that belongs to the owner, something this environment could not verify, or something I was not sure enough about to change. Nothing here is hidden in the portal: each item is also linked from the coverage report.

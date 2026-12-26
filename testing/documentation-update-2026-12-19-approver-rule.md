@@ -1,5 +1,7 @@
 # Documentation update: approver and source key rule, signed-record vectors, frozen core
 
+> **Note (2026-12-26):** operator runbooks named in this record (`docs/internal/runbooks/<NAME>.md`) are no longer in this repository. They moved to the private `parmana-docs` repository, under `internal/runbooks/`. See `docs/internal/RUNBOOKS-MOVED.md`. The text below is unchanged.
+
 - **Date:** 2026-12-19
 - **Trigger:** "document all", covering the crypto agility work on PR #999
 - **Commit:** code and manifest tested at `c9623b74` (frozen-core manifest regenerated after owner decision D37). This documentation commit follows it.
