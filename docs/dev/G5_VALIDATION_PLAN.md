@@ -4,12 +4,12 @@ Gate G-5 needs a real business workflow that completes through Parmana, with evi
 
 ## Owner decisions needed
 
-| Field                  | Value                                                                                                | Status                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Business workflow      | Live Razorpay refund, processed through Parmana (live mode, real money)                              | Named by the owner, 2026-12-25 |
-| Reviewer               | Pavan Charak, owner. **Not independent:** recorded as an owner decision (2026-12-25) for this pilot. | Owner decision, 2026-12-25     |
-| Plan date              | _YYYY-MM-DD_                                                                                         | Not set                        |
-| Target completion date | _YYYY-MM-DD_                                                                                         | Not set                        |
+| Field                  | Value                                                                                                        | Status                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| Business workflow      | Live Razorpay refund, processed through Parmana (live mode, real money)                                      | Named by the owner, 2026-12-25 |
+| Reviewer               | Standing roster of independent reviewers (G5-D1, option 4). No member is named yet. The owner does not sign. | Owner decision, 2026-12-26     |
+| Plan date              | _YYYY-MM-DD_                                                                                                 | Not set                        |
+| Target completion date | _YYYY-MM-DD_                                                                                                 | Not set                        |
 
 ## What the run must show
 

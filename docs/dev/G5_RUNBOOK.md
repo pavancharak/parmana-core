@@ -171,15 +171,15 @@ Each criterion is checkable. A step is done only when every criterion for it is 
 
 Checked against `docs/ACCEPTANCE_CRITERIA.md` on `main`: the G-5 row, AC-20, and the exit criteria in `G5_VALIDATION_PLAN.md`.
 
-| Requirement                                        | Met by this runbook?                                                                            | Status                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| G-5: a real business workflow completes            | Yes, once Steps 3 and 4 are done for real.                                                      | Not yet run.                                      |
-| G-5: an independent reviewer verifies the evidence | **No.** The reviewer is the owner, recorded as not independent. The runbook cannot change that. | Not met. Needs an owner decision on the reviewer. |
-| AC-20: a dated plan                                | **No.** The plan's date and target completion date are still placeholders.                      | Not met. Owner to set both dates.                 |
-| AC-20: a named workflow and reviewer               | Workflow: yes. Reviewer: no (see above).                                                        | Partly met.                                       |
-| Plan exit: run completed within the target date    | Cannot be checked while the target date is unset.                                               | Blocked on the owner's date.                      |
-| Plan exit: reviewer's signed evidence statement    | The evidence record has a "Verified by" line, but the owner is not independent.                 | Not met.                                          |
-| AC-17: owner signs G-5                             | Blocked until G-5 is met.                                                                       | Blocked.                                          |
+| Requirement                                        | Met by this runbook?                                                                            | Status                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| G-5: a real business workflow completes            | Yes, once Steps 3 and 4 are done for real.                                                      | Not yet run.                                                             |
+| G-5: an independent reviewer verifies the evidence | **No.** The reviewer is the owner, recorded as not independent. The runbook cannot change that. | Not met. Reviewer roster adopted (G5-D1, option 4); no member named yet. |
+| AC-20: a dated plan                                | **No.** The plan's date and target completion date are still placeholders.                      | Not met. Owner to set both dates.                                        |
+| AC-20: a named workflow and reviewer               | Workflow: yes. Reviewer: no (see above).                                                        | Partly met.                                                              |
+| Plan exit: run completed within the target date    | Cannot be checked while the target date is unset.                                               | Blocked on the owner's date.                                             |
+| Plan exit: reviewer's signed evidence statement    | The evidence record has a "Verified by" line, but the owner is not independent.                 | Not met.                                                                 |
+| AC-17: owner signs G-5                             | Blocked until G-5 is met.                                                                       | Blocked.                                                                 |
 
 **Conclusion.** The runbook meets the requirements for producing evidence: it has a decision check, a refund, a recorded outcome, and an evidence record. It does not, by itself, meet G-5 or AC-20. Two things block it: an independent reviewer, which is an owner decision, and the plan's dates, which are unset.
 

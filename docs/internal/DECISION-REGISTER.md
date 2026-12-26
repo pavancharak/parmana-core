@@ -66,7 +66,7 @@ Review: each open item needs an owner review date. Until one is set, the review 
 
 ## G-5 validation (docs/dev/G5_DECISION_RECORD.md)
 
-| Record | Decision                                  | Status   | Date | Owner note                                                                                      |
-| ------ | ----------------------------------------- | -------- | ---- | ----------------------------------------------------------------------------------------------- |
-| G5-D1  | Independent reviewer for the G-5 evidence | proposed | —    | Owner to decide. The owner review is recorded as not independent, so G-5 stays Not met.         |
-| G5-D2  | G-5 plan date and target completion date  | proposed | —    | Owner to decide. Both dates are placeholders in the plan, and the exit criteria depend on them. |
+| Record | Decision                                  | Status             | Date                                                                                                              | Owner note                                                                                      |
+| ------ | ----------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| G5-D1  | Independent reviewer for the G-5 evidence | decided 2026-12-26 | Owner adopted option 4: a standing roster of independent reviewers. No member is named yet, so G-5 stays Not met. |
+| G5-D2  | G-5 plan date and target completion date  | proposed           | —                                                                                                                 | Owner to decide. Both dates are placeholders in the plan, and the exit criteria depend on them. |

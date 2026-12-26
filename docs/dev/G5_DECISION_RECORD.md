@@ -2,9 +2,9 @@
 
 - **Reference:** G5-D1 (reviewer) and G5-D2 (dates)
 - **Source:** `docs/dev/G5_VALIDATION_PLAN.md` (Owner decisions table) and the requirements check in `docs/dev/G5_RUNBOOK.md`
-- **Date recorded:** _to be set by the owner_
+- **Date recorded:** 2026-12-26 (G5-D1). G5-D2 is still open.
 - **Owner:** Pavan Charak
-- **Status:** proposed. No decision has been made.
+- **Status:** G5-D1 decided: option 4, the standing independent reviewer roster. G5-D2 is open. No reviewer is named yet.
 
 ## Question
 
@@ -48,7 +48,7 @@ This option makes the reviewer rule permanent, so it does not depend on one pers
 
 Leave this section blank until the owner decides. Record the decision in the owner's own words.
 
-- G5-D1: [ ] option 1 [ ] option 2 (name the reviewer: ______________) [ ] option 3
+- G5-D1: [ ] option 1 [ ] option 2 (name the reviewer: ______________) [ ] option 3 [x] option 4 (owner's words, 2026-12-26: "adopt option 4"). Roster members: none named yet.
 - G5-D2: [ ] option 1 (plan date: ____-**-**, target: ____-**-**) [ ] option 2
 
 ## Effect on the documents
