@@ -167,3 +167,12 @@ Dated note. The entry above is not rewritten.
 - **O-03 is now partly met.** PR #1095 (merged as `c59330b` on `main`) adds the three inbound refund routes, and the redeem route, to `openapi/openapi.yaml`. The inbound operations now have request fields, status codes, and response examples drawn from `packages/api/src/routes/inbound-*.ts`. The architecture tests and the route-parity test pass, and the preflight passed in full (610 files, 5,686 tests).
 - **Not yet met.** The criterion asks that the reference match the running API. The match checked here is between the spec and the code, not the live deployment. The live check needs a request to `parmana-api-real.vercel.app` with a partner key, which has not been run.
 - **Other OpenAPI gaps are not re-checked.** The earlier path comparison was noisy, so it does not settle whether any other route is missing from the spec.
+
+## Update: O-03 after the live deploy (2026-12-26)
+
+Dated note. The entries above are not rewritten.
+
+- **Live spec now lists the inbound routes.** The production deploy of `8895e29` (PR #1095 and #1096 merged) finished successfully at 05:19:13Z. `https://parmana-api-real.vercel.app/openapi.yaml` contains 17 references to `/v1/inbound/`.
+- **Live routes are mounted.** The four inbound routes answer unauthenticated calls with `401`, as before the change. No business data was sent.
+- **O-03 status: partly met.** The inbound routes are documented and match the running API. The criterion as written covers the whole reference. The full comparison of every route in the live spec with the running API has not been done.
+- **Next step for O-03.** Compare every path and method in the live `openapi.yaml` with the routes the live API serves, not only the inbound ones.
