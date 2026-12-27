@@ -8,7 +8,7 @@ Gate G-5 needs a real business workflow that completes through Parmana, with evi
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | Business workflow      | Live Razorpay refund, processed through Parmana (live mode, real money)                                                       | Named by the owner, 2026-12-25 |
 | Reviewer               | Standing roster of independent reviewers (G5-D1, option 4). One member is named, recorded privately. The owner does not sign. | Owner decision, 2026-12-26     |
-| Plan date              | _YYYY-MM-DD_                                                                                                                  | Not set                        |
+| Plan date              | 2027-01-31                                                                                                                    | Owner decision                 |
 | Target completion date | 2027-05-31                                                                                                                    | Owner decision                 |
 
 ## What the run must show
