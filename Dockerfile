@@ -16,7 +16,7 @@
 # Stage 1: deps -- full (dev+prod) install, needed to run `tsc -b` across
 # the whole TypeScript project-reference graph.
 ################################################################################
-FROM node:24@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS deps
+FROM node:24@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -65,7 +65,7 @@ RUN node node_modules/typescript7/bin/tsc --build packages/api
 # hoisting; a second install from the same lockfile is simpler and more
 # reliable, at the cost of a slower build (acceptable trade-off here).
 ################################################################################
-FROM node:24@sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 AS prod-deps
+FROM node:24@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f AS prod-deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -100,7 +100,7 @@ RUN npm ci --omit=dev
 # Runs as the non-root `node` user node:24-slim already provides (uid
 # 1000) -- never root.
 ################################################################################
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 # Fixed paths within this image (policies/ is baked in; keys/ starts
