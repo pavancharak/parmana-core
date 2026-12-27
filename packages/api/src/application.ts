@@ -98,11 +98,20 @@ function sourceKeyValidity(): KeyValidityStore {
   );
 }
 
+// File-based policies need the directory. It is read here, at startup, so a missing directory
+// still stops the server before it binds, as it did before the directory was read lazily.
+const filePolicyDirectory =
+  process.env.NODE_ENV === "test" || config.storage.provider === "memory"
+    ? config.policy.directory
+    : undefined;
+
 function getPolicyRepository(): PolicyRepository {
   policyRepositoryInstance ??=
     process.env.NODE_ENV !== "test" && config.storage.provider !== "memory"
       ? new PostgresPolicyRepository(PostgresPoolFactory.create())
-      : new FilePolicyRepository(config.policy.directory);
+      : new FilePolicyRepository(
+          filePolicyDirectory ?? config.policy.directory,
+        );
 
   return policyRepositoryInstance;
 }

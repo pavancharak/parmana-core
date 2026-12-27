@@ -514,8 +514,13 @@ export function loadConfig(): Readonly<Config> {
         process.env.EXECUTION_AUTHORIZATION_PAYLOAD_VERSION,
       ),
     }),
+    // Read on first use. Only code that loads policies needs the directory, so a service
+    // that never loads them (such as parmana-connect) can start without it. Any code that
+    // does read it still gets the same fail-closed refusal.
     policy: Object.freeze({
-      directory: requirePolicyDirectory(),
+      get directory(): string {
+        return requirePolicyDirectory();
+      },
     }),
 
     trust: Object.freeze({

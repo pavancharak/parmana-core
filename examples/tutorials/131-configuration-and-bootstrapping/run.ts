@@ -124,7 +124,8 @@ run(
   true,
   "PARMANA_POLICY_DIR",
   { PARMANA_POLICY_DIR: undefined },
-  () => loadConfig(),
+  // The server reads the directory at startup to build its policy repository, so reading it here matches it.
+  () => loadConfig().policy.directory,
 );
 
 // 3. An unknown storage provider is rejected by name, never defaulted.
