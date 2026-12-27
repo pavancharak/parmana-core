@@ -13,18 +13,24 @@ describe("loadConfig", () => {
     }
   });
 
-  it("refuses to start when PARMANA_POLICY_DIR is unset", () => {
+  it("loads without PARMANA_POLICY_DIR, for services that never load policies", () => {
     delete process.env.PARMANA_POLICY_DIR;
 
-    expect(() => loadConfig()).toThrow(
+    expect(() => loadConfig()).not.toThrow();
+  });
+
+  it("refuses to read the policy directory when PARMANA_POLICY_DIR is unset", () => {
+    delete process.env.PARMANA_POLICY_DIR;
+
+    expect(() => loadConfig().policy.directory).toThrow(
       "PARMANA_POLICY_DIR is not set. Refusing to start",
     );
   });
 
-  it("refuses to start when PARMANA_POLICY_DIR is blank", () => {
+  it("refuses to read the policy directory when PARMANA_POLICY_DIR is blank", () => {
     process.env.PARMANA_POLICY_DIR = "   ";
 
-    expect(() => loadConfig()).toThrow(
+    expect(() => loadConfig().policy.directory).toThrow(
       "PARMANA_POLICY_DIR is not set. Refusing to start",
     );
   });
