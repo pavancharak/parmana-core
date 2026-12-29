@@ -4,6 +4,7 @@ import { isPostgresStorage } from "@parmana/shared";
 import { PostgresPoolFactory } from "@parmana/storage";
 
 import { executionIntentsEnforced } from "../bootstrap/createExecutionIntents.js";
+import type { SchemaGate } from "../schema/schemaGate.js";
 
 /**
  * GET /ready
@@ -39,6 +40,9 @@ export interface CreateReadyRouterOptions {
    * than after.
    */
   readonly authDisabled: boolean;
+
+  /** Reports whether the database has every migration this build expects. */
+  readonly schemaGate?: SchemaGate | undefined;
 }
 
 export function createReadyRouter(options: CreateReadyRouterOptions): Router {
@@ -94,6 +98,36 @@ export function createReadyRouter(options: CreateReadyRouterOptions): Router {
           });
           return;
         }
+      }
+
+      // The schema gate is a separate check: a database that is behind the migrations
+      // this build expects is not ready, even though it answers SELECT 1.
+      if (options.schemaGate !== undefined) {
+        const schema = await options.schemaGate.current();
+        if (schema.state === "behind") {
+          res.status(503).json({
+            status: "NOT_READY",
+            reason: "schema_behind",
+            schema: { state: "behind", pendingCount: schema.pending.length },
+            ...authWarning,
+          });
+          return;
+        }
+        if (schema.state === "unknown") {
+          res.status(503).json({
+            status: "NOT_READY",
+            reason: "schema_unknown",
+            schema: { state: "unknown" },
+            ...authWarning,
+          });
+          return;
+        }
+        res.json({
+          status: "READY",
+          schema: { state: "current" },
+          ...authWarning,
+        });
+        return;
       }
 
       res.json({ status: "READY", ...authWarning });

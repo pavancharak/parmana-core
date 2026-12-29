@@ -80,6 +80,10 @@ import {
 import { createRefusalGetRouter } from "./routes/refusal-get.js";
 import { createAuditVerifyRouter } from "./routes/audit-verify.js";
 import { createReadyRouter } from "./routes/ready.js";
+import {
+  createSchemaWriteGuard,
+  type SchemaGate,
+} from "./schema/schemaGate.js";
 import { createKeysRouter } from "./routes/keys.js";
 import { createHandbookRouter } from "./routes/handbook.js";
 import {
@@ -170,6 +174,8 @@ const DEFAULT_PUBLIC_PER_MINUTE = 60;
 const DEFAULT_AUTH_FAILURE_PER_MINUTE = 30;
 
 export interface CreateAppOptions {
+  /** Present on Postgres storage. Absent in tests and the in-memory store. */
+  readonly schemaGate?: SchemaGate | undefined;
   readonly callerAuth: CallerAuthOption;
   /** Parameter schema lookup by capability (ACC-D2, ACC-D3). Absent by default: opt-in rollout. */
   readonly parameterSchemaFor?: ParameterSchemaLookup;
@@ -320,10 +326,21 @@ export function createApp(
   );
 
   app.use("/health", healthReadyRateLimiter, healthRoutes);
+
+  /**
+   * Refuses writes while the database is behind the migrations this build expects (see
+   * schema/schemaGate.ts). Mounted after the probes, so /health and /ready always answer.
+   */
+  if (options.schemaGate !== undefined) {
+    app.use(createSchemaWriteGuard(options.schemaGate));
+  }
   app.use(
     "/ready",
     healthReadyRateLimiter,
-    createReadyRouter({ authDisabled: options.callerAuth === "disabled" }),
+    createReadyRouter({
+      authDisabled: options.callerAuth === "disabled",
+      schemaGate: options.schemaGate,
+    }),
   );
   app.use("/openapi.yaml", openapiRoutes);
   app.use("/parmana-handbook.pdf", handbookPdfRoutes);

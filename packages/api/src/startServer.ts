@@ -44,6 +44,7 @@ import {
 import { policyV2ChannelsFromEnv } from "./policyV2/sesEmailChannel.js";
 import { createAlertSink } from "./bootstrap/createAlertSink.js";
 import { createApp } from "./app.js";
+import { schemaGateFromEnvironment } from "./schema/schemaGate.js";
 import {
   assertListedRootIsBundled,
   distrustCompromisedRoots,
@@ -197,6 +198,7 @@ export async function startServer(
   const inboundDecisions = inboundDecisionOptions();
 
   const app = createApp(application, {
+    schemaGate: schemaGateFromEnvironment(),
     ...(killSwitch ? { killSwitch } : {}),
     ...(policyV2 ? { policyV2Decisions: policyV2.decisions } : {}),
     ...(policyV2 ? { policyV2Register: policyV2.register } : {}),
