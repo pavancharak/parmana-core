@@ -17,7 +17,7 @@ function read(relative: string): string {
 
 describe("policy change checkers are wired on every entry point", () => {
   it.each(["server.ts", "../../api/index.ts"])(
-    "%s parses POLICY_CHANGE_CHECKERS and passes it to createApp",
+    "%s passes POLICY_CHANGE_CHECKERS to the shared governance builder",
     (file) => {
       const source = read(
         file === "server.ts"
@@ -25,11 +25,11 @@ describe("policy change checkers are wired on every entry point", () => {
           : "api/index.ts",
       );
 
+      // Both entries build governance options through the shared builder,
+      // and pass POLICY_CHANGE_CHECKERS into it.
+      expect(source).toContain("buildGovernanceAppOptions(");
       expect(source).toMatch(
-        /parsePolicyChangeCheckers\(\s*process\.env\.POLICY_CHANGE_CHECKERS,?\s*\)/,
-      );
-      expect(source).toMatch(
-        /policyChangeCheckers:\s*parsePolicyChangeCheckers/,
+        /checkersVariable:\s*process\.env\.POLICY_CHANGE_CHECKERS/,
       );
     },
   );
