@@ -1,0 +1,9 @@
+{
+  "record": "runtime-infrastructure-review",
+  "approver": "",
+  "approved_on": "YYYY-MM-DD",
+  "expires_on": "YYYY-MM-DD",
+  "release_version": "4.1.1",
+  "summary": "DRAFT, not signed. Observed on 2026-12-29: Neon projects separated. Production is nameless-mud (ID nameless-mud-99654977, host ep-polished-lake-). Staging is parmana-staging (ID royal-flower-09907974, host ep-odd-art-). A stray role was removed from production. Vercel: parmana-api-real holds production secrets; parmana-api-staging holds only its own DATABASE_URL so far. Branch protection: repository ruleset main-protection is active, 1 approving review, code-owner review, required status checks; admin bypass remains enabled in pull_request mode (accepted risk, owner decision). NOT YET REVIEWED: production env variables against the staging list, owner-only database role use, Vercel protection-bypass secret rotation, regex-check rotation, KMS key id scrub.",
+  "evidence_url": ""
+}

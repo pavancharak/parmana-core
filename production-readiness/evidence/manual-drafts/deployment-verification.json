@@ -1,0 +1,9 @@
+{
+  "record": "deployment-verification",
+  "approver": "",
+  "approved_on": "YYYY-MM-DD",
+  "expires_on": "YYYY-MM-DD",
+  "release_version": "4.1.1",
+  "summary": "DRAFT, not signed. parmana-core production (project parmana-api-real) deployed from main at commit f48fc670 (includes #1120 and #1121), Vercel deployment BKhnchZjM7GjnRU5jsvY7NRhmwjF, reported Ready and aliased to parmana-api-real.vercel.app. Observed after deploy: GET /health returns {\"status\":\"UP\"}; unauthenticated GET /policies/pending-changes returns 401. Observed on the same deployment: approval-path call with a valid step-up envelope was refused with PERSON_NOT_RECORDED before this deploy; after the deploy, the reject of e129caf2-41cc-46b8-a76d-ee08ec4f7c34 returned status REJECTED. NOT YET VERIFIED: signed end-to-end release test; /execute refusal without a valid release.",
+  "evidence_url": ""
+}
