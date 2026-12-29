@@ -23,6 +23,7 @@ import { createRateLimitStore } from "../packages/api/dist/bootstrap/createRateL
 import { createSandboxOptions } from "../packages/api/dist/bootstrap/createSandboxOptions.js";
 import { createKillSwitch } from "../packages/api/dist/bootstrap/createKillSwitch.js";
 import { createApp } from "../packages/api/dist/app.js";
+import { schemaGateFromEnvironment } from "../packages/api/dist/schema/schemaGate.js";
 import { distrustCompromisedRoots } from "../packages/api/dist/bootstrap/distrustCompromisedRoots.js";
 
 /**
@@ -106,6 +107,7 @@ async function buildApp() {
   const killSwitch = createKillSwitch();
 
   const app = createApp(application, {
+    schemaGate: schemaGateFromEnvironment(),
     ...(killSwitch ? { killSwitch } : {}),
     callerAuth: callerAuth.disabled
       ? "disabled"

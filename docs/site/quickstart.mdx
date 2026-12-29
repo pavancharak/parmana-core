@@ -35,7 +35,7 @@ API and its database with one command from the repository root:
 ```bash
 docker compose up -d
 curl http://localhost:3000/ready
-# {"status":"READY","authDisabled":false}
+# {"status":"READY","schema":{"state":"current"},"authDisabled":false}
 ```
 
 The Docker server generates its own caller key on first start, in `parmana-local/api-key.txt`.

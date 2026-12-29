@@ -61,7 +61,7 @@ helper() {
 # Step 1
 expect_equal "step 1: /ready" \
   "$(curl -s http://127.0.0.1:3000/ready)" \
-  '{"status":"READY","authDisabled":false}'
+  '{"status":"READY","schema":{"state":"current"},"authDisabled":false}'
 
 # Step 2
 OPERATOR_KEY=$(docker compose run --rm --no-deps --entrypoint cat setup /app/parmana-local/api-key.txt 2>/dev/null | tr -d '\r\n')
