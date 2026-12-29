@@ -28,6 +28,7 @@ import { InMemoryCallerAuditSink } from "../../src/auth/InMemoryCallerAuditSink.
 import { PolicyChangeStepUpVerifier } from "../../src/auth/PolicyChangeStepUpVerifier.js";
 import { PolicyChangeApprovalService } from "../../src/governance/PolicyChangeApprovalService.js";
 import type { PolicyChangeCheckerScope } from "../../src/governance/policyChangeCheckers.js";
+import { buildCallerPersonIndex } from "../../src/governance/personSeparation.js";
 
 import { createInspectableExecutionSystem } from "../bootstrap/createInspectableExecutionSystem.js";
 import { createTrustedFacts } from "../helpers/trusted-facts.js";
@@ -95,6 +96,8 @@ async function rawPost(
 
 describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boundary)", () => {
   const HUMAN_MAKER_KEY = "governance-human-maker-raw-key-for-tests-only";
+  const HUMAN_MAKER_ALT_KEY =
+    "governance-human-maker-alt-raw-key-for-tests-only";
   const HUMAN_CHECKER_KEY = "governance-human-checker-raw-key-for-tests-only";
 
   // G-50: every test policy is approvable by the human checker, except one
@@ -202,11 +205,13 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
         callerId: "human-maker",
         keyHash: hashApiKey(HUMAN_MAKER_KEY),
         credentialHolderType: AuthorityType.USER,
+        personId: "person:maker",
       },
       {
         callerId: "human-checker",
         keyHash: hashApiKey(HUMAN_CHECKER_KEY),
         credentialHolderType: AuthorityType.USER,
+        personId: "person:checker",
         stepUpPublicKey: checkerStepUpKeyPair.publicKey
           .export({ format: "pem", type: "spki" })
           .toString(),
@@ -236,6 +241,10 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
       stepUpVerifier,
       policyChangeApprovalService,
       policyChangeCheckers: TEST_CHECKER_SCOPE,
+      callerPersonIndex: buildCallerPersonIndex([
+        { callerId: "human-maker", personId: "person:maker" },
+        { callerId: "human-checker", personId: "person:checker" },
+      ]),
     });
 
     return {
@@ -826,6 +835,10 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
           auditSink: new InMemoryCallerAuditSink(),
         },
         policyChangeCheckers: TEST_CHECKER_SCOPE,
+        callerPersonIndex: buildCallerPersonIndex([
+          { callerId: "human-maker", personId: "person:maker" },
+          { callerId: "human-checker", personId: "person:checker" },
+        ]),
         stepUpVerifier: new PolicyChangeStepUpVerifier({
           nonceStore: new MemoryNonceStore(),
         }),
@@ -860,6 +873,68 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
       } finally {
         consoleError.mockRestore();
       }
+    });
+
+    it("refuses approval by a second key held by the same person as the proposer", async () => {
+      const { executionSystem } = await createInspectableExecutionSystem();
+      const application = createApplication(
+        executionSystem,
+        undefined,
+        undefined,
+        undefined,
+        trustedFacts.registry,
+      );
+
+      const authenticator = new StaticKeyAuthenticator([
+        {
+          callerId: "human-maker-alt",
+          keyHash: hashApiKey(HUMAN_MAKER_ALT_KEY),
+          credentialHolderType: AuthorityType.USER,
+          personId: "person:maker",
+        },
+        {
+          callerId: "human-maker",
+          keyHash: hashApiKey(HUMAN_MAKER_KEY),
+          credentialHolderType: AuthorityType.USER,
+        },
+        {
+          callerId: "human-checker",
+          keyHash: hashApiKey(HUMAN_CHECKER_KEY),
+          credentialHolderType: AuthorityType.USER,
+          stepUpPublicKey: checkerStepUpKeyPair.publicKey
+            .export({ format: "pem", type: "spki" })
+            .toString(),
+        },
+      ]);
+
+      // Deliberately no policyChangeApprovalService -- reproduces a
+      // misconfigured deployment (see app.ts's CreateAppOptions doc
+      // comment on policyChangeApprovalService).
+      const name = "governance-approve-same-person";
+      const app = createApp(application, {
+        callerAuth: {
+          authenticator,
+          auditSink: new InMemoryCallerAuditSink(),
+        },
+        policyChangeCheckers: { [name]: ["human-maker-alt"] },
+        callerPersonIndex: buildCallerPersonIndex([
+          { callerId: "human-maker", personId: "person:maker" },
+          { callerId: "human-maker-alt", personId: "person:maker" },
+        ]),
+        stepUpVerifier: new PolicyChangeStepUpVerifier({
+          nonceStore: new MemoryNonceStore(),
+        }),
+      });
+
+      const id = await proposeChange(app, name);
+
+      const response = await request(app)
+        .post(`/policies/pending-changes/${id}/approve`)
+        .set("Authorization", `Bearer ${HUMAN_MAKER_ALT_KEY}`)
+        .send({});
+
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe("SAME_PERSON_CANNOT_APPROVE");
     });
 
     it("allows a distinct human checker to reject with a valid step-up envelope", async () => {
