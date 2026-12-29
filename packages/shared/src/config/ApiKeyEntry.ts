@@ -99,4 +99,13 @@ export interface ApiKeyEntry {
    * treating a missing key as "step-up not required."
    */
   readonly stepUpPublicKey?: string;
+
+  /**
+   * The person who holds this key. Set by the operator in PARMANA_API_KEYS.
+   * Two callers with the same personId are the same human, so one may not
+   * approve a change the other proposed, even under different callerIds.
+   * A caller id must belong to one person, and approval is refused when
+   * either side has no person recorded.
+   */
+  readonly personId?: string;
 }

@@ -33,6 +33,9 @@ export interface CallerIdentity {
    * Absent means this caller cannot complete step-up at all.
    */
   readonly stepUpPublicKey?: string;
+
+  /** The person holding this key, for separation of duties. See ApiKeyEntry.personId. */
+  readonly personId?: string;
 }
 
 /**

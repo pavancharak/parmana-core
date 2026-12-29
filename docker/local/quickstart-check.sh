@@ -78,9 +78,9 @@ expect_equal "step 2: /callers/me" \
 openssl genpkey -algorithm ed25519 -out "$work/step-up.private.pem"
 openssl pkey -in "$work/step-up.private.pem" -pubout -out "$work/step-up.public.pem"
 
-ALICE_KEY=$(helper /app/docker/local/api-keys.mjs add --caller-id "$proposer" --credential-holder-type USER | grep '^pk_local_')
+ALICE_KEY=$(helper /app/docker/local/api-keys.mjs add --caller-id "$proposer" --credential-holder-type USER --person-id "person:$proposer" | grep '^pk_local_')
 BOB_KEY=$(docker compose run --rm -T --no-deps --entrypoint node setup \
-  /app/docker/local/api-keys.mjs add --caller-id "$approver" --credential-holder-type USER \
+  /app/docker/local/api-keys.mjs add --caller-id "$approver" --credential-holder-type USER --person-id "person:$approver" \
   --step-up-public-key-stdin < "$work/step-up.public.pem" 2>/dev/null | grep '^pk_local_')
 [ -n "$ALICE_KEY" ] && [ -n "$BOB_KEY" ] || fail "step 3: keys added"
 pass "step 3: keys added"

@@ -94,6 +94,7 @@ import type { CallerAuditSink } from "./auth/CallerAuditSink.js";
 import type { PolicyChangeStepUpVerifier } from "./auth/PolicyChangeStepUpVerifier.js";
 import type { PolicyChangeApprovalService } from "./governance/PolicyChangeApprovalService.js";
 import type { PolicyChangeCheckerScope } from "./governance/policyChangeCheckers.js";
+import type { CallerPersonIndex } from "./governance/personSeparation.js";
 
 /**
  * Every call site must state its caller-auth choice explicitly:
@@ -218,6 +219,8 @@ export interface CreateAppOptions {
   readonly policyV2Events?: PolicyV2EventsEndpoint;
   /** Which callers may approve each policy's changes (G-50). Unset lists no one. */
   readonly policyChangeCheckers?: PolicyChangeCheckerScope;
+  /** callerId -> personId, for separation of duties by person. Unset refuses every approval. */
+  readonly callerPersonIndex?: CallerPersonIndex;
 
   /**
    * Resolves an approved pending policy change into its live
@@ -698,6 +701,7 @@ export function createApp(
       options.stepUpVerifier,
       options.policyChangeApprovalService,
       options.policyChangeCheckers,
+      options.callerPersonIndex,
     ),
   );
 

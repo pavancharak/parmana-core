@@ -280,6 +280,19 @@ export function parseApiKeys(value?: string): ApiKeyEntry[] {
       }
     }
 
+    const personId = record.personId;
+
+    if (personId !== undefined) {
+      const validPersonId =
+        typeof personId === "string" && personId.trim() !== "";
+
+      if (!validPersonId) {
+        throw new Error(
+          `PARMANA_API_KEYS[${index}].personId must be a non-empty string when present.`,
+        );
+      }
+    }
+
     const stepUpPublicKey = record.stepUpPublicKey;
 
     if (stepUpPublicKey !== undefined) {
@@ -324,6 +337,7 @@ export function parseApiKeys(value?: string): ApiKeyEntry[] {
       ...(stepUpPublicKey !== undefined
         ? { stepUpPublicKey: stepUpPublicKey as string }
         : {}),
+      ...(personId !== undefined ? { personId: personId as string } : {}),
     };
   });
 }

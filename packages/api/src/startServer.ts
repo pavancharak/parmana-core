@@ -3,6 +3,7 @@ import "dotenv/config";
 
 import { inboundSignersFromKeys } from "./inbound/inboundSigners.js";
 import { parsePolicyChangeCheckers } from "./governance/policyChangeCheckers.js";
+import { buildCallerPersonIndex } from "./governance/personSeparation.js";
 import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
 
@@ -231,6 +232,7 @@ export async function startServer(
     policyChangeCheckers: parsePolicyChangeCheckers(
       process.env.POLICY_CHANGE_CHECKERS,
     ),
+    callerPersonIndex: buildCallerPersonIndex(loadConfig().auth.keys),
     ...(callerAuth.disabled
       ? {}
       : {
