@@ -15,7 +15,7 @@
 //
 //   add --caller-id <id> [--credential-holder-type USER|ROLE|SERVICE|ORGANIZATION]
 //       [--allowed-capabilities <a,b>] [--allowed-principal-ids <a,b>]
-//       [--step-up-public-key-stdin]
+//       [--person-id <id>] [--step-up-public-key-stdin]
 //       Makes a new API key, stores only its SHA-256 hash, and prints the key
 //       once. It cannot be shown again. Adding a caller ID that already
 //       exists adds a second key for it, which is how a key is rotated.
@@ -106,6 +106,10 @@ if (command === "list") {
 
   const capabilities = option(args, "--allowed-capabilities");
   const principals = option(args, "--allowed-principal-ids");
+  const personId = option(args, "--person-id");
+  if (personId !== undefined && personId.trim() === "") {
+    fail("--person-id must not be empty.");
+  }
   const stepUpFromStdin = args.includes("--step-up-public-key-stdin");
 
   let stepUpPublicKey;
@@ -142,6 +146,7 @@ if (command === "list") {
       : {}),
     ...(holderType !== undefined ? { credentialHolderType: holderType } : {}),
     ...(stepUpPublicKey !== undefined ? { stepUpPublicKey } : {}),
+    ...(personId !== undefined ? { personId } : {}),
   };
 
   const entries = readEntries();
