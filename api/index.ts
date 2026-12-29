@@ -20,6 +20,7 @@ import { createCallerAuthenticator } from "../packages/api/dist/bootstrap/create
 import { createPolicyChangeStepUpVerifier } from "../packages/api/dist/bootstrap/createPolicyChangeStepUpVerifier.js";
 import { createPolicyChangeApprovalService } from "../packages/api/dist/bootstrap/createPolicyChangeApprovalService.js";
 import { parsePolicyChangeCheckers } from "../packages/api/dist/governance/policyChangeCheckers.js";
+import { buildCallerPersonIndex } from "../packages/api/dist/governance/personSeparation.js";
 import { assertPolicyGovernanceIntegrityAtStartup } from "../packages/api/dist/governance/verifyPolicyGovernanceIntegrityAtStartup.js";
 import { createRateLimitStore } from "../packages/api/dist/bootstrap/createRateLimitStore.js";
 import { createSandboxOptions } from "../packages/api/dist/bootstrap/createSandboxOptions.js";
@@ -133,6 +134,7 @@ async function buildApp() {
     policyChangeCheckers: parsePolicyChangeCheckers(
       process.env.POLICY_CHANGE_CHECKERS,
     ),
+    callerPersonIndex: buildCallerPersonIndex(loadConfig().auth.keys),
     ...(sandbox.sandboxApprover
       ? { sandboxApprover: sandbox.sandboxApprover }
       : {}),
