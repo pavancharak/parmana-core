@@ -1516,7 +1516,7 @@ API and its database with one command from the repository root:
 ```bash
 docker compose up -d
 curl http://localhost:3000/ready
-# {"status":"READY","authDisabled":false}
+# {"status":"READY","schema":{"state":"current"},"authDisabled":false}
 ```
 
 The Docker server generates its own caller key on first start, in `parmana-local/api-key.txt`.
@@ -8504,7 +8504,7 @@ The first call returns the public half of the KMS key:
 }
 ```
 
-`/ready` should answer `{"status":"READY","authDisabled":false}`.
+`/ready` should answer `{"status":"READY","schema":{"state":"current"},"authDisabled":false}`.
 
 On Vercel the app is built on the first real request, not when the module loads, because the OIDC token only exists while a request is being handled. The first request after a cold start therefore does the setup work, including the call to KMS.
 
