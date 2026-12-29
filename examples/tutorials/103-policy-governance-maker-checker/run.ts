@@ -37,6 +37,8 @@ const { createApplication } =
 const { createApp } = await import("../../../packages/api/src/app.js");
 const { hashApiKey } =
   await import("../../../packages/api/src/auth/hashApiKey.js");
+const { buildCallerPersonIndex } =
+  await import("../../../packages/api/src/governance/personSeparation.js");
 const { StaticKeyAuthenticator } =
   await import("../../../packages/api/src/auth/StaticKeyAuthenticator.js");
 const { PolicyChangeStepUpVerifier } =
@@ -102,11 +104,13 @@ const authenticator = new StaticKeyAuthenticator([
     callerId: "maker",
     keyHash: hashApiKey(MAKER_KEY),
     credentialHolderType: AuthorityType.USER,
+    personId: "person:tutorial-maker",
   },
   {
     callerId: "checker",
     keyHash: hashApiKey(CHECKER_KEY),
     credentialHolderType: AuthorityType.USER,
+    personId: "person:tutorial-checker",
     stepUpPublicKey: checkerStepUpKeyPair.publicKey
       .export({ format: "pem", type: "spki" })
       .toString(),
@@ -134,6 +138,11 @@ const app = createApp(application, {
   policyChangeApprovalService,
   // Only the named checker may approve this tutorial's policy (POLICY_CHANGE_CHECKERS).
   policyChangeCheckers: { "tutorial-103-governed-policy": ["checker"] },
+  // Separation by person: maker and checker are different people (see DECISION-POLICY-GOVERNANCE).
+  callerPersonIndex: buildCallerPersonIndex([
+    { callerId: "maker", personId: "person:tutorial-maker" },
+    { callerId: "checker", personId: "person:tutorial-checker" },
+  ]),
 });
 
 const server = await new Promise<import("node:http").Server>((resolve) => {
