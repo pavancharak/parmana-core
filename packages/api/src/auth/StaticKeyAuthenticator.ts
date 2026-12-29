@@ -106,5 +106,6 @@ function identityOf(entry: ApiKeyEntry): CallerIdentity {
     ...(entry.stepUpPublicKey !== undefined
       ? { stepUpPublicKey: entry.stepUpPublicKey }
       : {}),
+    ...(entry.personId !== undefined ? { personId: entry.personId } : {}),
   };
 }

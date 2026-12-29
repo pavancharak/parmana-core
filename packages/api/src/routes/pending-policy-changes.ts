@@ -4,6 +4,11 @@ import {
   isCheckerInScope,
   type PolicyChangeCheckerScope,
 } from "../governance/policyChangeCheckers.js";
+import {
+  checkPersonSeparation,
+  personSeparationRefusal,
+  type CallerPersonIndex,
+} from "../governance/personSeparation.js";
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 
@@ -113,6 +118,7 @@ export function createPendingPolicyChangesRouter(
   stepUpVerifier?: PolicyChangeStepUpVerifier,
   policyChangeApprovalService?: PolicyChangeApprovalService,
   checkerScope: PolicyChangeCheckerScope = {},
+  callerPersonIndex: CallerPersonIndex = new Map(),
 ): Router {
   const router = Router();
 
@@ -418,6 +424,24 @@ export function createPendingPolicyChangesRouter(
         }
 
         //
+        // Separation by person: the approver must be a different person from the
+        // proposer, even under another callerId. Checked before the step-up
+        // guard, so a refused approver does not spend the envelope.
+        //
+        const approverSeparation = checkPersonSeparation(
+          callerPersonIndex,
+          existing.proposedBy,
+          req.callerId,
+        );
+
+        if (approverSeparation !== "separate") {
+          res
+            .status(403)
+            .json(personSeparationRefusal(approverSeparation, "approve"));
+          return;
+        }
+
+        //
         // Before the step-up guard, which consumes the envelope's nonce.
         // Without this, a rejected or already approved change answered 409
         // only after the envelope was spent.
@@ -544,6 +568,19 @@ export function createPendingPolicyChangesRouter(
             message:
               "This caller is not listed to review changes to this policy (POLICY_CHANGE_CHECKERS).",
           });
+          return;
+        }
+
+        const reviewerSeparation = checkPersonSeparation(
+          callerPersonIndex,
+          existing.proposedBy,
+          req.callerId,
+        );
+
+        if (reviewerSeparation !== "separate") {
+          res
+            .status(403)
+            .json(personSeparationRefusal(reviewerSeparation, "review"));
           return;
         }
 
