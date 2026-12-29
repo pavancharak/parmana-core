@@ -2,8 +2,7 @@ import { createPrivateKey } from "node:crypto";
 import "dotenv/config";
 
 import { inboundSignersFromKeys } from "./inbound/inboundSigners.js";
-import { parsePolicyChangeCheckers } from "./governance/policyChangeCheckers.js";
-import { buildCallerPersonIndex } from "./governance/personSeparation.js";
+import { buildGovernanceAppOptions } from "./governance/governanceAppOptions.js";
 import { DEFAULT_SECONDARY_KEY_ID, PolicyChangeCrypto } from "@parmana/crypto";
 import { describeEffectiveCrypto, loadConfig } from "@parmana/shared";
 
@@ -23,8 +22,6 @@ import { startOutcomeReconciler } from "./bootstrap/startOutcomeReconciler.js";
 import { createOutcomeResolvers } from "./bootstrap/createOutcomeResolvers.js";
 import { createExecutionOutcomeStore } from "./bootstrap/createExecutionOutcomeStore.js";
 import { createCallerAuthenticator } from "./bootstrap/createCallerAuthenticator.js";
-import { createPolicyChangeStepUpVerifier } from "./bootstrap/createPolicyChangeStepUpVerifier.js";
-import { createPolicyChangeApprovalService } from "./bootstrap/createPolicyChangeApprovalService.js";
 import { assertPolicyGovernanceIntegrityAtStartup } from "./governance/verifyPolicyGovernanceIntegrityAtStartup.js";
 import {
   externalConnectorRepository,
@@ -229,16 +226,11 @@ export async function startServer(
         ? { authFailureStore: authFailureRateLimitStore }
         : {}),
     },
-    policyChangeCheckers: parsePolicyChangeCheckers(
-      process.env.POLICY_CHANGE_CHECKERS,
-    ),
-    callerPersonIndex: buildCallerPersonIndex(loadConfig().auth.keys),
-    ...(callerAuth.disabled
-      ? {}
-      : {
-          stepUpVerifier: createPolicyChangeStepUpVerifier(),
-          policyChangeApprovalService: createPolicyChangeApprovalService(),
-        }),
+    ...buildGovernanceAppOptions({
+      callerAuthDisabled: callerAuth.disabled,
+      checkersVariable: process.env.POLICY_CHANGE_CHECKERS,
+      keys: loadConfig().auth.keys,
+    }),
     ...(sandbox.sandboxApprover
       ? { sandboxApprover: sandbox.sandboxApprover }
       : {}),

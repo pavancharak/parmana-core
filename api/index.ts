@@ -17,10 +17,7 @@ import {
 } from "../packages/api/dist/application.js";
 import { policyChangeApprovalRecordRepository } from "../packages/api/dist/repositories.js";
 import { createCallerAuthenticator } from "../packages/api/dist/bootstrap/createCallerAuthenticator.js";
-import { createPolicyChangeStepUpVerifier } from "../packages/api/dist/bootstrap/createPolicyChangeStepUpVerifier.js";
-import { createPolicyChangeApprovalService } from "../packages/api/dist/bootstrap/createPolicyChangeApprovalService.js";
-import { parsePolicyChangeCheckers } from "../packages/api/dist/governance/policyChangeCheckers.js";
-import { buildCallerPersonIndex } from "../packages/api/dist/governance/personSeparation.js";
+import { buildGovernanceAppOptions } from "../packages/api/dist/governance/governanceAppOptions.js";
 import { assertPolicyGovernanceIntegrityAtStartup } from "../packages/api/dist/governance/verifyPolicyGovernanceIntegrityAtStartup.js";
 import { createRateLimitStore } from "../packages/api/dist/bootstrap/createRateLimitStore.js";
 import { createSandboxOptions } from "../packages/api/dist/bootstrap/createSandboxOptions.js";
@@ -125,16 +122,11 @@ async function buildApp() {
         ? { authFailureStore: authFailureRateLimitStore }
         : {}),
     },
-    ...(callerAuth.disabled
-      ? {}
-      : {
-          stepUpVerifier: createPolicyChangeStepUpVerifier(),
-          policyChangeApprovalService: createPolicyChangeApprovalService(),
-        }),
-    policyChangeCheckers: parsePolicyChangeCheckers(
-      process.env.POLICY_CHANGE_CHECKERS,
-    ),
-    callerPersonIndex: buildCallerPersonIndex(loadConfig().auth.keys),
+    ...buildGovernanceAppOptions({
+      callerAuthDisabled: callerAuth.disabled,
+      checkersVariable: process.env.POLICY_CHANGE_CHECKERS,
+      keys: loadConfig().auth.keys,
+    }),
     ...(sandbox.sandboxApprover
       ? { sandboxApprover: sandbox.sandboxApprover }
       : {}),
