@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run openapi && node node_modules/typescript7/bin/tsc -b",
+  "buildCommand": "npm run build:packages && npm run openapi && node node_modules/typescript7/bin/tsc -b",
   "installCommand": "npm install --include=dev",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs/internal' ':(exclude)*.md' && exit 0 || exit 1",
   "git": {
