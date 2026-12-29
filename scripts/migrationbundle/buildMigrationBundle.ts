@@ -40,5 +40,21 @@ export function buildMigrationBundle(): string {
     return `${RULE}\n-- Source: ${MIGRATIONS_DIRECTORY}/${name}\n${content}\n`;
   });
 
-  return header + blocks.join("\n\n");
+  // Records every file above in parmana_schema_migrations, the table the migration tool and
+  // the API's schema gate read. Without it, a database loaded from this bundle looks like it
+  // has no migrations applied. The table definition matches runMigrations.ts, and ON CONFLICT
+  // keeps a re-run harmless.
+  const recorded = files.map((name) => `('${name}')`).join(",\n  ");
+  const record = `${RULE}
+-- Records each file above in parmana_schema_migrations, so the migration tool and the API see them as applied.
+CREATE TABLE IF NOT EXISTS parmana_schema_migrations (
+  name       text PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO parmana_schema_migrations (name) VALUES
+  ${recorded}
+ON CONFLICT (name) DO NOTHING;
+`;
+
+  return header + blocks.join("\n\n") + "\n\n" + record;
 }
