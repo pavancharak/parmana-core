@@ -151,13 +151,15 @@ export function createSchemaWriteGuard(gate: SchemaGate): RequestHandler {
 }
 
 /**
- * The gate for this process, or undefined when storage is not Postgres (tests, or the
- * in-memory store), where there is no schema to check.
+ * The gate for this process, or undefined when storage is not Postgres (the in-memory
+ * store), where there is no schema to check. NODE_ENV is deliberately not consulted: a
+ * Postgres-backed process is gated whatever its NODE_ENV, so a production process that
+ * runs with NODE_ENV=test is still refused when its schema is behind.
  */
 export function schemaGateFromEnvironment(
   env: NodeJS.ProcessEnv = process.env,
 ): SchemaGate | undefined {
-  if (env.NODE_ENV === "test" || !isPostgresStorage(env.PARMANA_STORAGE)) {
+  if (!isPostgresStorage(env.PARMANA_STORAGE)) {
     return undefined;
   }
   return createSchemaGate({ client: PostgresPoolFactory.create() });

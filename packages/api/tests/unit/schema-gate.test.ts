@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PostgresPoolFactory } from "@parmana/storage";
 
 import {
   checkSchema,
   createSchemaGate,
   createSchemaWriteGuard,
   pendingMigrations,
+  schemaGateFromEnvironment,
   type SchemaQueryClient,
 } from "../../src/schema/schemaGate.js";
 
@@ -218,4 +220,37 @@ describe("both entry points mount the schema gate", () => {
       expect(source).toMatch(/schemaGate:\s*schemaGateFromEnvironment\(\)/);
     });
   }
+});
+
+describe("schemaGateFromEnvironment", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("gates a Postgres-backed process even when NODE_ENV is test", () => {
+    // The pool is stubbed: the gate is built without opening a connection.
+    const create = vi
+      .spyOn(PostgresPoolFactory, "create")
+      .mockReturnValue({} as never);
+
+    expect(
+      schemaGateFromEnvironment({
+        NODE_ENV: "test",
+        PARMANA_STORAGE: "postgres",
+      }),
+    ).toBeDefined();
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it("gates nothing when storage is not Postgres, whatever NODE_ENV is", () => {
+    const create = vi.spyOn(PostgresPoolFactory, "create");
+
+    expect(
+      schemaGateFromEnvironment({
+        NODE_ENV: "production",
+        PARMANA_STORAGE: "memory",
+      }),
+    ).toBeUndefined();
+    expect(create).not.toHaveBeenCalled();
+  });
 });

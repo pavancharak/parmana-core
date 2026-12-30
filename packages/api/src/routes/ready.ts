@@ -58,10 +58,8 @@ export function createReadyRouter(options: CreateReadyRouterOptions): Router {
         }
       : { authDisabled: false };
 
-    if (
-      process.env.NODE_ENV === "test" ||
-      !isPostgresStorage(process.env.PARMANA_STORAGE)
-    ) {
+    // NODE_ENV is not consulted: a Postgres-backed process reports its real schema state.
+    if (!isPostgresStorage(process.env.PARMANA_STORAGE)) {
       res.json({
         status: "READY",
         storage: "not-supabase-backed",

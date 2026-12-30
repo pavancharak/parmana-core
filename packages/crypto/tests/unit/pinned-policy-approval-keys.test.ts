@@ -63,6 +63,32 @@ describe("policy approval verification against pinned keys", () => {
     await expect(crypto.verify(record)).resolves.toBe(false);
   });
 
+  it.each(["constructor", "__proto__", "toString"])(
+    "returns false, rather than throwing, for an inherited property name as keyId (%s)",
+    async (keyId) => {
+      const crypto = new PolicyChangeCrypto(PINNED_POLICY_APPROVAL_KEYS);
+      const record = {
+        policyChangeApprovalRecordId: "pcar-x",
+        pendingPolicyChangeId: "ppc-x",
+        policyName: "payment-limit",
+        policyVersion: "1.0.0",
+        proposedBy: "human-maker",
+        approvedBy: "human-checker",
+        proposedAt: new Date("2026-08-01T00:00:00.000Z"),
+        approvedAt: new Date("2026-08-01T00:05:00.000Z"),
+        contentHashAfter: "sha256-x",
+        signature: {
+          algorithm: "ed25519",
+          keyId,
+          value: "AAAA",
+          signedAt: new Date("2026-08-01T00:05:00.000Z"),
+        },
+      } as PolicyChangeApprovalRecord;
+
+      await expect(crypto.verify(record)).resolves.toBe(false);
+    },
+  );
+
   it("keeps the generated pinned module in step with the reviewed registry", () => {
     const registry = readJson("governance/policy-approval-keys.json") as Record<
       string,

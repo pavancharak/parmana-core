@@ -100,6 +100,10 @@ export class PolicyChangeCrypto {
    * until a reviewed commit pins it.
    */
   async verify(record: PolicyChangeApprovalRecord): Promise<boolean> {
+    // Own properties only: a keyId such as "constructor" must not reach an inherited value.
+    if (!Object.hasOwn(this.pinnedKeys, record.signature.keyId)) {
+      return false;
+    }
     const pinned = this.pinnedKeys[record.signature.keyId];
     if (pinned === undefined) {
       return false;
