@@ -249,8 +249,7 @@ if (approvalKeyDir !== undefined) {
       ],
     }),
   );
-  // The override is refused outside NODE_ENV=test, so the runner sets it when unset.
-  process.env.NODE_ENV ??= "test";
+  // Each example runs with NODE_ENV=test (see run() below), which the override requires.
   process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE = approvalFile;
   process.on("exit", () =>
     rmSync(approvalDir, { recursive: true, force: true }),
@@ -265,10 +264,17 @@ async function run(example: string): Promise<void> {
   console.log();
 
   await new Promise<void>((resolve, reject) => {
+    // The runner owns each example's NODE_ENV. Local mode (LOCAL_DEFAULTS) and the
+    // approval-key override both need NODE_ENV=test, so a developer's shell value
+    // (for example development or production) must not reach the examples.
     // An example that approves a fixture policy starts with its policy folder set.
-    const exampleEnv = EXAMPLE_POLICY_DIR[example]
-      ? { ...process.env, PARMANA_POLICY_DIR: EXAMPLE_POLICY_DIR[example] }
-      : process.env;
+    const exampleEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: "test",
+      ...(EXAMPLE_POLICY_DIR[example]
+        ? { PARMANA_POLICY_DIR: EXAMPLE_POLICY_DIR[example] }
+        : {}),
+    };
     const child = spawn(
       process.execPath,
       ["./node_modules/tsx/dist/cli.mjs", path.join(root, example)],
