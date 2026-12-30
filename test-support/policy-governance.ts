@@ -16,6 +16,7 @@ import {
   pendingPolicyChangeRepository,
   policyChangeApprovalRecordRepository,
 } from "../packages/api/src/repositories.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "./policy-approval-pins.js";
 
 /**
  * TEST DATA ONLY. Never imported by production code.
@@ -125,7 +126,7 @@ function policyService(policyDir: string): {
     base,
     service: new PolicyChangeApprovalService({
       policyRepository: readOnly,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository,
     }),
   };

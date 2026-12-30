@@ -142,6 +142,10 @@ export function createApplication(
    * maker checker. Tests pass a registry they control; production never does.
    */
   businessSignalSources?: BusinessSignalSourceRegistry,
+  /**
+   * Public keys policy approval records verify against. Tests pass their own signer's key; production never does.
+   */
+  policyApprovalKeyPins?: Readonly<Record<string, string>>,
 ) {
   const signalStateVerifier = new CompositeSignalStateVerifier([
     createApprovalSignalVerifier(approvalVerifier),
@@ -163,8 +167,8 @@ export function createApplication(
     executionSystem,
     refusalRecordRepository,
     signalStateVerifier,
-    createPolicyExecutionVerifier(),
-    createPolicyGovernanceAnchorResolver(),
+    createPolicyExecutionVerifier(policyApprovalKeyPins),
+    createPolicyGovernanceAnchorResolver(policyApprovalKeyPins),
     createSigningReadiness(),
     createExecutionIntents(),
     createCurrentPolicyVersionSource(),

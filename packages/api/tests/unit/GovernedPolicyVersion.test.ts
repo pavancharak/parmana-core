@@ -32,6 +32,7 @@ import {
   testApprovalSignalVerifier,
   withTestApproval,
 } from "../../../../test-support/approvals.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 /**
  * G-66, end to end through RuntimeBuilder with policy governance
@@ -51,7 +52,7 @@ describe("policy version taken from policy governance (G-66)", () => {
   });
 
   const policyRepository = new FilePolicyRepository(scratch);
-  const policyChangeCrypto = new PolicyChangeCrypto();
+  const policyChangeCrypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
   const approvalRecords = new MemoryPolicyChangeApprovalRecordRepository();
 
   const approvalService = new PolicyChangeApprovalService({

@@ -32,6 +32,7 @@ import { buildCallerPersonIndex } from "../../src/governance/personSeparation.js
 
 import { createInspectableExecutionSystem } from "../bootstrap/createInspectableExecutionSystem.js";
 import { createTrustedFacts } from "../helpers/trusted-facts.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 const trustedFacts = createTrustedFacts();
 
 /**
@@ -196,7 +197,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
 
     const policyChangeApprovalService = new PolicyChangeApprovalService({
       policyRepository: new FilePolicyRepository(scratchPolicyDir),
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository,
     });
 
@@ -678,7 +679,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
       expect(record.contentHashBefore).toBeUndefined();
       expect(record.contentHashAfter).toEqual(expect.any(String));
 
-      const crypto = new PolicyChangeCrypto();
+      const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
       await expect(crypto.verify(record)).resolves.toBe(true);
       await expect(crypto.hashPolicyContent(policyBody(name))).resolves.toBe(
         record.contentHashAfter,
@@ -732,7 +733,7 @@ describe("Policy Governance: isHumanCaller, maker != checker, step-up (HTTP boun
       ).toBeUndefined();
 
       // The stored version is still the original content.
-      const crypto = new PolicyChangeCrypto();
+      const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
       const stored = await new FilePolicyRepository(
         scratchPolicyDirs[scratchPolicyDirs.length - 1]!,
       ).load(name, "1.0.0");

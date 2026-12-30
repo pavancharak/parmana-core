@@ -10,6 +10,7 @@ import { PendingPolicyChangeStatus } from "@parmana/shared";
 import { MemoryPolicyChangeApprovalRecordRepository } from "@parmana/storage";
 
 import { PolicyChangeApprovalService } from "../../src/governance/PolicyChangeApprovalService.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 function pendingChange(): PendingPolicyChange {
   return {
@@ -57,7 +58,7 @@ describe("PolicyChangeApprovalService: approverKeyId is recorded and signed", ()
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
     const service = new PolicyChangeApprovalService({
       policyRepository: savingPolicyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository: repository,
     });
 
@@ -65,7 +66,9 @@ describe("PolicyChangeApprovalService: approverKeyId is recorded and signed", ()
 
     const [record] = await repository.list();
     expect(record?.approverKeyId).toBe(fingerprint);
-    await expect(new PolicyChangeCrypto().verify(record!)).resolves.toBe(true);
+    await expect(
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS).verify(record!),
+    ).resolves.toBe(true);
   });
 
   it("breaks the signature when the stored approverKeyId is changed", async () => {
@@ -77,7 +80,7 @@ describe("PolicyChangeApprovalService: approverKeyId is recorded and signed", ()
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
     const service = new PolicyChangeApprovalService({
       policyRepository: savingPolicyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository: repository,
     });
 
@@ -90,8 +93,8 @@ describe("PolicyChangeApprovalService: approverKeyId is recorded and signed", ()
     const [record] = await repository.list();
     const tampered = { ...record!, approverKeyId: "a-different-key" };
 
-    await expect(new PolicyChangeCrypto().verify(tampered)).resolves.toBe(
-      false,
-    );
+    await expect(
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS).verify(tampered),
+    ).resolves.toBe(false);
   });
 });

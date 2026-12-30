@@ -18,10 +18,12 @@ import { PolicyChangeApprovalService } from "../governance/PolicyChangeApprovalS
  * createPolicyChangeStepUpVerifier.ts's own "bootstrap function
  * bundles construction, server.ts calls it once" pattern.
  */
-export function createPolicyChangeApprovalService(): PolicyChangeApprovalService {
+export function createPolicyChangeApprovalService(
+  pinnedKeys?: Readonly<Record<string, string>>,
+): PolicyChangeApprovalService {
   return new PolicyChangeApprovalService({
     policyRepository,
-    policyChangeCrypto: new PolicyChangeCrypto(),
+    policyChangeCrypto: new PolicyChangeCrypto(pinnedKeys),
     policyChangeApprovalRecordRepository,
   });
 }

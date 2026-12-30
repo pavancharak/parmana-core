@@ -14,9 +14,11 @@ import { PolicyGovernanceAnchorResolver as ConcretePolicyGovernanceAnchorResolve
  * deployment's real policies, is simply recorded as the evidentiary
  * fact it is (docs/internal/VERIFICATION-GAPS.md G-45).
  */
-export function createPolicyGovernanceAnchorResolver(): PolicyGovernanceAnchorResolver {
+export function createPolicyGovernanceAnchorResolver(
+  pinnedKeys?: Readonly<Record<string, string>>,
+): PolicyGovernanceAnchorResolver {
   return new ConcretePolicyGovernanceAnchorResolver(
     policyChangeApprovalRecordRepository,
-    new PolicyChangeCrypto(),
+    new PolicyChangeCrypto(pinnedKeys),
   );
 }

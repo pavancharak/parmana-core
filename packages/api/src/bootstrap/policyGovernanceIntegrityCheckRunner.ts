@@ -22,11 +22,13 @@ function logUnexpectedFailure(error: unknown): void {
  * for why the try/catch here has to wrap construction, not just the
  * returned promise.
  */
-export function runPolicyGovernanceIntegrityCheckOnce(): void {
+export function runPolicyGovernanceIntegrityCheckOnce(
+  pinnedKeys?: Readonly<Record<string, string>>,
+): void {
   try {
     verifyPolicyGovernanceIntegrityAtStartup({
       policyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(pinnedKeys),
       policyChangeApprovalRecordRepository,
     }).catch(logUnexpectedFailure);
   } catch (error) {
