@@ -4,6 +4,6 @@
   "private": true,
   "description": "Lock for the parmana-ops image (Dockerfile.cli). Change the version here, then regenerate the lock.",
   "dependencies": {
-    "@parmana/cli": "5.0.0"
+    "@parmana/cli": "6.0.8"
   }
 }
