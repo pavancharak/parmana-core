@@ -1815,3 +1815,42 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 2. Confirm CI on #1132 passes.
 
 **Phase status change:** none.
+
+### 2026-12-30: core full vitest suite
+
+- **Command:** `npm ci`, then `npm test` (runs `pretest` and `build:packages`, then `vitest run`).
+- **Runtime:** Node v24.24.0, npm 10.9.9, Linux. Wall time about 2 minutes 7 seconds. Vitest reported a duration of 124.43 s.
+- **Commit tested:** `e448073585dd692ae87f7ec4b9fa8dc5e1fefee6`. Working tree clean before the run.
+- **Branch:** `claude/nice-cerf-d234kg`
+- **Run by:** session (Claude Code), at the owner's direction
+
+A first attempt on the same commit did not run any tests. It passed the build steps and then failed because `--trace off` was passed to vitest, which does not accept it. It was rerun without that flag. That first attempt is not a result.
+
+**Results**
+
+| Measurement             | Value                                                                  |
+| ----------------------- | ---------------------------------------------------------------------- |
+| Test files              | 570 passed, 48 skipped (618 total)                                     |
+| Tests                   | 5542 passed, 185 skipped, 6 todo (5739 total)                          |
+| Expected failures       | 6 (reported by vitest as "expected fail")                              |
+| Exit code of `npm test` | 0                                                                      |
+| Build steps (`pretest`) | passed: TypeScript build, dist stamps, SDK build, dist freshness check |
+
+**Checks not run**
+
+- Verifier repository tests: not run in this entry.
+- Readiness gate CI checks (G3, G7, G8 need GitHub data): not run in this entry.
+- Mutation testing: not run.
+- Production keys and the HTTP business source through the runtime check: not run.
+- Lint, format and typecheck (part of `npm run check`, not `npm test`): not run in this entry.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. 48 test files and 185 tests were skipped. The reasons were not recorded in this entry. Classify them, or record why each is skipped.
+2. 6 expected-failure and 6 todo tests need an owner decision on whether they stay as known gaps.
+3. Run the verifier repository's test suite at its pinned commit.
+4. `npm ci` reported 1 moderate severity vulnerability. Not reviewed in this entry.
+
+**Phase status change:** none.
