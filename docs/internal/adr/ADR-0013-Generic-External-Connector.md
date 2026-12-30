@@ -62,7 +62,7 @@ Parmana sends `POST {endpointUrl}` with this body:
     "expiresAt": "2026-10-01T10:01:00.000Z"
   },
   "signature": {
-    "algorithm": "Ed25519",
+    "algorithm": "ed25519",
     "keyId": "default",
     "value": "<base64>"
   }
@@ -78,7 +78,7 @@ The signature covers the canonical JSON of `release` (the same canonical seriali
 1. The signature verifies against Parmana's public key.
 2. `audience` equals the endpoint's own URL.
 3. `expiresAt` is in the future (a small clock skew allowance, 30 seconds).
-4. `businessTransactionId` was not executed before. The helper takes a store callback for this; the endpoint must persist it, because Parmana may retry after a timeout.
+4. `businessTransactionId` was not executed before. The SDK helpers take a callback for this (`isAlreadyExecuted` in TypeScript, `is_already_executed` in Python). The endpoint must keep the record durably, because Parmana may retry after a timeout, and must answer a repeat with the first result. The reference executor (parmana-executor) keeps it in a Postgres release ledger, and refuses the in-memory store in release-only mode.
 
 Then the endpoint performs the action, using only `capability`, `target` and `parameters` from the verified release, and answers `200` with:
 
