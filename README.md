@@ -118,6 +118,16 @@ The project uses npm workspaces with TypeScript and Vitest. Its scripts are defi
 
 Hosted docs: [docs.parmanasystems.com](https://docs.parmanasystems.com).
 
+## Where it fits
+
+Three repositories make up Parmana, and each has one job:
+
+- **parmana-core** (this repository) decides and signs. It checks each action against the approved policy, requires a signed approval from a named checker for actions that need one, and signs the record of each decision.
+- **[parmana-executor](https://github.com/pavancharak/parmana-executor)** carries out approved actions. It checks the signed release from core, records each release once, and then calls the vendor. It is the only service that holds vendor credentials.
+- **[parmana-verifier](https://github.com/pavancharak/parmana-verifier)** checks signed records offline, without contacting Parmana.
+
+Connector execution code exists in this repository's gateway, but no vendor connector is registered in production, so core does not call vendors itself.
+
 ## Status and limits
 
 Its limits are stated up front:
