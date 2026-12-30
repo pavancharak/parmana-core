@@ -1,6 +1,6 @@
 {
   "name": "@parmana/envelope-verifier",
-  "version": "6.0.7",
+  "version": "6.0.8",
   "description": "Verifies that an incoming execution request was authorized by Parmana",
   "type": "module",
   "main": "./dist/index.js",
@@ -27,8 +27,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@parmana/crypto": "6.0.7",
-    "@parmana/shared": "6.0.7"
+    "@parmana/crypto": "6.0.8",
+    "@parmana/shared": "6.0.8"
   },
   "peerDependencies": {
     "express": "^5.3.0"

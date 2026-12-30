@@ -18,7 +18,7 @@
 FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 # The version of the CLI image. It must match .github/release/release-manifest.json.
-ARG PARMANA_CLI_VERSION=6.0.7
+ARG PARMANA_CLI_VERSION=6.0.8
 LABEL org.opencontainers.image.version="$PARMANA_CLI_VERSION"
 
 WORKDIR /opt/parmana-cli

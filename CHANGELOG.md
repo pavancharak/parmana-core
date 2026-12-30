@@ -5,6 +5,10 @@ existed are in the git history.
 
 ## [Unreleased]
 
+## [6.0.8]
+
+- **Released external-release key ids are shared.** `@parmana/shared` exports `ReleaseSigningKeyIds` (`default`, `alias/parmana-prod`), the key ids external releases are signed with. The executor can import this list instead of keeping its own copy, which had drifted and refused every production release. No change to the signing or verification format.
+
 ## [6.0.7]
 
 - **SDK: refund parameter schema (for the next `@parmana/sdk` release).** Exports `PAYMENTS_REFUND_CAPABILITY`, `PAYMENTS_REFUND_PARAMETER_SCHEMA` (`amount`: positive whole paise, max 100000000) and the `ParameterSchema` and `ParameterSpec` types, for the Razorpay connector's bootstrap map (ACC-D3). Additive; no existing export changed. The version is set by the release, which moves the whole release train together.
