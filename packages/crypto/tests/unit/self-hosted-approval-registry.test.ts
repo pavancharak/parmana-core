@@ -3,6 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { afterAll, describe, expect, it } from "vitest";
 
@@ -67,7 +68,7 @@ describe("self-hosted approval registry", () => {
     const run = () =>
       spawnSync(
         process.execPath,
-        [new URL("docker/local/setup.mjs", repoRoot).pathname],
+        [fileURLToPath(new URL("docker/local/setup.mjs", repoRoot))],
         {
           env: { ...process.env, PARMANA_LOCAL_DIR: root },
           encoding: "utf8",
