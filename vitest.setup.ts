@@ -223,9 +223,9 @@ process.env.KEY_DIRECTORY = keyDir;
  * Production verifies approvals against the reviewed registry. Tests verify what they sign,
  * so they point the override at their own signer key (see test-support/policy-approval-keys-override.ts).
  */
-const { installPolicyApprovalKeysOverride } =
+const { installPolicyApprovalKeysOverrideFromFile } =
   await import("./test-support/policy-approval-keys-override.js");
-installPolicyApprovalKeysOverride(join(keyDir, "default.public.pem"));
+installPolicyApprovalKeysOverrideFromFile(join(keyDir, "default.public.pem"));
 
 /**
  * Execution Gateway
