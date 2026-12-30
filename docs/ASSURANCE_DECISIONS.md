@@ -966,3 +966,40 @@ Pavan Charak, in reply to the request for rules 4 and 5: "best long term permane
 **Not changed by this decision.** The code is unchanged: the `CRYPTO_MODE` default (`single`), the runtime signing path and production configuration. Hybrid under `KEY_PROVIDER=aws-kms` is still refused until KM-1 is recorded (D34). Production signs classically only (PROD-1, CRYPTO-D1) until its signing path can produce both signatures. The policy file, the timestamp source and owner decisions 2 to 6 in D41 stay open. D32 rule 4 and CRYPTO-D1 are not changed.
 
 ---
+
+## D42. Policy approval verification uses the reviewed registry; self-hosted uses its own key (owner decision, 30 December 2026)
+
+- **Source:** Production incident, 2026-12-29 and 2026-12-30 (OPS-1). Owner request: "best long term permanent fix".
+- **Date recorded:** 2026-12-30
+- **Owner:** Pavan Charak
+
+### Question
+
+Policy approval records are signed with a key the server no longer holds (`alias/default`). How should approvals be verified, in hosted production and in self-hosted deployments?
+
+### Options considered
+
+1. Keep verifying against live KMS. Rejected: a deleted or re-pointed alias makes old, valid approvals unverifiable.
+2. Verify hosted production against the reviewed registry only (pinned keys in `governance/policy-approval-keys.json`). Self-hosted deployments use their own approval key as the trust root, set by the self-hosted compose file only.
+3. Use one trust root for both. Rejected: the quickstart mints a key at first start that is not in the reviewed registry, so the quickstart could never verify its approvals.
+
+### Recommendation
+
+Option 2. Hosted production never reads an operator-supplied key file. The override is honoured only under NODE_ENV=test or PARMANA_DEPLOYMENT_MODE=self-hosted, and refused otherwise.
+
+### Owner decision
+
+Owner asked for the best long term permanent fix, then approved implementing option 2 ("yes"). Implemented in #1124 (merged 2026-12-30).
+
+### Effect on the documents
+
+| Document                                  | Change                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `docs/site/self-hosted/configuration.mdx` | Documents `policy-approval-keys.json` and the two self-hosted variables. |
+| `docs/assurance/OPEN_ITEMS.md`            | Section 11: OPS-1 resolved, OPS-1a delivered.                            |
+
+### Not changed by this decision
+
+- Hosted production still refuses the override.
+- The reviewed registry and its review process are unchanged.
+- Approvals signed with a rotated self-hosted key stop verifying after rotation. Re-approval is required.
