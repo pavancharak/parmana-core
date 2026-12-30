@@ -38,14 +38,14 @@ describe("resolvePolicyApprovalKeys", () => {
         NODE_ENV: "production",
         PARMANA_POLICY_APPROVAL_KEYS_FILE: file,
       }),
-    ).toThrow(/honoured only when NODE_ENV=test/);
+    ).toThrow(/honoured only with NODE_ENV=test/);
   });
 
   it("refuses the override when NODE_ENV is unset", () => {
     const file = registryFile("valid-unset.json", { k: [ed25519Pem] });
     expect(() =>
       resolvePolicyApprovalKeys({ PARMANA_POLICY_APPROVAL_KEYS_FILE: file }),
-    ).toThrow(/honoured only when NODE_ENV=test/);
+    ).toThrow(/honoured only with NODE_ENV=test/);
   });
 
   it("names the file problem without echoing its contents when the file is unreadable", () => {

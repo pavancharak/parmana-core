@@ -10,14 +10,19 @@ import { PINNED_POLICY_APPROVAL_KEYS } from "./pinnedPolicyApprovalKeys.js";
  * governance/policy-approval-keys.json) to verify policy approvals against
  * instead of the reviewed registry.
  *
- * Honoured only when NODE_ENV=test. Any other NODE_ENV, production included,
- * refuses to start with it set: production verifies against the reviewed
- * registry and nothing else.
+ * Honoured in two cases only:
+ *   - NODE_ENV=test, for the test suites and the examples runner;
+ *   - PARMANA_DEPLOYMENT_MODE=self-hosted, where the operator's own approval key
+ *     is the trust root. Only the self-hosted compose file sets this mode.
+ * Anything else, hosted production included, refuses to start with the variable set.
+ * Hosted production verifies against the reviewed registry and nothing else.
  */
 export const POLICY_APPROVAL_KEYS_FILE_ENV =
   "PARMANA_POLICY_APPROVAL_KEYS_FILE";
 
 type PinnedKeys = Readonly<Record<string, string>>;
+
+const SELF_HOSTED_MODE = "self-hosted";
 
 /**
  * The public keys that policy approval records are verified against, keyed by
@@ -35,10 +40,13 @@ export function resolvePolicyApprovalKeys(
     return PINNED_POLICY_APPROVAL_KEYS;
   }
 
-  if (env.NODE_ENV !== "test") {
+  const testMode = env.NODE_ENV === "test";
+  const selfHosted = env.PARMANA_DEPLOYMENT_MODE === SELF_HOSTED_MODE;
+  if (!testMode && !selfHosted) {
     throw new Error(
-      `${POLICY_APPROVAL_KEYS_FILE_ENV} is honoured only when NODE_ENV=test. ` +
-        "Policy approvals verify against the reviewed registry otherwise; unset it.",
+      `${POLICY_APPROVAL_KEYS_FILE_ENV} is honoured only with NODE_ENV=test or ` +
+        `PARMANA_DEPLOYMENT_MODE=${SELF_HOSTED_MODE}. Policy approvals verify against ` +
+        "the reviewed registry otherwise; unset it.",
     );
   }
 
