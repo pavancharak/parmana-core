@@ -55,3 +55,13 @@ For a new core version, generate a new vectors file with the build script and ke
 
 - Release 6.0.0: steps 1 to 4, then step 5 (publish to npm and PyPI), then step 6 for the CLI pin and the docs.
 - A release that does not change the CLI: step 6 still applies to the docs and the llms files.
+- Release 6.0.8 (30 December 2026): the shared key-ID list in `@parmana/shared` needed a published release before the executor could import it. Steps 1 to 4 were #1139, the owner created the `sdk-v6.0.8` release, and step 6 was #1140. The release published npm and PyPI together, so the Python packages went out with the npm ones.
+
+## Packages outside this repository
+
+`@parmana/verifier` and `parmana-verifier` are versioned with the SDKs in the release manifest, but their source is in the `parmana-verifier` repository. Bump them there, in its own pull request, following its `RELEASING.md`, and create its `verifier-vX.Y.Z` release. Creating a release in `parmana-core` does not publish them.
+
+## Checks before a release
+
+- The production install must build. Vercel installs production dependencies only. Any type package or compiler the build needs must be a runtime dependency. Otherwise the build fails on Vercel even when CI passes with devDependencies.
+- The release workflow waits for approval in the `release` environment. Check that the npm and PyPI jobs have finished before saying a release is live.
