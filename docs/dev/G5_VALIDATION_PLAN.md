@@ -59,3 +59,7 @@ Verification date: <YYYY-MM-DD>
 ```
 
 If the offline verification fails, record the failure as it is. G-5 is not met by a failed check.
+
+## Status, 2026-12-25
+
+G-5 is **pending**. The owner will run the live Razorpay refund later, through Parmana in live mode, and send the evidence listed in the record above. Until the evidence is recorded and verified, G-5 and AC-20 stay Not met.
