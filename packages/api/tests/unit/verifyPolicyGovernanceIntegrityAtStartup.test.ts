@@ -72,7 +72,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
         new MemoryPolicyChangeApprovalRecordRepository(),
     });
 
-    expect(result).toEqual({ checked: 0, mismatches: [] });
+    expect(result).toEqual({ checked: 0, mismatches: [], unverified: [] });
     expect(consoleError).not.toHaveBeenCalled();
   });
 
@@ -101,7 +101,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
       policyChangeApprovalRecordRepository: approvalRepository,
     });
 
-    expect(result).toEqual({ checked: 1, mismatches: [] });
+    expect(result).toEqual({ checked: 1, mismatches: [], unverified: [] });
     expect(
       consoleLog.mock.calls.some(
         ([entry]) =>
@@ -147,6 +147,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
     expect(result).toEqual({
       checked: 1,
+      unverified: [],
       mismatches: [
         {
           policyName: "payment-limit",
@@ -187,6 +188,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
     expect(result).toEqual({
       checked: 1,
+      unverified: [],
       mismatches: [
         {
           policyName: "never-written",
@@ -227,6 +229,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
     expect(result).toEqual({
       checked: 1,
+      unverified: [],
       mismatches: [
         {
           policyName: "payment-limit",
@@ -333,7 +336,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
     // it passes because the check correctly used the most recent
     // record's contentHashAfter, not the older superseded one, and
     // the chain between the two records is intact.
-    expect(result).toEqual({ checked: 1, mismatches: [] });
+    expect(result).toEqual({ checked: 1, mismatches: [], unverified: [] });
   });
 
   it("never throws, and logs rather than crashes, when the repository itself is unavailable", async () => {
@@ -357,7 +360,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
       policyChangeApprovalRecordRepository: brokenRepository,
     });
 
-    expect(result).toEqual({ checked: 0, mismatches: [] });
+    expect(result).toEqual({ checked: 0, mismatches: [], unverified: [] });
     expect(
       consoleError.mock.calls.some(
         ([entry]) =>
@@ -465,5 +468,63 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
         }),
       ).rejects.toThrow(/could not run/);
     });
+
+    it("rejects, rather than passing, when a version cannot be verified (for example a missing KMS alias)", async () => {
+      const crypto = new PolicyChangeCrypto();
+      const approvalRepository =
+        new MemoryPolicyChangeApprovalRecordRepository();
+
+      await approvalRepository.create(
+        await fixtureRecord(crypto, {
+          policyName: "unverifiable",
+          policyVersion: "1.0.0",
+        }),
+      );
+      vi.spyOn(crypto, "verify").mockRejectedValue(
+        new Error(
+          "Alias arn:aws:kms:ap-south-1:000000000000:alias/default is not found.",
+        ),
+      );
+
+      const attempt = assertPolicyGovernanceIntegrityAtStartup({
+        policyRepository: new FilePolicyRepository(scratchDir),
+        policyChangeCrypto: crypto,
+        policyChangeApprovalRecordRepository: approvalRepository,
+      });
+
+      await expect(attempt).rejects.toThrow(
+        /could not verify 1 policy version\(s\); the server will not start: unverifiable@1\.0\.0/,
+      );
+      // The key alias and account are logged, never put in the startup message.
+      await expect(attempt).rejects.not.toThrow(/alias|000000000000/);
+    });
+  });
+
+  it("reports an unverified version in the result without throwing, so the periodic check stays fail-open", async () => {
+    const crypto = new PolicyChangeCrypto();
+    const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
+
+    await approvalRepository.create(
+      await fixtureRecord(crypto, {
+        policyName: "unverifiable",
+        policyVersion: "1.0.0",
+      }),
+    );
+    vi.spyOn(crypto, "verify").mockRejectedValue(new Error("kms unavailable"));
+
+    const result = await verifyPolicyGovernanceIntegrityAtStartup({
+      policyRepository: new FilePolicyRepository(scratchDir),
+      policyChangeCrypto: crypto,
+      policyChangeApprovalRecordRepository: approvalRepository,
+    });
+
+    expect(result.mismatches).toEqual([]);
+    expect(result.unverified).toEqual([
+      {
+        policyName: "unverifiable",
+        policyVersion: "1.0.0",
+        error: "kms unavailable",
+      },
+    ]);
   });
 });
