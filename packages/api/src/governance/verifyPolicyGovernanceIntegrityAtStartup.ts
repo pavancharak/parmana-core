@@ -62,6 +62,18 @@ export interface PolicyGovernanceIntegrityMismatch {
   readonly reason: PolicyGovernanceIntegrityMismatchReason;
 }
 
+/**
+ * A (policyName, policyVersion) pair that could not be verified at all: the check ran
+ * but a signature, hash or storage read failed (for example, a KMS alias that does not
+ * exist). This is not a mismatch, and it is not a pass. The startup form refuses to start
+ * on it. The error text is logged only, not put in the startup message.
+ */
+export interface PolicyGovernanceIntegrityUnverified {
+  readonly policyName: string;
+  readonly policyVersion: string;
+  readonly error: string;
+}
+
 export interface PolicyGovernanceIntegrityResult {
   /**
    * Number of distinct (policyName, policyVersion) pairs that have
@@ -72,6 +84,12 @@ export interface PolicyGovernanceIntegrityResult {
    */
   readonly checked: number;
   readonly mismatches: readonly PolicyGovernanceIntegrityMismatch[];
+
+  /**
+   * Pairs the check could not verify. Empty means every checked pair was verified, so
+   * a pass is a real pass. A non-empty list is never silently a pass.
+   */
+  readonly unverified: readonly PolicyGovernanceIntegrityUnverified[];
 }
 
 /**
@@ -117,7 +135,7 @@ export async function verifyPolicyGovernanceIntegrityAtStartup(
       throw new Error(message, { cause: error });
     }
 
-    return { checked: 0, mismatches: [] };
+    return { checked: 0, mismatches: [], unverified: [] };
   }
 
   const distinctVersions = new Map<
@@ -133,6 +151,7 @@ export async function verifyPolicyGovernanceIntegrityAtStartup(
   }
 
   const mismatches: PolicyGovernanceIntegrityMismatch[] = [];
+  const unverified: PolicyGovernanceIntegrityUnverified[] = [];
 
   for (const { policyName, policyVersion } of distinctVersions.values()) {
     try {
@@ -187,6 +206,11 @@ export async function verifyPolicyGovernanceIntegrityAtStartup(
         });
       }
     } catch (error) {
+      unverified.push({
+        policyName,
+        policyVersion,
+        error: error instanceof Error ? error.message : String(error),
+      });
       console.error({
         event: "policy_governance_integrity_check_failed_for_version",
         policyName,
@@ -260,6 +284,11 @@ export async function verifyPolicyGovernanceIntegrityAtStartup(
           break;
         }
       } catch (error) {
+        unverified.push({
+          policyName,
+          policyVersion,
+          error: error instanceof Error ? error.message : String(error),
+        });
         console.error({
           event: "policy_governance_integrity_check_failed_for_version",
           policyName,
@@ -290,15 +319,15 @@ export async function verifyPolicyGovernanceIntegrityAtStartup(
     });
   }
 
-  return { checked: distinctVersions.size, mismatches };
+  return { checked: distinctVersions.size, mismatches, unverified };
 }
 
 /**
  * The startup form of the check, used by server.ts before the port opens.
- * It resolves only if the check ran and found no mismatch. It rejects if
- * the check could not run, or if any approved policy's live file does not
- * match its approval record. The periodic re-run keeps the fail-open
- * behaviour above, so a mismatch found after startup is logged, not fatal.
+ * It resolves only if every checked pair was verified and none mismatched. It rejects
+ * if the check could not run, if any pair could not be verified, or if any approved
+ * policy's live file does not match its approval record. The periodic re-run keeps the
+ * fail-open behaviour above, so a problem found after startup is logged, not fatal.
  */
 export async function assertPolicyGovernanceIntegrityAtStartup(
   options: PolicyGovernanceIntegrityOptions,
@@ -307,6 +336,18 @@ export async function assertPolicyGovernanceIntegrityAtStartup(
     ...options,
     failClosed: true,
   });
+
+  if (result.unverified.length > 0) {
+    // Names only: the underlying error can name an account, a key alias or a region.
+    const pairs = result.unverified
+      .map((u) => `${u.policyName}@${u.policyVersion}`)
+      .join(", ");
+
+    throw new Error(
+      `Policy Governance integrity check could not verify ${result.unverified.length} ` +
+        `policy version(s); the server will not start: ${pairs}`,
+    );
+  }
 
   if (result.mismatches.length > 0) {
     const found = result.mismatches
