@@ -2,7 +2,7 @@ import { createPublicKey } from "node:crypto";
 
 import type { PolicyChangeApprovalRecord, Signature } from "@parmana/shared";
 
-import { PINNED_POLICY_APPROVAL_KEYS } from "./pinnedPolicyApprovalKeys.js";
+import { resolvePolicyApprovalKeys } from "./policyApprovalKeysForRuntime.js";
 
 import { CryptoBootstrap } from "./CryptoBootstrap.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
@@ -31,7 +31,7 @@ export class PolicyChangeCrypto {
   constructor(
     private readonly pinnedKeys: Readonly<
       Record<string, string>
-    > = PINNED_POLICY_APPROVAL_KEYS,
+    > = resolvePolicyApprovalKeys(),
   ) {}
 
   private readonly crypto = CryptoBootstrap.create();

@@ -21,7 +21,7 @@ describe("policy approval verification against pinned keys", () => {
     )
       .split("\n")
       .filter((line) => line.trim() !== "");
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(PINNED_POLICY_APPROVAL_KEYS);
 
     const results = await Promise.all(
       lines.map((line) => {
