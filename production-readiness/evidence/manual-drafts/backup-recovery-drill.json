@@ -1,0 +1,9 @@
+{
+  "record": "backup-recovery-drill",
+  "approver": "",
+  "approved_on": "YYYY-MM-DD",
+  "expires_on": "YYYY-MM-DD",
+  "release_version": "4.1.1",
+  "summary": "DRAFT, not signed. NOT PERFORMED. Required before signing: restore the production database (Neon project nameless-mud, branch production) to a point in time or a new branch, run the core health and approval-path checks against the restored copy, and record the time taken and the result. Until this is done, this record must not be signed.",
+  "evidence_url": ""
+}
