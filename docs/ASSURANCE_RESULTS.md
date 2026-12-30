@@ -1783,3 +1783,35 @@ None from this change. The v1-to-v2 migration remains open, as recorded in `docs
 4. Decide whether core enforces checker-key membership in `approvers`.
 
 **Phase status change:** none.
+
+### 2026-12-30: full preflight on the inherited-key and test-mode gate follow-up
+
+- **Commands:** `npm run preflight` (run by the pre-push hook on `git push`). It runs `npm run check` (typecheck, lint, format:check, check:python-models, check:policy-paths, test, build) and `npm run examples`.
+- **Runtime:** Node v24, Linux (sandbox). Durations not recorded.
+- **Commit tested:** core `2fdd83bd5a3d0336188a20d3480fe94d02f1897c`
+- **Branch:** `claude/followup-hasown-test-gate` (PR #1132, not merged)
+- **Run by:** session (Claude Code), at the owner's direction
+
+**Results**
+
+| Measurement                   | Value                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test files                    | 618 passed (618)                                                                                                                                             |
+| Tests                         | 5732 passed, 6 expected fail, 6 todo (5744 total)                                                                                                            |
+| Examples (`npm run examples`) | ran as part of preflight; exit 0                                                                                                                             |
+| Regression tests added        | inherited keyIds (`constructor`, `__proto__`, `toString`) return false; the schema gate is built for Postgres under NODE_ENV=test and not for memory storage |
+
+**Checks not run**
+
+- Mutation testing: not run.
+- Docker quickstart and the `self-hosted` CI job on this exact commit: not run here. The Docker daemon is not available in this sandbox. CI reports them on the PR.
+- Production readiness and live executor vendor tests: not run.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Review and merge #1132. The owner has not yet reviewed it.
+2. Confirm CI on #1132 passes.
+
+**Phase status change:** none.
