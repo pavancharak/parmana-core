@@ -11,7 +11,7 @@ import {
   CryptoBootstrap,
   type Signer,
 } from "@parmana/crypto";
-import type { ResolvedAddress } from "@parmana/shared";
+import { ReleaseSigningKeyIds, type ResolvedAddress } from "@parmana/shared";
 
 import {
   GatewayExternalAdapter,
@@ -23,12 +23,8 @@ import {
  * parmana-core's own release producer, run end to end with the key id it uses in
  * production (PARMANA_SIGNING_KEY_ID=alias/parmana-prod). The release it sends is
  * checked the way the receiving executor checks it: the signature verifies over the
- * canonical bytes, and the key id is one the executor accepts.
- *
- * EXECUTOR_ACCEPTED_KEY_IDS is copied from parmana-executor src/external-release.ts
- * (RELEASE_KEY_IDS). Change both together.
+ * canonical bytes, and the key id is one in the shared list the executor accepts.
  */
-const EXECUTOR_ACCEPTED_KEY_IDS = ["default", "alias/parmana-prod"] as const;
 
 const ENDPOINT = "https://erp.example.com/parmana/release";
 const keys = generateKeyPairSync("ed25519");
@@ -118,7 +114,7 @@ describe("parmana-core's external release, as the executor will check it", () =>
     const sent = await releaseFrom("alias/parmana-prod");
 
     expect(sent.signature.keyId).toBe("alias/parmana-prod");
-    expect(EXECUTOR_ACCEPTED_KEY_IDS).toContain(sent.signature.keyId);
+    expect(ReleaseSigningKeyIds).toContain(sent.signature.keyId);
 
     const bytes = new CanonicalSerializer().serialize(sent.release as never);
     const ok = verify(
