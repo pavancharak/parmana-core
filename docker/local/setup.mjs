@@ -10,6 +10,10 @@
 //       Ed25519 key that signs authorizations and Trust Records.
 //   keys/gateway.private.pem, keys/gateway.public.pem
 //       Ed25519 key the Execution Gateway signs its attestations with.
+//   policy-approval-keys.json
+//       The public key the API verifies policy approvals against, in the shape of
+//       governance/policy-approval-keys.json. Rewritten from keys/default.public.pem
+//       on every start, so it always matches the key that signs approvals.
 //   api-keys.json
 //       The PARMANA_API_KEYS value the API is started with. Holds only the
 //       SHA-256 hash of the API key, never the key itself.
@@ -23,7 +27,13 @@
 // /app/parmana-local/api-key.txt`, or as root.
 
 import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
-import { chownSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  chownSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 const root = process.env.PARMANA_LOCAL_DIR ?? "/app/parmana-local";
@@ -75,6 +85,27 @@ for (const { keyId, algorithm } of [
   console.log(`[setup] generated ${algorithm} key "${keyId}"`);
 }
 
+// The API verifies policy approvals against this registry in self hosted mode
+// (PARMANA_DEPLOYMENT_MODE and PARMANA_POLICY_APPROVAL_KEYS_FILE in docker-compose.yml).
+// Hosted deployments never read it. It is written from the key that signs approvals,
+// so it cannot drift from that key.
+const approvalKeyPublic = readFileSync(
+  path.join(keyDir, "default.public.pem"),
+  "utf8",
+);
+const approvalRegistryPath = path.join(root, "policy-approval-keys.json");
+const approvalRegistry =
+  JSON.stringify({ default: [approvalKeyPublic] }, null, 2) + "\n";
+if (
+  !existsSync(approvalRegistryPath) ||
+  readFileSync(approvalRegistryPath, "utf8") !== approvalRegistry
+) {
+  writeFileSync(approvalRegistryPath, approvalRegistry, { mode: 0o644 });
+  console.log("[setup] wrote policy-approval-keys.json from the approval key");
+} else {
+  console.log("[setup] policy-approval-keys.json already matches, kept");
+}
+
 const apiKeysPath = path.join(root, "api-keys.json");
 const apiKeyPath = path.join(root, "api-key.txt");
 
@@ -123,6 +154,7 @@ if (process.getuid?.() === 0) {
       path.join(keyDir, `${keyId}.private.pem`),
       path.join(keyDir, `${keyId}.public.pem`),
     ]),
+    approvalRegistryPath,
     apiKeysPath,
     apiKeyPath,
   ]) {

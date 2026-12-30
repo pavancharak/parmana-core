@@ -5,6 +5,7 @@ import type { PolicyChangeApprovalRecord } from "@parmana/shared";
 import { MemoryPolicyChangeApprovalRecordRepository } from "@parmana/storage";
 
 import { PolicyGovernanceExecutionVerifier } from "../../src/governance/PolicyGovernanceExecutionVerifier.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 /**
  * Builds a real, correctly-signed PolicyChangeApprovalRecord fixture --
@@ -40,7 +41,7 @@ describe("PolicyGovernanceExecutionVerifier", () => {
   it("returns a violation when no approval record exists for the policy", async () => {
     const verifier = new PolicyGovernanceExecutionVerifier(
       new MemoryPolicyChangeApprovalRecordRepository(),
-      new PolicyChangeCrypto(),
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
     );
 
     const violation = await verifier.verify(
@@ -53,7 +54,7 @@ describe("PolicyGovernanceExecutionVerifier", () => {
   });
 
   it("returns a violation when the approval record's signature does not verify", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const record = await fixtureRecord(crypto, { contentHashAfter: "hash123" });
@@ -73,7 +74,7 @@ describe("PolicyGovernanceExecutionVerifier", () => {
   });
 
   it("returns a violation when live content does not match the approval record's contentHashAfter", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     await repository.create(
@@ -94,7 +95,7 @@ describe("PolicyGovernanceExecutionVerifier", () => {
   });
 
   it("returns undefined (clean) when the record exists, verifies, and content matches", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     await repository.create(
@@ -116,7 +117,7 @@ describe("PolicyGovernanceExecutionVerifier", () => {
     async function approvals(
       ...versions: ReadonlyArray<{ version: string; approvedAt: string }>
     ) {
-      const crypto = new PolicyChangeCrypto();
+      const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
       const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
       for (const { version, approvedAt } of versions) {

@@ -5,6 +5,7 @@ import type { PolicyChangeApprovalRecord } from "@parmana/shared";
 import { MemoryPolicyChangeApprovalRecordRepository } from "@parmana/storage";
 
 import { PolicyGovernanceAnchorResolver } from "../../src/governance/PolicyGovernanceAnchorResolver.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 /**
  * Same fixture as PolicyGovernanceExecutionVerifier.test.ts -- this
@@ -37,7 +38,7 @@ describe("PolicyGovernanceAnchorResolver", () => {
   it("resolves NO_APPROVAL_RECORD, with no approvalRecordId, when no record exists for the policy", async () => {
     const resolver = new PolicyGovernanceAnchorResolver(
       new MemoryPolicyChangeApprovalRecordRepository(),
-      new PolicyChangeCrypto(),
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
     );
 
     const anchor = await resolver.resolve("never-approved", "1.0.0", "hash123");
@@ -47,7 +48,7 @@ describe("PolicyGovernanceAnchorResolver", () => {
   });
 
   it("resolves SIGNATURE_INVALID, naming the approvalRecordId, when the record was tampered with after signing", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const record = await fixtureRecord(crypto, { contentHashAfter: "hash123" });
@@ -62,7 +63,7 @@ describe("PolicyGovernanceAnchorResolver", () => {
   });
 
   it("resolves CONTENT_MISMATCH, naming the approvalRecordId, when live content no longer matches contentHashAfter", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const record = await fixtureRecord(crypto, {
@@ -83,7 +84,7 @@ describe("PolicyGovernanceAnchorResolver", () => {
   });
 
   it("resolves VERIFIED, naming the approvalRecordId, when the record exists, verifies, and content matches", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const repository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const record = await fixtureRecord(crypto, {
@@ -106,7 +107,7 @@ describe("PolicyGovernanceAnchorResolver", () => {
   it("never throws, and always resolves -- there is no rejection path, unlike PolicyGovernanceExecutionVerifier", async () => {
     const resolver = new PolicyGovernanceAnchorResolver(
       new MemoryPolicyChangeApprovalRecordRepository(),
-      new PolicyChangeCrypto(),
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
     );
 
     await expect(

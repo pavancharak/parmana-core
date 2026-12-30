@@ -8,6 +8,7 @@ import { ConflictError, PendingPolicyChangeStatus } from "@parmana/shared";
 import { MemoryPolicyChangeApprovalRecordRepository } from "@parmana/storage";
 
 import { PolicyChangeApprovalService } from "../../src/governance/PolicyChangeApprovalService.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 function pendingChange(): PendingPolicyChange {
   return {
@@ -47,7 +48,7 @@ describe("PolicyChangeApprovalService ordering: record persisted before the live
 
     const service = new PolicyChangeApprovalService({
       policyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository,
     });
 
@@ -75,9 +76,9 @@ describe("PolicyChangeApprovalService ordering: record persisted before the live
 
     // The record is genuinely signed, not a placeholder -- verifiable
     // independently of the service that produced it.
-    await expect(new PolicyChangeCrypto().verify(records[0])).resolves.toBe(
-      true,
-    );
+    await expect(
+      new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS).verify(records[0]),
+    ).resolves.toBe(true);
   });
 
   it("never attempts the live file write when persisting the approval record fails", async () => {
@@ -119,7 +120,7 @@ describe("PolicyChangeApprovalService ordering: record persisted before the live
 
     const service = new PolicyChangeApprovalService({
       policyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository,
     });
 
@@ -158,7 +159,7 @@ describe("PolicyChangeApprovalService retry after a partial failure", () => {
 
     const service = new PolicyChangeApprovalService({
       policyRepository,
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository,
     });
 

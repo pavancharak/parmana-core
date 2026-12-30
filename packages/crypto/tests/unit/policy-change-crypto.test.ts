@@ -2,7 +2,19 @@ import { describe, it, expect } from "vitest";
 
 import type { PolicyChangeApprovalRecord } from "@parmana/shared";
 
-import { PolicyChangeCrypto } from "../../src/index.js";
+import { PolicyChangeCrypto, SignerBootstrap } from "../../src/index.js";
+
+/**
+ * The public key of the local test signer, pinned under its keyId, so these tests verify
+ * what they sign. Production verification uses the reviewed registry instead.
+ */
+async function pinnedFromLocalSigner(
+  keyId: string,
+): Promise<Record<string, string>> {
+  const signer = await SignerBootstrap.create();
+  const key = await signer.getPublicKey(keyId);
+  return { [keyId]: key.export({ type: "spki", format: "pem" }).toString() };
+}
 
 function draftRecord(
   overrides: Partial<PolicyChangeApprovalRecord> = {},
@@ -24,7 +36,9 @@ function draftRecord(
 
 describe("PolicyChangeCrypto sign/verify", () => {
   it("signs and verifies a round-tripped record", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
 
     const draft = draftRecord();
 
@@ -43,7 +57,9 @@ describe("PolicyChangeCrypto sign/verify", () => {
   });
 
   it("verifies a record with no contentHashBefore (a brand-new policy version)", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
 
     const draft = draftRecord();
     delete (draft as { contentHashBefore?: string }).contentHashBefore;
@@ -59,7 +75,9 @@ describe("PolicyChangeCrypto sign/verify", () => {
   });
 
   it("rejects a record whose content was tampered with after signing", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
 
     const draft = draftRecord();
     const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);
@@ -74,7 +92,9 @@ describe("PolicyChangeCrypto sign/verify", () => {
   });
 
   it("rejects a record with a tampered approvedBy field", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
 
     const draft = draftRecord();
     const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);
@@ -89,7 +109,9 @@ describe("PolicyChangeCrypto sign/verify", () => {
   });
 
   it("hashPolicyContent is deterministic for the same content and differs for different content", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
 
     const content = { policyId: "payment-limit", policyVersion: "2.0.0" };
 
@@ -121,7 +143,9 @@ describe("PolicyChangeCrypto with the step-up authorization (D40)", () => {
   } as unknown as PolicyChangeApprovalRecord["stepUpAuthorization"];
 
   it("signs and verifies a record that carries its step-up authorization, through JSON", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
     const draft = draftRecord({ stepUpAuthorization: stepUp });
 
     const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);
@@ -134,7 +158,9 @@ describe("PolicyChangeCrypto with the step-up authorization (D40)", () => {
   });
 
   it("rejects a record whose embedded step-up authorization was altered after signing", async () => {
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(
+      await pinnedFromLocalSigner("default"),
+    );
     const draft = draftRecord({ stepUpAuthorization: stepUp });
 
     const signature = await crypto.sign(draft as PolicyChangeApprovalRecord);

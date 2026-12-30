@@ -8,6 +8,8 @@ import { createExecutionGateway } from "./createExecutionGateway.js";
  * This is the single architectural entry point for
  * execution-system composition.
  */
-export async function createExecutionSystem(): Promise<ExecutionSystem> {
-  return createExecutionGateway();
+export async function createExecutionSystem(
+  policyApprovalKeyPins?: Readonly<Record<string, string>>,
+): Promise<ExecutionSystem> {
+  return createExecutionGateway(policyApprovalKeyPins);
 }

@@ -1,4 +1,8 @@
+import { createPublicKey } from "node:crypto";
+
 import type { PolicyChangeApprovalRecord, Signature } from "@parmana/shared";
+
+import { resolvePolicyApprovalKeys } from "./policyApprovalKeysForRuntime.js";
 
 import { CryptoBootstrap } from "./CryptoBootstrap.js";
 import { TrustRecordHasher } from "./TrustRecordHasher.js";
@@ -20,6 +24,16 @@ import { canonicalPolicyChangeApprovalRecord } from "./PolicyChangeCanonicalReco
  * to manage.
  */
 export class PolicyChangeCrypto {
+  /**
+   * @param pinnedKeys The public keys records are verified against, by keyId. Defaults to the
+   *   reviewed registry. Tests pass the public key of their own local signer.
+   */
+  constructor(
+    private readonly pinnedKeys: Readonly<
+      Record<string, string>
+    > = resolvePolicyApprovalKeys(),
+  ) {}
+
   private readonly crypto = CryptoBootstrap.create();
 
   private readonly signerPromise = SignerBootstrap.create();
@@ -79,17 +93,22 @@ export class PolicyChangeCrypto {
   }
 
   /**
-   * Verifies the signature of a Policy Change Approval Record.
+   * Verifies the signature of a Policy Change Approval Record against the reviewed,
+   * pinned public key for the keyId the record carries. A keyId with no pinned key verifies
+   * nothing: the public key is never fetched from KMS. A deleted or re-pointed alias
+   * therefore cannot make an old record unverifiable, and a new signing key cannot verify
+   * until a reviewed commit pins it.
    */
   async verify(record: PolicyChangeApprovalRecord): Promise<boolean> {
-    const signer = await this.signerPromise;
-
-    const publicKey = await signer.getPublicKey(record.signature.keyId);
+    const pinned = this.pinnedKeys[record.signature.keyId];
+    if (pinned === undefined) {
+      return false;
+    }
 
     return this.verifier.verify(
       this.canonicalRecord(record),
       record.signature.value,
-      publicKey,
+      createPublicKey(pinned),
     );
   }
 }

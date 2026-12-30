@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { PolicyGovernanceExecutionVerifier } from "../../../src/governance/PolicyGovernanceExecutionVerifier.js";
 import { createPolicyExecutionVerifier } from "../../../src/bootstrap/createPolicyExecutionVerifier.js";
@@ -9,8 +9,20 @@ const ENFORCE_KEY = "POLICY_EXECUTION_VERIFICATION_ENFORCED";
 describe("createPolicyExecutionVerifier", () => {
   const originalEnforce = process.env[ENFORCE_KEY];
   const originalNodeEnv = process.env.NODE_ENV;
+  const originalKeysFile = process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE;
+
+  // These cases are production behaviour. The suite points the override at its own key;
+  // production refuses that override, so clear it for each case.
+  beforeEach(() => {
+    delete process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE;
+  });
 
   afterEach(() => {
+    if (originalKeysFile === undefined) {
+      delete process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE;
+    } else {
+      process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE = originalKeysFile;
+    }
     if (originalEnforce === undefined) {
       delete process.env[ENFORCE_KEY];
     } else {

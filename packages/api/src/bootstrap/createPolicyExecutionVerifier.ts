@@ -16,9 +16,11 @@ import { PolicyGovernanceExecutionVerifier } from "../governance/PolicyGovernanc
  * (maker-checker approval, or scripts/backfill-legacy-policy-approvals.ts
  * --apply) before executions under that policy are accepted.
  */
-export function createPolicyExecutionVerifier(): PolicyExecutionVerifier {
+export function createPolicyExecutionVerifier(
+  pinnedKeys?: Readonly<Record<string, string>>,
+): PolicyExecutionVerifier {
   return new PolicyGovernanceExecutionVerifier(
     policyChangeApprovalRecordRepository,
-    new PolicyChangeCrypto(),
+    new PolicyChangeCrypto(pinnedKeys),
   );
 }

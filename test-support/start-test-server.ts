@@ -14,8 +14,14 @@
  */
 import { seedPolicyGovernanceApprovals } from "./policy-governance.js";
 import { trustedTestSources } from "./trusted-test-source.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "./policy-approval-pins.js";
+import { installPolicyApprovalKeysOverride } from "./policy-approval-keys-override.js";
 
 await seedPolicyGovernanceApprovals();
+
+// The approvals above are signed with the test signer. The server verifies them through
+// the registry override, which production never reads (NODE_ENV=test only).
+installPolicyApprovalKeysOverride(LOCAL_APPROVAL_KEY_PINS);
 
 const { startServer } = await import("../packages/api/src/startServer.js");
 await startServer({ businessSignalSources: trustedTestSources() });

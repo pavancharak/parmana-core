@@ -2,7 +2,13 @@ import "dotenv/config";
 
 import { spawn } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -220,6 +226,34 @@ if (missingExampleKeys.length > 0) {
     configuredKeyDir === undefined
       ? `PARMANA_KEY_DIR=<throwaway keys in ${throwawayKeyDir}>`
       : `PARMANA_KEY_DIR=<throwaway keys in ${throwawayKeyDir}; ${configuredKeyDir} is missing ${missingExampleKeys.join(", ")}>`,
+  );
+}
+
+//
+// Policy approvals verify against the reviewed registry. The examples sign their approvals
+// with the default key in PARMANA_KEY_DIR, so the test-only override points at that key.
+// The override is honoured only with NODE_ENV=test, which the examples set in local mode.
+// Both branches above leave default.public.pem in the key directory.
+//
+const approvalKeyDir = process.env.PARMANA_KEY_DIR;
+if (approvalKeyDir !== undefined) {
+  const approvalDir = mkdtempSync(
+    path.join(tmpdir(), "parmana-example-approval-keys-"),
+  );
+  const approvalFile = path.join(approvalDir, "policy-approval-keys.json");
+  writeFileSync(
+    approvalFile,
+    JSON.stringify({
+      default: [
+        readFileSync(path.join(approvalKeyDir, "default.public.pem"), "utf8"),
+      ],
+    }),
+  );
+  // The override is refused outside NODE_ENV=test, so the runner sets it when unset.
+  process.env.NODE_ENV ??= "test";
+  process.env.PARMANA_POLICY_APPROVAL_KEYS_FILE = approvalFile;
+  process.on("exit", () =>
+    rmSync(approvalDir, { recursive: true, force: true }),
   );
 }
 

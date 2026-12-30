@@ -12,6 +12,7 @@ import {
   assertPolicyGovernanceIntegrityAtStartup,
   verifyPolicyGovernanceIntegrityAtStartup,
 } from "../../src/governance/verifyPolicyGovernanceIntegrityAtStartup.js";
+import { LOCAL_APPROVAL_KEY_PINS } from "../../../../test-support/policy-approval-pins.js";
 
 /**
  * Builds a real, correctly-signed PolicyChangeApprovalRecord fixture --
@@ -66,7 +67,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
   it("reports nothing to check when there are no approval records", async () => {
     const result = await verifyPolicyGovernanceIntegrityAtStartup({
       policyRepository: new FilePolicyRepository(scratchDir),
-      policyChangeCrypto: new PolicyChangeCrypto(),
+      policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
       policyChangeApprovalRecordRepository:
         new MemoryPolicyChangeApprovalRecordRepository(),
     });
@@ -77,7 +78,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("passes when the live file matches the most recent approval record's contentHashAfter", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const content = {
@@ -114,7 +115,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("flags a content-mismatch when the live file was edited outside the pending-change API", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const approvedContent = {
@@ -168,7 +169,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("flags 'missing' when an approved version has no live file at all", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     await approvalRepository.create(
@@ -198,7 +199,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("flags 'signature-invalid' when the most recent approval record's signature does not verify", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const content = {
@@ -238,7 +239,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("flags 'chain-broken' when a record's previousRecordHash does not match the record before it", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const content = {
@@ -281,7 +282,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("checks a re-approved version exactly once, against the MOST RECENT record, with a correctly chained history", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const firstContent = {
@@ -337,7 +338,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("never throws, and logs rather than crashes, when the repository itself is unavailable", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
 
     const brokenRepository = {
       create: async () => {
@@ -370,7 +371,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
 
   it("checking multiple distinct pairs isolates a failure in one from the rest", async () => {
     const policyRepository = new FilePolicyRepository(scratchDir);
-    const crypto = new PolicyChangeCrypto();
+    const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
     const approvalRepository = new MemoryPolicyChangeApprovalRecordRepository();
 
     const goodContent = {
@@ -416,7 +417,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
       await expect(
         assertPolicyGovernanceIntegrityAtStartup({
           policyRepository: new FilePolicyRepository(scratchDir),
-          policyChangeCrypto: new PolicyChangeCrypto(),
+          policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
           policyChangeApprovalRecordRepository:
             new MemoryPolicyChangeApprovalRecordRepository(),
         }),
@@ -424,7 +425,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
     });
 
     it("rejects when an approved policy has no live file", async () => {
-      const crypto = new PolicyChangeCrypto();
+      const crypto = new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS);
       const approvalRepository =
         new MemoryPolicyChangeApprovalRecordRepository();
 
@@ -459,7 +460,7 @@ describe("verifyPolicyGovernanceIntegrityAtStartup", () => {
       await expect(
         assertPolicyGovernanceIntegrityAtStartup({
           policyRepository: new FilePolicyRepository(scratchDir),
-          policyChangeCrypto: new PolicyChangeCrypto(),
+          policyChangeCrypto: new PolicyChangeCrypto(LOCAL_APPROVAL_KEY_PINS),
           policyChangeApprovalRecordRepository: brokenRepository,
         }),
       ).rejects.toThrow(/could not run/);

@@ -166,6 +166,11 @@ services:
       DATABASE_URL: postgresql://parmana:${PARMANA_DB_PASSWORD:-parmana-local}@postgres:5432/parmana?sslmode=verify-full
       PARMANA_DATABASE_CA_FILE: /app/parmana-local/pgtls/ca.crt
       PARMANA_KEY_DIR: /app/parmana-local/keys
+      # Self hosted only. The operator's own approval key is the trust root here, written by
+      # setup. Hosted deployments never set these two variables: they verify against the
+      # reviewed registry in governance/policy-approval-keys.json.
+      PARMANA_DEPLOYMENT_MODE: self-hosted
+      PARMANA_POLICY_APPROVAL_KEYS_FILE: /app/parmana-local/policy-approval-keys.json
       # Who may approve a change to each policy (G-50). Empty lists nobody,
       # so approval is refused until the quickstart or an operator sets it.
       POLICY_CHANGE_CHECKERS: ${POLICY_CHANGE_CHECKERS:-}

@@ -71,7 +71,9 @@ import { verificationOnlyKeysConfig } from "./verifierKeyId.js";
  *   execution boundary, that the runtime signals an authorization was
  *   signed under still match real-world state.
  */
-export async function createExecutionGateway(): Promise<ExecutionSystem> {
+export async function createExecutionGateway(
+  policyApprovalKeyPins?: Readonly<Record<string, string>>,
+): Promise<ExecutionSystem> {
   const signer = await SignerBootstrap.create();
 
   const publicKey = await createGatewayPublicKey(signer);
@@ -111,7 +113,9 @@ export async function createExecutionGateway(): Promise<ExecutionSystem> {
   // record's hash to equal the authorization's and the live hash.
   // allowUnverifiedPolicy is never set here.
   //
-  const policyApprovalVerifier = createPolicyExecutionVerifier();
+  const policyApprovalVerifier = createPolicyExecutionVerifier(
+    policyApprovalKeyPins,
+  );
 
   return new ExecutionGateway({
     publicKey,

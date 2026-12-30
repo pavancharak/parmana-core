@@ -55,6 +55,7 @@ export * from "./RefusalCrypto.js";
 export * from "./AuditEventCrypto.js";
 export * from "./CallerAuditChainVerifier.js";
 export * from "./PolicyChangeCrypto.js";
+export * from "./policyApprovalKeysForRuntime.js";
 export * from "./ExecutionChainCrypto.js";
 
 // -----------------------------------------------------------------------------

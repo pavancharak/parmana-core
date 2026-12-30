@@ -220,6 +220,14 @@ process.env.PARMANA_KEY_DIR = keyDir;
 process.env.KEY_DIRECTORY = keyDir;
 
 /**
+ * Production verifies approvals against the reviewed registry. Tests verify what they sign,
+ * so they point the override at their own signer key (see test-support/policy-approval-keys-override.ts).
+ */
+const { installPolicyApprovalKeysOverrideFromFile } =
+  await import("./test-support/policy-approval-keys-override.js");
+installPolicyApprovalKeysOverrideFromFile(join(keyDir, "default.public.pem"));
+
+/**
  * Execution Gateway
  */
 process.env.PUBLIC_KEY_PATH = join(keyDir, "default.public.pem");

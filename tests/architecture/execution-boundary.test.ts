@@ -278,7 +278,9 @@ describe("execution boundary — exactly one production execution pipeline", () 
     });
 
     it("binds ExecutionSystem to createExecutionGateway() and nothing else", () => {
-      expect(content).toMatch(/return createExecutionGateway\(\)/);
+      expect(content).toMatch(
+        /return createExecutionGateway\(policyApprovalKeyPins\)/,
+      );
       // No other execution-system-shaped factory or adapter constructed here.
       expect(content).not.toMatch(/new (Gateway|Connector|Http|HubSpot)\w*\(/);
     });
