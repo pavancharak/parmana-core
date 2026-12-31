@@ -11,6 +11,7 @@ import {
   CryptoBootstrap,
   type Signer,
 } from "@parmana/crypto";
+import { checkExternalRelease } from "@parmana/envelope-verifier";
 import { ReleaseSigningKeyIds, type ResolvedAddress } from "@parmana/shared";
 
 import {
@@ -134,5 +135,15 @@ describe("parmana-core's external release, as the executor will check it", () =>
     expect(sent.release.audience).toBe(ENDPOINT);
     expect(expires - issued).toBeGreaterThan(0);
     expect(expires - issued).toBeLessThanOrEqual(60_000);
+  });
+  it("the release it sends passes the checker that the executor runs (REL-7)", async () => {
+    const sent = await releaseFrom("alias/parmana-prod");
+    const result = await checkExternalRelease(sent as never, {
+      publicKey: keys.publicKey,
+      audience: ENDPOINT,
+      capabilities: ["erp:create-invoice"],
+      now: new Date("2026-10-01T10:00:00.000Z"),
+    });
+    expect(result).toMatchObject({ valid: true });
   });
 });

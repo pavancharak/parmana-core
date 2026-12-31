@@ -14,3 +14,4 @@
 export * from "./NonceStore.js";
 export * from "./MemoryNonceStore.js";
 export * from "./EnvelopeVerifier.js";
+export * from "./ExternalRelease.js";
