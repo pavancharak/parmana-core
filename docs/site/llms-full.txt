@@ -186,8 +186,8 @@ The full list, with the exact messages, is the [error catalog](/api-reference/er
 
 | You use                                | Package                                     | Current version | Install                                                       |
 | -------------------------------------- | ------------------------------------------- | --------------- | ------------------------------------------------------------- |
-| TypeScript or JavaScript               | [`@parmana/sdk`](/sdks/typescript) on npm   | 6.0.8           | `npm install @parmana/sdk`                                    |
-| Python                                 | [`parmana`](/sdks/python) on PyPI           | 6.0.8           | `pip install parmana`                                         |
+| TypeScript or JavaScript               | [`@parmana/sdk`](/sdks/typescript) on npm   | 6.0.9           | `npm install @parmana/sdk`                                    |
+| Python                                 | [`parmana`](/sdks/python) on PyPI           | 6.0.9           | `pip install parmana`                                         |
 | Python, and you verify records offline | `parmana` with the `verify` extra           | 4.1.1           | `pip install "parmana[verify]"`                               |
 | Another language                       | The [REST API](/api-reference/introduction) | Not applicable  | Any HTTP client, see [Other languages](/sdks/other-languages) |
 
