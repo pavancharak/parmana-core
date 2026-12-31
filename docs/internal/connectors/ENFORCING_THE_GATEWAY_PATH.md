@@ -22,7 +22,7 @@ A business endpoint should run an action only when Parmana has approved it and r
 
 ### 3. Release verification: the endpoint refuses anything without a valid release
 
-The connector must check each signed release before it calls the endpoint. In `parmana-connect` these checks run in `src/external-release.ts`:
+The connector must check each signed release before it calls the endpoint. In `parmana-connect` these checks run in `checkExternalRelease` from `@parmana/envelope-verifier`, which the connector imports (parmana-connect #18):
 
 - **Signature**: verified against the Parmana public key the operator has pinned, not a key taken from the release itself. Set `PARMANA_EXPECTED_KEY_FINGERPRINT` to the `sha256:` fingerprint confirmed through a second channel. It is required while release-only is on: the service refuses to start without it, and refuses to start if the key does not match. Without this pin, a replaced key file is not detected. Operator steps: parmana-connect `docs/operator runbook KEY-PIN-RUNBOOK (private repository).
 - **Audience**: the release names this connector.
