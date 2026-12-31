@@ -39,8 +39,21 @@ export interface ExternalRelease {
   readonly approvedBy: readonly unknown[];
   readonly issuedAt: string;
   readonly expiresAt: string;
-  /** Business conditions are checked by the receiving endpoint, not by this verifier. */
-  readonly conditions?: readonly unknown[];
+  /**
+   * Business conditions the release rests on. The receiving endpoint checks that each still holds
+   * before it acts; this verifier checks only their shape.
+   */
+  readonly conditions?: readonly ReleaseCondition[];
+}
+
+/** A fact a release rests on, with the value its source gave and the time until which it holds. */
+export interface ReleaseCondition {
+  readonly signalKey: string;
+  readonly source: string;
+  readonly claim: string;
+  readonly subject: string;
+  readonly value: unknown;
+  readonly validUntil: string;
 }
 
 export interface SignedExternalRelease {
@@ -188,7 +201,42 @@ function shapeErrors(release: ExternalRelease): string[] {
   if (!isObject(release.parameters)) {
     errors.push("release.parameters must be an object");
   }
+  errors.push(...conditionErrors(release.conditions));
 
+  return errors;
+}
+
+/** Checks the shape of each condition. Its value is for the endpoint to interpret, so it is not checked here. */
+function conditionErrors(conditions: unknown): string[] {
+  if (conditions === undefined) return [];
+  if (!Array.isArray(conditions))
+    return ["release.conditions must be an array"];
+
+  const errors: string[] = [];
+  conditions.forEach((condition: unknown, index) => {
+    const at = `release.conditions[${index}]`;
+    if (!isObject(condition)) {
+      errors.push(`${at} must be an object`);
+      return;
+    }
+    for (const field of ["signalKey", "source", "claim", "subject"] as const) {
+      if (
+        typeof condition[field] !== "string" ||
+        condition[field].length === 0
+      ) {
+        errors.push(`${at}.${field} must be a non-empty string`);
+      }
+    }
+    if (!("value" in condition)) {
+      errors.push(`${at}.value is required`);
+    }
+    if (
+      typeof condition.validUntil !== "string" ||
+      Number.isNaN(Date.parse(condition.validUntil))
+    ) {
+      errors.push(`${at}.validUntil must be a date`);
+    }
+  });
   return errors;
 }
 

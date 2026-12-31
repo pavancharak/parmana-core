@@ -149,4 +149,52 @@ describe("ExternalRelease checker", () => {
     if (result.valid) throw new Error("long-lived release accepted");
     expect(result.errors.join(" ")).toContain("the release lifetime is");
   });
+
+  describe("release conditions", () => {
+    const condition = {
+      signalKey: "refund.original-payment-status",
+      source: "payments-ledger",
+      claim: "captured",
+      subject: "pay_1",
+      value: { amount: 1200 },
+      validUntil: "2026-10-01T10:05:00.000Z",
+    };
+
+    it("accepts conditions of the right shape, and signs them", async () => {
+      const result = await checkExternalRelease(
+        signed(release({ conditions: [condition] })),
+        options,
+      );
+      expect(result.valid).toBe(true);
+    });
+
+    it("refuses conditions that are not an array", async () => {
+      const body = signed(release());
+      (body.release as { conditions?: unknown }).conditions = "captured";
+      const result = await checkExternalRelease(body, options);
+      if (result.valid) throw new Error("accepted");
+      expect(result.errors).toContain("release.conditions must be an array");
+    });
+
+    it("refuses a condition with no signalKey", async () => {
+      const { signalKey: _omitted, ...rest } = condition;
+      const result = await checkExternalRelease(
+        signed(release({ conditions: [rest as never] })),
+        options,
+      );
+      if (result.valid) throw new Error("accepted");
+      expect(result.errors.join(" ")).toContain(
+        "release.conditions[0].signalKey must be a non-empty string",
+      );
+    });
+
+    it("refuses a condition whose validUntil is not a date", async () => {
+      const result = await checkExternalRelease(
+        signed(release({ conditions: [{ ...condition, validUntil: "soon" }] })),
+        options,
+      );
+      if (result.valid) throw new Error("accepted");
+      expect(result.errors.join(" ")).toContain("validUntil must be a date");
+    });
+  });
 });
