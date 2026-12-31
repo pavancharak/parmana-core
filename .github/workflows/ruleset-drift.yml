@@ -21,7 +21,7 @@ jobs:
     name: ruleset-drift
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # A short-lived token from the "parmana-ruleset-drift" GitHub App, which has
       # Administration: read on this repository only. It is not tied to a person.
