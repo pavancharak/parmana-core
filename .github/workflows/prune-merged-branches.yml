@@ -9,6 +9,9 @@ name: Prune merged branches
 #   - no pull request from it is open,
 #   - its current head is the commit that was merged (so later pushes are kept),
 #   - it is not main, gh-pages, or a ccr-* session branch.
+#
+# Least privilege: the workflow is read-only by default. Only the delete job,
+# which runs when apply=true, asks for contents: write.
 
 on:
   schedule:
@@ -21,7 +24,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 concurrency:
@@ -29,16 +32,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prune:
+  candidates:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || 'false' }}
+    outputs:
+      count: ${{ steps.list.outputs.count }}
+      names: ${{ steps.list.outputs.names }}
     steps:
       - name: List candidates
-        id: candidates
+        id: list
         run: |
           set -euo pipefail
           gh api --paginate "repos/${REPO}/pulls?state=all&per_page=100" \
@@ -75,25 +83,42 @@ jobs:
 
           echo "Candidates:"
           cat candidates.txt || true
-          echo "count=$(wc -l < candidates.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          count=$(wc -l < candidates.txt | tr -d ' ')
+          # Branch names cannot contain spaces, so a space-separated list is safe to pass between jobs.
+          names=$(paste -sd' ' candidates.txt || true)
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          echo "names=${names}" >> "$GITHUB_OUTPUT"
 
-      - name: Delete candidates (apply only)
-        if: env.APPLY == 'true'
+      - name: Summary
+        env:
+          APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || 'false' }}
+        run: |
+          {
+            echo "### Prune merged branches"
+            echo "Mode: $([ "$APPLY" = "true" ] && echo apply || echo dry run)"
+            echo "Candidates: ${{ steps.list.outputs.count }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  delete:
+    needs: candidates
+    if: github.event_name == 'workflow_dispatch' && inputs.apply == true && needs.candidates.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NAMES: ${{ needs.candidates.outputs.names }}
+    steps:
+      - name: Delete candidates
         run: |
           set -uo pipefail
-          while IFS= read -r name; do
+          for name in $NAMES; do
             [ -n "$name" ] || continue
             if gh api -X DELETE "repos/${REPO}/git/refs/heads/${name}" >/dev/null; then
               echo "deleted ${name}"
             else
               echo "::warning::could not delete ${name}"
             fi
-          done < candidates.txt
-
-      - name: Summary
-        run: |
-          {
-            echo "### Prune merged branches"
-            echo "Mode: $([ "$APPLY" = "true" ] && echo apply || echo dry run)"
-            echo "Candidates: ${{ steps.candidates.outputs.count }}"
-          } >> "$GITHUB_STEP_SUMMARY"
+          done
