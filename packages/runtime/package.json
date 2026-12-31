@@ -1,6 +1,6 @@
 {
   "name": "@parmana/runtime",
-  "version": "6.0.8",
+  "version": "6.0.9",
   "description": "Parmana Runtime",
   "type": "module",
   "main": "./dist/index.js",
@@ -23,10 +23,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@parmana/crypto": "6.0.8",
-    "@parmana/execution-system": "6.0.8",
-    "@parmana/policy": "6.0.8",
-    "@parmana/shared": "6.0.8",
+    "@parmana/crypto": "6.0.9",
+    "@parmana/execution-system": "6.0.9",
+    "@parmana/policy": "6.0.9",
+    "@parmana/shared": "6.0.9",
     "express": "^5.3.0",
     "vitest": "^5.0.3"
   },
