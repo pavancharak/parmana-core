@@ -1,0 +1,108 @@
+# Gap report: the four-stage acceptance specification against the code
+
+- **Specification:** [ACCEPTANCE-CRITERIA-SPEC.md](ACCEPTANCE-CRITERIA-SPEC.md)
+- **Code checked:** `origin/main` at `eba9cfe2`
+- **Method:** search of the source and test files for each criterion. **No tests were run for this report.** A status of "Met" means the code and tests exist for that criterion, not that they pass today.
+
+## How to read the status
+
+| Status       | Meaning                                                                       |
+| ------------ | ----------------------------------------------------------------------------- |
+| Met          | Code and tests for the criterion were found.                                  |
+| Partial      | Code exists for part of the criterion, or the behaviour is named differently. |
+| Not met      | No code was found.                                                            |
+| Not verified | Not checked in this pass. This is not a pass.                                 |
+
+## 1. DECLARED
+
+| ID      | Status       | Evidence                                                                                                                   | Gap                                                                            |
+| ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| DEC-001 | Met          | `packages/shared/src/errors/authority-required-error.ts`; `packages/shared/src/repositories/authority-grant-repository.ts` | None found.                                                                    |
+| DEC-002 | Partial      | `packages/shared/src/domain/authority.ts`; `packages/policy/src/types/Policy.ts`                                           | Resource boundaries are not confirmed to be enforced in the authority model.   |
+| DEC-003 | Partial      | `packages/shared/src/domain/authority-grant.ts`; `packages/policy/src/v2/review.ts`                                        | Transaction limits exist; the wider business constraints are not confirmed.    |
+| DEC-004 | Met          | `packages/api/tests/unit/GovernedPolicyVersion.test.ts`; `packages/policy/src/types/PolicyGovernanceAnchor.ts`             | None found.                                                                    |
+| DEC-005 | Partial      | `packages/shared/src/domain/pending-policy-change.ts`; `packages/shared/src/domain/policy-change-approval-record.ts`       | The check that the change is made by an authorized principal is not confirmed. |
+| DEC-006 | Not verified | `authority-required-error.ts` exists.                                                                                      | The default-deny path was not checked.                                         |
+
+## 2. AUTHORIZED
+
+| ID      | Status       | Evidence                                                                                                                                                    | Gap                                                                          |
+| ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| AUT-001 | Met          | `packages/api/src/routes/policy-v2-decisions.ts`; `packages/api/tests/unit/policy-v2-decisions.test.ts`                                                     | None found.                                                                  |
+| AUT-002 | Met          | `packages/api/tests/integration/caller-principal-scoping.integration.test.ts`                                                                               | None found.                                                                  |
+| AUT-003 | Partial      | `packages/policy/src/v2/`                                                                                                                                   | Evaluation against business policy exists; not traced for every action type. |
+| AUT-004 | Partial      | `packages/policy/src/v2/review.ts`; `packages/policy/src/v2/register.ts`                                                                                    | Amount limits exist; resource boundaries not confirmed.                      |
+| AUT-005 | Met          | `packages/execution-gateway/tests/unit/enforcement-invariants.test.ts`; `packages/api/tests/unit/policy-v2-decisions.test.ts`                               | None found.                                                                  |
+| AUT-006 | Partial      | `packages/shared/src/errors/authorization-no-longer-valid-error.ts`; `packages/shared/src/domain/authority-grant.ts`                                        | Expiry and revocation are modelled; not confirmed on every path.             |
+| AUT-007 | Met          | Hash comparison in `packages/execution-gateway/src/ExecutionGateway.ts` (`hashMismatch`); `packages/execution-gateway/tests/unit/execution-gateway.test.ts` | None found.                                                                  |
+| AUT-008 | Not verified |                                                                                                                                                             | Fail-closed behaviour not checked in this pass.                              |
+
+## 3. EXECUTED
+
+| ID      | Status       | Evidence                                                                                                                                                 | Gap                                                               |
+| ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| EXE-001 | Met          | `packages/execution-gateway/tests/unit/public-api-boundary.test.ts`                                                                                      | None found.                                                       |
+| EXE-002 | Met          | Hash binding in `packages/execution-gateway/src/ExecutionGateway.ts`                                                                                     | None found.                                                       |
+| EXE-003 | Met          | `hashMismatch` check in `ExecutionGateway.ts`, with the tests named for AC-05 and AC-07                                                                  | None found.                                                       |
+| EXE-004 | Met          | `packages/execution-gateway/tests/unit/public-api-boundary.test.ts`                                                                                      | None found.                                                       |
+| EXE-005 | Partial      | `packages/shared/src/domain/execution-correspondence.ts`                                                                                                 | The link from execution to authorization reference is not traced. |
+| EXE-006 | Partial      | `Idempotency-Key` handling in `packages/api/src/routes/policy-v2-decisions.ts`                                                                           | Found for decisions; not confirmed for the execution path.        |
+| EXE-007 | Met          | `packages/shared/src/errors/outcome-unknown-error.ts`; the three outcomes are described in [ACCEPTANCE_CRITERIA.md](../ACCEPTANCE_CRITERIA.md) section 2 | None found.                                                       |
+| EXE-008 | Not verified |                                                                                                                                                          | Not checked in this pass.                                         |
+
+## 4. PROVEN
+
+| ID      | Status  | Evidence                                                                                                                | Gap                                                                      |
+| ------- | ------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| PRV-001 | Met     | `packages/api/tests/integration/postgres-execution-audit-sink.integration.test.ts`                                      | None found.                                                              |
+| PRV-002 | Partial | `packages/shared/src/domain/execution-authorization.ts` records a policy version                                        | Authority version on the evidence not confirmed.                         |
+| PRV-003 | Partial | `packages/shared/src/domain/execution-intent.ts`                                                                        | Not confirmed that both the proposed and authorized action are recorded. |
+| PRV-004 | Partial | `packages/shared/src/domain/execution-evidence.ts`                                                                      | Outcome recording not confirmed.                                         |
+| PRV-005 | Met     | `packages/crypto/src/AuthorizationSigner.ts`; `packages/envelope-verifier/tests/unit/envelope-verifier.test.ts`         | None found.                                                              |
+| PRV-006 | Met     | `packages/envelope-verifier/tests/unit/envelope-verifier.test.ts`                                                       | None found.                                                              |
+| PRV-007 | Met     | Independent verifier in `packages/envelope-verifier`; Python parity in `python/tests/test_executable_content_parity.py` | None found.                                                              |
+| PRV-008 | Partial | `packages/replay/src/ReplayVerifier.ts`                                                                                 | Detection of missing evidence not confirmed.                             |
+| PRV-009 | Met     | `packages/crypto/tests/unit/execution-chain-crypto.test.ts`                                                             | None found.                                                              |
+
+## 5. CROSS-CUTTING
+
+| ID      | Status       | Evidence                                                                                                 | Gap                                                                      |
+| ------- | ------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| SYS-001 | Not verified |                                                                                                          | Fail-closed behaviour not checked in this pass.                          |
+| SYS-002 | Met          | `packages/execution-gateway/tests/unit/public-api-boundary.test.ts`                                      | None found.                                                              |
+| SYS-003 | Partial      | `packages/replay/src/ReplayBuilder.ts`, `ReplayEngine.ts`                                                | Reproduction from evidence and policy versions not confirmed end to end. |
+| SYS-004 | Met          | `packages/crypto`; `packages/envelope-verifier`                                                          | None found.                                                              |
+| SYS-005 | Met          | `packages/execution-gateway/tests/unit/release-recheck.test.ts`                                          | Covers subsequent actions (see open question 1).                         |
+| SYS-006 | Not verified |                                                                                                          | Distributed traceability not checked in this pass.                       |
+| SYS-007 | Partial      | `packages/shared/src/domain/execution-authorization.ts` and `execution-evidence.ts` are separate records | Not confirmed that a failed execution is never reported as a success.    |
+
+## 6. End-to-end scenarios
+
+| Scenario                            | Status       | Gap                                                                          |
+| ----------------------------------- | ------------ | ---------------------------------------------------------------------------- |
+| Agent has no authority              | Not verified | Not checked as a named test.                                                 |
+| Agent exceeds transaction limit     | Partial      | Limits exist in `packages/policy/src/v2/review.ts`; not confirmed as a test. |
+| Agent requests an authorized action | Not verified | Open question 3.                                                             |
+| Agent modifies approved parameters  | Met          | See EXE-003.                                                                 |
+| Agent reuses an authorization       | Partial      | See EXE-006.                                                                 |
+| Business revokes agent authority    | Met          | See SYS-005.                                                                 |
+| Execution system reports failure    | Partial      | See SYS-007.                                                                 |
+| Evidence is modified                | Met          | See PRV-006.                                                                 |
+| Evidence is missing                 | Partial      | See PRV-008.                                                                 |
+| Execution matches authorization     | Met          | See PRV-009.                                                                 |
+
+## Summary
+
+| Set                                | Met | Partial | Not met | Not verified | Total |
+| ---------------------------------- | --- | ------- | ------- | ------------ | ----- |
+| Criteria (DEC, AUT, EXE, PRV, SYS) | 19  | 14      | 0       | 5            | 38    |
+| End-to-end scenarios               | 4   | 4       | 0       | 2            | 10    |
+
+No criterion was found to be Not met. The gaps are Partial items, where the behaviour exists but is not traced on every path, and Not verified items that need a test. Most Met items point to existing tests, which have not been run for this report.
+
+## Next steps
+
+1. Run the tests named in the Met rows, to confirm they pass at this commit.
+2. Write the named tests for the Not verified rows, starting with AUT-008, SYS-001 and the "no authority" scenario.
+3. Decide the three open questions in the specification.
+4. Reconcile the ID-based specification with [ACCEPTANCE_CRITERIA.md](../ACCEPTANCE_CRITERIA.md), which is an owner decision.
