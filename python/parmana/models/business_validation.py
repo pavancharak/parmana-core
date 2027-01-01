@@ -120,6 +120,8 @@ class AuthorityGrantReference:
 
     valid_until: datetime
 
+    version: float | None = None
+
     limits: dict[str, Any] | None = None
 
 

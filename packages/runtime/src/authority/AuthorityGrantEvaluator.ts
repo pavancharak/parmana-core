@@ -355,6 +355,7 @@ function toReference(grant: AuthorityGrant): AuthorityGrantReference {
     capability: grant.capability,
     validFrom: grant.validFrom,
     validUntil: grant.validUntil,
+    version: grant.version ?? 1,
     ...(grant.limits !== undefined && { limits: grant.limits }),
   };
 }
