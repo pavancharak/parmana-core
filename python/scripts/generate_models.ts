@@ -490,7 +490,7 @@ const MODULES: ModuleSpec[] = [
   },
   {
     file: "execution_evidence",
-    types: ["ExecutionEvidence", "ExecutionCorrespondence"],
+    types: ["EvidenceOutcome", "ExecutionEvidence", "ExecutionCorrespondence"],
     docSource: "domain/execution-evidence.ts",
   },
   {
