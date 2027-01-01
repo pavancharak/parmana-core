@@ -92,6 +92,7 @@ export class MemoryAuthorityGrantRepository implements AuthorityGrantRepository 
         validUntil: change.validUntil ?? at,
         status: "active",
         grantedAt: at,
+        version: 1,
       });
     } else {
       if (current === null) {

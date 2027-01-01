@@ -3914,6 +3914,22 @@ ALTER TABLE external_connectors
 
 
 -- =============================================================================
+-- Source: supabase/migrations/20270101120000_add_authority_grant_version.sql
+-- =============================================================================
+-- Authority grant version (D46, step 1)
+--
+-- Each grant carries a version, starting at 1. Existing grants become
+-- version 1. A later step increments the version on each approved change
+-- and records it on the authorization. This migration only adds the column
+-- and reads it; it does not change how any grant is made or revoked.
+-- =============================================================================
+
+ALTER TABLE authority_grants
+  ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1
+    CHECK (version >= 1);
+
+
+-- =============================================================================
 -- Records each file above in parmana_schema_migrations, so the migration tool and the API see them as applied.
 CREATE TABLE IF NOT EXISTS parmana_schema_migrations (
   name       text PRIMARY KEY,
@@ -3999,5 +4015,6 @@ INSERT INTO parmana_schema_migrations (name) VALUES
   ('20261216120000_add_transaction_status_expired.sql'),
   ('20261219120000_add_approvals_to_execution_trust_records.sql'),
   ('20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql'),
-  ('20261222120000_add_parameter_schema_to_external_connectors.sql')
+  ('20261222120000_add_parameter_schema_to_external_connectors.sql'),
+  ('20270101120000_add_authority_grant_version.sql')
 ON CONFLICT (name) DO NOTHING;
