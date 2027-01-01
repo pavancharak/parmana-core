@@ -1034,3 +1034,34 @@ Who approves a production deploy of parmana-executor through the gated workflow 
 
 - Git auto-deploy stays off. Production deploys only through the gated workflow.
 - The `production` environment still allows self-review. Blocking it is a separate owner decision and is not made here.
+
+## D44. Self-review in the production environment stays allowed (owner decision, 1 January 2027)
+
+- **Reference:** D44
+- **Source:** REL-6, [docs/assurance/OPEN_ITEMS.md](assurance/OPEN_ITEMS.md); follows D43
+- **Date recorded:** 2027-01-01
+- **Owner:** Pavan Charak
+
+### Question
+
+Should the `production` environment block self-review, so that the person who starts a production deploy cannot also approve it?
+
+### Options considered
+
+1. Block self-review. Rejected for now: the owner is the only approver, so blocking it would stop every production deploy.
+2. Allow self-review. The owner approves his own deploys, as D43 sets.
+
+### Owner decision
+
+"no". Self-review stays allowed. Blocking it is not needed while the owner is the only approver.
+
+### Effect on the documents
+
+| Document                       | Change                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `docs/assurance/OPEN_ITEMS.md` | REL-6: the self-review question is closed. The Vercel token renewal is recorded as an open item. |
+
+### Not changed by this decision
+
+- D43 stands: the owner approves each production deploy.
+- Revisit this when a second approver exists.
