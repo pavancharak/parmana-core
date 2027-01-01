@@ -60,6 +60,10 @@ Status: proposed. Owner decisions are recorded in [ASSURANCE_DECISIONS.md](../AS
 - If the authorization is signed, step 3 changes signed bytes. Check this before writing the code.
 - Version must increase only through an approved change. A version written by a client would let a caller claim a state that was never approved.
 
+### Status
+
+D46 is implemented: step 1 (#1167), step 2 (#1168), step 3 (#1169), step 4 (#1171). D45 is not started.
+
 ## Order
 
 1. D46 steps 1 and 2 (no frozen-core change).
