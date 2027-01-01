@@ -184,6 +184,8 @@ export interface AuthorityGrantReference {
   readonly capability: string;
   readonly validFrom: Date;
   readonly validUntil: Date;
+  /** The grant version the decision rested on (D46). Absent on older decisions. */
+  readonly version?: number;
   /** By Intent path: "target" or "parameters.<name>". */
   readonly limits?: Readonly<Record<string, AuthorityGrantLimit>>;
 }
