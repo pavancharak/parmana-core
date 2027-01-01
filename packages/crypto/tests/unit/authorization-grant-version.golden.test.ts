@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest";
 import { CanonicalSerializer } from "../../src/CanonicalSerializer.js";
 
 // D46 step 3: the authorization's signed grant binding may carry grantVersion.
-// Absent keys are dropped by canonical serialization, so an authorization without
-// grantVersion must keep exactly the bytes, and therefore the hash, it had before
-// this change. The golden hash below was recorded on main before the change.
+// Canonical serialization drops absent keys, so the payload shape without
+// grantVersion has a fixed hash. This pins that shape: if the serializer or the
+// binding's fields change how an unversioned payload is signed, this fails.
+// The golden hash was recorded from the code before grantVersion was added. No
+// pre-existing signed authorizations are assumed; the value is a regression guard.
 
 const GOLDEN_WITHOUT_VERSION =
   "6b40e83893e7244f46d4a6c0c5eff05a49ef9c7347f8afdcce9697d7db2f43c4";
