@@ -1128,6 +1128,9 @@ export class RuntimeEngine {
           authorityGrant: {
             grantId: authority.grant.grantId,
             validUntil: authority.grant.validUntil.toISOString(),
+            ...(authority.grant.version !== undefined && {
+              grantVersion: authority.grant.version,
+            }),
           },
         }),
         // Gap 2: the caller's commitment to its context, signed as given.
