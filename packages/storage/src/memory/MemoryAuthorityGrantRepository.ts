@@ -104,6 +104,8 @@ export class MemoryAuthorityGrantRepository implements AuthorityGrantRepository 
         status: "revoked",
         revokedByChangeId: change.changeId,
         revokedAt: at,
+        // D46 step 4: each approved change to a grant increments its version.
+        version: (current.version ?? 1) + 1,
       });
     }
 

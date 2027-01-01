@@ -46,7 +46,7 @@ describe("authority grant version (D46 step 1)", () => {
     expect(active?.version).toBe(1);
   });
 
-  it("a revoked grant keeps the version it was granted with", async () => {
+  it("revoking a grant increments its version (D46 step 4)", async () => {
     const repository = new MemoryAuthorityGrantRepository();
     await repository.createChange(grantChange("change-1", "grant"));
     await repository.approveChange("change-1", "checker", AT);
@@ -56,6 +56,6 @@ describe("authority grant version (D46 step 1)", () => {
 
     const [revoked] = await repository.listGrants();
     expect(revoked?.status).toBe("revoked");
-    expect(revoked?.version).toBe(1);
+    expect(revoked?.version).toBe(2);
   });
 });

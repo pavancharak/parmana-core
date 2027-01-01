@@ -236,7 +236,8 @@ const INSERT_GRANT_SQL = `
 
 const REVOKE_GRANT_SQL = `
   UPDATE authority_grants
-  SET status = 'revoked', revoked_by_change_id = $3, revoked_at = $4
+  SET status = 'revoked', revoked_by_change_id = $3, revoked_at = $4,
+      version = version + 1
   WHERE caller_id = $1 AND capability = $2 AND status = 'active'
 `;
 
