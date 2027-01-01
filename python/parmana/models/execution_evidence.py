@@ -27,6 +27,8 @@ class ExecutionEvidence:
 
     executed_at: datetime
 
+    outcome: Any | None = None
+
     attributes: dict[str, Any] | None = None
 
     correspondence: ExecutionCorrespondence | None = None

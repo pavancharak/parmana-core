@@ -56,7 +56,7 @@ export interface ExecutionEvidence {
    * The explicit outcome (D45). Absent on records made before D45, which
    * read through evidenceOutcome.
    */
-  readonly outcome?: EvidenceOutcome;
+  readonly outcome?: "success" | "failed" | "unknown";
 
   /**
    * UTC execution timestamp.
