@@ -1129,9 +1129,13 @@ Should each authority grant carry its own version, and should the authorization 
 
 ### Effect on the documents
 
-| Document                       | Change                                        |
-| ------------------------------ | --------------------------------------------- |
-| `docs/assurance/OPEN_ITEMS.md` | ACC-2: decided (D46). Implementation pending. |
+| Document                       | Change                                |
+| ------------------------------ | ------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | ACC-2: decided (D46) and implemented. |
+
+### Status
+
+Implemented. Steps and pull requests: step 1 version field and column (#1167); step 2 decision reference carries the version (#1168); step 3 signed authorization carries `grantVersion` (#1169); step 4 revoke increments the version (#1171). The implementation plan is `docs/product/D45-D46-IMPLEMENTATION-PLAN.md`. Postgres behaviour is checked by CI integration tests, not by the unit tests alone.
 
 ### Not changed by this decision
 
