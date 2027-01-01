@@ -2,7 +2,8 @@
 
 - **Specification:** [ACCEPTANCE-CRITERIA-SPEC.md](ACCEPTANCE-CRITERIA-SPEC.md)
 - **Code checked:** `origin/main` at `eba9cfe2`
-- **Method:** search of the source and test files for each criterion. **No tests were run for this report.** A status of "Met" means the code and tests exist for that criterion, not that they pass today.
+- **Method:** search of the source and test files for each criterion.
+- **Test results:** CI run 2738 on `main` at `1ffd297` (which includes this report) passed the `build-and-test` job, and that job runs `npm test` with a Postgres service. Local runs of the named tests: 96 passed, and 4 Postgres tests failed only because this container has no database on port 55432. The Python parity test passed, 6 of 6.
 
 ## How to read the status
 
@@ -102,7 +103,7 @@ No criterion was found to be Not met. The gaps are Partial items, where the beha
 
 ## Next steps
 
-1. Run the tests named in the Met rows, to confirm they pass at this commit.
-2. Write the named tests for the Not verified rows, starting with AUT-008, SYS-001 and the "no authority" scenario.
+1. Write the named tests for the Not verified rows, starting with AUT-008, SYS-001 and the "no authority" scenario.
+2. Close the Partial rows by tracing each path to a test, starting with PRV-002, PRV-004 and SYS-007.
 3. Decide the three open questions in the specification.
 4. Reconcile the ID-based specification with [ACCEPTANCE_CRITERIA.md](../ACCEPTANCE_CRITERIA.md), which is an owner decision.
