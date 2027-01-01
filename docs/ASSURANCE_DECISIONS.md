@@ -1003,3 +1003,34 @@ Owner asked for the best long term permanent fix, then approved implementing opt
 - Hosted production still refuses the override.
 - The reviewed registry and its review process are unchanged.
 - Approvals signed with a rotated self-hosted key stop verifying after rotation. Re-approval is required.
+
+## D43. Who approves executor production deploys (owner decision, 1 January 2027)
+
+- **Reference:** D43
+- **Source:** REL-6, [docs/assurance/OPEN_ITEMS.md](assurance/OPEN_ITEMS.md)
+- **Date recorded:** 2027-01-01
+- **Owner:** Pavan Charak
+
+### Question
+
+Who approves a production deploy of parmana-executor through the gated workflow (`deploy-production.yml`, environment `production`)?
+
+### Options considered
+
+1. A reviewer other than the owner. Rejected for now: there is no second reviewer on the project.
+2. The owner approves each production deploy personally.
+
+### Owner decision
+
+"i will approve". The owner approves each production deploy himself, in the `production` environment, after the deploy run is started.
+
+### Effect on the documents
+
+| Document                       | Change                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | REL-6: the approver question is closed. Self-review blocking in the `production` environment remains open. |
+
+### Not changed by this decision
+
+- Git auto-deploy stays off. Production deploys only through the gated workflow.
+- The `production` environment still allows self-review. Blocking it is a separate owner decision and is not made here.
