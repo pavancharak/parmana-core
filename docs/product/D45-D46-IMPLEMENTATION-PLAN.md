@@ -1,6 +1,6 @@
 # Implementation plan: D45 (explicit evidence outcome) and D46 (grant versions)
 
-Status: proposed. Owner decisions are recorded in [ASSURANCE_DECISIONS.md](../ASSURANCE_DECISIONS.md) (D45, D46). This plan does not change any code. Each step is a separate pull request, and the frozen-core step needs owner review before it lands.
+Status: D46 is implemented (steps 1 to 4, #1167, #1168, #1169, #1171). D45 is proposed and not started. Owner decisions are recorded in [ASSURANCE_DECISIONS.md](../ASSURANCE_DECISIONS.md) (D45, D46). Each step is a separate pull request, and the frozen-core step needs owner review before it lands.
 
 ## What the code does today (verified by reading)
 
@@ -66,14 +66,14 @@ D46 is implemented: step 1 (#1167), step 2 (#1168), step 3 (#1169), step 4 (#117
 
 ## Order
 
-1. D46 steps 1 and 2 (no frozen-core change).
-2. D45 steps 1 and 2 (no frozen-core change).
-3. D45 step 3 and D46 step 4.
-4. D46 step 3 and D45 step 4, after the owner has reviewed the signed-bytes check.
-5. D45 step 5, then step 6 later.
+D46 is complete in that order: steps 1 and 2 (#1167, #1168), then step 3 (#1169), then step 4 (#1171). Remaining, for D45:
+
+1. D45 steps 1 and 2 (no frozen-core change).
+2. D45 step 3.
+3. D45 step 4, after the owner has reviewed the signed-bytes check.
+4. D45 step 5, then step 6 later.
 
 ## Needs the owner before code lands
 
 - Approval of the frozen-core change in D45 step 4, and the manifest update if it is needed.
-- Whether the authorization is signed (decides D46 step 3 and whether it is frozen-core).
 - The release in which `success` stops being written (D45 step 6).
