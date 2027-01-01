@@ -28,6 +28,12 @@ export interface AuthorityGrant {
   /** Until when it holds. After this, AUTHORITY_EXPIRED. */
   readonly validUntil: Date;
 
+  /**
+   * The version of this grant, starting at 1 (D46). Absent on grants
+   * made before versions existed, which read as version 1.
+   */
+  readonly version?: number;
+
   readonly status: "active" | "revoked";
   readonly grantedAt: Date;
   readonly revokedByChangeId?: string;

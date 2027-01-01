@@ -281,6 +281,7 @@ interface GrantRow {
   readonly valid_until: string | Date;
   readonly status: "active" | "revoked";
   readonly granted_at: string | Date;
+  readonly version: number;
   readonly revoked_by_change_id: string | null;
   readonly revoked_at: string | Date | null;
 }
@@ -312,6 +313,7 @@ function toGrant(row: GrantRow): AuthorityGrant {
     validUntil: new Date(row.valid_until),
     status: row.status,
     grantedAt: new Date(row.granted_at),
+    version: row.version,
     ...(row.revoked_by_change_id !== null
       ? { revokedByChangeId: row.revoked_by_change_id }
       : {}),
