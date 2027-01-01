@@ -289,7 +289,11 @@ const SUM_SUCCESSFUL_EXECUTION_AMOUNTS_SQL = `
   SELECT SUM((execution_json->'evidence'->'parameters'->>$2)::numeric) AS total
   FROM executions
   WHERE execution_json->>'status' = 'COMPLETED'
-    AND (execution_json->'evidence'->>'success')::boolean = true
+    AND COALESCE(
+      execution_json->'evidence'->>'outcome',
+      CASE WHEN (execution_json->'evidence'->>'success')::boolean
+        THEN 'success' ELSE 'failed' END
+    ) = 'success'
     AND execution_json->'evidence'->>'action' = $1
     AND (execution_json->'evidence'->>'executedAt')::timestamptz >= $3::timestamptz
     AND (execution_json->'evidence'->>'executedAt')::timestamptz < $4::timestamptz

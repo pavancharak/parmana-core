@@ -1,6 +1,7 @@
 import {
   Execution,
   ExecutionStatus,
+  evidenceOutcome,
   ExecutionTrustRecord,
   ExecutionTrustRecordRepository,
   Receipt,
@@ -116,7 +117,7 @@ export class MemoryExecutionTrustRecordRepository implements ExecutionTrustRecor
           execution.status !== ExecutionStatus.COMPLETED ||
           !evidence ||
           evidence.action !== action ||
-          !evidence.success
+          evidenceOutcome(evidence) !== "success"
         ) {
           continue;
         }
