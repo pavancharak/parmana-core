@@ -10,7 +10,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from typing import Any, Literal
+
+
+class EvidenceOutcome(str, Enum):
+    success = "success"
+    failed = "failed"
+    unknown = "unknown"
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,8 @@ class ExecutionEvidence:
     success: bool
 
     executed_at: datetime
+
+    outcome: EvidenceOutcome | None = None
 
     attributes: dict[str, Any] | None = None
 

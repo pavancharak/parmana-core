@@ -23,7 +23,11 @@ from .business_transaction import (
     BusinessTransaction,
 )
 from .signature import SignatureAlgorithm, HashAlgorithm, Signature, SignatureEntry
-from .execution_evidence import ExecutionEvidence, ExecutionCorrespondence
+from .execution_evidence import (
+    EvidenceOutcome,
+    ExecutionEvidence,
+    ExecutionCorrespondence,
+)
 from .business_validation import (
     AuthorityStatus,
     BusinessValidationStatus,
@@ -106,6 +110,7 @@ __all__ = [
     "DecisionAssessment",
     "DecisionOutcome",
     "EvidenceAnchor",
+    "EvidenceOutcome",
     "Execution",
     "ExecutionAssessment",
     "ExecutionAssessmentStatus",
