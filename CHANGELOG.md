@@ -5,6 +5,10 @@ existed are in the git history.
 
 ## [Unreleased]
 
+## [6.0.10]
+
+- **Release conditions are typed in the shared checker.** `@parmana/envelope-verifier` exports `ReleaseCondition` and checks each condition's shape (`signalKey`, `source`, `claim`, `subject`, `value`, `validUntil`) when a release is verified. The executor no longer casts conditions. The signature covers them already, so the signing format is unchanged.
+
 ## [6.0.8]
 
 - **Released external-release key ids are shared.** `@parmana/shared` exports `ReleaseSigningKeyIds` (`default`, `alias/parmana-prod`), the key ids external releases are signed with. The executor can import this list instead of keeping its own copy, which had drifted and refused every production release. No change to the signing or verification format.
