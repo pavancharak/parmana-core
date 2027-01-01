@@ -242,6 +242,12 @@ export interface AuthorizationGrantBound {
   readonly grantId: string;
   /** ISO-8601 UTC. After this, the grant no longer holds. */
   readonly validUntil: string;
+  /**
+   * The grant version the decision rested on (D46). Signed when present.
+   * Absent on authorizations made before versions existed: canonical
+   * serialization drops absent keys, so their signed bytes do not change.
+   */
+  readonly grantVersion?: number;
 }
 
 /**

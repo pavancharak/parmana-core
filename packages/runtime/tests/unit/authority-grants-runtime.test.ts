@@ -222,6 +222,8 @@ describe("per-agent authority (RFC-0023 phase 3)", () => {
     expect(result.context.authorization?.payload.authorityGrant).toEqual({
       grantId: "grant-1",
       validUntil: authority?.grant?.validUntil.toISOString(),
+      // D46: the grant has no recorded version, so it reads as version 1.
+      grantVersion: 1,
     });
     expect(authority?.reason).toMatch(/holds authority grant grant-1/);
     expect(

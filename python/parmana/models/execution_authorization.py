@@ -39,6 +39,8 @@ class AuthorizationGrantBound:
 
     valid_until: str
 
+    grant_version: float | None = None
+
 
 @dataclass(frozen=True)
 class ExecutionAuthorizationPayload:
