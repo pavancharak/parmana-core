@@ -29,6 +29,7 @@ NPM_PACKAGES = [
     "@parmana/connector-sdk",
     "@parmana/shared",
     "@parmana/crypto",
+    "@parmana/execution-system",
     "@parmana/cli",
     "@parmana/envelope-verifier",
 ]

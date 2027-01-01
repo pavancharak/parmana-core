@@ -31,5 +31,10 @@
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavancharak/parmana-core.git",
+    "directory": "packages/execution-system"
   }
 }
