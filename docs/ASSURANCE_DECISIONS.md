@@ -1065,3 +1065,75 @@ Should the `production` environment block self-review, so that the person who st
 
 - D43 stands: the owner approves each production deploy.
 - Revisit this when a second approver exists.
+
+## D45. Execution evidence records an explicit outcome: success, failed or unknown (owner decision, 1 January 2027)
+
+- **Reference:** D45
+- **Source:** ACC-1, [docs/assurance/OPEN_ITEMS.md](assurance/OPEN_ITEMS.md); gap report EXE-007, PRV-004, SYS-007
+- **Date recorded:** 2027-01-01
+- **Owner:** Pavan Charak
+
+### Question
+
+Should execution evidence record the outcome as success, failed or unknown, rather than as a boolean `success`?
+
+### Options considered
+
+1. Keep `success: boolean`. Rejected: an unknown outcome reads as a failure, and the evidence cannot show that the outcome is unknown.
+2. Replace the boolean with an explicit outcome field of three values: `success`, `failed`, `unknown`. Read the existing boolean records as `success` or `failed`.
+
+### Owner decision
+
+"approve both best long term permanent fix". Option 2.
+
+### Conditions
+
+- The change touches the canonical form that evidence is signed over. If `ExecutionTrustRecordCanonicalView` or `CanonicalSerializer` changes, it is a change to the frozen cryptographic core (D8), and needs the owner's review before it lands.
+- Existing signed records stay verifiable. The new field is read alongside the old boolean, and no record is re-signed.
+
+### Effect on the documents
+
+| Document                       | Change                                                              |
+| ------------------------------ | ------------------------------------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | ACC-1: decided (D45). Implementation pending the frozen-core check. |
+
+### Not changed by this decision
+
+- The evidence signature and the existing records.
+- The frozen-core manifest.
+
+## D46. Authority grants carry a version, recorded on the authorization (owner decision, 1 January 2027)
+
+- **Reference:** D46
+- **Source:** ACC-2, [docs/assurance/OPEN_ITEMS.md](assurance/OPEN_ITEMS.md); gap report PRV-002, DEC-004
+- **Date recorded:** 2027-01-01
+- **Owner:** Pavan Charak
+
+### Question
+
+Should each authority grant carry its own version, and should the authorization record that version?
+
+### Options considered
+
+1. Rely on the policy version and the grant ID. Rejected: a grant that is changed or revoked has no version to cite, so an auditor cannot tell which grant state was used.
+2. Give each grant a version that increases with each change, and record that version on the authorization.
+
+### Owner decision
+
+"approve both best long term permanent fix". Option 2.
+
+### Conditions
+
+- Grants created before this change are version 1, so existing grants stay valid.
+- The version is set by the approved grant change, as the grant is now.
+
+### Effect on the documents
+
+| Document                       | Change                                        |
+| ------------------------------ | --------------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | ACC-2: decided (D46). Implementation pending. |
+
+### Not changed by this decision
+
+- The approval process for grant changes.
+- The policy versioning that already exists.
