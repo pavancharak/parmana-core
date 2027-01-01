@@ -5,6 +5,26 @@
  * system after executing a Parmana-approved
  * BusinessTransaction.
  */
+/**
+ * What happened to an execution (D45): it succeeded, it failed, or it is
+ * not known whether it ran (for example, the response was lost).
+ */
+export type EvidenceOutcome = "success" | "failed" | "unknown";
+
+/**
+ * The outcome of an evidence record. A record made before D45 has only the
+ * boolean success: true reads as success, false as failed.
+ */
+export function evidenceOutcome(
+  evidence: Pick<ExecutionEvidence, "success" | "outcome">,
+): EvidenceOutcome {
+  if (evidence.outcome !== undefined) {
+    return evidence.outcome;
+  }
+
+  return evidence.success ? "success" : "failed";
+}
+
 export interface ExecutionEvidence {
   /**
    * BusinessTransaction this evidence belongs to.
@@ -27,9 +47,16 @@ export interface ExecutionEvidence {
   readonly parameters: Readonly<Record<string, unknown>>;
 
   /**
-   * Whether execution succeeded.
+   * Whether execution succeeded. Kept for records made before D45; new
+   * records set it to outcome === "success".
    */
   readonly success: boolean;
+
+  /**
+   * The explicit outcome (D45). Absent on records made before D45, which
+   * read through evidenceOutcome.
+   */
+  readonly outcome?: EvidenceOutcome;
 
   /**
    * UTC execution timestamp.
