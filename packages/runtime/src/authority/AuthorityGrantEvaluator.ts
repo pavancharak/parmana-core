@@ -125,6 +125,15 @@ export class AuthorityGrantEvaluator {
       };
     }
 
+    // The source is meant to return only active grants. A revoked grant must not authorize
+    // even if it is returned (AUT-006, SYS-005), so the evaluator checks the status itself.
+    if (grant.status === "revoked") {
+      return {
+        status: AuthorityStatus.NOT_AUTHORIZED,
+        reason: `The authority grant of "${callerId}" for "${capability}" was revoked.`,
+      };
+    }
+
     const reference = toReference(grant);
     const now = (this.options.now ?? (() => new Date()))();
 
