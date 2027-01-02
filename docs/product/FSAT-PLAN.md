@@ -78,3 +78,96 @@ The owner approved the recommended approach ("best long term permanent fix"). Re
 ## What exists now
 
 `npm run parmana:full-check` (`scripts/fsat/full-check.mjs`) runs the build and unit checks in the three repositories, and reports each journey test as NOT TESTED. Statuses come from real exit codes: PASS, FAIL, BLOCKED (repository missing). The journey itself (Stage A) is not built yet.
+
+## Stage A status (first run, 2027-01-02)
+
+`npm run parmana:full-check` now runs the journey level. It runs two existing suites and maps each result to an FSAT test:
+
+- core example 04 through `scripts/run-examples.ts` (scenarios 1, 2, 3 and 5), on core `main`;
+- the executor's `tests/e2e-parmana-core.test.ts` (4 cases, against core's `HttpExecutionSystem` and `AuthorizationSigner`).
+
+| Test                                  | Status     | Evidence                                                                                 |
+| ------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS       | core scenario 1 (HTTP 200); executor approved action runs                                |
+| 03 Amount changed after authorization | PASS       | core scenario 5 (rejected at the Gateway); executor changed parameters refused           |
+| 05 Replay the same authorization      | PASS       | core scenario 2 (HTTP 403); executor second use refused                                  |
+| 08 Invalid signature                  | PASS       | core scenario 3 (tampered payload, HTTP 403). Checked in core only, not at the executor. |
+| 14, 15                                | NOT TESTED | verifier evidence is on records built in tests, not on a record from a run               |
+| 02, 04, 06, 07, 09, 10, 11, 12, 13    | NOT TESTED | unit tests only, or not covered on the journey                                           |
+
+Limits of this run:
+
+- It is not one refund through all three repositories. Each result comes from a separate suite.
+- The executor's e2e runs against core's built packages, through `vitest.core.config.mjs` in parmana-executor (`PARMANA_CORE_DIR`). Before that change it used the published 5.0.0 `execution-system`, because core's 6.0.10 was never published. The config checks that the aliases took effect.
+- Running `examples/04-verified-execution/run.ts` directly fails. It needs the examples runner's test key registry.
+- Test 08 at the executor is not checked. Test 12 needs a restart.
+
+Next: one refund through the executor service started as a process, with core's runtime calling it, and the verifier reading the resulting record.
+
+## Stage A journey (one refund, separate processes)
+
+`scripts/fsat/stage-a-refund-journey.mjs` runs one refund through:
+
+- core's `GatewayExternalAdapter`, which signs each release and runs its own URL and address checks;
+- the executor as a separate process (`dist/main.js`), with release-only mode, a pinned key, and its Razorpay refund connector;
+- a local TLS front end in front of the executor;
+- a fake Razorpay over local TLS.
+
+The seam, and only the seam:
+
+- The adapter's transport connects to the local front end, not to the public address it resolved. The lookup returns a public address, so the adapter's own checks run.
+- A fetch shim in the executor process sends `api.razorpay.com` to the fake and blocks every other host. The connector code is unchanged.
+- Keys and the certificate are made for each run.
+
+Results of the run (the executor's own answer is recorded for each refusal):
+
+| Test                                  | Status | What the executor answered                                    |
+| ------------------------------------- | ------ | ------------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS   | accepted; one refund created                                  |
+| 03 Amount changed after authorization | PASS   | 403, "the signature does not verify"; no refund               |
+| 05 Replay the same authorization      | PASS   | 200 from its ledger, with the stored answer; no second refund |
+| 06 Expired authorization              | PASS   | 403, "the release expired"; no refund                         |
+| 08 Invalid signature                  | PASS   | 403, "the signature does not verify"; no refund               |
+| 09 Wrong audience                     | PASS   | 403, "is not this endpoint"; no refund                        |
+
+Not tested: 14 and 15. The verifier reads trust records from core's runtime, and this path does not produce one. 02, 04, 07 and 10 to 13 are not covered on the journey.
+
+Limits:
+
+- The journey starts at core's release adapter, not at the runtime's policy decision. So test 02 (limit) and test 04 (vendor change) are not tested here.
+- The executor's release ledger is in memory (`PARMANA_ALLOW_MEMORY_LEDGER`), so the run does not test restart (test 12).
+- Test 03 and test 08 both show "the signature does not verify". Test 03 changes the amount in transit, so the signature no longer matches the content. That is how the executor detects the change.
+
+## Stage A runtime journey (decision and trust record)
+
+`scripts/fsat/stage-a-runtime-journey.ts` runs one refund through core's runtime: the policy decision, the signed authorization, the release, the executor, and the independent verifier. The canonical policy is used unchanged: `refund-authorization` 2.1.0, which core binds to `payments:refund`.
+
+Results (run twice, same outcome):
+
+| Test                                  | Status | Evidence                                                   |
+| ------------------------------------- | ------ | ---------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS   | runtime records; executor 200; one refund                  |
+| 02 Refund above permitted limit       | PASS   | the policy refuses above its maximum; no release sent      |
+| 03 Amount changed after authorization | PASS   | executor: "the signature does not verify"; no refund       |
+| 04 Vendor changed after authorization | PASS   | executor: "the signature does not verify"; no refund       |
+| 05 Replay                             | PASS   | executor answers 200 from its ledger; no second refund     |
+| 06 Expired authorization              | PASS   | executor: "the release expired"; no refund                 |
+| 08 Invalid signature                  | PASS   | executor: "the signature does not verify"; no refund       |
+| 09 Wrong audience                     | PASS   | executor: "is not this endpoint"; no refund                |
+| 14 Tamper with evidence               | PASS   | the verifier rejects the record with one amount changed    |
+| 15 Independent verification           | PASS   | the verifier CLI accepts the record; correspondence passed |
+
+Not tested: 07 (revoked authority), 10 (policy hash changed), 11 (concurrent duplicates), 12 (executor restart; the release ledger is in memory), 13 (provider timeout).
+
+Changes to examples, needed for the journey:
+
+- `examples/shared/helpers/demo-approval.ts`: the demo approver may approve `payments:refund`, and its capability list and public key are exported, so a verifier trust file can name it. Signing is unchanged. The examples' other runs are not affected.
+
+Limits:
+
+- The gateway's connector slot is used, as the examples use it, not the connector registry. The registry's identities, credential providers and audit sink are not exercised.
+- The translation layer maps the gateway's request onto the adapter's request. The adapter still builds and signs the release.
+- The `eligibility-source` is a stand-in that answers with the values the transaction declares. It is not a business system. The manager approval is the demo approver's signature, not a person's step-up signature.
+- The executor's release ledger is in memory for the run.
+
+Finding for the owner (not changed here): core records every executor refusal as an **unknown outcome** (`Execution Intent` needing `POST /execution-intents/{id}/resolve`), including a 403 where nothing was performed. The adapter accepts only HTTP 200 and throws otherwise, so the runtime cannot tell a definite refusal from a timeout. Deciding that refusals are definite is a product decision.

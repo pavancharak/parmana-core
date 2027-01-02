@@ -1,21 +1,29 @@
 #!/usr/bin/env node
 // Parmana Full-System Acceptance Test (FSAT): the orchestrator.
 //
-// It runs the checks that exist today, in the three repositories, and records
-// a status for each from the real exit code. It does not run the full journey
-// yet (Stage A of docs/product/FSAT-PLAN.md). Every journey test is reported as
-// NOT TESTED, so the report never claims the whole system is validated.
+// It runs the checks that exist today in the three repositories and records a
+// status for each from the real exit code and the real test results. It does not
+// run one refund through all three repositories yet: see docs/product/FSAT-PLAN.md.
+// A journey test is PASS only when every piece of evidence for it passed. Evidence
+// that was not run leaves the test NOT TESTED, with the reason written out.
 //
 // Usage: node scripts/fsat/full-check.mjs
 // Environment:
 //   FSAT_CORE_DIR      default: this repository
 //   FSAT_EXECUTOR_DIR  default: /home/user/parmana-executor
 //   FSAT_VERIFIER_DIR  default: /home/user/parmana-verifier
-//   FSAT_LEVELS        comma list of build,unit. Default: build,unit
+//   FSAT_LEVELS        comma list of build,unit,journey. Default: all three
 //   FSAT_REPORT        path to write the JSON report. Default: fsat-report.json
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,9 +33,10 @@ const repos = {
   executor: process.env.FSAT_EXECUTOR_DIR ?? "/home/user/parmana-executor",
   verifier: process.env.FSAT_VERIFIER_DIR ?? "/home/user/parmana-verifier",
 };
-const levels = (process.env.FSAT_LEVELS ?? "build,unit")
+const levels = (process.env.FSAT_LEVELS ?? "build,unit,journey")
   .split(",")
   .map((s) => s.trim());
+const shell = process.platform === "win32";
 
 // Status values: PASS, FAIL, BLOCKED (cannot run here), NOT TESTED.
 function run(id, level, dir, command, args) {
@@ -43,7 +52,7 @@ function run(id, level, dir, command, args) {
   const result = spawnSync(command, args, {
     cwd: dir,
     encoding: "utf8",
-    shell: process.platform === "win32",
+    shell,
     maxBuffer: 64 * 1024 * 1024,
     timeout: 60 * 60 * 1000,
   });
@@ -118,48 +127,267 @@ if (levels.includes("unit")) {
   checks.push(run("verifier.unit", "unit", repos.verifier, "npm", ["test"]));
 }
 
-// The journey, Stage A. Not implemented yet, so every test is NOT TESTED.
-const journey = [
-  "01 Valid authorized refund",
-  "02 Refund above permitted limit",
-  "03 Amount changed after authorization",
-  "04 Vendor changed after authorization",
-  "05 Replay the same authorization",
-  "06 Expired authorization",
-  "07 Revoked authority",
-  "08 Invalid signature",
-  "09 Wrong audience",
-  "10 Policy hash changed",
-  "11 Concurrent duplicate requests",
-  "12 Executor restart",
-  "13 Provider timeout",
-  "14 Tamper with evidence",
-  "15 Independent verification",
-].map((name) => ({
-  id: `journey.${name.split(" ")[0]}`,
-  level: "journey",
-  status: "NOT TESTED",
-  reason: "Stage A harness not built (docs/product/FSAT-PLAN.md)",
-  name,
-}));
+// Journey evidence. The Stage A runtime harness runs one refund through core's runtime
+// (policy decision and trust record), core's release adapter, a separate executor process,
+// a local TLS front end, a fake Razorpay, and the parmana-verifier CLI. Each FSAT test is
+// PASS only when its evidence from that run holds.
+function runStageAJourney() {
+  const reportFile = join(
+    tmpdir(),
+    `fsat-runtime-${process.pid}-${Date.now()}.json`,
+  );
+  const result = spawnSync(
+    "npx",
+    ["tsx", join(here, "stage-a-runtime-journey.ts")],
+    {
+      cwd: repos.core,
+      encoding: "utf8",
+      shell,
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 15 * 60 * 1000,
+      env: {
+        ...process.env,
+        FSAT_EXECUTOR_DIR: repos.executor,
+        FSAT_VERIFIER_DIR: repos.verifier,
+        FSAT_RUNTIME_REPORT: reportFile,
+      },
+    },
+  );
+  if (!existsSync(reportFile)) {
+    return {
+      ok: false,
+      exitCode: result.status,
+      results: {},
+      reason: `no journey report (exit ${result.status}): ${`${result.stderr ?? ""}`.trim().split("\n").slice(-3).join(" | ")}`,
+    };
+  }
+  const parsed = JSON.parse(readFileSync(reportFile, "utf8"));
+  rmSync(reportFile, { force: true });
+  return {
+    ok: result.status === 0,
+    exitCode: result.status,
+    results: parsed.results,
+  };
+}
 
-const all = [...checks, ...journey];
-const counts = all.reduce(
+// A refusal counts only when the executor gave the reason the test is about.
+const refused = (r) => r?.refused === true;
+const executorSays = (r, pattern) =>
+  pattern.test(r?.executorAnswer?.body ?? "");
+const notRun = (r) => r === undefined || r === null;
+
+const mappedTests = (j) => {
+  const r = j.results;
+  const valid = r["01"];
+  return [
+    {
+      id: "01",
+      name: "Valid authorized refund",
+      evidence: [
+        [
+          "runtime decides and records; executor accepts; one refund created",
+          notRun(valid)
+            ? null
+            : valid.refused === false &&
+              valid.executorAnswer?.status === 200 &&
+              valid.refundsCreated === 1,
+        ],
+      ],
+    },
+    {
+      id: "02",
+      name: "Refund above permitted limit",
+      evidence: [
+        [
+          "runtime refuses above the policy maximum before any release",
+          notRun(r["02"])
+            ? null
+            : refused(r["02"]) &&
+              /above the maximum/.test(r["02"].reason ?? "") &&
+              r["02"].releasesSent === 0 &&
+              r["02"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "03",
+      name: "Amount changed after authorization",
+      evidence: [
+        [
+          "amount changed in transit; executor refuses on the signature; no refund",
+          notRun(r["03"])
+            ? null
+            : refused(r["03"]) &&
+              executorSays(r["03"], /signature does not verify/) &&
+              r["03"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "04",
+      name: "Vendor changed after authorization",
+      evidence: [
+        [
+          "target changed in transit; executor refuses on the signature; no refund",
+          notRun(r["04"])
+            ? null
+            : refused(r["04"]) &&
+              executorSays(r["04"], /signature does not verify/) &&
+              r["04"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "05",
+      name: "Replay the same authorization",
+      evidence: [
+        [
+          "the same signed release sent again; executor answers from its ledger; no second refund",
+          notRun(r["05"])
+            ? null
+            : r["05"].httpStatus === 200 && r["05"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "06",
+      name: "Expired authorization",
+      evidence: [
+        [
+          "release signed two hours in the past; executor refuses on expiry; no refund",
+          notRun(r["06"])
+            ? null
+            : refused(r["06"]) &&
+              executorSays(r["06"], /expired/) &&
+              r["06"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "08",
+      name: "Invalid signature",
+      evidence: [
+        [
+          "one signature character changed; executor refuses; no refund",
+          notRun(r["08"])
+            ? null
+            : refused(r["08"]) &&
+              executorSays(r["08"], /signature does not verify/) &&
+              r["08"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "09",
+      name: "Wrong audience",
+      evidence: [
+        [
+          "release names another endpoint; executor refuses on audience; no refund",
+          notRun(r["09"])
+            ? null
+            : refused(r["09"]) &&
+              executorSays(r["09"], /is not this endpoint/) &&
+              r["09"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "14",
+      name: "Tamper with evidence",
+      evidence: [
+        [
+          "one amount changed in the trust record; the verifier rejects it",
+          notRun(r["14"])
+            ? null
+            : r["14"].tamperedChanged === true &&
+              r["14"].verifier?.exitCode !== 0 &&
+              r["14"].verifier?.output?.valid === false,
+        ],
+      ],
+    },
+    {
+      id: "15",
+      name: "Independent verification",
+      evidence: [
+        [
+          "the verifier CLI accepts the run's record with core's public key; correspondence passed",
+          notRun(r["15"])
+            ? null
+            : r["15"].verifier?.exitCode === 0 &&
+              r["15"].verifier?.output?.valid === true &&
+              r["15"].verifier?.output?.correspondence?.status === "passed",
+        ],
+      ],
+    },
+  ];
+};
+
+const notMapped = {
+  "07": "Revoked authority: unit tests only, not on the journey",
+  10: "Policy hash changed: unit tests only, not on the journey",
+  11: "Concurrent duplicate requests: unit tests only, not on the journey",
+  12: "Executor restart: not covered on the journey (the release ledger is in memory)",
+  13: "Provider timeout: unit tests only, not on the journey",
+};
+
+if (levels.includes("journey")) {
+  const journey = runStageAJourney();
+  const tests = mappedTests(journey);
+
+  for (const m of tests) {
+    const failed = m.evidence.filter(([, ok]) => ok === false).map(([d]) => d);
+    const missing = m.evidence.filter(([, ok]) => ok === null).map(([d]) => d);
+    const status = failed.length
+      ? "FAIL"
+      : missing.length
+        ? "NOT TESTED"
+        : "PASS";
+    const reason = failed.length
+      ? `failed: ${failed.join("; ")}`
+      : missing.length
+        ? `not run: ${missing.join("; ")}`
+        : m.evidence.map(([d]) => d).join("; ");
+    checks.push({
+      id: `journey.${m.id}`,
+      level: "journey",
+      status,
+      name: m.name,
+      reason,
+    });
+  }
+  for (const [id, reason] of Object.entries(notMapped)) {
+    checks.push({
+      id: `journey.${id}`,
+      level: "journey",
+      status: "NOT TESTED",
+      reason,
+    });
+  }
+  checks.push({
+    id: "journey.run",
+    level: "journey",
+    status: journey.ok ? "PASS" : "FAIL",
+    reason:
+      journey.reason ??
+      `harness exit ${journey.exitCode}. Runs core's runtime, the release adapter, the executor process, a local TLS front end, a fake Razorpay and the verifier CLI. The seams are described in scripts/fsat/stage-a-runtime-journey.ts.`,
+  });
+}
+
+const counts = checks.reduce(
   (acc, c) => ((acc[c.status] = (acc[c.status] ?? 0) + 1), acc),
   {},
 );
-const report = {
-  generatedAt: new Date().toISOString(),
-  repos,
-  levels,
-  counts,
-  checks: all,
-};
-
 const reportPath = process.env.FSAT_REPORT ?? "fsat-report.json";
-writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
+writeFileSync(
+  reportPath,
+  JSON.stringify(
+    { generatedAt: new Date().toISOString(), repos, levels, counts, checks },
+    null,
+    2,
+  ) + "\n",
+);
 
-for (const c of all) {
+for (const c of checks) {
   const detail =
     c.reason ?? (c.status === "FAIL" ? `exit ${c.exitCode}` : `${c.seconds}s`);
   console.log(`${c.status.padEnd(11)} ${c.id.padEnd(22)} ${detail}`);
@@ -170,9 +398,20 @@ console.log(
     .join(", ")}`,
 );
 console.log(`Report: ${reportPath}`);
+const journeyOpen = checks.some(
+  (c) =>
+    c.level === "journey" &&
+    c.id.startsWith("journey.") &&
+    /^journey\.\d\d$/.test(c.id) &&
+    c.status !== "PASS",
+);
 console.log(
-  "The whole system is NOT validated while any journey test is NOT TESTED.",
+  journeyOpen
+    ? "The whole system is NOT validated: some journey tests are not PASS."
+    : "Every journey test passed.",
 );
 
-const blocking = all.some((c) => c.status === "FAIL" || c.status === "BLOCKED");
+const blocking = checks.some(
+  (c) => c.status === "FAIL" || c.status === "BLOCKED",
+);
 process.exit(blocking ? 1 : 0);

@@ -36,6 +36,11 @@ export const DEMO_APPROVER = {
 
 const keys = generateKeyPairSync("ed25519");
 
+/** The demo approver's public key, PEM. For a verifier trust file that names the demo approver. */
+export const DEMO_APPROVER_PUBLIC_KEY_PEM = keys.publicKey
+  .export({ type: "spki", format: "pem" })
+  .toString();
+
 const policiesDirectory = path.resolve(
   import.meta.dirname,
   "../../../fixtures/policies",
@@ -46,7 +51,7 @@ const policiesDirectory = path.resolve(
  * accepted for a capability the approver is granted). Covers every action the
  * examples approve through withDemoApproval.
  */
-const DEMO_CAPABILITIES = [
+export const DEMO_CAPABILITIES = [
   "release-payment",
   "disbursement",
   "payment-limit",
@@ -62,6 +67,8 @@ const DEMO_CAPABILITIES = [
   "api-key-issuance",
   "erp:invoice-pay",
   "erp:record-update",
+  // The Stage A journey (scripts/fsat) approves a refund with this demo approver.
+  "payments:refund",
 ] as const;
 
 /** Trusts DEMO_APPROVER only. Pass to createApplication(undefined, undefined, undefined, undefined, demoTrustedSources()). */
