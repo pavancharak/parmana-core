@@ -161,3 +161,50 @@ describe("ExecutionComponent when the connector ran and a later step throws", ()
     expect(executionService.complete).not.toHaveBeenCalled();
   });
 });
+
+describe("ExecutionComponent when the connector may have acted (D45 step 4, option A)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("records unknown evidence, keeps the execution PROCESSING, and rethrows the original error", async () => {
+    const error = new Error("connector timed out after dispatch");
+    const executionService = {
+      create: vi.fn(async () => EXECUTION),
+      fail: vi.fn(async () => EXECUTION),
+      complete: vi.fn(async () => EXECUTION),
+      attachEvidence: vi.fn(async () => EXECUTION),
+    };
+    const executionSystem = {
+      execute: vi.fn(async (): Promise<ExecutionResult> => {
+        throw error;
+      }),
+    };
+    const component = new ExecutionComponent(
+      executionService as never,
+      {
+        build: () => ({
+          action: "release-goods",
+          target: "invoices/INV-1",
+          parameters: { amount: 100 },
+        }),
+      } as never,
+      executionSystem as never,
+      {} as never,
+    );
+
+    await expect(component.execute(CONTEXT)).rejects.toBe(error);
+
+    expect(executionService.attachEvidence).toHaveBeenCalledTimes(1);
+    const [, evidence] = executionService.attachEvidence.mock
+      .calls[0] as unknown as [
+      unknown,
+      { outcome: string; success: boolean; businessTransactionId: string },
+    ];
+    expect(evidence.outcome).toBe("unknown");
+    expect(evidence.success).toBe(false);
+    expect(evidence.businessTransactionId).toBe("txn-component-1");
+    expect(executionService.fail).not.toHaveBeenCalled();
+    expect(executionService.complete).not.toHaveBeenCalled();
+  });
+});
