@@ -78,3 +78,28 @@ The owner approved the recommended approach ("best long term permanent fix"). Re
 ## What exists now
 
 `npm run parmana:full-check` (`scripts/fsat/full-check.mjs`) runs the build and unit checks in the three repositories, and reports each journey test as NOT TESTED. Statuses come from real exit codes: PASS, FAIL, BLOCKED (repository missing). The journey itself (Stage A) is not built yet.
+
+## Stage A status (first run, 2027-01-02)
+
+`npm run parmana:full-check` now runs the journey level. It runs two existing suites and maps each result to an FSAT test:
+
+- core example 04 through `scripts/run-examples.ts` (scenarios 1, 2, 3 and 5), on core `main`;
+- the executor's `tests/e2e-parmana-core.test.ts` (4 cases, against core's `HttpExecutionSystem` and `AuthorizationSigner`).
+
+| Test                                  | Status     | Evidence                                                                                 |
+| ------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS       | core scenario 1 (HTTP 200); executor approved action runs                                |
+| 03 Amount changed after authorization | PASS       | core scenario 5 (rejected at the Gateway); executor changed parameters refused           |
+| 05 Replay the same authorization      | PASS       | core scenario 2 (HTTP 403); executor second use refused                                  |
+| 08 Invalid signature                  | PASS       | core scenario 3 (tampered payload, HTTP 403). Checked in core only, not at the executor. |
+| 14, 15                                | NOT TESTED | verifier evidence is on records built in tests, not on a record from a run               |
+| 02, 04, 06, 07, 09, 10, 11, 12, 13    | NOT TESTED | unit tests only, or not covered on the journey                                           |
+
+Limits of this run:
+
+- It is not one refund through all three repositories. Each result comes from a separate suite.
+- The executor's e2e imports the published `@parmana/*` packages (6.0.10, and `execution-system` 5.0.0), not this checkout. Core's `packages/execution-system` is at 6.0.10, so the executor may be testing an older version of the HTTP execution code.
+- Running `examples/04-verified-execution/run.ts` directly fails. It needs the examples runner's test key registry.
+- Test 08 at the executor is not checked. Test 12 needs a restart.
+
+Next: one refund through the executor service started as a process, with core's runtime calling it, and the verifier reading the resulting record.
