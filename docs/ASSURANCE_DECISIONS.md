@@ -1093,13 +1093,13 @@ Should execution evidence record the outcome as success, failed or unknown, rath
 
 ### Effect on the documents
 
-| Document                       | Change                                                                                                                                         |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/assurance/OPEN_ITEMS.md` | ACC-1: decided (D45). Steps 1 to 3 merged. The reconciliation link is in review (#1177). Unknown in signed evidence awaits the owner's choice. |
+| Document                       | Change                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | ACC-1: decided (D45), Option A chosen. Steps 1 to 4 merged (#1173 to #1179); executor #21 and verifier #70 merged. Step 6 not started. |
 
 ### Status
 
-Steps 1 to 3 are merged: the helper and outcome field (#1173), the spend sum reads the outcome (#1174), and new records state their outcome (#1175). The reconciliation link (step 1 of `docs/product/D45-STEP4-PLAN.md`) is in review as #1177: reconciled outcomes attach evidence and complete or fail the execution. The choice for `unknown` in signed evidence (Option A or B in that plan) is not made, so the evidence schema is unchanged and step 6 is not started.
+Steps 1 to 3 are merged: the helper and outcome field (#1173), the spend sum reads the outcome (#1174), and new records state their outcome (#1175). The reconciliation link (step 1 of `docs/product/D45-STEP4-PLAN.md`) is in review as #1177: reconciled outcomes attach evidence and complete or fail the execution. The owner chose Option A: an execution whose outcome is unknown is recorded in the signed trust record. Step 2 is merged (#1179): when the connector may have acted, the execution stays PROCESSING with evidence whose outcome is `unknown`, and reconciliation replaces it with the final outcome. Merged as #1179. The executor (parmana-executor #21) now answers an ambiguous vendor failure as `502 EXECUTION_OUTCOME_UNKNOWN`, not `success: false`. The offline verifier treats unknown evidence as not checked (parmana-verifier #70, merged). Tests that verify whole signed records carrying unknown evidence are on the branch claude/d45-unknown-record-test in parmana-verifier, not yet in a pull request. Step 6 (stop writing the old boolean) is not started and needs its own decision.
 
 ### Not changed by this decision
 
