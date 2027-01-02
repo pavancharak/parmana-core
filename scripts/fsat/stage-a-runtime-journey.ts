@@ -579,6 +579,163 @@ results["07"] = {
   control: controlOutcome,
 };
 
+// 10: the policy changes after the decision. The authorization is signed over the policy content the
+// runtime decided with. The control releases it under that content. In the changed case the same
+// release reaches a gateway whose policy repository holds an edited copy (one rule threshold changed).
+// The gateway recomputes the policy hash at release and must refuse, with nothing released.
+async function policyChangeScenario(): Promise<{
+  control: { released: boolean; connectorCalls: number };
+  changed: {
+    valid: boolean;
+    policyContentMismatch: boolean;
+    connectorCalls: number;
+    reason?: string;
+  };
+}> {
+  const captured: ConnectorRequest[] = [];
+  const recordingConnector: Connector = {
+    async execute(req: ConnectorRequest): Promise<ExecutionResult> {
+      captured.push(req);
+      return {
+        businessTransactionId: req.transaction.businessTransactionId,
+        action: req.transaction.action,
+        target: req.transaction.target,
+        parameters: req.transaction.parameters,
+        success: true,
+        executedAt: new Date(),
+      };
+    },
+  };
+  const activeGrants = {
+    async findActive(callerId: string): Promise<AuthorityGrant | null> {
+      return callerId === "agent-ops-7"
+        ? ({
+            grantId: "grant-agent-ops-7",
+            callerId,
+            capability: "payment-limit",
+            limits: { "parameters.amount": { max: 10000 } },
+            validFrom: new Date(Date.now() - 86400000),
+            validUntil: new Date(Date.now() + 30 * 86400000),
+            status: "active",
+            grantedAt: new Date(Date.now() - 86400000),
+          } as AuthorityGrant)
+        : null;
+    },
+  };
+  const transaction = {
+    ...agentBase,
+    businessTransactionId: "txn-policy-10",
+    metadata: { ...agentBase.metadata, businessTransactionId: "txn-policy-10" },
+    authorization: {
+      ...agentBase.authorization,
+      authorizationId: "authorization-policy-10",
+    },
+    intent: { ...agentBase.intent, authorizationId: "authorization-policy-10" },
+  } as BusinessTransaction;
+
+  const makeGateway = (repository: unknown, connector: Connector) =>
+    new ExecutionGateway({
+      signalStateVerifier: {
+        async findViolations() {
+          return [];
+        },
+      },
+      policyRepository: repository as never,
+      policyApprovalVerifier: agentGoverned.policyApprovalVerifier,
+      publicKey: gatewayPublicKey,
+      nonceStore: new MemoryNonceStore(),
+      connector,
+      authorityGrants: activeGrants,
+    });
+
+  const application = RuntimeFactory.create(
+    new MemoryBusinessTransactionRepository(),
+    new MemoryExecutionTrustRecordRepository(),
+    agentGoverned.policyRepository,
+    makeGateway(agentGoverned.policyRepository, recordingConnector),
+    undefined,
+    demoApprovalSignalVerifier(),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    demoTrustedSources(),
+    activeGrants,
+  );
+  const controlReleased = await application
+    .execute(await withDemoApproval(transaction, agentPolicyJson))
+    .then(
+      () => true,
+      () => false,
+    );
+  const released = captured[0];
+  if (!released) {
+    throw new Error(
+      "policy test: the control was not released, so there is no signed release to replay",
+    );
+  }
+
+  // The edited policy: one threshold changed, under the same name and version.
+  const edited = JSON.parse(JSON.stringify(agentPolicyJson)) as Policy;
+  const rule = edited.rules[0] as unknown as {
+    condition: { all: { fact: string; value?: unknown }[] };
+  };
+  const amountCheck = rule.condition.all.find((c) => c.fact === "amount");
+  if (!amountCheck)
+    throw new Error("policy test: the amount rule was not found");
+  amountCheck.value = 100;
+  const editedRepository = {
+    async load(name: string, version: string) {
+      return name === edited.policyId && version === edited.policyVersion
+        ? edited
+        : agentGoverned.policyRepository.load(name, version);
+    },
+  };
+
+  let changedCalls = 0;
+  const changedGateway = makeGateway(editedRepository, {
+    async execute(): Promise<ExecutionResult> {
+      changedCalls++;
+      throw new Error("must not be called");
+    },
+  });
+  const request = {
+    businessTransactionId: released.transaction.businessTransactionId,
+    action: released.transaction.action,
+    target: released.transaction.target,
+    parameters: released.transaction.parameters,
+    signals: released.transaction.signals,
+    authorization: released.authorization,
+  };
+  const verdict = await changedGateway.verify(request as never);
+  // A fresh gateway: verify() consumed this request's nonce, which would add a second failure.
+  const freshGateway = makeGateway(editedRepository, {
+    async execute(): Promise<ExecutionResult> {
+      changedCalls++;
+      throw new Error("must not be called");
+    },
+  });
+  const refused = await freshGateway.execute(request as never).then(
+    () => undefined,
+    (caught: unknown) =>
+      caught instanceof Error ? caught.message : String(caught),
+  );
+  return {
+    control: { released: controlReleased, connectorCalls: captured.length },
+    changed: {
+      valid: verdict.result.valid,
+      policyContentMismatch: verdict.result.policyContentMismatch !== undefined,
+      connectorCalls: changedCalls,
+      reason: refused,
+    },
+  };
+}
+
+results["10"] = { name: "policy-changed", ...(await policyChangeScenario()) };
+
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");
 const fingerprint =

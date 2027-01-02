@@ -313,6 +313,27 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "10",
+      name: "Policy changed after authorization",
+      evidence: [
+        [
+          "the gateway recomputes the policy hash at release and refuses the mismatch; no release",
+          notRun(r["10"])
+            ? null
+            : r["10"].changed.valid === false &&
+              r["10"].changed.policyContentMismatch === true &&
+              r["10"].changed.connectorCalls === 0,
+        ],
+        [
+          "control: the same authorization is released once under the unchanged policy",
+          notRun(r["10"])
+            ? null
+            : r["10"].control.released === true &&
+              r["10"].control.connectorCalls === 1,
+        ],
+      ],
+    },
+    {
       id: "14",
       name: "Tamper with evidence",
       evidence: [
@@ -344,7 +365,6 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  10: "Policy hash changed: unit tests only, not on the journey",
   11: "Concurrent duplicate requests: unit tests only, not on the journey",
   12: "Executor restart: not covered on the journey (the release ledger is in memory)",
   13: "Provider timeout: unit tests only, not on the journey",

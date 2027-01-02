@@ -177,3 +177,11 @@ Finding for the owner (not changed here): core records every executor refusal as
 Added to `scripts/fsat/stage-a-runtime-journey.ts`. The policy is `agent-payment-limit` from `examples/09-per-agent-authority`, which requires an authority grant. The caller's grant is revoked, so the runtime refuses as revoked before any release (`NOT_AUTHORIZED ... was revoked`), and no release is sent. A control with an active grant for the same caller and amount is released once, so the refusal is caused by the revocation and not by the setup.
 
 Status: PASS (journey run, 07). Tests 10, 11, 12 and 13 remain NOT TESTED.
+
+## Test 10: policy changed after authorization (runtime journey)
+
+The runtime decides and signs an authorization under the `agent-payment-limit` policy. The control releases it once. In the changed case the same release reaches a gateway whose policy repository holds an edited copy of the policy (one rule threshold changed, same name and version). The gateway recomputes the policy hash at release, reports `policyContentMismatch`, refuses, and calls the connector zero times.
+
+Limit: the refusal message also lists `nonceUnseen` as failed. Core attempts the nonce check only after the earlier checks pass, so the flag is false once the policy check fails. This is how core reports it; the cause is the policy mismatch.
+
+Status: PASS (journey run, 10). Tests 11, 12 and 13 remain NOT TESTED.
