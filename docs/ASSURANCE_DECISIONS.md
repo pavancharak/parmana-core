@@ -1093,9 +1093,13 @@ Should execution evidence record the outcome as success, failed or unknown, rath
 
 ### Effect on the documents
 
-| Document                       | Change                                                              |
-| ------------------------------ | ------------------------------------------------------------------- |
-| `docs/assurance/OPEN_ITEMS.md` | ACC-1: decided (D45). Implementation pending the frozen-core check. |
+| Document                       | Change                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/assurance/OPEN_ITEMS.md` | ACC-1: decided (D45). Steps 1 to 3 merged. The reconciliation link is in review (#1177). Unknown in signed evidence awaits the owner's choice. |
+
+### Status
+
+Steps 1 to 3 are merged: the helper and outcome field (#1173), the spend sum reads the outcome (#1174), and new records state their outcome (#1175). The reconciliation link (step 1 of `docs/product/D45-STEP4-PLAN.md`) is in review as #1177: reconciled outcomes attach evidence and complete or fail the execution. The choice for `unknown` in signed evidence (Option A or B in that plan) is not made, so the evidence schema is unchanged and step 6 is not started.
 
 ### Not changed by this decision
 

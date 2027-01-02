@@ -1,6 +1,6 @@
 # Implementation plan: D45 (explicit evidence outcome) and D46 (grant versions)
 
-Status: D46 is implemented (steps 1 to 4, #1167, #1168, #1169, #1171). D45 is proposed and not started. Owner decisions are recorded in [ASSURANCE_DECISIONS.md](../ASSURANCE_DECISIONS.md) (D45, D46). Each step is a separate pull request, and the frozen-core step needs owner review before it lands.
+Status: D46 is implemented (steps 1 to 4, #1167, #1168, #1169, #1171). D45 steps 1 to 3 are merged (#1173, #1174, #1175). The plan for step 4 is `docs/product/D45-STEP4-PLAN.md` (merged as #1176). Its first part, the reconciliation link, is in review as #1177. Owner decisions are recorded in [ASSURANCE_DECISIONS.md](../ASSURANCE_DECISIONS.md) (D45, D46). Each step is a separate pull request, and the frozen-core step needs owner review before it lands.
 
 ## What the code does today (verified by reading)
 
@@ -62,15 +62,15 @@ Status: D46 is implemented (steps 1 to 4, #1167, #1168, #1169, #1171). D45 is pr
 
 ### Status
 
-D46 is implemented: step 1 (#1167), step 2 (#1168), step 3 (#1169), step 4 (#1171). D45 is not started.
+D46 is implemented: step 1 (#1167), step 2 (#1168), step 3 (#1169), step 4 (#1171). D45: steps 1 to 3 merged (#1173, #1174, #1175); the reconciliation link is in review (#1177); unknown in signed evidence is not started.
 
 ## Order
 
 D46 is complete in that order: steps 1 and 2 (#1167, #1168), then step 3 (#1169), then step 4 (#1171). Remaining, for D45:
 
-1. D45 steps 1 and 2 (no frozen-core change).
-2. D45 step 3.
-3. D45 step 4, after the owner has reviewed the signed-bytes check.
+1. Done: D45 steps 1 to 3 (#1173, #1174, #1175).
+2. In review: the reconciliation link (#1177), the first part of step 4 in `docs/product/D45-STEP4-PLAN.md`.
+3. Owner choice: Option A or Option B for `unknown` in signed evidence. Option A needs the frozen-core review.
 4. D45 step 5, then step 6 later.
 
 ## Needs the owner before code lands
