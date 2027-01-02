@@ -157,12 +157,14 @@ function runExecutorE2e() {
   if (!existsSync(repos.executor))
     return { ok: false, exitCode: null, titles: {} };
   const json = join(repos.executor, "fsat-e2e.json");
+  // The config aliases @parmana/* to core's built packages, so the suite tests the code on core's checkout.
   const result = spawnSync(
     "npx",
     [
       "vitest",
       "run",
-      "tests/e2e-parmana-core.test.ts",
+      "--config",
+      "vitest.core.config.mjs",
       "--reporter=json",
       `--outputFile=${json}`,
     ],
@@ -170,6 +172,7 @@ function runExecutorE2e() {
       cwd: repos.executor,
       encoding: "utf8",
       shell,
+      env: { ...process.env, PARMANA_CORE_DIR: repos.core },
       timeout: 10 * 60 * 1000,
     },
   );
@@ -293,7 +296,7 @@ if (levels.includes("journey")) {
     id: "journey.evidence",
     level: "journey",
     status: core.ok && executor.ok ? "PASS" : "FAIL",
-    reason: `core example exit ${core.exitCode ?? "n/a"}; executor e2e exit ${executor.exitCode ?? "n/a"}. The executor e2e imports the published @parmana/* packages, not this checkout.`,
+    reason: `core example exit ${core.exitCode ?? "n/a"}; executor e2e exit ${executor.exitCode ?? "n/a"}. The executor e2e runs against core's built packages (vitest.core.config.mjs).`,
   });
 }
 

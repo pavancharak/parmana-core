@@ -98,7 +98,7 @@ The owner approved the recommended approach ("best long term permanent fix"). Re
 Limits of this run:
 
 - It is not one refund through all three repositories. Each result comes from a separate suite.
-- The executor's e2e imports the published `@parmana/*` packages (6.0.10, and `execution-system` 5.0.0), not this checkout. Core's `packages/execution-system` is at 6.0.10, so the executor may be testing an older version of the HTTP execution code.
+- The executor's e2e runs against core's built packages, through `vitest.core.config.mjs` in parmana-executor (`PARMANA_CORE_DIR`). Before that change it used the published 5.0.0 `execution-system`, because core's 6.0.10 was never published. The config checks that the aliases took effect.
 - Running `examples/04-verified-execution/run.ts` directly fails. It needs the examples runner's test key registry.
 - Test 08 at the executor is not checked. Test 12 needs a restart.
 
