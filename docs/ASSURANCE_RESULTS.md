@@ -1854,3 +1854,43 @@ A first attempt on the same commit did not run any tests. It passed the build st
 4. `npm ci` reported 1 moderate severity vulnerability. Not reviewed in this entry.
 
 **Phase status change:** none.
+
+### 2027-01-02: FSAT Stage A journey, tests 01 to 15 on the runtime path
+
+- **Command:** owner's run: `node scripts/fsat/full-check.mjs` with `FSAT_LEVELS=journey`, `FSAT_DATABASE_URL` (a disposable Postgres database, entered at a secure prompt), `FSAT_EXECUTOR_DIR` and `FSAT_VERIFIER_DIR` set to the owner's checkouts. Sandbox run: the same script with the database URL unset, so test 12 is BLOCKED.
+- **Runtime:** owner's machine: Windows, Node v24.18.0 (from the owner's error output). Sandbox: Linux, Node v24.24.0.
+- **Commit tested:** core `c53fd207` (owner's run, branch `claude/fsat-executor-restart`). Executor `6aa00dd` on `main`, rebuilt with `npm ci` and `npm run build` before the run. Sandbox run: core `94480609`, executor `6aa00dd` (a clean worktree, built).
+- **Branch:** `claude/fsat-executor-restart`. Pull request #1188, not merged.
+- **Run by:** owner (Windows run); session (sandbox run).
+
+**Results**
+
+| Measurement                          | Owner, Windows, rebuilt executor |     Sandbox, no database |
+| ------------------------------------ | -------------------------------: | -----------------------: |
+| Journey tests PASS (of 15)           |                               15 |                       14 |
+| Journey tests BLOCKED                |                                0 | 1 (test 12, no database) |
+| Journey tests FAIL                   |                                0 |                        0 |
+| Counts line (includes `journey.run`) |                          PASS 16 |       PASS 15, BLOCKED 1 |
+
+Test 13 on the owner's machine first failed with `200 success false` from a stale executor `dist` built before the D45 fix. After `npm run build`, it answered `502 EXECUTION_OUTCOME_UNKNOWN`. That first failure is recorded as a fact about the stale build, not as a result for the source.
+
+**Checks not run**
+
+- Test 12 in the sandbox and in CI: no disposable database in the sandbox or in CI. It ran on the owner's machine only.
+- Test 13 at the runtime level: the journey checks the executor's answer, not how core records the unknown outcome.
+- The verifier checkout's commit on the owner's machine was not recorded. Tests 14 and 15 need the verifier's `main` (its `--unsigned-trust` option).
+- The merge of `main` into the branch (`693b83ad`) was not re-run. It kept the branch's versions of the three harness files and took `main`'s other changes.
+- Stage B and later stages: not started.
+- Repository CI on pull request #1188: not run. The pull request is blocked until its checks and review are complete.
+- Live Razorpay and live money: not used. Both runs used a fake provider.
+
+**Survivor classification:** not applicable. No mutation run.
+
+**Open items**
+
+1. Test 12 needs a place where the disposable-database run happens regularly. Owner decision.
+2. The journey runs the compiled executor. A pull without `npm run build` runs stale code. Recorded in the FSAT plan and in `docs/assurance/OPEN_ITEMS.md`.
+3. Pull request #1188 includes the test 07 commits from pull request #1186, which is still open. Merge order is an owner decision.
+4. The FSAT tests 07, 10 and 11 use an in-memory grant registry and a recording connector. They do not prove a maker-checker store or a database unique constraint.
+
+**Phase status change:** none. FSAT is tracked in `docs/product/FSAT-PLAN.md`, not as an assurance phase. Passing all 15 journey tests does not validate the system. The FSAT plan's own rule keeps the whole-system result at "not validated" until the owner accepts the evidence.

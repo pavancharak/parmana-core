@@ -213,3 +213,25 @@ Journey status with test 13 in place: all 15 tests are mapped. Test 12 needs a d
 **Correction to the test 13 entry (dated 2027-01-02).** The PASS above holds for the executor checkout in the sandbox, which includes the D45 unknown-outcome fix (PR #21, commit 6aa00dd). On the owner's Windows machine, `D:\last\parmana-executor` answered **200 with `success: false` and `connector failed: timeout`** after the provider had created the refund. That is a known failure for a refund that may exist, which is the case D45 was written to prevent. Test 13 now requires 502 `EXECUTION_OUTCOME_UNKNOWN` and reports FAIL for any other answer. The owner's executor checkout needs checking against commit 6aa00dd before any result for test 13 on that checkout is treated as valid.
 
 **Resolution of the test 13 correction (dated 2027-01-02).** The owner rebuilt the executor (`npm ci`, `npm run build`) at `6aa00dd`. The earlier 200 with `success: false` came from a stale `dist` compiled before the D45 fix, not from the source. With a fresh build, test 13 answers 502 `EXECUTION_OUTCOME_UNKNOWN`, and all 15 journey tests pass on the owner's Windows machine. The journey runs the compiled executor, so an executor checkout needs `npm run build` after every pull.
+
+## Status on 2 January 2027
+
+| Test | Name                     | Status                 | Evidence                                                                                                     |
+| ---- | ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 01   | Valid refund             | PASS                   | Journey; owner's run at core `c53fd207`, executor `6aa00dd`                                                  |
+| 02   | Above limit              | PASS                   | Journey                                                                                                      |
+| 03   | Amount changed           | PASS                   | Journey                                                                                                      |
+| 04   | Vendor changed           | PASS                   | Journey                                                                                                      |
+| 05   | Replay                   | PASS                   | Journey                                                                                                      |
+| 06   | Expired                  | PASS                   | Journey                                                                                                      |
+| 07   | Revoked authority        | PASS                   | Journey, in memory grant registry                                                                            |
+| 08   | Invalid signature        | PASS                   | Journey                                                                                                      |
+| 09   | Wrong audience           | PASS                   | Journey                                                                                                      |
+| 10   | Policy hash changed      | PASS                   | Journey, recording connector                                                                                 |
+| 11   | Concurrent duplicates    | PASS                   | Journey, in-memory repository                                                                                |
+| 12   | Executor restart         | PASS (owner's machine) | Disposable Postgres database; BLOCKED in the sandbox and in CI                                               |
+| 13   | Provider timeout         | PASS (executor side)   | Executor answers 502 `EXECUTION_OUTCOME_UNKNOWN` after a rebuild; a stale build answered 200 `success false` |
+| 14   | Tamper with evidence     | PASS                   | Verifier rejects an amount change                                                                            |
+| 15   | Independent verification | PASS                   | Verifier CLI accepts the run's record with core's public key                                                 |
+
+Summary: 15 of 15 journey tests pass on the owner's machine. The whole system is not validated until the owner accepts this evidence. Open items are in `docs/assurance/OPEN_ITEMS.md`, section 7.
