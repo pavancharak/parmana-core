@@ -50,6 +50,9 @@ jobs:
       - name: Install core
         run: npm ci
 
+      - name: Build core (the journey imports its packages from dist)
+        run: npm run build
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pavancharak/parmana-executor
