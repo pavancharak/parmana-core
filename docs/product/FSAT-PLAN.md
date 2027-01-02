@@ -201,3 +201,7 @@ The journey sends the release from test 01 to an executor whose release ledger i
 Status: BLOCKED. The run needs a disposable Postgres database, given to the harness as `FSAT_DATABASE_URL`. Without it the test reports BLOCKED. The database path has been written and lint-checked, but it has not been run, because no database is available in this session. A run on a database that already holds the release reports INCONCLUSIVE.
 
 Test 13 remains NOT TESTED.
+
+**Update: test 12 PASS.** Run on the owner's Windows machine against a disposable Neon database, using a role that can create tables in `public`. The first executor made one refund, the second executor (after a restart on the same database) returned the stored answer (200), and no second refund was made. The earlier BLOCKED and INCONCLUSIVE results came from the harness (a fixed transaction id, the missing executor migration, and a hidden migration error), and those are fixed on this branch.
+
+Journey status after this run: 15 PASS, 1 NOT TESTED (test 13).
