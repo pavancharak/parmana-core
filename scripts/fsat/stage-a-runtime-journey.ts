@@ -864,6 +864,58 @@ results["11"] = {
   concurrent: await duplicateScenario("txn-dup-11", 5),
 };
 
+// 12: executor restart. The executor keeps its release ledger in Postgres. The release from test 01 is
+// sent to a first executor, which refuses nothing and runs the refund once. That executor is stopped, and
+// a second one starts on the same database. Replaying the same release must get the stored answer, with
+// no second refund. This needs a disposable database, given in FSAT_DATABASE_URL. Without it the test is
+// BLOCKED, not run, because the memory ledger does not survive a restart.
+const databaseUrl = process.env.FSAT_DATABASE_URL;
+if (databaseUrl === undefined || databaseUrl === "") {
+  results["12"] = {
+    name: "executor-restart",
+    status: "BLOCKED",
+    reason:
+      "FSAT_DATABASE_URL is not set. The executor's Postgres release ledger needs a disposable database.",
+  };
+} else {
+  const first = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    databaseUrl,
+  });
+  const firstRun = await sendToRig(first, validRelease).then(
+    async (answer) => {
+      await first.stop();
+      return { answer, refunds: first.refunds.length };
+    },
+    async (error: unknown) => {
+      await first.stop();
+      throw error;
+    },
+  );
+  const second = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    databaseUrl,
+  });
+  try {
+    const replayAnswer = await sendToRig(second, validRelease);
+    results["12"] = {
+      name: "executor-restart",
+      status: "RUN",
+      firstStatus: firstRun.answer.status,
+      firstRefunds: firstRun.refunds,
+      replayStatus: replayAnswer.status,
+      refundsAfterRestart: second.refunds.length,
+      replayAnswer: replayAnswer.body.slice(0, 300),
+    };
+  } finally {
+    await second.stop();
+  }
+}
+
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");
 const fingerprint =

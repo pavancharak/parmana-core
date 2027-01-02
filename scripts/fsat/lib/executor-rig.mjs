@@ -41,7 +41,14 @@ function freePort() {
  * Starts the rig. keyDir must hold default.private.pem and default.public.pem: the
  * core side signs with the private key, and the executor pins the public key.
  */
-export async function startRig({ executorDir, keyDir, publicKeyPem }) {
+// databaseUrl: when given, the executor keeps its release ledger and nonces in Postgres, which
+// survives a restart. When absent, the memory ledger is used (development opt-in only).
+export async function startRig({
+  executorDir,
+  keyDir,
+  publicKeyPem,
+  databaseUrl,
+}) {
   const work = mkdtempSync(join(tmpdir(), "fsat-rig-"));
 
   // A self-signed certificate for this run.
@@ -156,8 +163,12 @@ globalThis.fetch = (input, init) => {
       ),
       PARMANA_SERVICE_PORT: String(executorPort),
       PARMANA_SERVICE_HOST: "127.0.0.1",
-      PARMANA_NONCE_STORE: "memory",
-      PARMANA_ALLOW_MEMORY_LEDGER: "true",
+      ...(databaseUrl === undefined
+        ? { PARMANA_NONCE_STORE: "memory", PARMANA_ALLOW_MEMORY_LEDGER: "true" }
+        : {
+            PARMANA_NONCE_STORE: "postgres",
+            PARMANA_DATABASE_URL: databaseUrl,
+          }),
       PARMANA_RELEASE_AUDIENCE: AUDIENCE,
       PARMANA_EXPECTED_KEY_FINGERPRINT: fingerprint,
       RAZORPAY_AUTHORIZATION: "rzp_test_abc123:secretvalue",

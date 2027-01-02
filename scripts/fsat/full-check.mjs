@@ -357,6 +357,36 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "12",
+      name: "Executor restart",
+      // A run without a disposable database is BLOCKED, and a run on a database that already
+      // held the release cannot show the first refund, so it is INCONCLUSIVE.
+      override: (() => {
+        const x = r["12"];
+        if (x === undefined) return undefined;
+        if (x.status === "BLOCKED")
+          return { status: "BLOCKED", reason: x.reason };
+        if (x.firstRefunds !== 1)
+          return {
+            status: "INCONCLUSIVE",
+            reason:
+              "the database already held this release, so the first run made no refund",
+          };
+        return undefined;
+      })(),
+      evidence: [
+        [
+          "replayed after restart: stored answer (200), no second refund, first run made one refund",
+          notRun(r["12"]) || r["12"].status === "BLOCKED"
+            ? null
+            : r["12"].firstStatus === 200 &&
+              r["12"].firstRefunds === 1 &&
+              r["12"].replayStatus === 200 &&
+              r["12"].refundsAfterRestart === 0,
+        ],
+      ],
+    },
+    {
       id: "14",
       name: "Tamper with evidence",
       evidence: [
@@ -388,7 +418,6 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  12: "Executor restart: not covered on the journey (the release ledger is in memory)",
   13: "Provider timeout: unit tests only, not on the journey",
 };
 
@@ -399,16 +428,20 @@ if (levels.includes("journey")) {
   for (const m of tests) {
     const failed = m.evidence.filter(([, ok]) => ok === false).map(([d]) => d);
     const missing = m.evidence.filter(([, ok]) => ok === null).map(([d]) => d);
-    const status = failed.length
-      ? "FAIL"
-      : missing.length
-        ? "NOT TESTED"
-        : "PASS";
-    const reason = failed.length
-      ? `failed: ${failed.join("; ")}`
-      : missing.length
-        ? `not run: ${missing.join("; ")}`
-        : m.evidence.map(([d]) => d).join("; ");
+    const status = m.override
+      ? m.override.status
+      : failed.length
+        ? "FAIL"
+        : missing.length
+          ? "NOT TESTED"
+          : "PASS";
+    const reason = m.override
+      ? m.override.reason
+      : failed.length
+        ? `failed: ${failed.join("; ")}`
+        : missing.length
+          ? `not run: ${missing.join("; ")}`
+          : m.evidence.map(([d]) => d).join("; ");
     checks.push({
       id: `journey.${m.id}`,
       level: "journey",

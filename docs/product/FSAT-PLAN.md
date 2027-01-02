@@ -193,3 +193,11 @@ Five submissions of the same business transaction are sent at once to one runtim
 Limits: the transaction repository is in memory. The test shows the atomic check for one process. It does not cover the Postgres unique constraint, or duplicates arriving at two processes.
 
 Status: PASS (journey run, 11). Tests 12 and 13 remain NOT TESTED.
+
+## Test 12: executor restart (runtime journey)
+
+The journey sends the release from test 01 to an executor whose release ledger is in Postgres (`PARMANA_NONCE_STORE=postgres`). That executor is stopped, and a second one starts on the same database. Replaying the release must get the stored answer (200), with no second refund. The first run must make one refund, which proves the database was empty for this run.
+
+Status: BLOCKED. The run needs a disposable Postgres database, given to the harness as `FSAT_DATABASE_URL`. Without it the test reports BLOCKED. The database path has been written and lint-checked, but it has not been run, because no database is available in this session. A run on a database that already holds the release reports INCONCLUSIVE.
+
+Test 13 remains NOT TESTED.
