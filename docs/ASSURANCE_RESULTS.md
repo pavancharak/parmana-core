@@ -1929,3 +1929,12 @@ Test 13 on the owner's machine first failed with `200 success false` from a stal
 2. The freshness check did not stop the first run. Stamping each build with the commit it was built from, and comparing it with `HEAD`, would close the gap. See FSAT-2 (dated note) in `docs/assurance/OPEN_ITEMS.md`.
 
 **Phase status change:** none.
+
+### 2027-01-02: dated note on how the executor's refusal is recorded (FSAT-3)
+
+- **Change:** PR #1194 (merged as `10c08242`) records the executor's 403 "release refused" answer as a refusal with its reasons, not as an unknown outcome. Other failures stay unknown. Owner decision recorded in `docs/assurance/OPEN_ITEMS.md` (FSAT-3).
+- **Command run on the branch before merge:** `node scripts/fsat/full-check.mjs` with `FSAT_LEVELS=journey`, `FSAT_EXECUTOR_DIR` on a worktree of executor `main` (`6aa00dd`), no `FSAT_DATABASE_URL`. Runtime: Linux sandbox, Node from the sandbox image.
+- **Results:** PASS 16, BLOCKED 1 (test 12, no database in the sandbox). Test 13 answered 502 `EXECUTION_OUTCOME_UNKNOWN`. Refusals read "Not released ... Nothing was executed".
+- **Checks not run:** test 12 in this sandbox (needs a disposable database); the owner's machine after pulling `main` (pending).
+- **Not a validation:** this run is a sandbox run and does not change the whole-system status, which stays "not validated" until the owner accepts the FSAT evidence.
+- **Phase status change:** none.
