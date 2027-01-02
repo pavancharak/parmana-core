@@ -30,13 +30,13 @@
 
 ## Not verified
 
-- The whole-record verifier tests are on `claude/d45-unknown-record-test` and not yet merged. The decisions record says so.
+- The whole-record verifier tests are parmana-verifier #71, merged after this update was written.
 - Executor #21 is not deployed. No production behaviour was checked.
 - The repeat-after-unknown `409` in the executor against the production release ledger.
 
 ## Open items
 
 1. Deploy of executor #21, which needs owner approval.
-2. Merge of the whole-record verifier tests (parmana-verifier branch `claude/d45-unknown-record-test`).
+2. Merged as parmana-verifier #71 after this update was written, so none remains.
 3. Decision on the repeat-after-unknown behaviour in the executor (`409` today).
 4. Step 6 of D45: stop writing the old boolean. Needs its own decision.
