@@ -23,6 +23,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -126,93 +127,66 @@ if (levels.includes("unit")) {
   checks.push(run("verifier.unit", "unit", repos.verifier, "npm", ["test"]));
 }
 
-// Journey evidence. Each result comes from a real run of an existing suite.
-function runCoreExample() {
-  if (!existsSync(repos.core))
-    return { ok: false, exitCode: null, scenarios: {} };
+// Journey evidence. The Stage A harness runs one refund through core's release
+// adapter, a separate executor process, a local TLS front end and a fake Razorpay.
+// Each FSAT test is PASS only when its evidence from that run holds.
+function runStageAJourney() {
+  const reportFile = join(
+    tmpdir(),
+    `fsat-journey-${process.pid}-${Date.now()}.json`,
+  );
   const result = spawnSync(
-    "npx",
-    ["tsx", "scripts/run-examples.ts", "04-verified-execution"],
+    process.execPath,
+    [join(here, "stage-a-refund-journey.mjs")],
     {
       cwd: repos.core,
       encoding: "utf8",
-      shell,
       maxBuffer: 64 * 1024 * 1024,
-      timeout: 30 * 60 * 1000,
+      timeout: 15 * 60 * 1000,
+      env: {
+        ...process.env,
+        FSAT_EXECUTOR_DIR: repos.executor,
+        FSAT_JOURNEY_REPORT: reportFile,
+      },
     },
   );
-  const lines = `${result.stdout ?? ""}${result.stderr ?? ""}`
-    .split("\n")
-    .map((l) => l.trim());
-  const find = (n) =>
-    lines.find((l) => new RegExp(`^${n}\\. `).test(l)) ?? null;
+  if (!existsSync(reportFile)) {
+    return {
+      ok: false,
+      exitCode: result.status,
+      results: {},
+      reason: `no journey report (exit ${result.status}): ${`${result.stderr ?? ""}`.trim().split("\n").slice(-3).join(" | ")}`,
+    };
+  }
+  const parsed = JSON.parse(readFileSync(reportFile, "utf8"));
+  rmSync(reportFile, { force: true });
   return {
     ok: result.status === 0,
     exitCode: result.status,
-    scenarios: { 1: find(1), 2: find(2), 3: find(3), 5: find(5) },
+    results: parsed.results,
   };
 }
 
-function runExecutorE2e() {
-  if (!existsSync(repos.executor))
-    return { ok: false, exitCode: null, titles: {} };
-  const json = join(repos.executor, "fsat-e2e.json");
-  // The config aliases @parmana/* to core's built packages, so the suite tests the code on core's checkout.
-  const result = spawnSync(
-    "npx",
-    [
-      "vitest",
-      "run",
-      "--config",
-      "vitest.core.config.mjs",
-      "--reporter=json",
-      `--outputFile=${json}`,
-    ],
-    {
-      cwd: repos.executor,
-      encoding: "utf8",
-      shell,
-      env: { ...process.env, PARMANA_CORE_DIR: repos.core },
-      timeout: 10 * 60 * 1000,
-    },
-  );
-  if (!existsSync(json))
-    return { ok: false, exitCode: result.status, titles: {} };
-  const parsed = JSON.parse(readFileSync(json, "utf8"));
-  rmSync(json, { force: true });
-  const titles = {};
-  for (const file of parsed.testResults)
-    for (const a of file.assertionResults) titles[a.title] = a.status;
-  return { ok: result.status === 0, exitCode: result.status, titles };
-}
+// A refusal counts only when the executor gave the reason the test is about.
+const refused = (r) => r?.refused === true;
+const reasonIs = (r, pattern) => pattern.test(r?.executorAnswer?.body ?? "");
 
-const E2E = {
-  approved:
-    "runs an approved action and returns parmana-core's expected result",
-  changed: "refuses an action whose parameters were changed after approval",
-  replay: "refuses the same approved action a second time",
-};
-
-if (levels.includes("journey")) {
-  const core = runCoreExample();
-  const executor = runExecutorE2e();
-  const scenario = (n) => core.scenarios[n] ?? null;
-  const title = (t) => executor.titles[t] ?? null;
-  // true = passed, false = failed, null = not run or not found.
-  const asCheck = (t) =>
-    title(t) === "passed" ? true : title(t) === "failed" ? false : null;
-
-  // Each journey test lists its evidence as [description, result].
-  const mapped = [
+const mappedTests = (j) => {
+  const r = j.results;
+  const valid = r["01"];
+  return [
     {
       id: "01",
       name: "Valid authorized refund",
       evidence: [
         [
-          "core scenario 1: valid envelope accepted",
-          scenario(1) ? scenario(1).includes("HTTP 200") : null,
+          "core adapter releases; executor accepts; one refund created",
+          valid
+            ? valid.refused === false &&
+              valid.success === true &&
+              valid.refundsCreated === 1
+            : null,
         ],
-        ["executor: approved action runs", asCheck(E2E.approved)],
       ],
     },
     {
@@ -220,10 +194,13 @@ if (levels.includes("journey")) {
       name: "Amount changed after authorization",
       evidence: [
         [
-          "core scenario 5: authorized then modified, rejected at the Gateway",
-          scenario(5) ? scenario(5).includes("rejected at the Gateway") : null,
+          "amount changed in transit; executor refuses on the signature; no refund",
+          r["03"]
+            ? refused(r["03"]) &&
+              reasonIs(r["03"], /signature does not verify/) &&
+              r["03"].refundsCreated === 0
+            : null,
         ],
-        ["executor: changed parameters refused", asCheck(E2E.changed)],
       ],
     },
     {
@@ -231,10 +208,25 @@ if (levels.includes("journey")) {
       name: "Replay the same authorization",
       evidence: [
         [
-          "core scenario 2: replayed envelope rejected",
-          scenario(2) ? scenario(2).includes("HTTP 403") : null,
+          "the same signed release sent again; executor answers from its ledger; no second refund",
+          r["05"]
+            ? r["05"].refundsCreated === 0 && r["05"].httpStatus === 200
+            : null,
         ],
-        ["executor: second use refused", asCheck(E2E.replay)],
+      ],
+    },
+    {
+      id: "06",
+      name: "Expired authorization",
+      evidence: [
+        [
+          "release signed two hours ago; executor refuses on expiry; no refund",
+          r["06"]
+            ? refused(r["06"]) &&
+              reasonIs(r["06"], /expired/) &&
+              r["06"].refundsCreated === 0
+            : null,
+        ],
       ],
     },
     {
@@ -242,28 +234,49 @@ if (levels.includes("journey")) {
       name: "Invalid signature",
       evidence: [
         [
-          "core scenario 3: tampered payload rejected",
-          scenario(3) ? scenario(3).includes("HTTP 403") : null,
+          "one signature character changed; executor refuses; no refund",
+          r["08"]
+            ? refused(r["08"]) &&
+              reasonIs(r["08"], /signature does not verify/) &&
+              r["08"].refundsCreated === 0
+            : null,
+        ],
+      ],
+    },
+    {
+      id: "09",
+      name: "Wrong audience",
+      evidence: [
+        [
+          "release names another endpoint; executor refuses on audience; no refund",
+          r["09"]
+            ? refused(r["09"]) &&
+              reasonIs(r["09"], /is not this endpoint/) &&
+              r["09"].refundsCreated === 0
+            : null,
         ],
       ],
     },
   ];
+};
 
-  const notMapped = {
-    "02": "Refund above permitted limit: unit tests only, not on the journey",
-    "04": "Vendor changed after authorization: unit tests only, not on the journey",
-    "06": "Expired authorization: unit tests only, not on the journey",
-    "07": "Revoked authority: unit tests only, not on the journey",
-    "09": "Wrong audience: unit tests only, not on the journey",
-    10: "Policy hash changed: unit tests only, not on the journey",
-    11: "Concurrent duplicate requests: unit tests only, not on the journey",
-    12: "Executor restart: not covered on the journey",
-    13: "Provider timeout: unit tests only, not on the journey",
-    14: "Tamper with evidence: verifier tests use records built in tests, not a record from a run",
-    15: "Independent verification: no record from a run has been verified independently",
-  };
+const notMapped = {
+  "02": "Refund above permitted limit: unit tests only, not on the journey",
+  "04": "Vendor changed after authorization: unit tests only, not on the journey",
+  "07": "Revoked authority: unit tests only, not on the journey",
+  10: "Policy hash changed: unit tests only, not on the journey",
+  11: "Concurrent duplicate requests: unit tests only, not on the journey",
+  12: "Executor restart: not covered on the journey",
+  13: "Provider timeout: unit tests only, not on the journey",
+  14: "Tamper with evidence: the verifier has not read a record from this run",
+  15: "Independent verification: the verifier has not read a record from this run",
+};
 
-  for (const m of mapped) {
+if (levels.includes("journey")) {
+  const journey = runStageAJourney();
+  const tests = mappedTests(journey);
+
+  for (const m of tests) {
     const failed = m.evidence.filter(([, ok]) => ok === false).map(([d]) => d);
     const missing = m.evidence.filter(([, ok]) => ok === null).map(([d]) => d);
     const status = failed.length
@@ -293,10 +306,12 @@ if (levels.includes("journey")) {
     });
   }
   checks.push({
-    id: "journey.evidence",
+    id: "journey.run",
     level: "journey",
-    status: core.ok && executor.ok ? "PASS" : "FAIL",
-    reason: `core example exit ${core.exitCode ?? "n/a"}; executor e2e exit ${executor.exitCode ?? "n/a"}. The executor e2e runs against core's built packages (vitest.core.config.mjs).`,
+    status: journey.ok ? "PASS" : "FAIL",
+    reason:
+      journey.reason ??
+      `harness exit ${journey.exitCode}. Runs core's release adapter, the executor process, a local TLS front end and a fake Razorpay. The seam is described in scripts/fsat/stage-a-refund-journey.mjs.`,
   });
 }
 

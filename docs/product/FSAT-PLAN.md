@@ -103,3 +103,37 @@ Limits of this run:
 - Test 08 at the executor is not checked. Test 12 needs a restart.
 
 Next: one refund through the executor service started as a process, with core's runtime calling it, and the verifier reading the resulting record.
+
+## Stage A journey (one refund, separate processes)
+
+`scripts/fsat/stage-a-refund-journey.mjs` runs one refund through:
+
+- core's `GatewayExternalAdapter`, which signs each release and runs its own URL and address checks;
+- the executor as a separate process (`dist/main.js`), with release-only mode, a pinned key, and its Razorpay refund connector;
+- a local TLS front end in front of the executor;
+- a fake Razorpay over local TLS.
+
+The seam, and only the seam:
+
+- The adapter's transport connects to the local front end, not to the public address it resolved. The lookup returns a public address, so the adapter's own checks run.
+- A fetch shim in the executor process sends `api.razorpay.com` to the fake and blocks every other host. The connector code is unchanged.
+- Keys and the certificate are made for each run.
+
+Results of the run (the executor's own answer is recorded for each refusal):
+
+| Test                                  | Status | What the executor answered                                    |
+| ------------------------------------- | ------ | ------------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS   | accepted; one refund created                                  |
+| 03 Amount changed after authorization | PASS   | 403, "the signature does not verify"; no refund               |
+| 05 Replay the same authorization      | PASS   | 200 from its ledger, with the stored answer; no second refund |
+| 06 Expired authorization              | PASS   | 403, "the release expired"; no refund                         |
+| 08 Invalid signature                  | PASS   | 403, "the signature does not verify"; no refund               |
+| 09 Wrong audience                     | PASS   | 403, "is not this endpoint"; no refund                        |
+
+Not tested: 14 and 15. The verifier reads trust records from core's runtime, and this path does not produce one. 02, 04, 07 and 10 to 13 are not covered on the journey.
+
+Limits:
+
+- The journey starts at core's release adapter, not at the runtime's policy decision. So test 02 (limit) and test 04 (vendor change) are not tested here.
+- The executor's release ledger is in memory (`PARMANA_ALLOW_MEMORY_LEDGER`), so the run does not test restart (test 12).
+- Test 03 and test 08 both show "the signature does not verify". Test 03 changes the amount in transit, so the signature no longer matches the content. That is how the executor detects the change.
