@@ -398,6 +398,8 @@ const mappedTests = (j) => {
     {
       id: "13",
       name: "Provider timeout",
+      detail: () =>
+        `first answer ${r["13"]?.firstStatus}; refunds at the provider after the timeout: ${r["13"]?.refundsAfterTimeout}; replay answer ${r["13"]?.replayStatus}; refunds after the replay: ${r["13"]?.refundsAfterReplay}`,
       // The executor must answer 502 EXECUTION_OUTCOME_UNKNOWN. A 200 with success false would
       // hide a refund that may exist at the provider, so it is a failure, not a known outcome.
       evidence: [
@@ -460,8 +462,7 @@ if (levels.includes("journey")) {
         : missing.length
           ? "NOT TESTED"
           : "PASS";
-    const detail =
-      failed.length && m.detail ? ` Verifier said: ${m.detail()}` : "";
+    const detail = failed.length && m.detail ? ` Detail: ${m.detail()}` : "";
     const reason = m.override
       ? m.override.reason
       : failed.length
