@@ -1,6 +1,6 @@
 ﻿# Plan: D45 step 4, an unknown outcome in execution evidence
 
-Status: proposed. Not started. Needs an owner decision (below) before any code changes. It touches the signed trust record (D8 territory), so it also needs owner review.
+Status: proposed, and partly in review. The reconciliation link (step 1 below) is in #1177. Steps 2 to 4 are not started and need the owner's choice between Option A and Option B. The signed trust record (D8 territory) needs owner review before step 2.
 
 ## Where things stand (verified by reading main at a733ced9)
 
@@ -45,3 +45,10 @@ Where should `unknown` live?
 - Option A or Option B. Recommendation: A.
 - Approval of the reconciliation link (step 1), since it changes spend totals.
 - Approval of any manifest update, if a frozen-core file changes.
+
+## Update 2027-01-02
+
+- Step 1 (reconciliation link) is in #1177, not yet merged. Reconciled outcomes attach evidence and complete or fail the execution. The outcome row records its business transaction (migration `20270102120000_execution_outcome_business_transaction.sql`). Rows written before it stay unresolved.
+- The execution status in the code is `PROCESSING`, not `EXECUTING` as written above.
+- Failed reconciled outcomes fail the execution with no evidence.
+- Not done: step 2 (unknown evidence), which needs the owner's choice.
