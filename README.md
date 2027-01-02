@@ -136,6 +136,8 @@ Its limits are stated up front:
 - It does not read or judge the text a model produces. It limits what an agent can do, not what it says.
 - Code on the same host that can read the server's environment can still read connector credentials.
 
+Full-system acceptance tests (FSAT) run one journey across core, the executor and the verifier, from `scripts/fsat/`. On the owner's machine the journey passes 15 of 15 tests, with test 12 run against a disposable database there only. That is not a validation of the system: the whole-system result stays "not validated" until the owner accepts the evidence. See [docs/product/FSAT-PLAN.md](docs/product/FSAT-PLAN.md).
+
 Every claim about what Parmana does, with its evidence and known gaps, is listed in [docs/internal/CLAIMS.md](docs/internal/CLAIMS.md). Current status is in [docs/dev/STATUS-AND-EVIDENCE.md](docs/dev/STATUS-AND-EVIDENCE.md).
 
 ## Community
