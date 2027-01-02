@@ -26,6 +26,7 @@ const MIGRATIONS = [
   "../../../../supabase/migrations/20261027120000_add_execution_outcomes.sql",
   "../../../../supabase/migrations/20261111180000_execution_outcome_failed.sql",
   "../../../../supabase/migrations/20261206120000_execution_outcome_connector.sql",
+  "../../../../supabase/migrations/20270102120000_execution_outcome_business_transaction.sql",
 ].map((file) => resolve(dirname(fileURLToPath(import.meta.url)), file));
 
 async function createDatabase(): Promise<{

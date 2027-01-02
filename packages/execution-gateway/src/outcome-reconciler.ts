@@ -2,6 +2,7 @@ import type {
   ExecutionOutcomeStore,
   ExecutionResult,
   StuckExecutionOutcome,
+  StuckOutcomeSettlement,
 } from "@parmana/shared";
 
 /**
@@ -64,6 +65,16 @@ export async function reconcileStuckOutcomes(options: {
   readonly store: ExecutionOutcomeStore;
   readonly resolvers: ReadonlyMap<string, StuckOutcomeResolver>;
   readonly now: Date;
+  /**
+   * Applies a settled outcome to the execution it belongs to (D45 step 4):
+   * attaches the evidence and completes or fails the execution. It runs before
+   * the outcome store is written, so a failure leaves the row in flight and the
+   * next run retries. It must be idempotent for that reason.
+   */
+  readonly onSettled?: (
+    row: StuckExecutionOutcome,
+    settlement: StuckOutcomeSettlement,
+  ) => Promise<void>;
 }): Promise<ReconciliationReport> {
   const stuck = await options.store.listStuck(options.now);
 
@@ -95,6 +106,26 @@ export async function reconcileStuckOutcomes(options: {
 
     try {
       const resolution = await resolver.resolve(row);
+
+      if (
+        options.onSettled !== undefined &&
+        (resolution.status === "completed" || resolution.status === "failed")
+      ) {
+        if (row.businessTransactionId === undefined) {
+          unresolved.push({
+            nonce: row.nonce,
+            expiresAt: row.expiresAt,
+            ...(row.connectorId !== undefined
+              ? { connectorId: row.connectorId }
+              : {}),
+            detail:
+              "The row predates business transaction recording, so its execution cannot be settled automatically.",
+          });
+          continue;
+        }
+
+        await options.onSettled(row, resolution);
+      }
 
       if (resolution.status === "completed") {
         await options.store.complete(row.nonce, resolution.result);

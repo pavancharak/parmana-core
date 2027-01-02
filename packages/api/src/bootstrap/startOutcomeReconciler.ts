@@ -3,7 +3,17 @@ import {
   type ReconciliationReport,
   type StuckOutcomeResolver,
 } from "@parmana/execution-gateway";
-import type { ExecutionOutcomeStore } from "@parmana/shared";
+import type {
+  ExecutionOutcomeStore,
+  StuckExecutionOutcome,
+  StuckOutcomeSettlement,
+} from "@parmana/shared";
+
+/** Applies a settled outcome to its execution (D45 step 4). */
+export type OutcomeSettledHandler = (
+  row: StuckExecutionOutcome,
+  settlement: StuckOutcomeSettlement,
+) => Promise<void>;
 
 /** The most nonces written to one log line, so a backlog cannot flood the log. */
 const MAX_LOGGED_NONCES = 50;
@@ -91,6 +101,7 @@ export function startOutcomeReconciler(
   onError: (error: unknown) => void = (error) => {
     console.error("Outcome reconciliation failed.", error);
   },
+  onSettled?: OutcomeSettledHandler,
 ): ReturnType<typeof setInterval> | undefined {
   const seconds = outcomeReconcileSecondsFrom(env);
 
@@ -104,7 +115,12 @@ export function startOutcomeReconciler(
     if (running) return;
 
     running = true;
-    reconcileStuckOutcomes({ store, resolvers, now: new Date() })
+    reconcileStuckOutcomes({
+      store,
+      resolvers,
+      now: new Date(),
+      ...(onSettled !== undefined ? { onSettled } : {}),
+    })
       .then(logReconciliationReport)
       .catch(onError)
       .finally(() => {

@@ -29,6 +29,11 @@ export type ExecutionOutcome =
  * `true`, every later caller gets `false`, even under concurrent calls. A
  * nonce with no row is treated as unknown by callers.
  */
+/** A settled outcome, as the reconciler records it (D45 step 4). */
+export type StuckOutcomeSettlement =
+  | { readonly status: "completed"; readonly result: ExecutionResult }
+  | { readonly status: "failed"; readonly reason: string };
+
 export interface ExecutionOutcomeStore {
   /**
    * Creates an `in_flight` row for the nonce unless one already exists.
@@ -38,6 +43,7 @@ export interface ExecutionOutcomeStore {
     nonce: string,
     expiresAt: string,
     connectorId?: string,
+    businessTransactionId?: string,
   ): Promise<boolean>;
 
   /**
@@ -76,6 +82,8 @@ export interface StuckExecutionOutcome {
   readonly expiresAt: string;
   /** The connector the execution was routed to. Absent for rows written before it was recorded. */
   readonly connectorId?: string;
+  /** The business transaction the execution belongs to. Absent for rows written before it was recorded. */
+  readonly businessTransactionId?: string;
 }
 
 /**
