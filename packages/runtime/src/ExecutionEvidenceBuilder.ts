@@ -17,6 +17,11 @@ export class ExecutionEvidenceBuilder {
 
       success: result.success,
 
+      // D45 step 3: every new record states its outcome explicitly. A completed response
+      // is success or failed; unknown is recorded by reconciliation, not here (see the
+      // note on ExecutionComponent: an execution that may have acted is left EXECUTING).
+      outcome: result.success ? "success" : "failed",
+
       executedAt: result.executedAt,
 
       ...(result.metadata && {
