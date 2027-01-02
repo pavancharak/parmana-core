@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createServer as createNetServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
+import { setTimeout as scheduleAfter } from "node:timers";
 
 export const EXECUTOR_HOST = "parmana-exec.example.test";
 export const AUDIENCE = `https://${EXECUTOR_HOST}/execute`;
@@ -41,7 +42,16 @@ function freePort() {
  * Starts the rig. keyDir must hold default.private.pem and default.public.pem: the
  * core side signs with the private key, and the executor pins the public key.
  */
-export async function startRig({ executorDir, keyDir, publicKeyPem }) {
+// databaseUrl: when given, the executor keeps its release ledger and nonces in Postgres, which
+// survives a restart. When absent, the memory ledger is used (development opt-in only).
+export async function startRig({
+  executorDir,
+  keyDir,
+  publicKeyPem,
+  databaseUrl,
+  connectorTimeoutMs,
+  refundDelayMs = 0,
+}) {
   const work = mkdtempSync(join(tmpdir(), "fsat-rig-"));
 
   // A self-signed certificate for this run.
@@ -105,6 +115,15 @@ export async function startRig({ executorDir, keyDir, publicKeyPem }) {
           receipt: parsed.receipt ?? null,
         };
         refunds.push(refund);
+        // A slow provider: the refund exists, but the answer comes after the executor has given up.
+        if (refundDelayMs > 0) {
+          scheduleAfter(() => {
+            if (res.destroyed) return;
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end(JSON.stringify(refund));
+          }, refundDelayMs);
+          return;
+        }
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify(refund));
       }
@@ -143,6 +162,25 @@ globalThis.fetch = (input, init) => {
   const proxyPort = await freePort();
   const bearer = randomBytes(24).toString("hex");
 
+  // With a database, the executor's own migration creates its tables first. The executor fails
+  // closed on a table it cannot read, so it must not start on an empty database.
+  if (databaseUrl !== undefined) {
+    const migrate = spawnSync(
+      process.execPath,
+      [join(executorDist, "migrate.js")],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PARMANA_DATABASE_URL: databaseUrl },
+        timeout: 60000,
+      },
+    );
+    if (migrate.status !== 0) {
+      throw new Error(
+        `executor migration failed: ${(migrate.stderr ?? "").trim().slice(-600)}`,
+      );
+    }
+  }
+
   const executor = spawn(process.execPath, [join(executorDist, "main.js")], {
     cwd: executorDir,
     env: {
@@ -156,10 +194,17 @@ globalThis.fetch = (input, init) => {
       ),
       PARMANA_SERVICE_PORT: String(executorPort),
       PARMANA_SERVICE_HOST: "127.0.0.1",
-      PARMANA_NONCE_STORE: "memory",
-      PARMANA_ALLOW_MEMORY_LEDGER: "true",
+      ...(databaseUrl === undefined
+        ? { PARMANA_NONCE_STORE: "memory", PARMANA_ALLOW_MEMORY_LEDGER: "true" }
+        : {
+            PARMANA_NONCE_STORE: "postgres",
+            PARMANA_DATABASE_URL: databaseUrl,
+          }),
       PARMANA_RELEASE_AUDIENCE: AUDIENCE,
       PARMANA_EXPECTED_KEY_FINGERPRINT: fingerprint,
+      ...(connectorTimeoutMs === undefined
+        ? {}
+        : { PARMANA_CONNECTOR_TIMEOUT_MS: String(connectorTimeoutMs) }),
       RAZORPAY_AUTHORIZATION: "rzp_test_abc123:secretvalue",
       FSAT_RAZORPAY_LOCAL: `https://localhost:${razorpayPort}`,
       NODE_OPTIONS: `--import ${pathToFileURL(shimPath).href}`,

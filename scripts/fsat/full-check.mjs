@@ -176,6 +176,16 @@ const executorSays = (r, pattern) =>
   pattern.test(r?.executorAnswer?.body ?? "");
 const notRun = (r) => r === undefined || r === null;
 
+// The verifier CLI's own answer, for a failed verifier test: its exit code and its error list.
+const verifierDetail = (v) =>
+  v === undefined
+    ? "no verifier output"
+    : `exit ${v.exitCode}; output: ${JSON.stringify(v.output?.errors ?? v.output ?? null).slice(0, 300)}; stderr: ${
+        String(v.stderr ?? "")
+          .trim()
+          .slice(0, 300) || "(none)"
+      }`;
+
 const mappedTests = (j) => {
   const r = j.results;
   const valid = r["01"];
@@ -357,7 +367,55 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "12",
+      name: "Executor restart",
+      // A run without a disposable database is BLOCKED, and a run on a database that already
+      // held the release cannot show the first refund, so it is INCONCLUSIVE.
+      override: (() => {
+        const x = r["12"];
+        if (x === undefined) return undefined;
+        if (x.status === "BLOCKED")
+          return { status: "BLOCKED", reason: x.reason };
+        if (x.firstRefunds !== 1)
+          return {
+            status: "INCONCLUSIVE",
+            reason: `the first run made ${x.firstRefunds} refund(s) with status ${x.firstStatus ?? "none"}: ${String(x.firstBody ?? "").slice(0, 300)}`,
+          };
+        return undefined;
+      })(),
+      evidence: [
+        [
+          "replayed after restart: stored answer (200), no second refund, first run made one refund",
+          notRun(r["12"]) || r["12"].status === "BLOCKED"
+            ? null
+            : r["12"].firstStatus === 200 &&
+              r["12"].firstRefunds === 1 &&
+              r["12"].replayStatus === 200 &&
+              r["12"].refundsAfterRestart === 0,
+        ],
+      ],
+    },
+    {
+      id: "13",
+      name: "Provider timeout",
+      detail: () =>
+        `first answer ${r["13"]?.firstStatus}; refunds at the provider after the timeout: ${r["13"]?.refundsAfterTimeout}; replay answer ${r["13"]?.replayStatus}; refunds after the replay: ${r["13"]?.refundsAfterReplay}`,
+      // The executor must answer 502 EXECUTION_OUTCOME_UNKNOWN. A 200 with success false would
+      // hide a refund that may exist at the provider, so it is a failure, not a known outcome.
+      evidence: [
+        [
+          "the executor answered 502 EXECUTION_OUTCOME_UNKNOWN, not a known failure or success, after the provider was slower than its budget; one refund exists at the provider; a replay created no second refund",
+          notRun(r["13"])
+            ? null
+            : r["13"].firstUnknown === true &&
+              r["13"].refundsAfterTimeout === 1 &&
+              r["13"].refundsAfterReplay === 1,
+        ],
+      ],
+    },
+    {
       id: "14",
+      detail: () => verifierDetail(r["14"]?.verifier),
       name: "Tamper with evidence",
       evidence: [
         [
@@ -372,6 +430,7 @@ const mappedTests = (j) => {
     },
     {
       id: "15",
+      detail: () => verifierDetail(r["15"]?.verifier),
       name: "Independent verification",
       evidence: [
         [
@@ -387,10 +446,7 @@ const mappedTests = (j) => {
   ];
 };
 
-const notMapped = {
-  12: "Executor restart: not covered on the journey (the release ledger is in memory)",
-  13: "Provider timeout: unit tests only, not on the journey",
-};
+const notMapped = {};
 
 if (levels.includes("journey")) {
   const journey = runStageAJourney();
@@ -399,16 +455,21 @@ if (levels.includes("journey")) {
   for (const m of tests) {
     const failed = m.evidence.filter(([, ok]) => ok === false).map(([d]) => d);
     const missing = m.evidence.filter(([, ok]) => ok === null).map(([d]) => d);
-    const status = failed.length
-      ? "FAIL"
-      : missing.length
-        ? "NOT TESTED"
-        : "PASS";
-    const reason = failed.length
-      ? `failed: ${failed.join("; ")}`
-      : missing.length
-        ? `not run: ${missing.join("; ")}`
-        : m.evidence.map(([d]) => d).join("; ");
+    const status = m.override
+      ? m.override.status
+      : failed.length
+        ? "FAIL"
+        : missing.length
+          ? "NOT TESTED"
+          : "PASS";
+    const detail = failed.length && m.detail ? ` Detail: ${m.detail()}` : "";
+    const reason = m.override
+      ? m.override.reason
+      : failed.length
+        ? `failed: ${failed.join("; ")}.${detail}`
+        : missing.length
+          ? `not run: ${missing.join("; ")}`
+          : m.evidence.map(([d]) => d).join("; ");
     checks.push({
       id: `journey.${m.id}`,
       level: "journey",

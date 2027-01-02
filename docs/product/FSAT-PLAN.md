@@ -193,3 +193,23 @@ Five submissions of the same business transaction are sent at once to one runtim
 Limits: the transaction repository is in memory. The test shows the atomic check for one process. It does not cover the Postgres unique constraint, or duplicates arriving at two processes.
 
 Status: PASS (journey run, 11). Tests 12 and 13 remain NOT TESTED.
+
+## Test 12: executor restart (runtime journey)
+
+The journey sends the release from test 01 to an executor whose release ledger is in Postgres (`PARMANA_NONCE_STORE=postgres`). That executor is stopped, and a second one starts on the same database. Replaying the release must get the stored answer (200), with no second refund. The first run must make one refund, which proves the database was empty for this run.
+
+Status: BLOCKED. The run needs a disposable Postgres database, given to the harness as `FSAT_DATABASE_URL`. Without it the test reports BLOCKED. The database path has been written and lint-checked, but it has not been run, because no database is available in this session. A run on a database that already holds the release reports INCONCLUSIVE.
+
+Test 13 remains NOT TESTED.
+
+**Update: test 12 PASS.** Run on the owner's Windows machine against a disposable Neon database, using a role that can create tables in `public`. The first executor made one refund, the second executor (after a restart on the same database) returned the stored answer (200), and no second refund was made. The earlier BLOCKED and INCONCLUSIVE results came from the harness (a fixed transaction id, the missing executor migration, and a hidden migration error), and those are fixed on this branch.
+
+Journey status after this run: 15 PASS, 1 NOT TESTED (test 13).
+
+**Test 13 (provider timeout): PASS on the journey.** The executor's connector budget was set to 1.5 s (`PARMANA_CONNECTOR_TIMEOUT_MS`). The fake provider recorded the refund and answered after 4 s. The executor answered **502 EXECUTION_OUTCOME_UNKNOWN**, not 200. One refund exists at the provider, and a replay of the same release created no second refund. This shows the executor reports an unknown outcome rather than success. It does not show what the runtime records for that state; the runtime's handling of unknown outcomes is covered by the refusal text in test 03. The test uses the executor's own connector budget, not a provider outage.
+
+Journey status with test 13 in place: all 15 tests are mapped. Test 12 needs a disposable database (BLOCKED here, run on the owner's machine).
+
+**Correction to the test 13 entry (dated 2027-01-02).** The PASS above holds for the executor checkout in the sandbox, which includes the D45 unknown-outcome fix (PR #21, commit 6aa00dd). On the owner's Windows machine, `D:\last\parmana-executor` answered **200 with `success: false` and `connector failed: timeout`** after the provider had created the refund. That is a known failure for a refund that may exist, which is the case D45 was written to prevent. Test 13 now requires 502 `EXECUTION_OUTCOME_UNKNOWN` and reports FAIL for any other answer. The owner's executor checkout needs checking against commit 6aa00dd before any result for test 13 on that checkout is treated as valid.
+
+**Resolution of the test 13 correction (dated 2027-01-02).** The owner rebuilt the executor (`npm ci`, `npm run build`) at `6aa00dd`. The earlier 200 with `success: false` came from a stale `dist` compiled before the D45 fix, not from the source. With a fresh build, test 13 answers 502 `EXECUTION_OUTCOME_UNKNOWN`, and all 15 journey tests pass on the owner's Windows machine. The journey runs the compiled executor, so an executor checkout needs `npm run build` after every pull.

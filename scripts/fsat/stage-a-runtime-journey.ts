@@ -370,7 +370,13 @@ async function scenario(
 const results: Record<string, Record<string, unknown>> = {};
 
 // 01: the runtime decides, releases, and records; the executor refunds once.
-const valid = await scenario("valid", { btx: "txn-rt-01", amount: 3000 });
+// A new business transaction id for each run. The executor's release ledger keeps every id it has
+// answered, so a fixed id would be answered from an earlier run on the same database.
+const RUN_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const valid = await scenario("valid", {
+  btx: `txn-rt-01-${RUN_ID}`,
+  amount: 3000,
+});
 results["01"] = valid.outcome;
 const recordFile = join(work, "record.json");
 if (valid.outcome.record !== undefined)
@@ -863,6 +869,91 @@ results["11"] = {
   control: await duplicateScenario("txn-dup-11-control", 1),
   concurrent: await duplicateScenario("txn-dup-11", 5),
 };
+
+// 12: executor restart. The executor keeps its release ledger in Postgres. The release from test 01 is
+// sent to a first executor, which refuses nothing and runs the refund once. That executor is stopped, and
+// a second one starts on the same database. Replaying the same release must get the stored answer, with
+// no second refund. This needs a disposable database, given in FSAT_DATABASE_URL. Without it the test is
+// BLOCKED, not run, because the memory ledger does not survive a restart.
+const databaseUrl = process.env.FSAT_DATABASE_URL;
+if (databaseUrl === undefined || databaseUrl === "") {
+  results["12"] = {
+    name: "executor-restart",
+    status: "BLOCKED",
+    reason:
+      "FSAT_DATABASE_URL is not set. The executor's Postgres release ledger needs a disposable database.",
+  };
+} else {
+  const first = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    databaseUrl,
+  });
+  const firstRun = await sendToRig(first, validRelease).then(
+    async (answer) => {
+      await first.stop();
+      return { answer, refunds: first.refunds.length };
+    },
+    async (error: unknown) => {
+      await first.stop();
+      throw error;
+    },
+  );
+  const second = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    databaseUrl,
+  });
+  try {
+    const replayAnswer = await sendToRig(second, validRelease);
+    results["12"] = {
+      name: "executor-restart",
+      status: "RUN",
+      firstStatus: firstRun.answer.status,
+      firstRefunds: firstRun.refunds,
+      firstBody: firstRun.answer.body.slice(0, 300),
+      replayStatus: replayAnswer.status,
+      refundsAfterRestart: second.refunds.length,
+      replayAnswer: replayAnswer.body.slice(0, 300),
+    };
+  } finally {
+    await second.stop();
+  }
+}
+
+// 13: provider timeout. The executor gives Razorpay a short budget. The fake provider creates the refund
+// but answers only after the budget has passed. The executor must not report success. The refund exists
+// once at the provider, and a replay of the same release must not create a second one.
+{
+  const slow = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    connectorTimeoutMs: 1500,
+    refundDelayMs: 4000,
+  });
+  try {
+    const first = await sendToRig(slow, validRelease);
+    const refundsAfterTimeout = slow.refunds.length;
+    const replay = await sendToRig(slow, validRelease);
+    results["13"] = {
+      name: "provider-timeout",
+      status: "RUN",
+      firstStatus: first.status,
+      firstBody: first.body.slice(0, 300),
+      firstUnknown:
+        first.status === 502 &&
+        first.body.includes("EXECUTION_OUTCOME_UNKNOWN"),
+      refundsAfterTimeout,
+      replayStatus: replay.status,
+      refundsAfterReplay: slow.refunds.length,
+    };
+  } finally {
+    await slow.stop();
+  }
+}
 
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");
