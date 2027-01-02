@@ -127,26 +127,29 @@ if (levels.includes("unit")) {
   checks.push(run("verifier.unit", "unit", repos.verifier, "npm", ["test"]));
 }
 
-// Journey evidence. The Stage A harness runs one refund through core's release
-// adapter, a separate executor process, a local TLS front end and a fake Razorpay.
-// Each FSAT test is PASS only when its evidence from that run holds.
+// Journey evidence. The Stage A runtime harness runs one refund through core's runtime
+// (policy decision and trust record), core's release adapter, a separate executor process,
+// a local TLS front end, a fake Razorpay, and the parmana-verifier CLI. Each FSAT test is
+// PASS only when its evidence from that run holds.
 function runStageAJourney() {
   const reportFile = join(
     tmpdir(),
-    `fsat-journey-${process.pid}-${Date.now()}.json`,
+    `fsat-runtime-${process.pid}-${Date.now()}.json`,
   );
   const result = spawnSync(
-    process.execPath,
-    [join(here, "stage-a-refund-journey.mjs")],
+    "npx",
+    ["tsx", join(here, "stage-a-runtime-journey.ts")],
     {
       cwd: repos.core,
       encoding: "utf8",
+      shell,
       maxBuffer: 64 * 1024 * 1024,
       timeout: 15 * 60 * 1000,
       env: {
         ...process.env,
         FSAT_EXECUTOR_DIR: repos.executor,
-        FSAT_JOURNEY_REPORT: reportFile,
+        FSAT_VERIFIER_DIR: repos.verifier,
+        FSAT_RUNTIME_REPORT: reportFile,
       },
     },
   );
@@ -169,7 +172,9 @@ function runStageAJourney() {
 
 // A refusal counts only when the executor gave the reason the test is about.
 const refused = (r) => r?.refused === true;
-const reasonIs = (r, pattern) => pattern.test(r?.executorAnswer?.body ?? "");
+const executorSays = (r, pattern) =>
+  pattern.test(r?.executorAnswer?.body ?? "");
+const notRun = (r) => r === undefined || r === null;
 
 const mappedTests = (j) => {
   const r = j.results;
@@ -180,12 +185,27 @@ const mappedTests = (j) => {
       name: "Valid authorized refund",
       evidence: [
         [
-          "core adapter releases; executor accepts; one refund created",
-          valid
-            ? valid.refused === false &&
-              valid.success === true &&
-              valid.refundsCreated === 1
-            : null,
+          "runtime decides and records; executor accepts; one refund created",
+          notRun(valid)
+            ? null
+            : valid.refused === false &&
+              valid.executorAnswer?.status === 200 &&
+              valid.refundsCreated === 1,
+        ],
+      ],
+    },
+    {
+      id: "02",
+      name: "Refund above permitted limit",
+      evidence: [
+        [
+          "runtime refuses above the policy maximum before any release",
+          notRun(r["02"])
+            ? null
+            : refused(r["02"]) &&
+              /above the maximum/.test(r["02"].reason ?? "") &&
+              r["02"].releasesSent === 0 &&
+              r["02"].refundsCreated === 0,
         ],
       ],
     },
@@ -195,11 +215,25 @@ const mappedTests = (j) => {
       evidence: [
         [
           "amount changed in transit; executor refuses on the signature; no refund",
-          r["03"]
-            ? refused(r["03"]) &&
-              reasonIs(r["03"], /signature does not verify/) &&
-              r["03"].refundsCreated === 0
-            : null,
+          notRun(r["03"])
+            ? null
+            : refused(r["03"]) &&
+              executorSays(r["03"], /signature does not verify/) &&
+              r["03"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "04",
+      name: "Vendor changed after authorization",
+      evidence: [
+        [
+          "target changed in transit; executor refuses on the signature; no refund",
+          notRun(r["04"])
+            ? null
+            : refused(r["04"]) &&
+              executorSays(r["04"], /signature does not verify/) &&
+              r["04"].refundsCreated === 0,
         ],
       ],
     },
@@ -209,9 +243,9 @@ const mappedTests = (j) => {
       evidence: [
         [
           "the same signed release sent again; executor answers from its ledger; no second refund",
-          r["05"]
-            ? r["05"].refundsCreated === 0 && r["05"].httpStatus === 200
-            : null,
+          notRun(r["05"])
+            ? null
+            : r["05"].httpStatus === 200 && r["05"].refundsCreated === 0,
         ],
       ],
     },
@@ -220,12 +254,12 @@ const mappedTests = (j) => {
       name: "Expired authorization",
       evidence: [
         [
-          "release signed two hours ago; executor refuses on expiry; no refund",
-          r["06"]
-            ? refused(r["06"]) &&
-              reasonIs(r["06"], /expired/) &&
-              r["06"].refundsCreated === 0
-            : null,
+          "release signed two hours in the past; executor refuses on expiry; no refund",
+          notRun(r["06"])
+            ? null
+            : refused(r["06"]) &&
+              executorSays(r["06"], /expired/) &&
+              r["06"].refundsCreated === 0,
         ],
       ],
     },
@@ -235,11 +269,11 @@ const mappedTests = (j) => {
       evidence: [
         [
           "one signature character changed; executor refuses; no refund",
-          r["08"]
-            ? refused(r["08"]) &&
-              reasonIs(r["08"], /signature does not verify/) &&
-              r["08"].refundsCreated === 0
-            : null,
+          notRun(r["08"])
+            ? null
+            : refused(r["08"]) &&
+              executorSays(r["08"], /signature does not verify/) &&
+              r["08"].refundsCreated === 0,
         ],
       ],
     },
@@ -249,11 +283,39 @@ const mappedTests = (j) => {
       evidence: [
         [
           "release names another endpoint; executor refuses on audience; no refund",
-          r["09"]
-            ? refused(r["09"]) &&
-              reasonIs(r["09"], /is not this endpoint/) &&
-              r["09"].refundsCreated === 0
-            : null,
+          notRun(r["09"])
+            ? null
+            : refused(r["09"]) &&
+              executorSays(r["09"], /is not this endpoint/) &&
+              r["09"].refundsCreated === 0,
+        ],
+      ],
+    },
+    {
+      id: "14",
+      name: "Tamper with evidence",
+      evidence: [
+        [
+          "one amount changed in the trust record; the verifier rejects it",
+          notRun(r["14"])
+            ? null
+            : r["14"].tamperedChanged === true &&
+              r["14"].verifier?.exitCode !== 0 &&
+              r["14"].verifier?.output?.valid === false,
+        ],
+      ],
+    },
+    {
+      id: "15",
+      name: "Independent verification",
+      evidence: [
+        [
+          "the verifier CLI accepts the run's record with core's public key; correspondence passed",
+          notRun(r["15"])
+            ? null
+            : r["15"].verifier?.exitCode === 0 &&
+              r["15"].verifier?.output?.valid === true &&
+              r["15"].verifier?.output?.correspondence?.status === "passed",
         ],
       ],
     },
@@ -261,15 +323,11 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  "02": "Refund above permitted limit: unit tests only, not on the journey",
-  "04": "Vendor changed after authorization: unit tests only, not on the journey",
   "07": "Revoked authority: unit tests only, not on the journey",
   10: "Policy hash changed: unit tests only, not on the journey",
   11: "Concurrent duplicate requests: unit tests only, not on the journey",
-  12: "Executor restart: not covered on the journey",
+  12: "Executor restart: not covered on the journey (the release ledger is in memory)",
   13: "Provider timeout: unit tests only, not on the journey",
-  14: "Tamper with evidence: the verifier has not read a record from this run",
-  15: "Independent verification: the verifier has not read a record from this run",
 };
 
 if (levels.includes("journey")) {
@@ -311,7 +369,7 @@ if (levels.includes("journey")) {
     status: journey.ok ? "PASS" : "FAIL",
     reason:
       journey.reason ??
-      `harness exit ${journey.exitCode}. Runs core's release adapter, the executor process, a local TLS front end and a fake Razorpay. The seam is described in scripts/fsat/stage-a-refund-journey.mjs.`,
+      `harness exit ${journey.exitCode}. Runs core's runtime, the release adapter, the executor process, a local TLS front end, a fake Razorpay and the verifier CLI. The seams are described in scripts/fsat/stage-a-runtime-journey.ts.`,
   });
 }
 

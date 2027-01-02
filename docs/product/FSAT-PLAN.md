@@ -137,3 +137,37 @@ Limits:
 - The journey starts at core's release adapter, not at the runtime's policy decision. So test 02 (limit) and test 04 (vendor change) are not tested here.
 - The executor's release ledger is in memory (`PARMANA_ALLOW_MEMORY_LEDGER`), so the run does not test restart (test 12).
 - Test 03 and test 08 both show "the signature does not verify". Test 03 changes the amount in transit, so the signature no longer matches the content. That is how the executor detects the change.
+
+## Stage A runtime journey (decision and trust record)
+
+`scripts/fsat/stage-a-runtime-journey.ts` runs one refund through core's runtime: the policy decision, the signed authorization, the release, the executor, and the independent verifier. The canonical policy is used unchanged: `refund-authorization` 2.1.0, which core binds to `payments:refund`.
+
+Results (run twice, same outcome):
+
+| Test                                  | Status | Evidence                                                   |
+| ------------------------------------- | ------ | ---------------------------------------------------------- |
+| 01 Valid authorized refund            | PASS   | runtime records; executor 200; one refund                  |
+| 02 Refund above permitted limit       | PASS   | the policy refuses above its maximum; no release sent      |
+| 03 Amount changed after authorization | PASS   | executor: "the signature does not verify"; no refund       |
+| 04 Vendor changed after authorization | PASS   | executor: "the signature does not verify"; no refund       |
+| 05 Replay                             | PASS   | executor answers 200 from its ledger; no second refund     |
+| 06 Expired authorization              | PASS   | executor: "the release expired"; no refund                 |
+| 08 Invalid signature                  | PASS   | executor: "the signature does not verify"; no refund       |
+| 09 Wrong audience                     | PASS   | executor: "is not this endpoint"; no refund                |
+| 14 Tamper with evidence               | PASS   | the verifier rejects the record with one amount changed    |
+| 15 Independent verification           | PASS   | the verifier CLI accepts the record; correspondence passed |
+
+Not tested: 07 (revoked authority), 10 (policy hash changed), 11 (concurrent duplicates), 12 (executor restart; the release ledger is in memory), 13 (provider timeout).
+
+Changes to examples, needed for the journey:
+
+- `examples/shared/helpers/demo-approval.ts`: the demo approver may approve `payments:refund`, and its capability list and public key are exported, so a verifier trust file can name it. Signing is unchanged. The examples' other runs are not affected.
+
+Limits:
+
+- The gateway's connector slot is used, as the examples use it, not the connector registry. The registry's identities, credential providers and audit sink are not exercised.
+- The translation layer maps the gateway's request onto the adapter's request. The adapter still builds and signs the release.
+- The `eligibility-source` is a stand-in that answers with the values the transaction declares. It is not a business system. The manager approval is the demo approver's signature, not a person's step-up signature.
+- The executor's release ledger is in memory for the run.
+
+Finding for the owner (not changed here): core records every executor refusal as an **unknown outcome** (`Execution Intent` needing `POST /execution-intents/{id}/resolve`), including a 403 where nothing was performed. The adapter accepts only HTTP 200 and throws otherwise, so the runtime cannot tell a definite refusal from a timeout. Deciding that refusals are definite is a product decision.
