@@ -170,7 +170,7 @@ Limits:
 - The `eligibility-source` is a stand-in that answers with the values the transaction declares. It is not a business system. The manager approval is the demo approver's signature, not a person's step-up signature.
 - The executor's release ledger is in memory for the run.
 
-Finding for the owner (not changed here): core records every executor refusal as an **unknown outcome** (`Execution Intent` needing `POST /execution-intents/{id}/resolve`), including a 403 where nothing was performed. The adapter accepts only HTTP 200 and throws otherwise, so the runtime cannot tell a definite refusal from a timeout. Deciding that refusals are definite is a product decision.
+Finding (resolved 2 January 2027 by PR #1194, merged as `10c08242`): core recorded every executor refusal as an **unknown outcome**. The executor's 403 "release refused" answer, given before any release runs, is now a **refusal** with its reasons and "nothing was executed". Other failures, including the 502 unknown outcome and timeouts, stay unknown. Journey tests 03, 04, 06, 08 and 09 show the refusal reasons. Test 13 is unchanged.
 
 ## Test 07: revoked authority (runtime journey)
 
