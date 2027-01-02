@@ -152,9 +152,13 @@ async function main(): Promise<void> {
     if (!valid) unexpected.push("1 intent signature does not verify");
 
     const raw = JSON.stringify(stored.intent);
-    const leaksParameters = Object.values(
+    // A leak is a parameter name and value together, as they appear in the parameters object. A bare
+    // value can match inside a hash or signature by chance, so the value alone is not checked.
+    const leaksParameters = Object.entries(
       transaction.intent.parameters ?? {},
-    ).some((value) => raw.includes(JSON.stringify(value)));
+    ).some(([key, value]) =>
+      raw.includes(`${JSON.stringify(key)}:${JSON.stringify(value)}`),
+    );
     console.log(
       `The intent carries the raw parameters: ${leaksParameters} (it must not)`,
     );
