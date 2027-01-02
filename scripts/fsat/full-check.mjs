@@ -176,6 +176,12 @@ const executorSays = (r, pattern) =>
   pattern.test(r?.executorAnswer?.body ?? "");
 const notRun = (r) => r === undefined || r === null;
 
+// The verifier CLI's own answer, for a failed verifier test: its exit code and its error list.
+const verifierDetail = (v) =>
+  v === undefined
+    ? "no verifier output"
+    : `exit ${v.exitCode}; ${JSON.stringify(v.output?.errors ?? v.output ?? null).slice(0, 600)}`;
+
 const mappedTests = (j) => {
   const r = j.results;
   const valid = r["01"];
@@ -388,6 +394,7 @@ const mappedTests = (j) => {
     },
     {
       id: "14",
+      detail: () => verifierDetail(r["14"]?.verifier),
       name: "Tamper with evidence",
       evidence: [
         [
@@ -402,6 +409,7 @@ const mappedTests = (j) => {
     },
     {
       id: "15",
+      detail: () => verifierDetail(r["15"]?.verifier),
       name: "Independent verification",
       evidence: [
         [
@@ -435,10 +443,12 @@ if (levels.includes("journey")) {
         : missing.length
           ? "NOT TESTED"
           : "PASS";
+    const detail =
+      failed.length && m.detail ? ` Verifier said: ${m.detail()}` : "";
     const reason = m.override
       ? m.override.reason
       : failed.length
-        ? `failed: ${failed.join("; ")}`
+        ? `failed: ${failed.join("; ")}.${detail}`
         : missing.length
           ? `not run: ${missing.join("; ")}`
           : m.evidence.map(([d]) => d).join("; ");
