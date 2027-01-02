@@ -292,6 +292,27 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "07",
+      name: "Revoked authority",
+      evidence: [
+        [
+          "a revoked grant: the runtime refuses as revoked before release; no release sent",
+          notRun(r["07"])
+            ? null
+            : refused(r["07"].revoked) &&
+              /was revoked/.test(r["07"].revoked.reason ?? "") &&
+              r["07"].revoked.releasesSent === 0,
+        ],
+        [
+          "control: an active grant for the same caller and amount is released once",
+          notRun(r["07"])
+            ? null
+            : r["07"].control.refused === false &&
+              r["07"].control.releasesSent === 1,
+        ],
+      ],
+    },
+    {
       id: "14",
       name: "Tamper with evidence",
       evidence: [
@@ -323,7 +344,6 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  "07": "Revoked authority: unit tests only, not on the journey",
   10: "Policy hash changed: unit tests only, not on the journey",
   11: "Concurrent duplicate requests: unit tests only, not on the journey",
   12: "Executor restart: not covered on the journey (the release ledger is in memory)",

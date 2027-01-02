@@ -33,6 +33,14 @@ import { fileURLToPath } from "node:url";
 // The test key registry for policy approvals: the examples set these in local mode.
 process.env.NODE_ENV = "test";
 
+import type {
+  AuthorityGrant,
+  BusinessTransaction,
+  ExecutionResult,
+} from "@parmana/shared";
+import type { Connector, ConnectorRequest } from "@parmana/execution-gateway";
+import type { Policy } from "@parmana/policy";
+
 const here = dirname(fileURLToPath(import.meta.url));
 const coreDir = resolve(here, "..", "..");
 const executorDir =
@@ -446,6 +454,130 @@ results["09"] = (
     endpointUrl: WRONG_AUDIENCE,
   })
 ).outcome;
+
+// 07: revoked authority. The policy requires an authority grant (as examples/09 does). The
+// caller's grant is revoked, so the runtime refuses before any release. A control with an
+// active grant for the same caller and amount must release, so the refusal is the revocation.
+const AGENT_DIR = join(coreDir, "examples", "09-per-agent-authority");
+const agentGoverned = await governedPolicyDirectory(
+  join(AGENT_DIR, "policies"),
+);
+const agentPolicyJson = JSON.parse(
+  readFileSync(
+    join(AGENT_DIR, "policies", "agent-payment-limit", "1.0.0", "policy.json"),
+    "utf8",
+  ),
+) as Policy;
+const agentBase = JSON.parse(
+  readFileSync(join(AGENT_DIR, "transaction.json"), "utf8"),
+) as BusinessTransaction;
+const { demoTrustedSources } =
+  await import("../../examples/shared/helpers/demo-trusted-sources.js");
+
+async function grantScenario(
+  name: string,
+  grant: AuthorityGrant | null,
+): Promise<{
+  name: string;
+  refused: boolean;
+  reason?: string;
+  releasesSent: number;
+}> {
+  let releasesSent = 0;
+  const connector: Connector = {
+    async execute(req: ConnectorRequest): Promise<ExecutionResult> {
+      releasesSent++;
+      return {
+        businessTransactionId: req.transaction.businessTransactionId,
+        action: req.transaction.action,
+        target: req.transaction.target,
+        parameters: req.transaction.parameters,
+        success: true,
+        executedAt: new Date(),
+      };
+    },
+  };
+  const grants = {
+    async findActive(callerId: string): Promise<AuthorityGrant | null> {
+      return grant !== null && grant.callerId === callerId ? grant : null;
+    },
+  };
+  const gateway = new ExecutionGateway({
+    signalStateVerifier: {
+      async findViolations() {
+        return [];
+      },
+    },
+    policyRepository: agentGoverned.policyRepository,
+    policyApprovalVerifier: agentGoverned.policyApprovalVerifier,
+    publicKey: gatewayPublicKey,
+    nonceStore: new MemoryNonceStore(),
+    connector,
+    authorityGrants: grants,
+  });
+  const application = RuntimeFactory.create(
+    new MemoryBusinessTransactionRepository(),
+    new MemoryExecutionTrustRecordRepository(),
+    agentGoverned.policyRepository,
+    gateway,
+    undefined,
+    demoApprovalSignalVerifier(),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    demoTrustedSources(),
+    grants,
+  );
+  const transaction = {
+    ...agentBase,
+    businessTransactionId: `txn-${name}`,
+    metadata: { ...agentBase.metadata, businessTransactionId: `txn-${name}` },
+    authorization: {
+      ...agentBase.authorization,
+      authorizationId: `authorization-${name}`,
+    },
+    intent: { ...agentBase.intent, authorizationId: `authorization-${name}` },
+  } as BusinessTransaction;
+  const error = await application
+    .execute(await withDemoApproval(transaction, agentPolicyJson))
+    .then(
+      () => undefined,
+      (caught: unknown) =>
+        caught instanceof Error ? caught.message : String(caught),
+    );
+  return { name, refused: error !== undefined, reason: error, releasesSent };
+}
+
+const activeGrant = (validUntil: Date): AuthorityGrant =>
+  ({
+    grantId: "grant-agent-ops-7",
+    callerId: "agent-ops-7",
+    capability: "payment-limit",
+    limits: { "parameters.amount": { max: 10000 } },
+    validFrom: new Date(Date.now() - 86400000),
+    validUntil,
+    status: "active",
+    grantedAt: new Date(Date.now() - 86400000),
+  }) as AuthorityGrant;
+
+const revokedOutcome = await grantScenario("revoked", {
+  ...activeGrant(new Date(Date.now() + 30 * 86400000)),
+  status: "revoked",
+  revokedAt: new Date(),
+} as AuthorityGrant);
+const controlOutcome = await grantScenario(
+  "control",
+  activeGrant(new Date(Date.now() + 30 * 86400000)),
+);
+results["07"] = {
+  name: "revoked-authority",
+  revoked: revokedOutcome,
+  control: controlOutcome,
+};
 
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");

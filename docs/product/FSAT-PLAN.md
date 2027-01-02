@@ -171,3 +171,9 @@ Limits:
 - The executor's release ledger is in memory for the run.
 
 Finding for the owner (not changed here): core records every executor refusal as an **unknown outcome** (`Execution Intent` needing `POST /execution-intents/{id}/resolve`), including a 403 where nothing was performed. The adapter accepts only HTTP 200 and throws otherwise, so the runtime cannot tell a definite refusal from a timeout. Deciding that refusals are definite is a product decision.
+
+## Test 07: revoked authority (runtime journey)
+
+Added to `scripts/fsat/stage-a-runtime-journey.ts`. The policy is `agent-payment-limit` from `examples/09-per-agent-authority`, which requires an authority grant. The caller's grant is revoked, so the runtime refuses as revoked before any release (`NOT_AUTHORIZED ... was revoked`), and no release is sent. A control with an active grant for the same caller and amount is released once, so the refusal is caused by the revocation and not by the setup.
+
+Status: PASS (journey run, 07). Tests 10, 11, 12 and 13 remain NOT TESTED.
