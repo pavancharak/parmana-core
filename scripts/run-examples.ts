@@ -144,6 +144,7 @@ const examples = [
   "examples/06-inbound-outcome/run.ts",
   "examples/07-inbound-refund-flow/run.ts",
   "examples/08-execution-intent/run.ts",
+  "examples/09-per-agent-authority/run.ts",
 ];
 
 //
