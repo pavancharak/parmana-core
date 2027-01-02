@@ -292,6 +292,71 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "07",
+      name: "Revoked authority",
+      evidence: [
+        [
+          "a revoked grant: the runtime refuses as revoked before release; no release sent",
+          notRun(r["07"])
+            ? null
+            : refused(r["07"].revoked) &&
+              /was revoked/.test(r["07"].revoked.reason ?? "") &&
+              r["07"].revoked.releasesSent === 0,
+        ],
+        [
+          "control: an active grant for the same caller and amount is released once",
+          notRun(r["07"])
+            ? null
+            : r["07"].control.refused === false &&
+              r["07"].control.releasesSent === 1,
+        ],
+      ],
+    },
+    {
+      id: "10",
+      name: "Policy changed after authorization",
+      evidence: [
+        [
+          "the gateway recomputes the policy hash at release and refuses the mismatch; no release",
+          notRun(r["10"])
+            ? null
+            : r["10"].changed.valid === false &&
+              r["10"].changed.policyContentMismatch === true &&
+              r["10"].changed.connectorCalls === 0,
+        ],
+        [
+          "control: the same authorization is released once under the unchanged policy",
+          notRun(r["10"])
+            ? null
+            : r["10"].control.released === true &&
+              r["10"].control.connectorCalls === 1,
+        ],
+      ],
+    },
+    {
+      id: "11",
+      name: "Concurrent duplicate requests",
+      evidence: [
+        [
+          "five concurrent submissions of one transaction: one accepted, four refused as duplicates, one connector call",
+          notRun(r["11"])
+            ? null
+            : r["11"].concurrent.attempts === 5 &&
+              r["11"].concurrent.accepted === 1 &&
+              r["11"].concurrent.refusedAsDuplicate === 4 &&
+              r["11"].concurrent.otherRefusals.length === 0 &&
+              r["11"].concurrent.connectorCalls === 1,
+        ],
+        [
+          "control: a single submission is accepted and released once",
+          notRun(r["11"])
+            ? null
+            : r["11"].control.accepted === 1 &&
+              r["11"].control.connectorCalls === 1,
+        ],
+      ],
+    },
+    {
       id: "14",
       name: "Tamper with evidence",
       evidence: [
@@ -323,9 +388,6 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  "07": "Revoked authority: unit tests only, not on the journey",
-  10: "Policy hash changed: unit tests only, not on the journey",
-  11: "Concurrent duplicate requests: unit tests only, not on the journey",
   12: "Executor restart: not covered on the journey (the release ledger is in memory)",
   13: "Provider timeout: unit tests only, not on the journey",
 };
