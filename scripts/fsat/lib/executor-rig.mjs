@@ -164,7 +164,7 @@ globalThis.fetch = (input, init) => {
     );
     if (migrate.status !== 0) {
       throw new Error(
-        `executor migration failed: ${(migrate.stderr ?? "").trim().slice(0, 300)}`,
+        `executor migration failed: ${(migrate.stderr ?? "").trim().slice(-600)}`,
       );
     }
   }
