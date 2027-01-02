@@ -180,7 +180,11 @@ const notRun = (r) => r === undefined || r === null;
 const verifierDetail = (v) =>
   v === undefined
     ? "no verifier output"
-    : `exit ${v.exitCode}; ${JSON.stringify(v.output?.errors ?? v.output ?? null).slice(0, 600)}`;
+    : `exit ${v.exitCode}; output: ${JSON.stringify(v.output?.errors ?? v.output ?? null).slice(0, 300)}; stderr: ${
+        String(v.stderr ?? "")
+          .trim()
+          .slice(0, 300) || "(none)"
+      }`;
 
 const mappedTests = (j) => {
   const r = j.results;
@@ -375,8 +379,7 @@ const mappedTests = (j) => {
         if (x.firstRefunds !== 1)
           return {
             status: "INCONCLUSIVE",
-            reason:
-              "the database already held this release, so the first run made no refund",
+            reason: `the first run made ${x.firstRefunds} refund(s) with status ${x.firstStatus ?? "none"}; the database may already hold this release`,
           };
         return undefined;
       })(),
