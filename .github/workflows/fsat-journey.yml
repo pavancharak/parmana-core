@@ -1,0 +1,81 @@
+﻿name: FSAT journey
+
+# Runs the full-system acceptance journey (scripts/fsat) on every pull request and
+# every push to main. It builds core, the executor and the verifier from their
+# main branches, and runs test 12 (restart replay) against a throwaway PostgreSQL
+# service. Test 12 cannot be BLOCKED here: a missing database is a failed run, as
+# the journey exits 1 for any check that is not PASS.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      FSAT_LEVELS: journey
+      FSAT_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      FSAT_EXECUTOR_DIR: ${{ github.workspace }}/fsat/parmana-executor
+      FSAT_VERIFIER_DIR: ${{ github.workspace }}/fsat/parmana-verifier
+      FSAT_REPORT: ${{ runner.temp }}/fsat-report.json
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install core
+        run: npm ci
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pavancharak/parmana-executor
+          ref: main
+          path: fsat/parmana-executor
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pavancharak/parmana-verifier
+          ref: main
+          path: fsat/parmana-verifier
+          persist-credentials: false
+
+      - name: Install the executor (the journey builds it)
+        working-directory: fsat/parmana-executor
+        run: npm ci
+
+      - name: Run the journey
+        run: node scripts/fsat/full-check.mjs
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fsat-journey-report
+          path: ${{ runner.temp }}/fsat-report.json
+          if-no-files-found: warn
