@@ -150,6 +150,25 @@ globalThis.fetch = (input, init) => {
   const proxyPort = await freePort();
   const bearer = randomBytes(24).toString("hex");
 
+  // With a database, the executor's own migration creates its tables first. The executor fails
+  // closed on a table it cannot read, so it must not start on an empty database.
+  if (databaseUrl !== undefined) {
+    const migrate = spawnSync(
+      process.execPath,
+      [join(executorDist, "migrate.js")],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PARMANA_DATABASE_URL: databaseUrl },
+        timeout: 60000,
+      },
+    );
+    if (migrate.status !== 0) {
+      throw new Error(
+        `executor migration failed: ${(migrate.stderr ?? "").trim().slice(0, 300)}`,
+      );
+    }
+  }
+
   const executor = spawn(process.execPath, [join(executorDist, "main.js")], {
     cwd: executorDir,
     env: {
