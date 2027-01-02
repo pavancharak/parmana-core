@@ -173,14 +173,30 @@ function runStageAJourney() {
 }
 
 if (levels.includes("journey")) {
-  const freshness = executorBuildFreshness(repos.executor);
+  // The journey runs the executor's compiled dist, so the executor is built here, every time. A stale
+  // dist can then never be run. The build is a check of its own, so a failed build shows in the report.
+  const build = run("journey.build", "journey", repos.executor, "npm", [
+    "run",
+    "build",
+  ]);
+  checks.push(build);
+  const freshness =
+    build.status === "PASS"
+      ? executorBuildFreshness(repos.executor)
+      : { fresh: false, reason: "the build did not pass" };
   const journey = freshness.fresh
     ? runStageAJourney()
     : {
         ok: false,
         exitCode: null,
         results: {},
-        reason: `the executor build is stale; ${freshness.reason}`,
+        reason: `the executor build did not produce a current dist; ${
+          build.status === "PASS"
+            ? freshness.reason
+            : `the build exited ${build.exitCode}: ${String(build.tail ?? "")
+                .replace(/\n+/g, " | ")
+                .slice(-300)}`
+        }`,
       };
   for (const m of mappedTests(journey.results)) {
     const { status, reason } = checkOf(m);
