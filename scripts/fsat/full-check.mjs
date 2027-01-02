@@ -27,6 +27,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkOf, mappedTests, notMapped } from "./lib/journey-map.mjs";
+import { executorBuildFreshness } from "./lib/executor-build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repos = {
@@ -172,7 +173,15 @@ function runStageAJourney() {
 }
 
 if (levels.includes("journey")) {
-  const journey = runStageAJourney();
+  const freshness = executorBuildFreshness(repos.executor);
+  const journey = freshness.fresh
+    ? runStageAJourney()
+    : {
+        ok: false,
+        exitCode: null,
+        results: {},
+        reason: `the executor build is stale; ${freshness.reason}`,
+      };
   for (const m of mappedTests(journey.results)) {
     const { status, reason } = checkOf(m);
     checks.push({
