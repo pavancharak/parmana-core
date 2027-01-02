@@ -1,0 +1,74 @@
+# Parmana Full-System Acceptance Test (FSAT): plan and current coverage
+
+Status: planning. No FSAT harness exists yet. The statuses below are what the repositories already show, not results from a run of the full journey. Nothing here is reported as PASS for the whole system.
+
+## Purpose
+
+Show that the three repositories work together as one system:
+
+1. **Parmana Core** makes the correct authorization decision.
+2. **Parmana Executor** executes only what Core authorized, exactly as approved.
+3. **Parmana Verifier** proves independently what happened.
+
+A permitted action must succeed. An unauthorized, modified or replayed action must fail. A completed action must produce evidence that verifies without trusting Parmana.
+
+## Status vocabulary
+
+- **PASS:** run end to end on the full journey, with the expected result observed.
+- **FAIL:** run, and the result was wrong.
+- **NOT TESTED:** no run on the full journey yet.
+- **BLOCKED:** cannot run here, with the reason.
+- **INCONCLUSIVE:** ran, but the result cannot be read as pass or fail.
+
+## The 15 acceptance tests
+
+Coverage columns describe what exists today. "Unit" means tests in one repository only. "In-process example" means `examples/04-verified-execution` in parmana-core, which runs Core and the execution endpoint in one process, with a fake provider.
+
+| #   | Test                               | Existing coverage                                                                                                      | FSAT status |
+| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 01  | Valid authorized refund            | In-process example 04 (valid envelope accepted). Not through Executor and Verifier together.                           | NOT TESTED  |
+| 02  | Refund above permitted limit       | Unit tests in core (authority grant limits). Not end to end.                                                           | NOT TESTED  |
+| 03  | Amount changed after authorization | In-process example 04 (modified authorization rejected at the Gateway). Not through Verifier.                          | NOT TESTED  |
+| 04  | Vendor changed after authorization | Unit tests (target and parameters are bound in the authorization). Not end to end.                                     | NOT TESTED  |
+| 05  | Replay the same authorization      | In-process example 04 (replayed envelope returns 403). Executor replay tests exist in executor `tests/`.               | NOT TESTED  |
+| 06  | Expired authorization              | Unit tests in core and executor (expiry checks).                                                                       | NOT TESTED  |
+| 07  | Revoked authority                  | Unit tests in core (revoked grant is refused, #1164).                                                                  | NOT TESTED  |
+| 08  | Invalid signature                  | In-process example 04 (tampered payload returns 403). Verifier signature tests exist.                                  | NOT TESTED  |
+| 09  | Wrong audience                     | Unit tests in core and executor (audience checks).                                                                     | NOT TESTED  |
+| 10  | Policy hash changed                | Unit tests in core (policy content hash).                                                                              | NOT TESTED  |
+| 11  | Concurrent duplicate requests      | Unit tests in core and executor (release ledger claims).                                                               | NOT TESTED  |
+| 12  | Executor restart                   | Partial: one unit test file. No restart test on the journey.                                                           | NOT TESTED  |
+| 13  | Provider timeout                   | Unit tests: an ambiguous failure is recorded as unknown (#1179, executor #21).                                         | NOT TESTED  |
+| 14  | Tamper with evidence               | Verifier tests: whole signed records, tampering breaks the signature (verifier #71). Not on a record from the journey. | NOT TESTED  |
+| 15  | Independent verification           | Verifier tests on records built in tests. No record from a real run has been verified independently.                   | NOT TESTED  |
+
+## What is already true (not a system claim)
+
+- Core's in-process example 04 runs valid, replayed, tampered, unauthenticated and modified-after-authorization cases, and their expected answers are stated in its output. That is one process with a fake provider, not the three repositories together.
+- Each repository's unit tests pass. Those results do not show the system works together.
+
+## Stages (from the recommendation)
+
+- **Stage A, fake provider:** run the full journey Core, then Executor, then Verifier, with a fake provider, and mark tests 01 to 15 on that journey.
+- **Stage B, Razorpay test mode:** the provider receives the approved refund. Credentials entered by the owner at a secure prompt. Test mode only.
+- **Stage C, provider-side check:** retrieve the refund from Razorpay and compare it with Parmana's evidence.
+- **Stage D, failures:** timeouts, duplicate requests, restarts, reconciliation.
+- **Stage E, real money:** only after A to D pass, and only with the owner's decision.
+
+Stage A is the first step. Nothing in Stage B or later may run until the owner approves it.
+
+## Master command (proposed)
+
+`npm run parmana:full-check` in parmana-core, orchestrating the three repositories. It would write a report with PASS, FAIL, NOT TESTED, BLOCKED and INCONCLUSIVE for each test. It must not report the system as validated while any critical test is NOT TESTED or INCONCLUSIVE.
+
+## Not in scope of this plan
+
+- Live money movement.
+- Production infrastructure checks (database durability, multi-instance, key custody, kill switch). These are listed in the recommendation and need their own plan.
+- Any change to the frozen cryptographic core.
+
+## Open decisions for the owner
+
+1. Approve Stage A as the first step.
+2. Where the harness lives: in parmana-core, calling the other two repositories' built code, or in its own repository.
+3. Whether the report is committed to the repository or kept as a run artefact.
