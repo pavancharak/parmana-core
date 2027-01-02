@@ -943,6 +943,9 @@ if (databaseUrl === undefined || databaseUrl === "") {
       status: "RUN",
       firstStatus: first.status,
       firstBody: first.body.slice(0, 300),
+      firstUnknown:
+        first.status === 502 &&
+        first.body.includes("EXECUTION_OUTCOME_UNKNOWN"),
       refundsAfterTimeout,
       replayStatus: replay.status,
       refundsAfterReplay: slow.refunds.length,

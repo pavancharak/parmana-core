@@ -398,11 +398,13 @@ const mappedTests = (j) => {
     {
       id: "13",
       name: "Provider timeout",
+      // The executor must answer 502 EXECUTION_OUTCOME_UNKNOWN. A 200 with success false would
+      // hide a refund that may exist at the provider, so it is a failure, not a known outcome.
       evidence: [
         [
-          `the executor answered ${r["13"]?.firstStatus} (${String(r["13"]?.firstBody ?? "").slice(0, 200)}) after the provider was slower than its budget; one refund exists at the provider; a replay created no second refund`,
+          "the executor answered 502 EXECUTION_OUTCOME_UNKNOWN, not a known failure or success, after the provider was slower than its budget; one refund exists at the provider; a replay created no second refund",
           !notRun(r["13"]) &&
-          r["13"].firstStatus !== 200 &&
+          r["13"].firstUnknown === true &&
           r["13"].refundsAfterTimeout === 1 &&
           r["13"].refundsAfterReplay === 1
             ? true
