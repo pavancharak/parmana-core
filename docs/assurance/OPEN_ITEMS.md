@@ -215,3 +215,8 @@ Added without changing the rows above. Each item names what is needed and who de
 | FSAT-6 | The verifier checkout used on the owner's machine was not recorded. Tests 14 and 15 need its `main`.                                                                  | Action: record the verifier commit in the next run.                                             |
 | FSAT-7 | A database password was pasted into the chat earlier in this work. A reset of the `fsat_test` password has not been confirmed.                                        | Action: owner to confirm the reset in the Neon console.                                         |
 | FSAT-8 | FSAT passing is not a validation of the system. Stage B and later stages are not started.                                                                             | Decision: owner's acceptance of the FSAT evidence and the next stage.                           |
+
+### 2027-01-02: dated note on FSAT-2 and FSAT-9
+
+- **FSAT-2 (partly addressed):** pull request #1191 added a build-freshness check, which stops the journey when a source file is newer than `dist/main.js`. On the owner's machine, the first run after a pull still failed test 13 with the stale-build answer, and the check did not stop it. The check compares file times only. Open: stamp each build with the commit it was built from, and compare that with `HEAD` before the journey runs.
+- **FSAT-9 (new):** the owner's checkout of parmana-core is on `claude/fsat-executor-restart`, not `main`. The guard tests (PR #1190) and the build-freshness check (PR #1191) are therefore not run on the owner's machine until the checkout moves to `main`. Action: the owner switches to `main` and pulls, then runs the journey.

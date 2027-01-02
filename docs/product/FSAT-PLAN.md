@@ -235,3 +235,5 @@ Journey status with test 13 in place: all 15 tests are mapped. Test 12 needs a d
 | 15   | Independent verification | PASS                   | Verifier CLI accepts the run's record with core's public key                                                 |
 
 Summary: 15 of 15 journey tests pass on the owner's machine. The whole system is not validated until the owner accepts this evidence. Open items are in `docs/assurance/OPEN_ITEMS.md`, section 7.
+
+**Run on 2 January 2027 (owner's Windows machine, after a pull).** Core `ecb4f2af` on `claude/fsat-executor-restart`, executor `6aa00dd` rebuilt. All 15 journey tests pass (`PASS 16` with `journey.run`). The first run before the rebuild failed test 13 with the stale-build answer, and the build-freshness check did not stop it, so that check does not yet prove the build matches the source. The owner's checkout did not include the guard tests or the freshness check. Results are recorded in `docs/ASSURANCE_RESULTS.md`, and the open items are in `docs/assurance/OPEN_ITEMS.md`, section 7 (FSAT-2, FSAT-9).

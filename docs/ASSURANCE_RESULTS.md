@@ -1901,3 +1901,31 @@ Test 13 on the owner's machine first failed with `200 success false` from a stal
 - **Pull request #1186:** closed as superseded by #1188 on 2 January 2027. Its one commit (`92510bb9`) has no content that is not in `main`. The conflicts it showed were with older versions of the same files.
 - **Documentation commit:** the entry above was committed after #1188 had merged into its branch history, so it did not reach `main` with #1188. It reaches `main` through this pull request.
 - **Phase status change:** none.
+
+### 2027-01-02: FSAT journey run on the owner's Windows machine, after pulling, with a rebuilt executor
+
+- **Command:** `node scripts/fsat/full-check.mjs` with `FSAT_LEVELS=journey`, `FSAT_DATABASE_URL` (a disposable Postgres database, entered at a secure prompt), `FSAT_EXECUTOR_DIR` and `FSAT_VERIFIER_DIR` set to the owner's checkouts. Before the second run, the executor was built with `npm ci` and `npm run build`.
+- **Runtime:** Windows, Node v24.18.0 (from the owner's output).
+- **Commit tested:** core `ecb4f2af` on `claude/fsat-executor-restart` (the owner's checkout branch). Executor `6aa00dd` on `main`, rebuilt before the second run.
+- **Branch:** `claude/fsat-executor-restart`. This checkout does not include PR #1190 (guard tests) or PR #1191 (build freshness check), which are on `main`.
+- **Run by:** owner.
+
+**Results**
+
+| Run                                               | Counts                                   | Notes                                                                                                                                                          |
+| ------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First run, before the executor was rebuilt        | PASS 15, FAIL 1 (journey.13)             | Test 13 answered 200 with `success false`, the stale-build answer. The journey did not stop: the build-freshness check passed, which the check did not expect. |
+| Second run, after `npm run build` in the executor | PASS 16 (all 15 tests and `journey.run`) | Test 13 answered 502 `EXECUTION_OUTCOME_UNKNOWN`.                                                                                                              |
+
+**Checks not run**
+
+- The build-freshness check (PR #1191) and the guard tests (PR #1190) were not on the owner's checkout. Those runs did not exercise them.
+- The reason the first run's build passed the freshness check is not known. The check compares file times only, so it cannot show that `dist` was built from the checked-out source.
+- Test 12 passed on the owner's machine with the database. It was not run in CI.
+
+**Open items**
+
+1. The owner's checkout is on `claude/fsat-executor-restart`. Pull `main` (or check out `main`) to get the guard tests and the build-freshness check. See FSAT-9 in `docs/assurance/OPEN_ITEMS.md`.
+2. The freshness check did not stop the first run. Stamping each build with the commit it was built from, and comparing it with `HEAD`, would close the gap. See FSAT-2 (dated note) in `docs/assurance/OPEN_ITEMS.md`.
+
+**Phase status change:** none.
