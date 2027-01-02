@@ -913,6 +913,7 @@ if (databaseUrl === undefined || databaseUrl === "") {
       status: "RUN",
       firstStatus: firstRun.answer.status,
       firstRefunds: firstRun.refunds,
+      firstBody: firstRun.answer.body.slice(0, 300),
       replayStatus: replayAnswer.status,
       refundsAfterRestart: second.refunds.length,
       replayAnswer: replayAnswer.body.slice(0, 300),

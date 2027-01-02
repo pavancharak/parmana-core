@@ -379,7 +379,7 @@ const mappedTests = (j) => {
         if (x.firstRefunds !== 1)
           return {
             status: "INCONCLUSIVE",
-            reason: `the first run made ${x.firstRefunds} refund(s) with status ${x.firstStatus ?? "none"}; the database may already hold this release`,
+            reason: `the first run made ${x.firstRefunds} refund(s) with status ${x.firstStatus ?? "none"}: ${String(x.firstBody ?? "").slice(0, 300)}`,
           };
         return undefined;
       })(),
