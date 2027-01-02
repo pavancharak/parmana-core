@@ -1,6 +1,6 @@
 ﻿# Plan: D45 step 4, an unknown outcome in execution evidence
 
-Status: done for Option A. The owner chose Option A. Step 1 (reconciliation link) is merged as #1177. Step 2 (unknown evidence) is merged as #1179, with the golden test for its bytes. The executor (parmana-executor #21) and verifier (parmana-verifier #70) are aligned. Whole signed records carrying unknown evidence are verified by parmana-verifier #71, merged. Not started: step 6 of D45.
+Status: done for Option A. The owner chose Option A. Step 1 (reconciliation link) is merged as #1177. Step 2 (unknown evidence) is merged as #1179, with the golden test for its bytes. The executor (parmana-executor #21, deployed to production on 2027-01-02) and verifier (parmana-verifier #70) are aligned. Whole signed records carrying unknown evidence are verified by parmana-verifier #71, merged. Not started: step 6 of D45.
 
 ## Where things stand (verified by reading main at a733ced9)
 

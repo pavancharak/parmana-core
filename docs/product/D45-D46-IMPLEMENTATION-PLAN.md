@@ -70,7 +70,7 @@ D46 is complete in that order: steps 1 and 2 (#1167, #1168), then step 3 (#1169)
 
 1. Done: D45 steps 1 to 3 (#1173, #1174, #1175).
 2. Done: the reconciliation link (#1177), and the owner's choice, Option A, recorded in `docs/product/D45-STEP4-PLAN.md`.
-3. Done: unknown evidence on the gave-up path (#1179), with its golden test. Aligned in parmana-executor #21 and parmana-verifier #70.
+3. Done: unknown evidence on the gave-up path (#1179), with its golden test. Aligned in parmana-executor #21 (deployed to production on 2027-01-02) and parmana-verifier #70.
 4. Not started: step 6, stop writing the old boolean. Needs its own decision on the release in which it happens.
 
 ## Needs the owner before code lands
