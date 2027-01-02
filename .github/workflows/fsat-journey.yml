@@ -39,7 +39,6 @@ jobs:
       FSAT_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       FSAT_EXECUTOR_DIR: ${{ github.workspace }}/fsat/parmana-executor
       FSAT_VERIFIER_DIR: ${{ github.workspace }}/fsat/parmana-verifier
-      FSAT_REPORT: ${{ runner.temp }}/fsat-report.json
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +49,9 @@ jobs:
 
       - name: Install core
         run: npm ci
+
+      - name: Build core (the journey imports its packages from dist)
+        run: npm run build
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +72,9 @@ jobs:
         run: npm ci
 
       - name: Run the journey
+        env:
+          # runner.temp is only valid inside steps, not in the job env.
+          FSAT_REPORT: ${{ runner.temp }}/fsat-report.json
         run: node scripts/fsat/full-check.mjs
 
       - name: Keep the report
