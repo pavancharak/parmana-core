@@ -23,6 +23,8 @@ import {
   systemEndpointAddressLookup,
   type EndpointAddressLookup,
   type ResolvedAddress,
+  markReleaseRefusal,
+  ReleaseNotDispatchedError,
 } from "@parmana/shared";
 
 /**
@@ -360,6 +362,21 @@ export class GatewayExternalAdapter implements Connector {
     signed: SignedExternalRelease,
     answer: ReleaseTransportResponse,
   ): ConnectorResponse {
+    // The executor refuses a release with 403 "release refused" before it claims the release, so nothing
+    // ran. That refusal is recorded as a refusal, not as an unknown outcome. Any other answer that is not
+    // 200 may come after the action ran, so it stays an error that the gateway records as unknown.
+    const refusal =
+      answer.status === 403 ? executorRefusalReasons(answer.body) : undefined;
+    if (refusal !== undefined) {
+      // A typed error, so the runtime reports a refusal, not an unknown outcome.
+      const error = new ReleaseNotDispatchedError(
+        request.businessTransactionId,
+        `the executor refused the release: ${refusal.join("; ")}`,
+      );
+      markReleaseRefusal(error, true);
+      throw error;
+    }
+
     if (answer.status !== 200) {
       throw new Error(
         `External connector "${this.connectorId}" endpoint answered HTTP ${answer.status}; only 200 is accepted.`,
@@ -701,4 +718,24 @@ export function createPinnedHttpsTransport(
 
       attempt(0);
     });
+}
+
+// The reasons in the executor's own refusal, or undefined for any other 403 body.
+function executorRefusalReasons(body: string): string[] | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+  if (!isPlainObject(parsed)) return undefined;
+  if (parsed.error !== "release refused" || !Array.isArray(parsed.errors)) {
+    return undefined;
+  }
+  const reasons = parsed.errors.filter(
+    (reason): reason is string => typeof reason === "string",
+  );
+  return reasons.length === parsed.errors.length && reasons.length > 0
+    ? reasons
+    : undefined;
 }

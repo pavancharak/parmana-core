@@ -13,7 +13,11 @@ import {
   CryptoBootstrap,
   type Signer,
 } from "@parmana/crypto";
-import type { ResolvedAddress } from "@parmana/shared";
+import {
+  releaseRefusalOf,
+  ReleaseNotDispatchedError,
+  type ResolvedAddress,
+} from "@parmana/shared";
 
 import {
   EXTERNAL_RELEASE_TTL_MS,
@@ -769,5 +773,60 @@ describe("createPinnedHttpsTransport, several checked addresses (G-83)", () => {
     await expect(sendTo(probe, ["127.0.0.1", "127.0.0.2"])).rejects.toThrow(
       /ECONNREFUSED/,
     );
+  });
+});
+
+describe("GatewayExternalAdapter: the executor's answers that are not success", () => {
+  async function failureOf(status: number, body: string): Promise<unknown> {
+    const transport = recordingTransport(status, body);
+    try {
+      await adapter(transport).execute(request, context);
+    } catch (error) {
+      return error;
+    }
+    throw new Error("the adapter accepted the answer");
+  }
+
+  it("records the executor's 403 release refusal as a refusal, with the reasons and nothing executed", async () => {
+    const error = await failureOf(
+      403,
+      JSON.stringify({
+        error: "release refused",
+        errors: ["the signature does not verify"],
+      }),
+    );
+    expect(error).toBeInstanceOf(ReleaseNotDispatchedError);
+    expect((error as Error).message).toContain("the signature does not verify");
+    expect((error as Error).message).toContain("Nothing was executed");
+    expect(releaseRefusalOf(error)).toEqual({ nonceConsumed: true });
+  });
+
+  it("does not record a 403 whose body is not the executor's refusal as a refusal", async () => {
+    const error = await failureOf(403, JSON.stringify({ error: "forbidden" }));
+    expect(releaseRefusalOf(error)).toBeUndefined();
+  });
+
+  it("does not record a 403 whose reasons are not all text as a refusal", async () => {
+    const error = await failureOf(
+      403,
+      JSON.stringify({ error: "release refused", errors: ["ok", 7] }),
+    );
+    expect(releaseRefusalOf(error)).toBeUndefined();
+  });
+
+  it("does not record the executor's 502 unknown outcome as a refusal", async () => {
+    const error = await failureOf(
+      502,
+      JSON.stringify({
+        error: "EXECUTION_OUTCOME_UNKNOWN",
+        businessTransactionId: "txn-1",
+      }),
+    );
+    expect(releaseRefusalOf(error)).toBeUndefined();
+  });
+
+  it("does not record a timeout or any other non-200 answer as a refusal", async () => {
+    const error = await failureOf(500, "internal error");
+    expect(releaseRefusalOf(error)).toBeUndefined();
   });
 });
