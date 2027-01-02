@@ -11,6 +11,7 @@ type Row =
       readonly status: "in_flight";
       readonly expiresAt: string;
       readonly connectorId?: string;
+      readonly businessTransactionId?: string;
     }
   | { readonly status: "completed"; readonly resultJson: string }
   | { readonly status: "failed"; readonly reason: string };
@@ -30,6 +31,7 @@ export class MemoryExecutionOutcomeStore implements ExecutionOutcomeStore {
     nonce: string,
     expiresAt: string,
     connectorId?: string,
+    businessTransactionId?: string,
   ): Promise<boolean> {
     if (this.rows.has(nonce)) {
       return false;
@@ -39,6 +41,7 @@ export class MemoryExecutionOutcomeStore implements ExecutionOutcomeStore {
       status: "in_flight",
       expiresAt,
       ...(connectorId !== undefined ? { connectorId } : {}),
+      ...(businessTransactionId !== undefined ? { businessTransactionId } : {}),
     });
 
     return true;
@@ -90,6 +93,9 @@ export class MemoryExecutionOutcomeStore implements ExecutionOutcomeStore {
           expiresAt: row.expiresAt,
           ...(row.connectorId !== undefined
             ? { connectorId: row.connectorId }
+            : {}),
+          ...(row.businessTransactionId !== undefined
+            ? { businessTransactionId: row.businessTransactionId }
             : {}),
         });
       }

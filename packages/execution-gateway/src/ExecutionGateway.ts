@@ -866,6 +866,7 @@ export class ExecutionGateway implements ExecutionSystem {
         nonce,
         request.authorization.payload.expiresAt,
         this.routedConnectorId(transaction),
+        request.businessTransactionId,
       );
 
       if (!created) {

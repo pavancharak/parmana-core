@@ -37,6 +37,7 @@ import {
 } from "./components/index.js";
 
 import { ExecutionEvidenceBuilder } from "./ExecutionEvidenceBuilder.js";
+import { ExecutionOutcomeSettler } from "./ExecutionOutcomeSettler.js";
 import { ExecutionRequestBuilder } from "./ExecutionRequestBuilder.js";
 
 import { BusinessTransactionService } from "./services/business-transaction-service.js";
@@ -209,6 +210,11 @@ export class RuntimeFactory {
       statusRecorder,
       transactionDeclarations,
       transactionExecutionLocks,
+      new ExecutionOutcomeSettler(
+        trustRecords,
+        executionService,
+        evidenceBuilder,
+      ),
     );
   }
 }

@@ -85,4 +85,5 @@ export const EXPECTED_MIGRATIONS: readonly string[] = [
   "20261219130000_add_step_up_authorization_to_policy_change_approval_records.sql",
   "20261222120000_add_parameter_schema_to_external_connectors.sql",
   "20270101120000_add_authority_grant_version.sql",
+  "20270102120000_execution_outcome_business_transaction.sql",
 ];

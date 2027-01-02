@@ -140,9 +140,27 @@ export async function startServer(
 
   // G-125 Part 3: settle stuck executions the connectors can prove, and report
   // the rest. Off when PARMANA_OUTCOME_RECONCILE_SECONDS=0.
+  //
+  // D45 step 4: a settled outcome is applied to its execution's trust record
+  // (evidence, then complete or fail) before the outcome row is written.
+  //
   const outcomeReconcileTimer = startOutcomeReconciler(
     createExecutionOutcomeStore(),
     createOutcomeResolvers(),
+    process.env,
+    undefined,
+    async (row, settlement) => {
+      if (row.businessTransactionId === undefined) {
+        throw new Error(
+          `Outcome row ${row.nonce} has no business transaction.`,
+        );
+      }
+
+      await application.settleExecutionOutcome(
+        row.businessTransactionId,
+        settlement,
+      );
+    },
   );
 
   const executeRateLimitStore = createRateLimitStore("execute:");

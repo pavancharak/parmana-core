@@ -34,12 +34,14 @@ export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
     nonce: string,
     expiresAt: string,
     connectorId?: string,
+    businessTransactionId?: string,
   ): Promise<boolean> {
     try {
       const { rowCount } = await this.pool.query(BEGIN_OUTCOME_SQL, [
         nonce,
         expiresAt,
         connectorId ?? null,
+        businessTransactionId ?? null,
       ]);
 
       return rowCount === 1;
@@ -88,12 +90,16 @@ export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
       nonce: string;
       expires_at: Date;
       connector_id: string | null;
+      business_transaction_id: string | null;
     }>(LIST_STUCK_SQL, [now.toISOString()]);
 
     return rows.map((row) => ({
       nonce: row.nonce,
       expiresAt: new Date(row.expires_at).toISOString(),
       ...(row.connector_id !== null ? { connectorId: row.connector_id } : {}),
+      ...(row.business_transaction_id !== null
+        ? { businessTransactionId: row.business_transaction_id }
+        : {}),
     }));
   }
 
@@ -123,8 +129,8 @@ export class PostgresExecutionOutcomeStore implements ExecutionOutcomeStore {
 }
 
 const BEGIN_OUTCOME_SQL = `
-  INSERT INTO execution_outcomes (nonce, status, expires_at, connector_id)
-  VALUES ($1, 'in_flight', $2, $3)
+  INSERT INTO execution_outcomes (nonce, status, expires_at, connector_id, business_transaction_id)
+  VALUES ($1, 'in_flight', $2, $3, $4)
   ON CONFLICT (nonce) DO NOTHING
 `;
 
@@ -135,7 +141,7 @@ const COMPLETE_OUTCOME_SQL = `
 `;
 
 const LIST_STUCK_SQL = `
-  SELECT nonce, expires_at, connector_id
+  SELECT nonce, expires_at, connector_id, business_transaction_id
   FROM execution_outcomes
   WHERE status = 'in_flight' AND expires_at <= $1
   ORDER BY expires_at

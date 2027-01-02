@@ -22,6 +22,7 @@ import {
   TransactionStatusEvent,
   Verification,
   VerificationStatus,
+  StuckOutcomeSettlement,
 } from "@parmana/shared";
 
 import type { ExecutionIntentFinalizer } from "./ExecutionIntentFinalizer.js";
@@ -42,6 +43,7 @@ import { RuntimeError } from "./errors/RuntimeError.js";
 
 import { VerificationFailedError } from "./errors/VerificationFailedError.js";
 import { BusinessTransactionService } from "./services/business-transaction-service.js";
+import type { ExecutionOutcomeSettler } from "./ExecutionOutcomeSettler.js";
 import { ReceiptService } from "./services/receipt-service.js";
 import type { TransactionStatusRecorder } from "./services/TransactionStatusRecorder.js";
 import { VerificationService } from "./services/verification-service.js";
@@ -105,8 +107,27 @@ export class ExecutionTrustApplication {
      * without it, two concurrent executes are not serialised.
      */
     private readonly executionLock?: TransactionExecutionLock,
+    /**
+     * Applies reconciled outcomes to their executions (D45 step 4). Optional;
+     * without it, settleExecutionOutcome refuses to run.
+     */
+    private readonly outcomeSettler?: ExecutionOutcomeSettler,
   ) {
     Object.freeze(this);
+  }
+
+  /**
+   * Applies an outcome the reconciler settled to its execution (D45 step 4).
+   */
+  async settleExecutionOutcome(
+    businessTransactionId: string,
+    settlement: StuckOutcomeSettlement,
+  ): Promise<"settled" | "already_settled"> {
+    if (this.outcomeSettler === undefined) {
+      throw new Error("Outcome settlement is not enabled for this runtime.");
+    }
+
+    return await this.outcomeSettler.settle(businessTransactionId, settlement);
   }
 
   /**
