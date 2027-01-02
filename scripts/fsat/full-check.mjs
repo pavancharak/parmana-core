@@ -403,12 +403,11 @@ const mappedTests = (j) => {
       evidence: [
         [
           "the executor answered 502 EXECUTION_OUTCOME_UNKNOWN, not a known failure or success, after the provider was slower than its budget; one refund exists at the provider; a replay created no second refund",
-          !notRun(r["13"]) &&
-          r["13"].firstUnknown === true &&
-          r["13"].refundsAfterTimeout === 1 &&
-          r["13"].refundsAfterReplay === 1
-            ? true
-            : null,
+          notRun(r["13"])
+            ? null
+            : r["13"].firstUnknown === true &&
+              r["13"].refundsAfterTimeout === 1 &&
+              r["13"].refundsAfterReplay === 1,
         ],
       ],
     },
