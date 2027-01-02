@@ -98,6 +98,8 @@ export class ExecutionComponent implements RuntimeComponent {
     } catch (error) {
       if (releaseRefusalOf(error) !== undefined) {
         await this.recordFailure(context, execution);
+      } else {
+        await this.recordUnknownOutcome(context, execution, request);
       }
 
       throw error;
@@ -118,6 +120,46 @@ export class ExecutionComponent implements RuntimeComponent {
       ...context,
       execution,
     };
+  }
+
+  /**
+   * D45 step 4: records that the outcome is unknown. The connector may have
+   * acted, so the execution stays PROCESSING. The evidence says the outcome is
+   * unknown, and reconciliation replaces it with the final evidence later.
+   *
+   * Best effort. If recording fails, the caller still gets the original error,
+   * and the execution stays PROCESSING with no evidence, as before this change.
+   */
+  private async recordUnknownOutcome(
+    context: RuntimeContext,
+    execution: Execution,
+    request: {
+      readonly action: string;
+      readonly target: string;
+      readonly parameters: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    try {
+      await this.executionService.attachEvidence(execution, {
+        businessTransactionId: context.transaction.businessTransactionId,
+        action: request.action,
+        target: request.target,
+        parameters: request.parameters,
+        success: false,
+        outcome: "unknown",
+        executedAt: new Date(),
+      });
+    } catch (recordError) {
+      console.error({
+        event: "execution_unknown_outcome_not_recorded",
+        businessTransactionId: context.transaction.businessTransactionId,
+        executionId: execution.executionId,
+        error:
+          recordError instanceof Error
+            ? recordError.message
+            : String(recordError),
+      });
+    }
   }
 
   /**

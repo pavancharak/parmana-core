@@ -30,6 +30,19 @@ const evidence = {
   executedAt: new Date("2026-10-11T12:00:00.000Z"),
 };
 
+// D45 step 4, option A: evidence for an execution whose outcome is not known.
+const UNKNOWN_EVIDENCE_GOLDEN =
+  "d6a24232fe32bab89daca3e530d77edd27329ab00df005f1063219db4c22a0da";
+const unknownEvidence = {
+  businessTransactionId: "btx-golden-1",
+  action: "release-goods",
+  target: "invoices/INV-1",
+  parameters: { amount: 50000, currency: "INR" },
+  success: false,
+  outcome: "unknown",
+  executedAt: new Date("2026-10-11T12:00:00.000Z"),
+};
+
 const grantReference = {
   grantId: "grant-1",
   callerId: "agent-x",
@@ -42,6 +55,10 @@ const grantReference = {
 describe("signed shapes pinned by golden values", () => {
   it("execution evidence keeps its signed bytes (golden)", () => {
     expect(sha256Hex(evidence)).toBe(EVIDENCE_GOLDEN);
+  });
+
+  it("unknown evidence has its own signed bytes (golden)", () => {
+    expect(sha256Hex(unknownEvidence)).toBe(UNKNOWN_EVIDENCE_GOLDEN);
   });
 
   it("the grant reference keeps its signed bytes (golden)", () => {
