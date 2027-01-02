@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createServer as createNetServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
+import { setTimeout as scheduleAfter } from "node:timers";
 
 export const EXECUTOR_HOST = "parmana-exec.example.test";
 export const AUDIENCE = `https://${EXECUTOR_HOST}/execute`;
@@ -48,6 +49,8 @@ export async function startRig({
   keyDir,
   publicKeyPem,
   databaseUrl,
+  connectorTimeoutMs,
+  refundDelayMs = 0,
 }) {
   const work = mkdtempSync(join(tmpdir(), "fsat-rig-"));
 
@@ -112,6 +115,15 @@ export async function startRig({
           receipt: parsed.receipt ?? null,
         };
         refunds.push(refund);
+        // A slow provider: the refund exists, but the answer comes after the executor has given up.
+        if (refundDelayMs > 0) {
+          scheduleAfter(() => {
+            if (res.destroyed) return;
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end(JSON.stringify(refund));
+          }, refundDelayMs);
+          return;
+        }
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify(refund));
       }
@@ -190,6 +202,9 @@ globalThis.fetch = (input, init) => {
           }),
       PARMANA_RELEASE_AUDIENCE: AUDIENCE,
       PARMANA_EXPECTED_KEY_FINGERPRINT: fingerprint,
+      ...(connectorTimeoutMs === undefined
+        ? {}
+        : { PARMANA_CONNECTOR_TIMEOUT_MS: String(connectorTimeoutMs) }),
       RAZORPAY_AUTHORIZATION: "rzp_test_abc123:secretvalue",
       FSAT_RAZORPAY_LOCAL: `https://localhost:${razorpayPort}`,
       NODE_OPTIONS: `--import ${pathToFileURL(shimPath).href}`,

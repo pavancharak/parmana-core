@@ -205,3 +205,7 @@ Test 13 remains NOT TESTED.
 **Update: test 12 PASS.** Run on the owner's Windows machine against a disposable Neon database, using a role that can create tables in `public`. The first executor made one refund, the second executor (after a restart on the same database) returned the stored answer (200), and no second refund was made. The earlier BLOCKED and INCONCLUSIVE results came from the harness (a fixed transaction id, the missing executor migration, and a hidden migration error), and those are fixed on this branch.
 
 Journey status after this run: 15 PASS, 1 NOT TESTED (test 13).
+
+**Test 13 (provider timeout): PASS on the journey.** The executor's connector budget was set to 1.5 s (`PARMANA_CONNECTOR_TIMEOUT_MS`). The fake provider recorded the refund and answered after 4 s. The executor answered **502 EXECUTION_OUTCOME_UNKNOWN**, not 200. One refund exists at the provider, and a replay of the same release created no second refund. This shows the executor reports an unknown outcome rather than success. It does not show what the runtime records for that state; the runtime's handling of unknown outcomes is covered by the refusal text in test 03. The test uses the executor's own connector budget, not a provider outage.
+
+Journey status with test 13 in place: all 15 tests are mapped. Test 12 needs a disposable database (BLOCKED here, run on the owner's machine).

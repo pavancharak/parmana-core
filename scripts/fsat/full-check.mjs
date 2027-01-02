@@ -396,6 +396,21 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "13",
+      name: "Provider timeout",
+      evidence: [
+        [
+          `the executor answered ${r["13"]?.firstStatus} (${String(r["13"]?.firstBody ?? "").slice(0, 200)}) after the provider was slower than its budget; one refund exists at the provider; a replay created no second refund`,
+          !notRun(r["13"]) &&
+          r["13"].firstStatus !== 200 &&
+          r["13"].refundsAfterTimeout === 1 &&
+          r["13"].refundsAfterReplay === 1
+            ? true
+            : null,
+        ],
+      ],
+    },
+    {
       id: "14",
       detail: () => verifierDetail(r["14"]?.verifier),
       name: "Tamper with evidence",
@@ -428,9 +443,7 @@ const mappedTests = (j) => {
   ];
 };
 
-const notMapped = {
-  13: "Provider timeout: unit tests only, not on the journey",
-};
+const notMapped = {};
 
 if (levels.includes("journey")) {
   const journey = runStageAJourney();

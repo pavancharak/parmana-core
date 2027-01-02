@@ -923,6 +923,35 @@ if (databaseUrl === undefined || databaseUrl === "") {
   }
 }
 
+// 13: provider timeout. The executor gives Razorpay a short budget. The fake provider creates the refund
+// but answers only after the budget has passed. The executor must not report success. The refund exists
+// once at the provider, and a replay of the same release must not create a second one.
+{
+  const slow = await startRig({
+    executorDir,
+    keyDir,
+    publicKeyPem: publicPem,
+    connectorTimeoutMs: 1500,
+    refundDelayMs: 4000,
+  });
+  try {
+    const first = await sendToRig(slow, validRelease);
+    const refundsAfterTimeout = slow.refunds.length;
+    const replay = await sendToRig(slow, validRelease);
+    results["13"] = {
+      name: "provider-timeout",
+      status: "RUN",
+      firstStatus: first.status,
+      firstBody: first.body.slice(0, 300),
+      refundsAfterTimeout,
+      replayStatus: replay.status,
+      refundsAfterReplay: slow.refunds.length,
+    };
+  } finally {
+    await slow.stop();
+  }
+}
+
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");
 const fingerprint =
