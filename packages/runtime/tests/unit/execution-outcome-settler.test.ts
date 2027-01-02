@@ -36,7 +36,6 @@ function fakes(record: { executions: unknown[] } | null) {
     },
   } as never;
 
-  let current = record?.executions[0];
   const executions = {
     async attachEvidence(e: { evidence?: unknown }) {
       calls.push("attachEvidence");
@@ -44,7 +43,6 @@ function fakes(record: { executions: unknown[] } | null) {
     },
     async complete(e: unknown) {
       calls.push("complete");
-      current = e;
       return e;
     },
     async fail(e: unknown) {
