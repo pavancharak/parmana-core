@@ -370,7 +370,13 @@ async function scenario(
 const results: Record<string, Record<string, unknown>> = {};
 
 // 01: the runtime decides, releases, and records; the executor refunds once.
-const valid = await scenario("valid", { btx: "txn-rt-01", amount: 3000 });
+// A new business transaction id for each run. The executor's release ledger keeps every id it has
+// answered, so a fixed id would be answered from an earlier run on the same database.
+const RUN_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const valid = await scenario("valid", {
+  btx: `txn-rt-01-${RUN_ID}`,
+  amount: 3000,
+});
 results["01"] = valid.outcome;
 const recordFile = join(work, "record.json");
 if (valid.outcome.record !== undefined)
