@@ -185,3 +185,11 @@ The runtime decides and signs an authorization under the `agent-payment-limit` p
 Limit: the refusal message also lists `nonceUnseen` as failed. Core attempts the nonce check only after the earlier checks pass, so the flag is false once the policy check fails. This is how core reports it; the cause is the policy mismatch.
 
 Status: PASS (journey run, 10). Tests 11, 12 and 13 remain NOT TESTED.
+
+## Test 11: concurrent duplicates (runtime journey)
+
+Five submissions of the same business transaction are sent at once to one runtime, which has one transaction repository. Exactly one is accepted and released, and the other four are refused with `DUPLICATE_BUSINESS_TRANSACTION`. The connector is called once. The control sends one submission, which is released once.
+
+Limits: the transaction repository is in memory. The test shows the atomic check for one process. It does not cover the Postgres unique constraint, or duplicates arriving at two processes.
+
+Status: PASS (journey run, 11). Tests 12 and 13 remain NOT TESTED.

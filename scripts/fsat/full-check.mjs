@@ -334,6 +334,29 @@ const mappedTests = (j) => {
       ],
     },
     {
+      id: "11",
+      name: "Concurrent duplicate requests",
+      evidence: [
+        [
+          "five concurrent submissions of one transaction: one accepted, four refused as duplicates, one connector call",
+          notRun(r["11"])
+            ? null
+            : r["11"].concurrent.attempts === 5 &&
+              r["11"].concurrent.accepted === 1 &&
+              r["11"].concurrent.refusedAsDuplicate === 4 &&
+              r["11"].concurrent.otherRefusals.length === 0 &&
+              r["11"].concurrent.connectorCalls === 1,
+        ],
+        [
+          "control: a single submission is accepted and released once",
+          notRun(r["11"])
+            ? null
+            : r["11"].control.accepted === 1 &&
+              r["11"].control.connectorCalls === 1,
+        ],
+      ],
+    },
+    {
       id: "14",
       name: "Tamper with evidence",
       evidence: [
@@ -365,7 +388,6 @@ const mappedTests = (j) => {
 };
 
 const notMapped = {
-  11: "Concurrent duplicate requests: unit tests only, not on the journey",
   12: "Executor restart: not covered on the journey (the release ledger is in memory)",
   13: "Provider timeout: unit tests only, not on the journey",
 };

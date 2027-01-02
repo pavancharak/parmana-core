@@ -736,6 +736,134 @@ async function policyChangeScenario(): Promise<{
 
 results["10"] = { name: "policy-changed", ...(await policyChangeScenario()) };
 
+// 11: concurrent duplicates. Several submissions of the same business transaction arrive at once.
+// Exactly one is accepted and released. The rest are refused as duplicates, and nothing is released
+// twice. The control sends one submission, which must release once. Each case uses its own runtime,
+// connector and transaction repository.
+async function duplicateScenario(
+  id: string,
+  attempts: number,
+): Promise<{
+  attempts: number;
+  accepted: number;
+  refusedAsDuplicate: number;
+  otherRefusals: string[];
+  connectorCalls: number;
+}> {
+  const { setTimeout: sleep } = await import("node:timers/promises");
+  const captured: ConnectorRequest[] = [];
+  const recordingConnector: Connector = {
+    async execute(req: ConnectorRequest): Promise<ExecutionResult> {
+      // A short delay, so the attempts overlap inside the runtime rather than run one after another.
+      await sleep(25);
+      captured.push(req);
+      return {
+        businessTransactionId: req.transaction.businessTransactionId,
+        action: req.transaction.action,
+        target: req.transaction.target,
+        parameters: req.transaction.parameters,
+        success: true,
+        executedAt: new Date(),
+      };
+    },
+  };
+  const activeGrants = {
+    async findActive(callerId: string): Promise<AuthorityGrant | null> {
+      return callerId === "agent-ops-7"
+        ? ({
+            grantId: "grant-agent-ops-7",
+            callerId,
+            capability: "payment-limit",
+            limits: { "parameters.amount": { max: 10000 } },
+            validFrom: new Date(Date.now() - 86400000),
+            validUntil: new Date(Date.now() + 30 * 86400000),
+            status: "active",
+            grantedAt: new Date(Date.now() - 86400000),
+          } as AuthorityGrant)
+        : null;
+    },
+  };
+  const gateway = new ExecutionGateway({
+    signalStateVerifier: {
+      async findViolations() {
+        return [];
+      },
+    },
+    policyRepository: agentGoverned.policyRepository,
+    policyApprovalVerifier: agentGoverned.policyApprovalVerifier,
+    publicKey: gatewayPublicKey,
+    nonceStore: new MemoryNonceStore(),
+    connector: recordingConnector,
+    authorityGrants: activeGrants,
+  });
+  const application = RuntimeFactory.create(
+    new MemoryBusinessTransactionRepository(),
+    new MemoryExecutionTrustRecordRepository(),
+    agentGoverned.policyRepository,
+    gateway,
+    undefined,
+    demoApprovalSignalVerifier(),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    demoTrustedSources(),
+    activeGrants,
+  );
+  const transaction = {
+    ...agentBase,
+    businessTransactionId: id,
+    metadata: { ...agentBase.metadata, businessTransactionId: id },
+    authorization: {
+      ...agentBase.authorization,
+      authorizationId: `authorization-${id}`,
+    },
+    intent: { ...agentBase.intent, authorizationId: `authorization-${id}` },
+  } as BusinessTransaction;
+  const copies = await Promise.all(
+    Array.from({ length: attempts }, () =>
+      withDemoApproval(transaction, agentPolicyJson),
+    ),
+  );
+  const settled = await Promise.allSettled(
+    copies.map((copy) => application.execute(copy)),
+  );
+  let accepted = 0;
+  let refusedAsDuplicate = 0;
+  const otherRefusals: string[] = [];
+  for (const outcome of settled) {
+    if (outcome.status === "fulfilled") {
+      accepted++;
+    } else {
+      const message =
+        outcome.reason instanceof Error
+          ? outcome.reason.message
+          : String(outcome.reason);
+      if (/DUPLICATE_BUSINESS_TRANSACTION|already exists/.test(message)) {
+        refusedAsDuplicate++;
+      } else {
+        otherRefusals.push(message.slice(0, 200));
+      }
+    }
+  }
+  return {
+    attempts,
+    accepted,
+    refusedAsDuplicate,
+    otherRefusals,
+    connectorCalls: captured.length,
+  };
+}
+
+results["11"] = {
+  name: "concurrent-duplicates",
+  control: await duplicateScenario("txn-dup-11-control", 1),
+  concurrent: await duplicateScenario("txn-dup-11", 5),
+};
+
 // 14 and 15: the verifier. Its trust file holds only core's public key, unsigned, as the test vectors do.
 const verifierBin = join(verifierDir, "bin", "parmana-verify.mjs");
 const fingerprint =
